@@ -12,7 +12,6 @@
   "parameter_sets" : [
     "sys/sfc/base.json",
     "sys/sfc/palm.json",
-    "disp/palm.json",
     "disp/tv.json",
     "disp/consumer-color-palm.json",
     "disp/tvl-a-450.json"

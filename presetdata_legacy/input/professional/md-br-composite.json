@@ -12,7 +12,6 @@
   "parameter_sets" : [
     "sys/md/base.json",
     "sys/md/palm.json",
-    "disp/palm.json",
     "disp/trinitron.json",
     "disp/tvl-m-600.json"
   ],

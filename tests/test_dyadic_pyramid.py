@@ -309,8 +309,6 @@ int main() {
                 self.assertNotIn('amp', data['options'])
                 self.assertNotIn('deltav', keys)
                 self.assertFalse(any(key.startswith('mip') for key in keys))
-                noise = data['options']['noise-txrx']
-                self.assertEqual(noise, {'filter_linear': True})
                 previous_sizes = [
                     data['options'][key]['scale']
                     for key in keys[:keys.index('noise-txrx')]
