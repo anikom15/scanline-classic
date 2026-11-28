@@ -8,9 +8,11 @@
         "mod" : "sys-component-yc",
         "amp" : "sys-cv-amp",
         "noise-cv" : "noise-txrx-dsp",
-        "cv-iq" : "cv-iq",
-        "noise-txrx" : "noise-txrx-dsp",
-        "iq-cv" : "iq-cv"
+        "cv-iq" : "cv-rf-iq",
+        "iq-tx-filter" : "iq-tx-filter",
+        "noise-txrx" : "noise-txrx-iq",
+        "iq-rx-filter" : "iq-rx-filter",
+        "iq-cv" : "iq-rf-cv"
     },
     "options" : {
         "frame" : {

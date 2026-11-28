@@ -23,9 +23,8 @@
 // Adds DeltaV-driven feedback and crosstalk to a framed 1D signal.
 // Each stage uses a stochastic causal span bounded by 2^LOD. Line-aligned stage
 // values are interpolated before their magnitudes are summed.
-// Pixel variants run before sys-bandlimit; DSP variants run after it.
+// Pixel variants run before sys-bandlimit; DSP and IQ variants run after it.
 
-#pragma name NoiseTxRx
 #pragma format R16G16B16A16_SFLOAT
 
 #include "common.inc"
@@ -179,6 +178,10 @@ NoiseTxRxState compute_noise_state(int timingProfileMode)
     float nominal_data_length = ceil(contract_data_length(frame_width, frame_height));
     state.data_length = max(timing_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
         global.FrameCount, global.FIELD_ODD, frame_width, nominal_data_length), 1.0);
+#ifdef SEND_IQ_DOMAIN
+    state.data_length = ceil(state.data_length * (DSP_SD_IQ_WORKING_FS / DSP_SD_WORKING_FS));
+    state.frame_width *= double(DSP_SD_IQ_WORKING_FS / DSP_SD_WORKING_FS);
+#endif
     state.storage_width = contract_pixel_packed_width(state.data_length);
     state.texture_fits = contract_pixel_texture_fits(config.OutputSize.xy, state.data_length, state.storage_width) &&
         contract_pixel_texture_fits(config.SourceSize.xy, state.data_length, state.storage_width) ? 1.0 : 0.0;

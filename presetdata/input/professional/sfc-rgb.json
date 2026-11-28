@@ -11,6 +11,7 @@
   "parameter_sets" : [
     "sys/sfc/base.json",
     "sys/sfc/profile.json",
+    "sys/ttl-sync.json",
     "disp/ntscj.json",
     "disp/trinitron.json",
     "disp/tvl-m-600.json"

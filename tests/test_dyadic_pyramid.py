@@ -323,6 +323,132 @@ int main() {
                 data = json.loads((root / name).read_text(encoding='utf-8'))
                 self.assertNotIn('bandlimit', data['options'])
 
+    def test_iq_noise_uses_half_rate_packed_geometry(self):
+        pipeline = json.loads((ROOT / 'presetdata' / 'pipelines' / 'sys'
+                               / 'rgb-component-composite-iq.json').read_text(encoding='utf-8'))
+        stages = list(pipeline['shaders'].items())
+        index = stages.index(('cv-iq', 'cv-rf-iq'))
+        self.assertEqual(stages[index - 1:index + 5], [
+            ('noise-cv', 'noise-txrx-dsp'), ('cv-iq', 'cv-rf-iq'),
+            ('iq-tx-filter', 'iq-tx-filter'), ('noise-txrx', 'noise-txrx-iq'),
+            ('iq-rx-filter', 'iq-rx-filter'), ('iq-cv', 'iq-rf-cv'),
+        ])
+        wrapper = (ROOT / 'shaders' / 'noise-txrx-iq.slang').read_text(encoding='utf-8')
+        self.assertIn('#define SEND_IQ_DOMAIN', wrapper)
+        self.assertIn('#include "noise-txrx-common.inc"', wrapper)
+        common = (ROOT / 'shaders' / 'noise-txrx-common.inc').read_text(encoding='utf-8')
+        aliases = []
+        for variant in ('noise-txrx-dsp', 'noise-txrx-iq'):
+            source = (ROOT / 'shaders' / f'{variant}.slang').read_text(encoding='utf-8')
+            names = re.findall(r'^\s*#pragma name\s+(\w+)', source + '\n' + common, re.MULTILINE)
+            self.assertEqual(len(names), 1)
+            aliases.append(names[0])
+        self.assertEqual(len(set(aliases)), len(aliases))
+
+        compiler = shutil.which('g++')
+        if compiler is None:
+            self.skipTest('g++ is required to exercise shader functions')
+        noise = (ROOT / 'shaders' / 'noise-txrx-common.inc').read_text(encoding='utf-8')
+        contract = (ROOT / 'shaders' / 'contract.inc').read_text(encoding='utf-8')
+        dsp = (ROOT / 'shaders' / 'dsp.inc').read_text(encoding='utf-8')
+        raster = (ROOT / 'shaders' / 'raster-mapping.inc').read_text(encoding='utf-8')
+        state = re.search(r'struct NoiseTxRxState\s*\{[^}]+\};', noise).group()
+        functions = '\n'.join((
+            state,
+            shader_function(contract, 'float contract_data_length('),
+            shader_function(contract, 'float contract_pixel_packed_width('),
+            shader_function(contract, 'bool contract_pixel_texture_fits('),
+            shader_function(dsp, 'int dyadic_max_lod('),
+            shader_function(noise, 'NoiseTxRxState compute_noise_state('),
+            re.sub(r'(?<=\d)lf\b', '', raster),
+        ))
+        harness = r'''
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <stdexcept>
+using std::ceil; using std::floor; using std::sqrt; using std::log2; using std::exp2;
+using std::max; using std::min;
+float max(float x, double y) { return std::max(x,float(y)); }
+using uint = unsigned int;
+struct vec2 { float x,y; vec2(float a=0,float b=0): x(a),y(b) {} };
+struct vec4 { float x,y,z,w; vec4(float a=0): x(a),y(a),z(a),w(a) {}
+    vec4(float a,float b,float c,float d): x(a),y(b),z(c),w(d) {} };
+struct ivec2 { int x,y; ivec2(int a,int b): x(a),y(b) {} };
+const ivec2 TIMING_RASTER_EXCEPTIONS[] = {ivec2(3,-1)};
+float uintBitsToFloat(uint) { return std::numeric_limits<float>::quiet_NaN(); }
+struct Size { float y; vec2 xy; };
+struct { Size OriginalSize,OutputSize,SourceSize; float OriginalFPS; } config;
+struct { uint FrameCount; float FIELD_ODD; } global;
+float length_override;
+#define TIMING_PROFILE_MODE timingProfileMode
+#define V_FREQ_MODE 0
+#define V_FREQ 0
+#define SC_FREQ_MODE 0
+#define SC_FREQ 0
+#define PIXEL_CLOCK_MODE 0
+#define PIXEL_CLOCK 0
+#define H_FREQ_MODE 0
+#define H_FREQ 0
+#define DSP_WORKING_FS 32.0
+#define DSP_SD_WORKING_FS 32000000.0
+#define DSP_SD_IQ_WORKING_FS (DSP_SD_WORKING_FS / 2.0)
+#define OPTION_XTALK_SAMPLE_COUNT 11
+double contract_working_frame_width(...) { return 1365.0; }
+double timing_profile_rate_width(int, double width, double) { return width; }
+float contract_frame_height(...) { return 262.0; }
+float timing_profile_storage_length(int, float, uint, float, double width, float) {
+    if (width != 1365.0) throw std::runtime_error("storage length uses wrong rate");
+    return length_override;
+}
+'''
+        checks = r'''
+int main() {
+    for (float length : {2000.0f, 2001.0f, 524289.0f}) {
+        length_override = length;
+        config.SourceSize.xy = config.OutputSize.xy = vec2(1024,1024);
+        NoiseTxRxState state = compute_noise_state(1);
+#ifdef SEND_IQ_DOMAIN
+        float expected_length = ceil(length / 2.0);
+        double expected_width = 682.5;
+#else
+        float expected_length = length;
+        double expected_width = 1365.0;
+#endif
+        if (state.data_length != expected_length || state.frame_width != expected_width ||
+            state.storage_width != contract_pixel_packed_width(expected_length) || state.texture_fits != 1 ||
+            state.max_lod != dyadic_max_lod(int(expected_length), OPTION_XTALK_SAMPLE_COUNT))
+            throw std::runtime_error("incorrect noise geometry");
+        config.SourceSize.xy = vec2(state.storage_width - 1,1024);
+        if (compute_noise_state(1).texture_fits != 0)
+            throw std::runtime_error("undersized IQ input accepted");
+        config.SourceSize.xy = vec2(1024,1024);
+        config.OutputSize.xy = vec2(1024,0);
+        if (compute_noise_state(1).texture_fits != 0)
+            throw std::runtime_error("undersized IQ output accepted");
+    }
+#ifdef SEND_IQ_DOMAIN
+    vec4 pattern(3412,3413,3412,262);
+    for (ivec2 span : {ivec2(-1,0), ivec2(0,0), ivec2(0,1)}) {
+        for (int i=0; i<5000; ++i) {
+            vec2 iq = raster_position(pattern, span, float(i), 682.5);
+            vec2 cv = raster_position(pattern, span, float(2*i), 1365.0);
+            if (iq.y != cv.y) throw std::runtime_error("IQ raster line differs");
+        }
+    }
+#endif
+}
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / 'noise-geometry.cpp'
+            source.write_text(harness + functions + checks, encoding='utf-8')
+            for iq in (False, True):
+                executable = Path(temp) / ('noise-iq' if iq else 'noise-dsp')
+                flags = ['-DSEND_IQ_DOMAIN'] if iq else []
+                subprocess.run([compiler, '-std=c++17', '-O2', *flags, str(source),
+                                '-o', str(executable)], check=True)
+                subprocess.run([str(executable)], check=True)
+
     def test_direct_causal_noise_stages(self):
         compiler = shutil.which('g++')
         if compiler is None:

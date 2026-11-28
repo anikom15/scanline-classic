@@ -256,6 +256,18 @@ These settings apply to the system, i.e. everything that happens before the sign
 
 ### RF Modulator
 
+New DSP RF pipelines use the following shared TX/RX channel settings:
+
+  * IQ_TX_FILTER_MODE - Transmitter filter: Selects the default consumer bandpass or complementary VSB shaping
+
+  * IQ_RF_TRACKING - Tracking (%): Adjusts consumer transmitter preemphasis from an unboosted bandpass (0%) through the standard compensation (50%, default) to extra boost (100%); ignored by VSB and RX
+
+  * IQ_RF_UPPER_BANDWIDTH, IQ_RF_VESTIGE_BANDWIDTH - Upper and vestigial half-gain bandwidths (MHz)
+
+  * IQ_RF_UPPER_ROLLOFF, IQ_RF_VESTIGE_ROLLOFF - Upper and vestigial transition widths (MHz); the minimum is 0.25 MHz
+
+The following settings apply to the legacy RF pipeline:
+
   * USB_BANDWIDTH - Video channel bandwidth (MHz): The upper sideband bandwidth of the RF signal
 
   * LSB_BANDWIDTH - Vestigial bandwidth (MHz): The lower sideband bandwidth of the RF signal

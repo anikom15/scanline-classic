@@ -10,6 +10,12 @@ layout(location = 2) flat out float IQLength;
 layout(location = 3) flat out float CVWidth;
 layout(location = 4) flat out float IQWidth;
 layout(location = 5) flat out float TextureFits;
+#if defined(CV_RF_IQ_ANALYSIS) || defined(IQ_RF_CV_SYNTHESIS)
+layout(location = 6) flat out float InterpGain;
+#endif
+#ifdef IQ_FILTER_DOMAIN
+layout(location = 6) flat out vec4 RFDesign;
+#endif
 
 void main()
 {
@@ -34,11 +40,56 @@ void main()
     IQLength = ceil(CVLength * (DSP_SD_IQ_WORKING_FS / DSP_SD_WORKING_FS));
     CVWidth = contract_pixel_packed_width(CVLength);
     IQWidth = contract_pixel_packed_width(IQLength);
-#ifdef CV_IQ_ANALYSIS
+#ifdef IQ_FILTER_DOMAIN
+    TextureFits = contract_pixel_texture_fits(config.SourceSize.xy, IQLength, IQWidth) &&
+        contract_pixel_texture_fits(config.OutputSize.xy, IQLength, IQWidth) ? 1.0 : 0.0;
+#elif defined(CV_IQ_ANALYSIS)
     TextureFits = contract_pixel_texture_fits(config.SourceSize.xy, CVLength, CVWidth) &&
         contract_pixel_texture_fits(config.OutputSize.xy, IQLength, IQWidth) ? 1.0 : 0.0;
 #else
     TextureFits = contract_pixel_texture_fits(config.SourceSize.xy, IQLength, IQWidth) &&
         contract_pixel_texture_fits(config.OutputSize.xy, CVLength, CVWidth) ? 1.0 : 0.0;
+#endif
+#if defined(CV_RF_IQ_ANALYSIS) || defined(IQ_RF_CV_SYNTHESIS)
+    InterpGain = 0.0;
+    for (int k = 0; k < CV_IQ_MAX_TAPS; ++k)
+        InterpGain += rf_iq_interpolation_tap(k);
+#endif
+#ifdef IQ_FILTER_DOMAIN
+    float fs_mhz = DSP_SD_IQ_WORKING_FS / 1.0e6;
+    bool valid = global.IQ_RF_UPPER_BANDWIDTH > global.IQ_RF_VESTIGE_BANDWIDTH &&
+        global.IQ_RF_VESTIGE_BANDWIDTH > 0.0 &&
+        global.IQ_RF_UPPER_ROLLOFF >= 0.25 && global.IQ_RF_VESTIGE_ROLLOFF >= 0.25 &&
+        global.IQ_RF_UPPER_BANDWIDTH + 0.5 * global.IQ_RF_UPPER_ROLLOFF < 0.5 * fs_mhz;
+#ifdef IQ_TX_STAGE
+    valid = valid && (global.IQ_TX_FILTER_MODE > 0.5 ||
+        (global.IQ_RF_TRACKING >= 0.0 && global.IQ_RF_TRACKING <= 100.0));
+#endif
+    if (!valid) {
+        TextureFits = 0.0;
+        RFDesign = vec4(0.0);
+        return;
+    }
+    float upper = global.IQ_RF_UPPER_BANDWIDTH / fs_mhz;
+    float vestige = global.IQ_RF_VESTIGE_BANDWIDTH / fs_mhz;
+    float upper_taps = iq_rf_taps(global.IQ_RF_UPPER_ROLLOFF);
+    float vestige_taps = iq_rf_taps(global.IQ_RF_VESTIGE_ROLLOFF);
+    int radius = int((max(upper_taps, vestige_taps) - 1.0) * 0.5);
+    bool vsb = false;
+#ifdef IQ_TX_STAGE
+    vsb = global.IQ_TX_FILTER_MODE > 0.5;
+#endif
+    float tracking = iq_rf_tracking(vsb, global.IQ_RF_TRACKING);
+    float gain = 0.0;
+    for (int k = 0; k < IQ_RF_FILTER_MAX_TAPS; ++k) {
+        int offset = k - radius;
+        if (offset > radius)
+            break;
+        gain += iq_rf_kernel(float(offset), upper, vestige, upper_taps, vestige_taps,
+                             vsb, tracking).x;
+    }
+    RFDesign = vec4(upper_taps, vestige_taps, gain, vsb ? 1.0 : 0.0);
+    if (gain <= EPS)
+        TextureFits = 0.0;
 #endif
 }

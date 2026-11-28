@@ -41,14 +41,14 @@ checks both the pixel-domain source and working-domain destination.
 `display-svideo-demod.slang` - PAL simple, delay-line, or adaptive chroma decoding
 `sharpen.slang` - dual Gaussian luma bandpass enhancement
 `cv-iq.slang` / `iq-cv.slang` - half-rate analytic conversion and reconstruction
+`cv-rf-iq.slang` / `iq-rf-cv.slang` - half-rate RF-envelope conversion and coherent demodulation
+`iq-tx-filter.slang` / `iq-rx-filter.slang` - complex RF-envelope channel filters
 
 The system lowpass designs share Gaussian gain and Butterworth cutoff and
 prewarped-coefficient calculations in `lowpass.inc`, while retaining their separate guards,
 tap limits and delay handling.
 
-The experimental `rgb-component-composite-iq` system pipeline places the new
-pair after composite encoding without changing the existing RF presets. The
-`sfc-composite-iq-test` preset exercises it. I and Q
+The analytic `cv-iq` / `iq-cv` pair operates after composite encoding. I and Q
 are the even-indexed composite samples and their Hilbert transform respectively,
 packed at 16 MHz; the original field length and 32 MHz packing are restored by
 the second pass. The generated polyphase FIR coefficients use the analog
@@ -57,6 +57,24 @@ The synthesis residual preserves DC;
 the reference response error is below 1% from DC through 6 MHz away from field
 edges. Repeat-edge extension applies at the field boundaries. Frequencies
 outside that range, especially near Nyquist, are not guaranteed to reconstruct.
+
+The `rgb-component-composite-iq` pipeline instead uses `cv-rf-iq`, TX filtering,
+`noise-txrx-iq`, RX filtering and `iq-rf-cv`. The conversion anti-aliases the
+32 MHz composite stream before forming a real 16 MHz envelope; reconstruction
+interpolates its in-phase component. Both use a halfband derived from the
+generated Hilbert window. The RF filters use Hamming-windowed complex FIRs;
+their cap is generated for the minimum supported 0.25 MHz transition.
+The TX mode defaults to an asymmetric consumer bandpass with an upper-sideband
+shelf 0.15 MHz above the vestigial edge. This preserves carrier gain while
+compensating chroma attenuation for the NTSC and PAL RF parameter sets.
+Tracking controls shelf strength from 0% (unboosted bandpass) through 50%
+(default compensation) to 100% (extra boost); VSB and RX ignore it. VSB mode
+retains the upper sideband at twice the carrier gain and the lower vestige at
+carrier gain.
+The RX filter is always an asymmetric bandpass. Bandwidths are the half-gain
+edge frequencies relative to the picture carrier, and roll-offs are transition
+widths. Both stages share the RF bandwidth settings. Invalid bandwidth or
+roll-off combinations and undersized textures produce magenta.
 
 ## SD Display DSP domain
 

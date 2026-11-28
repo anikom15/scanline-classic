@@ -37,5 +37,21 @@ layout(std140, set = 0, binding = 0) uniform UBO
     float SC_FREQ_FRAC11;
     float PIXEL_CLOCK_FRAC6;
     float PIXEL_CLOCK_FRAC11;
+#ifdef IQ_FILTER_DOMAIN
+    float IQ_TX_FILTER_MODE;
+    float IQ_RF_TRACKING;
+    float IQ_RF_UPPER_BANDWIDTH;
+    float IQ_RF_VESTIGE_BANDWIDTH;
+    float IQ_RF_UPPER_ROLLOFF;
+    float IQ_RF_VESTIGE_ROLLOFF;
+#endif
 } global;
+
+#if defined(CV_RF_IQ_ANALYSIS) || defined(IQ_RF_CV_SYNTHESIS)
+float rf_iq_interpolation_tap(int k)
+{
+    float offset = float(2 * k - (CV_IQ_MAX_TAPS - 1));
+    return CV_IQ_H[k] * sin(0.5 * PI * offset);
+}
+#endif
 

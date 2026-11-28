@@ -849,6 +849,41 @@ class TimingProfilePresetTests(unittest.TestCase):
             generate_filter_taps(ROOT, output / 'shaders')
         generate_timing_profiles(ROOT, output / 'shaders')
 
+    def test_rf_presets_use_new_filter_parameters(self):
+        source = json.loads((ROOT / 'presetdata' / 'input' / 'professional' / 'sfc-rf.json')
+                            .read_text(encoding='utf-8'))
+        with tempfile.TemporaryDirectory() as temp:
+            for region, bandwidth, rolloff in (('palg', 5.0, 1.75), ('pali', 5.5, 1.25)):
+                with self.subTest(region=region):
+                    output = Path(temp) / region
+                    self.prepare_generated_includes(output)
+                    preset_input = dict(source)
+                    preset_input['parameter_sets'] = [
+                        f'misc/rf-{region}.json' if item == 'misc/rf-ntsc.json' else item
+                        for item in source['parameter_sets']
+                    ]
+                    input_path = Path(temp) / f'{region}.json'
+                    input_path.write_text(json.dumps(preset_input), encoding='utf-8')
+                    subprocess.run([
+                        sys.executable, str(ROOT / 'external' / 'presetgen' / 'presetgen.py'),
+                        '--input', str(input_path), '--output', str(output),
+                        '--config', str(ROOT / 'presetdata' / 'presetgen.json'),
+                    ], capture_output=True, text=True, check=True)
+                    preset = (output / 'presets' / 'professional' / 'sfc-rf.slangp').read_text(encoding='utf-8')
+                    values = {
+                        key.strip(): value.strip().strip('"')
+                        for line in preset.splitlines() if '=' in line
+                        for key, value in [line.split('=', 1)]
+                    }
+                    self.assertEqual(float(values['IQ_RF_UPPER_BANDWIDTH']), bandwidth)
+                    self.assertEqual(float(values['IQ_RF_UPPER_ROLLOFF']), rolloff)
+                    for legacy in ('USB_BANDWIDTH', 'USB_ROLL_OFF', 'IQ_DEMOD_Q_WEIGHT', 'NOISE_AWGN_DB'):
+                        self.assertNotIn(legacy, values)
+                    menu = next((output / 'shaders' / 'menus').glob('menu-sfc-rf-*.slang'))
+                    menu_text = menu.read_text(encoding='utf-8')
+                    self.assertIn('parameters/iq-rf-filter.inc', menu_text)
+                    self.assertNotIn('parameters/rf.inc', menu_text)
+
     def test_console_crosstalk_overrides_reach_generated_presets(self):
         with tempfile.TemporaryDirectory() as temp:
             for name, system in (('n64-svideo', 'n64'), ('psx-rgb', 'psx')):

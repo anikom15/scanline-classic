@@ -226,6 +226,321 @@ int main() {
         subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
         subprocess.run([str(executable)], check=True)
 
+    def test_rf_filter_sideband_responses(self):
+        compiler = shutil.which('g++')
+        if compiler is None:
+            self.skipTest('g++ is required to exercise shader functions')
+        window = (ROOT / 'shaders' / 'window.inc').read_text(encoding='utf-8')
+        rf = (ROOT / 'shaders' / 'iq-rf-filter-common.inc').read_text(encoding='utf-8')
+        functions = '\n'.join((
+            re.search(r'^const float IQ_RF_CONSUMER_SHELF_OFFSET_MHZ = [^;]+;', rf, re.MULTILINE).group(),
+            shader_function(window, 'float hamming('),
+            shader_function(rf, 'float iq_rf_taps('),
+            shader_function(rf, 'vec2 iq_rf_kernel('),
+        ))
+        functions = re.sub(r'(?<![\w.])(\d+\.\d+(?:[eE][+-]?\d+)?)\b', r'\1f', functions)
+        source = self.root / 'rf-response.cpp'
+        executable = self.root / 'rf-response'
+        cap = self.results()['iq-rf-filter-common.inc']['Hamming']
+        source.write_text(r'''
+#include <algorithm>
+#include <cmath>
+#include <complex>
+#include <stdexcept>
+using std::abs; using std::ceil; using std::cos; using std::max; using std::sin;
+const float PI = 3.14159265358979323846f;
+const float DSP_SD_IQ_WORKING_FS = 16.0e6f;
+const float IQ_RF_HAMMING_TRANSITION = 3.3f;
+struct vec2 {
+    float x,y;
+    vec2(float a,float b): x(a),y(b) {}
+};
+''' + f'const int IQ_RF_FILTER_MAX_TAPS={cap};\n' + functions + r'''
+std::complex<double> response(double mhz, bool vsb, float ur, float vr,
+                              float tracking=0.0f, float upper=4.2f, float vestige=0.75f) {
+    float ut=iq_rf_taps(ur), vt=iq_rf_taps(vr);
+    int radius=int((max(ut,vt)-1)/2);
+    std::complex<double> value(0,0);
+    double gain=0;
+    for (int n=-radius; n<=radius; ++n) {
+        vec2 tap=iq_rf_kernel(float(n),upper/16,vestige/16,ut,vt,vsb,tracking);
+        gain+=tap.x;
+        value+=std::complex<double>(tap.x,tap.y) *
+            std::exp(std::complex<double>(0,-2*double(PI)*mhz*n/16));
+    }
+    return value/gain;
+}
+double consumer_impulse(int offset) {
+    float ut=iq_rf_taps(0.55f), vt=iq_rf_taps(0.5f);
+    int radius=int((max(ut,vt)-1)/2);
+    std::complex<double> value(0,0);
+    double tx_gain=0, rx_gain=0;
+    for (int n=-radius; n<=radius; ++n) {
+        vec2 tx=iq_rf_kernel(float(n),4.2f/16,0.75f/16,ut,vt,false,1.0f);
+        vec2 rx=iq_rf_kernel(float(n),4.2f/16,0.75f/16,ut,vt,false,0.0f);
+        tx_gain+=tx.x;
+        rx_gain+=rx.x;
+        int shifted=offset-n;
+        if (std::abs(shifted)<=radius) {
+            vec2 shifted_rx=iq_rf_kernel(float(shifted),4.2f/16,0.75f/16,ut,vt,false,0.0f);
+            value+=std::complex<double>(tx.x,tx.y)*std::complex<double>(shifted_rx.x,shifted_rx.y);
+        }
+    }
+    return value.real()/(tx_gain*rx_gain);
+}
+int main() {
+    if (iq_rf_taps(0.25f)>IQ_RF_FILTER_MAX_TAPS) throw std::runtime_error("RF tap cap too small");
+    for (bool vsb : {false,true}) {
+        double upper_edge=std::abs(response(4.2,vsb,0.55f,0.5f));
+        double lower_edge=std::abs(response(-0.75,vsb,0.55f,0.5f));
+        if (std::abs(upper_edge-(vsb ? 1.0 : 0.5))>0.02 ||
+            std::abs(lower_edge-0.5)>0.02)
+            throw std::runtime_error("incorrect sideband edge response");
+        for (auto rolloff : {0.25f,0.5f,1.0f}) {
+            double upper=std::abs(response(2.0,vsb,rolloff,rolloff));
+            double lower=std::abs(response(-2.0,vsb,rolloff,rolloff));
+            if (std::abs(upper-(vsb ? 2.0 : 1.0))>0.02 || lower>0.01)
+                throw std::runtime_error("incorrect asymmetric sideband response");
+            if (std::abs(response(0,vsb,rolloff,rolloff)-std::complex<double>(1,0))>1e-5)
+                throw std::runtime_error("carrier gain is not unity");
+            if (std::abs(response(5.5,vsb,rolloff,rolloff))>0.01)
+                throw std::runtime_error("insufficient upper stopband rejection");
+        }
+    }
+    for (double f : {0.1,0.5,0.75,1.0,2.0,3.0,3.8}) {
+        auto sum=response(f,true,0.55f,0.5f)+response(-f,true,0.55f,0.5f);
+        if (std::abs(sum-std::complex<double>(2,0))>0.02)
+            throw std::runtime_error("VSB sidebands are not complementary");
+    }
+    struct RegionalResponse { double chroma; float upper, rolloff; };
+    for (auto region : {RegionalResponse{3.579545,4.2f,0.55f},
+                        RegionalResponse{4.433619,5.0f,1.75f},
+                        RegionalResponse{4.433619,5.5f,1.25f}}) {
+        auto tx = [&](double f, bool vsb) {
+            return response(f,vsb,region.rolloff,0.5f,vsb ? 0.0f : 1.0f,region.upper);
+        };
+        auto rx = [&](double f) {
+            return response(f,false,region.rolloff,0.5f,0.0f,region.upper);
+        };
+        if (std::abs(tx(0,false)-std::complex<double>(1,0))>1e-5)
+            throw std::runtime_error("consumer TX carrier gain is not unity");
+        if (std::abs(tx(0.1,false)-std::complex<double>(1,0))>0.01)
+            throw std::runtime_error("consumer TX response is unstable near DC");
+        for (double f : {region.chroma-0.1,region.chroma,region.chroma+0.1}) {
+            auto consumer=(tx(f,false)*rx(f)+std::conj(tx(-f,false)*rx(-f)))/2.0;
+            auto vsb=(tx(f,true)*rx(f)+std::conj(tx(-f,true)*rx(-f)))/2.0;
+            double tolerance=f==region.chroma ? 0.01 : 0.03;
+            if (std::abs(consumer/vsb-std::complex<double>(1,0))>tolerance)
+                throw std::runtime_error("consumer chroma gain does not match VSB");
+        }
+        for (double f : {-0.75,-1.0,-2.0}) {
+            if (std::abs(tx(f,false)-rx(f))>0.01)
+                throw std::runtime_error("consumer TX shelf changes the lower sideband");
+        }
+        double f=region.chroma;
+        auto vsb=(tx(f,true)*rx(f)+std::conj(tx(-f,true)*rx(-f)))/2.0;
+        for (float tracking : {0.0f,0.5f,1.0f,2.0f}) {
+            auto tracked_tx = [&](double frequency) {
+                return response(frequency,false,region.rolloff,0.5f,tracking,region.upper);
+            };
+            if (std::abs(tracked_tx(0)-std::complex<double>(1,0))>1e-5)
+                throw std::runtime_error("tracking changes DC gain");
+            auto consumer=(tracked_tx(f)*rx(f)+std::conj(tracked_tx(-f)*rx(-f)))/2.0;
+            if (std::abs(consumer/vsb-std::complex<double>(0.5+0.5*tracking,0))>0.01)
+                throw std::runtime_error("tracking does not adjust consumer chroma gain");
+            if (tracking==0.0f && std::abs(tracked_tx(f)-rx(f))>1e-7)
+                throw std::runtime_error("zero tracking is not the pure bandpass");
+        }
+    }
+    if (std::abs(response(0.75,false,0.55f,0.5f,1.0f)-
+                 response(0.75,true,0.55f,0.5f))<0.2)
+        throw std::runtime_error("consumer TX no longer differs from VSB near the vestige");
+    if (std::abs(response(1.65,false,0.55f,0.5f,1.0f,4.2f,1.5f)-
+                 response(1.65,true,0.55f,0.5f,0.0f,4.2f,1.5f))<0.2)
+        throw std::runtime_error("consumer shelf does not follow the vestigial edge");
+    if (std::abs(consumer_impulse(8))>0.027)
+        throw std::runtime_error("consumer TX/RX ringing exceeds the 0.5 us target");
+}
+''', encoding='utf-8')
+        subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+        subprocess.run([str(executable)], check=True)
+
+    def test_rf_envelope_conversion_rejects_aliasing_and_reconstructs(self):
+        compiler = shutil.which('g++')
+        if compiler is None:
+            self.skipTest('g++ is required to exercise shader functions')
+        h, _ = _iq_coefficients(0.01)
+        coefficients = ','.join(f'{h[k]:.12e}f' for k in sorted(h))
+        common = (ROOT / 'shaders' / 'cv-iq-common.inc').read_text(encoding='utf-8')
+        analyse = shader_function((ROOT / 'shaders' / 'cv-rf-iq.slang').read_text(encoding='utf-8'),
+                                  'void main(').replace('void main(', 'void analyse(')
+        synthesise = shader_function((ROOT / 'shaders' / 'iq-rf-cv.slang').read_text(encoding='utf-8'),
+                                     'void main(').replace('void main(', 'void synthesise(')
+        interpolation = shader_function(common, 'float rf_iq_interpolation_tap(')
+        source = self.root / 'rf-conversion.cpp'
+        executable = self.root / 'rf-conversion'
+        source.write_text(r'''
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+#include <vector>
+using std::floor; using std::sin;
+const float PI=3.14159265358979323846f;
+''' + f'const int CV_IQ_MAX_TAPS={len(h)}; const float CV_IQ_H[] = {{{coefficients}}};\n' + r'''
+struct vec2 { float x,y; vec2(float a=0,float b=0): x(a),y(b) {} };
+vec2 operator*(vec2 a,vec2 b) { return {a.x*b.x,a.y*b.y}; }
+vec2 floor(vec2 a) { return {floor(a.x),floor(a.y)}; }
+struct vec4 {
+    float r,g,b,a;
+    vec4(float v=0): r(v),g(v),b(v),a(v) {}
+    vec4(float a,float b,float c,float d): r(a),g(b),b(c),a(d) {}
+};
+struct Size { vec2 xy{64,64}; };
+struct { Size OutputSize,SourceSize; } config;
+vec2 vTexCoord; vec4 FragColor; int Source;
+float CVLength=2001,IQLength=1001,CVWidth=64,IQWidth=32,TextureFits=1,InterpGain=0;
+std::vector<vec4> input;
+int source_width=64;
+float mod(float a,float b) { return a-b*floor(a/b); }
+vec4 fetch_input_sample(int,vec2,float index,float width,float limit) {
+    if (int(width)!=source_width) throw std::runtime_error("incorrect packed stride");
+    return input[std::clamp(int(floor(index)),0,int(limit))];
+}
+''' + interpolation + '\n' + analyse + '\n' + synthesise + r'''
+int main() {
+    for (int k=0;k<CV_IQ_MAX_TAPS;++k) InterpGain+=rf_iq_interpolation_tap(k);
+    for (double frequency : {0.0,4.2,6.0,10.0,12.0}) {
+        std::vector<vec4> original(2001), envelope(1001);
+        for (int n=0;n<2001;++n)
+            original[n]=vec4(float(std::cos(2*double(PI)*frequency*n/32+0.37)),0,0,1);
+        input=original; source_width=64;
+        for (int n=0;n<1001;++n) {
+            vTexCoord=vec2((n%32+0.5f)/64,(n/32+0.5f)/64);
+            analyse();
+            envelope[n]=FragColor;
+            if (FragColor.g!=0) throw std::runtime_error("RF envelope is not real");
+        }
+        input=envelope; source_width=32;
+        for (int n=200;n<1800;++n) {
+            vTexCoord=vec2((n%64+0.5f)/64,(n/64+0.5f)/64);
+            synthesise();
+            float expected=frequency<=6.0 ? original[n].r : 0.0f;
+            if (std::abs(FragColor.r-expected)>0.01)
+                throw std::runtime_error("RF conversion response differs");
+        }
+        vTexCoord=vec2((2001%64+0.5f)/64,(2001/64+0.5f)/64);
+        synthesise();
+        if (FragColor.r!=0) throw std::runtime_error("padding not cleared");
+        TextureFits=0; synthesise();
+        if (FragColor.r!=1 || FragColor.b!=1) throw std::runtime_error("undersized output not flagged");
+        TextureFits=1;
+    }
+}
+''', encoding='utf-8')
+        subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+        subprocess.run([str(executable)], check=True)
+
+    def test_rf_filter_processes_complex_packed_samples(self):
+        compiler = shutil.which('g++')
+        if compiler is None:
+            self.skipTest('g++ is required to exercise shader functions')
+        menu = (ROOT / 'shaders' / 'menus' / 'parameters' / 'iq-rf-filter.inc').read_text(encoding='utf-8')
+        self.assertRegex(menu, r'(?m)^#pragma parameter IQ_RF_TRACKING "Tracking \(%\)" 50\.0 0\.0 100\.0 1\.0$')
+        rf = (ROOT / 'shaders' / 'iq-rf-filter-common.inc').read_text(encoding='utf-8')
+        window = (ROOT / 'shaders' / 'window.inc').read_text(encoding='utf-8')
+        fragment = (ROOT / 'shaders' / 'iq-rf-filter-fragment.inc').read_text(encoding='utf-8')
+        functions = '\n'.join((
+            re.search(r'^const float IQ_RF_CONSUMER_SHELF_OFFSET_MHZ = [^;]+;', rf, re.MULTILINE).group(),
+            shader_function(window, 'float hamming('),
+            shader_function(rf, 'float iq_rf_taps('),
+            shader_function(rf, 'float iq_rf_tracking('),
+            shader_function(rf, 'vec2 iq_rf_kernel('),
+            shader_function(fragment, 'void main()').replace('void main()', 'void filter_sample()', 1),
+        ))
+        functions = re.sub(r'(?<![\w.])(\d+\.\d+(?:[eE][+-]?\d+)?)\b', r'\1f', functions)
+        source = self.root / 'rf-filter.cpp'
+        executable = self.root / 'rf-filter'
+        cap = self.results()['iq-rf-filter-common.inc']['Hamming']
+        source.write_text(r'''
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+#include <vector>
+using std::abs; using std::ceil; using std::cos; using std::floor; using std::max; using std::sin;
+const float PI=3.14159265358979323846f;
+const float IQ_RF_HAMMING_TRANSITION=3.3f;
+const float DSP_SD_IQ_WORKING_FS=16.0e6f;
+bool IQ_RF_TRANSMITTER=false;
+''' + f'const int IQ_RF_FILTER_MAX_TAPS={cap};\n' + r'''
+struct vec2 {
+    float x,y;
+    vec2(float a=0): x(a),y(a) {}
+    vec2(float a,float b): x(a),y(b) {}
+    vec2& operator+=(vec2 v) { x+=v.x; y+=v.y; return *this; }
+};
+vec2 operator*(vec2 a,vec2 b) { return {a.x*b.x,a.y*b.y}; }
+vec2 operator/(vec2 a,float b) { return {a.x/b,a.y/b}; }
+vec2 floor(vec2 a) { return {floor(a.x),floor(a.y)}; }
+struct vec4 {
+    float x,y,z,w; vec2 rg;
+    vec4(float a=0): x(a),y(a),z(a),w(a),rg(a) {}
+    vec4(float a,float b,float c,float d): x(a),y(b),z(c),w(d),rg(a,b) {}
+    vec4(vec2 a,float b,float c): x(a.x),y(a.y),z(b),w(c),rg(a) {}
+};
+struct Size { vec2 xy{64,64}; };
+struct { Size OutputSize,SourceSize; } config;
+struct { float IQ_RF_UPPER_BANDWIDTH=4.2f, IQ_RF_VESTIGE_BANDWIDTH=0.75f, IQ_RF_TRACKING=50.0f; } global;
+vec2 vTexCoord; vec4 FragColor,RFDesign;
+float IQWidth=32,IQLength=1001,TextureFits=1; int Source;
+std::vector<vec4> input;
+vec4 fetch_input_sample(int,vec2,float index,float width,float limit) {
+    if (width!=32) throw std::runtime_error("incorrect IQ stride");
+    return input[std::clamp(int(floor(index)),0,int(limit))];
+}
+''' + functions + r'''
+int main() {
+    for (bool transmitter : {false,true}) {
+    IQ_RF_TRANSMITTER=transmitter;
+    for (bool vsb : {false,true}) {
+    for (float percent : {0.0f,25.0f,50.0f,100.0f}) {
+        global.IQ_RF_TRACKING=percent;
+        float tracking=iq_rf_tracking(vsb,percent);
+        float ut=iq_rf_taps(0.55f), vt=iq_rf_taps(0.5f), gain=0;
+        int radius=int((max(ut,vt)-1)/2);
+        for (int n=-radius;n<=radius;++n)
+            gain+=iq_rf_kernel(float(n),4.2f/16,0.75f/16,ut,vt,vsb,tracking).x;
+        RFDesign=vec4(ut,vt,gain,vsb ? 1 : 0);
+        for (float frequency : {-2.0f,0.0f,2.0f}) {
+            input.clear();
+            for (int n=0;n<1001;++n) {
+                float phase=2*PI*frequency*n/16;
+                input.emplace_back(cos(phase),sin(phase),0,1);
+            }
+            for (int n : {0,250,255,256,257,400,700,1000}) {
+                if (frequency!=0 && (n==0 || n==1000)) continue;
+                vTexCoord=vec2((n%32+0.5f)/64,(n/32+0.5f)/64);
+                filter_sample();
+                float expected_tracking=transmitter && !vsb ? percent/50.0f : 0.0f;
+                float amplitude=frequency<0 ? 0 : frequency==0 ? 1 : vsb ? 2 : 1+expected_tracking;
+                float phase=2*PI*frequency*n/16;
+                if (std::abs(FragColor.x-amplitude*cos(phase))>0.02 ||
+                    std::abs(FragColor.y-amplitude*sin(phase))>0.02)
+                    throw std::runtime_error("complex filter output differs");
+            }
+            }
+        }
+        }
+    }
+    vTexCoord=vec2((1001%32+0.5f)/64,(1001/32+0.5f)/64);
+    filter_sample();
+    if (FragColor.x!=0 || FragColor.y!=0) throw std::runtime_error("padding not cleared");
+    TextureFits=0; filter_sample();
+    if (FragColor.x!=1 || FragColor.z!=1) throw std::runtime_error("invalid texture not flagged");
+}
+''', encoding='utf-8')
+        subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+        subprocess.run([str(executable)], check=True)
+
     def test_sys_yc_filter_supports_svideo_output_mode(self):
         shader = (ROOT / 'shaders' / 'sys-yc-filter.slang').read_text(encoding='utf-8')
         self.assertIn('#include "menus/parameters/sys-encode.inc"', shader)
