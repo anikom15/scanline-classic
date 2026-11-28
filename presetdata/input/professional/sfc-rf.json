@@ -1,8 +1,8 @@
 {
-  "filename" : "sfc-composite-iq-test",
+  "filename" : "sfc-rf",
   "type" : "professional",
-  "title" : "Super Famicom composite IQ round-trip test",
-  "description" : "Experimental half-rate IQ analysis and synthesis without RF processing.",
+  "title" : "Super Famicom RF",
+  "description" : "NTSC-J variant",
   "pipelines" : [
     "sys/rgb-component-composite-iq.json",
     "disp/crt-composite-sd.json",

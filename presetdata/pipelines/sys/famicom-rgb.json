@@ -12,15 +12,6 @@
         "frame" : {
             "scale_type" : ["absolute", "absolute"],
             "scale" : [2048.0, 2048.0]
-        },
-        "noise-txrx" : {
-            "filter_linear" : true,
-            "scale_type" : ["absolute", "absolute"],
-            "scale" : [2048.0, 2048.0]
-        },
-        "bandlimit" : {
-            "scale_type" : ["absolute", "absolute"],
-            "scale" : [2048.0, 2048.0]
         }
     }
 }

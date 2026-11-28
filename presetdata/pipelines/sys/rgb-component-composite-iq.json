@@ -7,9 +7,10 @@
         "component" : "sys-component",
         "mod" : "sys-component-yc",
         "amp" : "sys-cv-amp",
+        "noise-cv" : "noise-txrx-dsp",
         "cv-iq" : "cv-iq",
-        "iq-cv" : "iq-cv",
-        "noise-txrx" : "noise-txrx-dsp"
+        "noise-txrx" : "noise-txrx-dsp",
+        "iq-cv" : "iq-cv"
     },
     "options" : {
         "frame" : {
@@ -17,19 +18,6 @@
             "scale" : [2048.0, 2048.0]
         },
         "bandlimit" : {
-            "scale_type" : ["absolute", "absolute"],
-            "scale" : [1024.0, 1024.0]
-        },
-        "cv-iq" : {
-            "scale_type" : ["absolute", "absolute"],
-            "scale" : [1024.0, 1024.0]
-        },
-        "iq-cv" : {
-            "scale_type" : ["absolute", "absolute"],
-            "scale" : [1024.0, 1024.0]
-        },
-        "noise-txrx" : {
-            "filter_linear" : true,
             "scale_type" : ["absolute", "absolute"],
             "scale" : [1024.0, 1024.0]
         }

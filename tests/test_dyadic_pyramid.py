@@ -310,8 +310,18 @@ int main() {
                 self.assertNotIn('deltav', keys)
                 self.assertFalse(any(key.startswith('mip') for key in keys))
                 noise = data['options']['noise-txrx']
-                self.assertEqual(noise['scale_type'], ['absolute', 'absolute'])
-                self.assertEqual(noise['scale'], [2048.0, 2048.0] if pixel else [1024.0, 1024.0])
+                self.assertEqual(noise, {'filter_linear': True})
+                previous_sizes = [
+                    data['options'][key]['scale']
+                    for key in keys[:keys.index('noise-txrx')]
+                    if 'scale' in data['options'].get(key, {})
+                ]
+                self.assertEqual(previous_sizes[-1], [2048.0, 2048.0] if pixel else [1024.0, 1024.0])
+
+        for name in ('rgb-vga.json', 'famicom-rgb.json', 'famicom-rgb-ttl.json'):
+            with self.subTest(pipeline=name):
+                data = json.loads((root / name).read_text(encoding='utf-8'))
+                self.assertNotIn('bandlimit', data['options'])
 
     def test_direct_causal_noise_stages(self):
         compiler = shutil.which('g++')
