@@ -1,16 +1,15 @@
 {
-  "filename" : "aaa-generic-ntscj-rgb",
+  "filename" : "aaa-generic-rgb",
   "type" : "professional",
-  "title" : "Generic RGB shader set (NTSC-J)",
-  "description" : "For use with any standard definition TV-based system.",
+  "title" : "Generic RGB shader set",
+  "description" : "For use with any standard-definition TV-based system.",
   "pipelines" : [
     "sys/rgb.json",
     "disp/crt-rgb-sd.json",
     "misc/post.json"
   ],
   "parameter_sets" : [
-    "sys/generic/ntscj.json",
-    "disp/ntscj.json",
+    "sys/generic/base.json",
     "disp/trinitron.json",
     "disp/tvl-m-600.json"
   ],

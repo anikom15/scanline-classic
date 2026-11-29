@@ -25,10 +25,12 @@
 #include "color.inc"
 #include "tools/zebra.inc"
 
+#pragma include_optional "../config/options.cfg"
+#include "region-select.inc"
+#include "menus/parameters/region-select.inc"
 #include "menus/parameters/colorimetry.inc"
 #include "menus/parameters/user-common.inc"
 
-#pragma include_optional "../config/options.cfg"
 
 #ifdef OPTION_OUTPUT_CHROMATIC_ADAPTATION
 const float OUTPUT_CHROMATIC_ADAPTATION = OPTION_OUTPUT_CHROMATIC_ADAPTATION;
@@ -80,6 +82,7 @@ layout(push_constant) uniform Push
     vec4 SourceSize;
     vec4 OutputSize;
     uint FrameCount;
+    float OriginalFPS;
     float R_X;
     float R_Y;
     float G_X;
@@ -88,14 +91,8 @@ layout(push_constant) uniform Push
     float B_Y;
     float W_X;
     float W_Y;
-    float CHROMATIC_ADAPTATION;
-    float ADAPTATION_LEVEL;
-    float GAMUT_SELECT;
-    float GAMUT_COMPRESSION;
-
     float COLORIMETRY_PRESET;
-    float VIEWING_ENVIRONMENT;
-    float TONEMAP_TYPE;
+    float REGION_SELECT_525;
     float EnableHDR;
 
     float USER_PICTURE;
@@ -111,7 +108,7 @@ layout(push_constant) uniform Push
 
 } config;
 
-#define COLORIMETRY_PRESET config.COLORIMETRY_PRESET
+#define COLORIMETRY_PRESET region_resolve_colorimetry(config.COLORIMETRY_PRESET, config.OriginalFPS, config.REGION_SELECT_525)
 #define R_X config.R_X
 #define R_Y config.R_Y
 #define G_X config.G_X

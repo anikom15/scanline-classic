@@ -34,10 +34,12 @@
 #include "comb.inc"
 
 #include "menus/parameters/display-svideo.inc"
+#pragma include_optional "../config/options.cfg"
+#include "region-select.inc"
+#include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 #include "menus/parameters/user-video.inc"
 
-#pragma include_optional "../config/options.cfg"
 
 #include "timing-profiles.inc"
 #include "raster-mapping.inc"
@@ -89,7 +91,7 @@ layout(push_constant) uniform Push
 
 #define PIXEL_CLOCK_MODE timing_profile_pixel_mode(TIMING_PROFILE_MODE, config.PIXEL_CLOCK_MODE)
 #define PIXEL_CLOCK timing_profile_pixel_value(TIMING_PROFILE_MODE, timing_decimal_value(vec3(config.PIXEL_CLOCK_WHOLE, global.PIXEL_CLOCK_FRAC6, config.PIXEL_CLOCK_FRAC11)))
-#define SC_FREQ_MODE timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE)
+#define SC_FREQ_MODE timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625)
 #define SC_FREQ timing_decimal_value(vec3(config.SC_FREQ_WHOLE, global.SC_FREQ_FRAC6, global.SC_FREQ_FRAC11))
 #define H_FREQ_MODE timing_profile_h_mode(TIMING_PROFILE_MODE, config.H_FREQ_MODE)
 #define H_FREQ timing_profile_h_freq(TIMING_PROFILE_MODE, config.H_FREQ)
@@ -102,7 +104,7 @@ layout(push_constant) uniform Push
 
 #define DSP_WORKING_FS (DSP_SD_WORKING_FS / 1.0e6)
 
-#define DECODER_SETUP config.DECODER_SETUP
+#define DECODER_SETUP region_resolve_decoder_setup(config.DECODER_SETUP, config.OriginalFPS, global.REGION_SELECT_525)
 #define PAL_DECODER_MODE config.PAL_DECODER_MODE
 
 #define USER_COLOR config.USER_COLOR
@@ -115,6 +117,8 @@ layout(push_constant) uniform Push
 layout(std140, binding = 0) uniform UBO
 {
     float TIMING_PROFILE;
+    float REGION_SELECT_525;
+    float REGION_SELECT_625;
     mat4 MVP;
     float SC_FREQ_FRAC6;
     float SC_FREQ_FRAC11;
@@ -144,14 +148,20 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS);
+    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625);
     timing_profile_raster_descriptor(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount,
         FIELD_ODD, vRasterPattern, vRasterExceptions);
     float debug_pal = 0.0;
 #ifdef OPTION_DEBUG
     debug_pal = global.DEBUG_PAL;
 #endif
-    DecoderPal = signal_pal(TIMING_PROFILE_MODE, config.OriginalFPS, debug_pal);
+    DecoderPal = region_display_pal(signal_pal(TIMING_PROFILE_MODE, config.OriginalFPS, debug_pal),
+        config.OriginalFPS, global.REGION_SELECT_525);
+    float display_carrier_mode = region_display_carrier_mode(
+        config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625);
+    vec3 display_carrier_parts = display_carrier_mode < 0.0 ? vec3(-1.0)
+        : display_carrier_mode == 3.0 ? PAL_M_FSC_PARTS
+        : display_carrier_mode == 6.0 ? PAL_N_FSC_PARTS : vec3(display_carrier_mode);
 
     InitialSubcarrierPhaseFrac = contract_initial_subcarrier_phase_frac(
         config.OriginalSize.xy, config.OriginalFPS, config.FrameCount,
@@ -167,7 +177,7 @@ void main()
         PHASE_ZERO,
         timing_profile_field_clock_numerators(TIMING_PROFILE_MODE),
         timing_profile_field_clock_denominators(TIMING_PROFILE_MODE),
-        timing_profile_first_field_odd(TIMING_PROFILE_MODE, -1.0)
+        timing_profile_first_field_odd(TIMING_PROFILE_MODE, -1.0), display_carrier_parts
     );
 
     FrameWidth = timing_profile_rate_width(TIMING_PROFILE_MODE, contract_working_frame_width(
@@ -203,6 +213,7 @@ void main()
         config.OriginalFPS,
         SC_FREQ_MODE, SC_FREQ
     );
+    Fsc = compute_receiver_subcarrier_freq(display_carrier_mode, Fsc, config.OriginalFPS);
 
     HorizontalFrequency = contract_h_frequency(
         config.OriginalFPS,

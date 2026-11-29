@@ -13,7 +13,8 @@ void main()
         return;
     }
     float fs_mhz = DSP_SD_IQ_WORKING_FS / 1.0e6;
-    float upper = global.IQ_RF_UPPER_BANDWIDTH / fs_mhz;
+    vec2 rf_upper_parameters = iq_rf_upper_parameters(config.OriginalFPS);
+    float upper = rf_upper_parameters.x / fs_mhz;
     float vestige = global.IQ_RF_VESTIGE_BANDWIDTH / fs_mhz;
     int radius = int((max(RFDesign.x, RFDesign.y) - 1.0) * 0.5);
     bool vsb = RFDesign.w > 0.5;

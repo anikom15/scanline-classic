@@ -7,8 +7,9 @@
 #include "contract.inc"
 #include "dsp.inc"
 #include "filter-taps.inc"
-#include "menus/parameters/sys-timing.inc"
 #pragma include_optional "../config/options.cfg"
+#include "menus/parameters/region-select.inc"
+#include "menus/parameters/sys-timing.inc"
 #include "timing-profiles.inc"
 
 layout(push_constant) uniform Push
@@ -32,6 +33,8 @@ layout(std140, set = 0, binding = 0) uniform UBO
     uint FrameCount;
     float FIELD_ODD;
     float TIMING_PROFILE;
+    float REGION_SELECT_525;
+    float REGION_SELECT_625;
     mat4 MVP;
     float SC_FREQ_FRAC6;
     float SC_FREQ_FRAC11;
@@ -39,6 +42,7 @@ layout(std140, set = 0, binding = 0) uniform UBO
     float PIXEL_CLOCK_FRAC11;
 #ifdef IQ_FILTER_DOMAIN
     float IQ_TX_FILTER_MODE;
+    float IQ_RF_REGION_MODE;
     float IQ_RF_TRACKING;
     float IQ_RF_UPPER_BANDWIDTH;
     float IQ_RF_VESTIGE_BANDWIDTH;

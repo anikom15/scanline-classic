@@ -14,7 +14,6 @@
     "sys/3do/base.json",
     "sys/3do/pal.json",
     "sys/3do/svideo.json",
-    "disp/pal.json",
     "disp/trinitron.json",
     "disp/tvl-m-600.json"
   ],

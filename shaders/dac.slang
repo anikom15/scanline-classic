@@ -34,9 +34,11 @@
 #include "subframe.inc"
 
 #include "menus/parameters/digital-component.inc"
+#pragma include_optional "../config/options.cfg"
+#include "region-select.inc"
+#include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-encode.inc"
 
-#pragma include_optional "../config/options.cfg"
 
 #ifdef OPTION_DEBUG
 #pragma parameter DEBUG_DAC_HEADER " —— Debug DAC —— " 0.0 0.0 0.0 0.0
@@ -50,10 +52,13 @@ layout(push_constant) uniform Push
     uint FrameCount;
     uint CurrentSubFrame;
     uint TotalSubFrames;
+    float OriginalFPS;
     float WORKING_BITS;
     float DAC_BITS;
     float DITHER;
     float ENCODER_SETUP;
+    float REGION_SELECT_525;
+    float REGION_SELECT_625;
     float VIDEO_MODE;
     float SYS_BIAS_Y;
     float SYS_BIAS_U;
@@ -76,7 +81,7 @@ layout(push_constant) uniform Push
 #define WORKING_BITS config.WORKING_BITS
 #define DAC_BITS config.DAC_BITS
 #define DITHER config.DITHER
-#define ENCODER_SETUP config.ENCODER_SETUP
+#define ENCODER_SETUP region_resolve_encoder_setup(config.ENCODER_SETUP, config.OriginalFPS, config.REGION_SELECT_525)
 #define VIDEO_MODE config.VIDEO_MODE
 #define SYS_BIAS_Y config.SYS_BIAS_Y
 #define SYS_BIAS_U config.SYS_BIAS_U

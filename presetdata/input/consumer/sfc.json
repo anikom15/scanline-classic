@@ -1,5 +1,5 @@
 {
-  "filename" : "sfc_sfcjr",
+  "filename" : "sfc_snes",
   "type" : "consumer",
   "title" : "Super Famicom composite shader set",
   "description" : "All models included an A/V cable with the console.",
@@ -10,9 +10,9 @@
   ],
   "parameter_sets" : [
     "sys/sfc/base.json",
-    "disp/ntscj.json",
-    "disp/trinitron.json",
-    "disp/consumer-color-ntsc.json",
+    "disp/tv.json",
+    "disp/consumer-color.json",
+    "disp/deflicker-pal.json",
     "disp/tvl-a-450.json"
   ],
   "parameter_overrides" : {

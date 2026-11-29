@@ -447,6 +447,8 @@ int main() {
         menu = (ROOT / 'shaders' / 'menus' / 'parameters' / 'iq-rf-filter.inc').read_text(encoding='utf-8')
         self.assertRegex(menu, r'(?m)^#pragma parameter IQ_RF_TRACKING "Tracking \(%\)" 50\.0 0\.0 100\.0 1\.0$')
         rf = (ROOT / 'shaders' / 'iq-rf-filter-common.inc').read_text(encoding='utf-8')
+        region = (ROOT / 'shaders' / 'region-select.inc').read_text(encoding='utf-8')
+        rf_region = (ROOT / 'shaders' / 'rf-region.inc').read_text(encoding='utf-8')
         window = (ROOT / 'shaders' / 'window.inc').read_text(encoding='utf-8')
         fragment = (ROOT / 'shaders' / 'iq-rf-filter-fragment.inc').read_text(encoding='utf-8')
         functions = '\n'.join((
@@ -455,6 +457,9 @@ int main() {
             shader_function(rf, 'float iq_rf_taps('),
             shader_function(rf, 'float iq_rf_tracking('),
             shader_function(rf, 'vec2 iq_rf_kernel('),
+            shader_function(region, 'float region_resolve_625('),
+            shader_function(rf_region, 'vec2 rf_region_upper_parameters('),
+            shader_function(rf_region, 'vec2 iq_rf_upper_parameters('),
             shader_function(fragment, 'void main()').replace('void main()', 'void filter_sample()', 1),
         ))
         functions = re.sub(r'(?<![\w.])(\d+\.\d+(?:[eE][+-]?\d+)?)\b', r'\1f', functions)
@@ -467,6 +472,12 @@ int main() {
 #include <stdexcept>
 #include <vector>
 using std::abs; using std::ceil; using std::cos; using std::floor; using std::max; using std::sin;
+bool isinf(float value) { return std::isinf(value); }
+float uintBitsToFloat(unsigned int bits) {
+    union { unsigned int integer; float floating; } value;
+    value.integer = bits;
+    return value.floating;
+}
 const float PI=3.14159265358979323846f;
 const float IQ_RF_HAMMING_TRANSITION=3.3f;
 const float DSP_SD_IQ_WORKING_FS=16.0e6f;
@@ -488,8 +499,9 @@ struct vec4 {
     vec4(vec2 a,float b,float c): x(a.x),y(a.y),z(b),w(c),rg(a) {}
 };
 struct Size { vec2 xy{64,64}; };
-struct { Size OutputSize,SourceSize; } config;
-struct { float IQ_RF_UPPER_BANDWIDTH=4.2f, IQ_RF_VESTIGE_BANDWIDTH=0.75f, IQ_RF_TRACKING=50.0f; } global;
+struct { Size OutputSize,SourceSize; float OriginalFPS=60.0f; } config;
+struct { float IQ_RF_REGION_MODE=0.0f, REGION_SELECT_625=0.0f, IQ_RF_UPPER_BANDWIDTH=4.2f,
+         IQ_RF_UPPER_ROLLOFF=0.55f, IQ_RF_VESTIGE_BANDWIDTH=0.75f, IQ_RF_TRACKING=50.0f; } global;
 vec2 vTexCoord; vec4 FragColor,RFDesign;
 float IQWidth=32,IQLength=1001,TextureFits=1; int Source;
 std::vector<vec4> input;

@@ -26,10 +26,12 @@
 #include "common.inc"
 #include "color.inc"
 
+#pragma include_optional "../config/options.cfg"
+#include "region-select.inc"
+#include "menus/parameters/region-select.inc"
 #include "menus/parameters/colorimetry.inc"
 #include "menus/parameters/phosphor.inc"
 
-#pragma include_optional "../config/options.cfg"
 
 #ifdef OPTION_DEBUG
 #pragma parameter DEBUG_PHOSPHOR_TRICHROME_HEADER " —— Debug Phosphor Trichrome —— " 0.0 0.0 0.0 0.0
@@ -57,6 +59,8 @@ layout(push_constant) uniform Push
     float W_X;
     float W_Y;
     float COLORIMETRY_PRESET;
+    float REGION_SELECT_525;
+    float REGION_SELECT_625;
 
 #ifdef OPTION_DEBUG
     float PHOSPHOR_BYPASS;
@@ -79,7 +83,7 @@ layout(push_constant) uniform Push
 #define PHOSPHOR_DECAY_0P1_G config.PHOSPHOR_DECAY_0P1_G
 #define PHOSPHOR_DECAY_0P1_B config.PHOSPHOR_DECAY_0P1_B
 
-#define COLORIMETRY_PRESET config.COLORIMETRY_PRESET
+#define COLORIMETRY_PRESET region_resolve_colorimetry(config.COLORIMETRY_PRESET, config.OriginalFPS, config.REGION_SELECT_525)
 #define R_X config.R_X
 #define R_Y config.R_Y
 #define G_X config.G_X

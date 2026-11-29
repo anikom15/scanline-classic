@@ -9,6 +9,10 @@ without any warranty.
 
 A quick reference to common parameters across Scanline Classic presets and shaders. Values shown are typical ranges.
 
+For saved presets using the previous setup and colorimetry numbering, migrate
+`DECODER_SETUP` and `ENCODER_SETUP` values 0/1/2 to 1/2/0, and
+`COLORIMETRY_PRESET` values 0/1/2/3/4/5 to 1/2/3/4/5/0.
+
 ## User Settings
 
 Represents controls accessible to an end user.
@@ -110,6 +114,18 @@ Output-adaptation policy is configured globally in `config/options.cfg` using:
 
 Represents controls available either through the service menu, from the back of the unit, or otherwise practically possible for a technician to adjust.
 
+### Region Selection
+
+  * REGION_SELECT_525 - 525-line region (0 auto, 1 NTSC-J, 2 NTSC-M, 3 PAL-M): Selects the regional standard for 525-line sources
+
+  * REGION_SELECT_625 - 625-line region (0 auto, 1 PAL-G, 2 PAL-I, 3 PAL-B, 4 PAL-H, 5 PAL-N, 6 PAL-D/K): Selects the 625-line display and RF standard; PAL-N has a distinct display chroma carrier
+
+  * OPTION_DEFAULT_REGION_525, OPTION_DEFAULT_REGION_625 - Compile-time defaults for the region selectors; runtime selector values override these defaults
+
+  If a PAL-M or PAL-N system timing is not defined, NTSC-M or PAL-G system
+  timing is used respectively, while the display still decodes PAL-M or PAL-N.
+  The resulting timing and subcarrier mismatch can distort or remove color.
+
 ### Geometry
 
   * UNDERSCAN - Underscan (%): The amount of extra space to display when the underscan mode is enabled
@@ -128,13 +144,13 @@ Represents controls available either through the service menu, from the back of 
 
 ### Scan Raster
 
-  * DOUBLE_REFRESH - Double refresh rate (eliminates flicker): Some PAL displays worked at 100 Hz instead of 50 Hz. This simulates that effect by eliminating flicker; makes use of subframes when available
+  * DOUBLE_REFRESH - Double refresh rate (off, 625-line only, all systems): Selects whether to eliminate interlace flicker. Value 1 applies to sources at or below 55 Hz; value 2 applies to all sources. Uses subframes when available.
 
   * SCANLINE_BLANK_WEIGHT - Blank scanline weight (%): Controls how much blank scanlines are darkened. Simulates how different beam spot sizes and TVL can affect blank scanline visibility
 
 ### S-Video Input
 
-  * DECODER_SETUP - Setup (off, on): When enabled, the decoder will pull down the luminance level by 7.5 IRE and then normalize gain after processing
+  * DECODER_SETUP - Setup (auto, off, on): Auto selects setup from the active region; when enabled, the decoder pulls down luminance by 7.5 IRE and normalizes gain after processing
 
   * PAL_DECODER_MODE - PAL Decoder Mode (simple, delay-line, adaptive): Selects the PAL line decoding method. The decoder follows the system timing profile, or the source refresh rate for legacy systems; `DEBUG_PAL` forces PAL phase alternation in debug mode.
 
@@ -150,7 +166,7 @@ Represents controls available either through the service menu, from the back of 
 
 ### Composite Input
 
-  * DECODER_SETUP - Setup (off, on): See S-Video Input
+  * DECODER_SETUP - Setup (auto, off, on): See S-Video Input
 
   * The decoder standard is selected automatically as described under S-Video Input.
 
@@ -216,7 +232,7 @@ These settings represent design parameters that are fixed to the display and can
 
 ### Colorimetry
 
-  * COLORIMETRY_PRESET - Colorimetry preset (off, SMPTE, Japan, EBU, 709): Presets colorimetry to the given standard
+  * COLORIMETRY_PRESET - Colorimetry preset (auto, custom, SMPTE, Japan, EBU, 709): Auto selects colorimetry from the active region; other choices override it
 
   * R_X, R_Y - Phosphor red x/y: Selects the chromaticity coordinate for the red primary when a preset is not used
 
@@ -236,7 +252,7 @@ These settings represent design parameters that are fixed to the display and can
 
 ### Limiter
 
-  * NTSC_CONVERSION - NTSC conversion matrix (off, on): Enables a conversion matrix to approximate 1953 NTSC colors with limited phosphors; approximates non-standard color decoding on consumer-grade televisions
+  * NTSC_CONVERSION - NTSC conversion matrix (off, on): Enables a conversion matrix for 525-line systems to approximate 1953 NTSC colors with limited phosphors; approximates non-standard color decoding on consumer-grade televisions
 
   * NTSC_CONVERSION_WEIGHT - NTSC conversion weight: The level of approximation the display should attempt to correct for when using the NTSC conversion matrix
 
@@ -262,9 +278,16 @@ New DSP RF pipelines use the following shared TX/RX channel settings:
 
   * IQ_RF_TRACKING - Tracking (%): Adjusts consumer transmitter preemphasis from an unboosted bandpass (0%) through the standard compensation (50%, default) to extra boost (100%); ignored by VSB and RX
 
+  * IQ_RF_REGION_MODE - RF system (auto, custom): Auto selects upper-sideband RF parameters from the active region; custom uses the upper-bandwidth and roll-off controls
+
   * IQ_RF_UPPER_BANDWIDTH, IQ_RF_VESTIGE_BANDWIDTH - Upper and vestigial half-gain bandwidths (MHz)
 
   * IQ_RF_UPPER_ROLLOFF, IQ_RF_VESTIGE_ROLLOFF - Upper and vestigial transition widths (MHz); the minimum is 0.25 MHz
+
+  In automatic mode, 525-line regions use 4.2 MHz bandwidth and 0.55 MHz
+  roll-off. 625-line PAL-B/G/H use 5.0 MHz and 1.066 MHz, PAL-I uses 5.5 MHz
+  and 1.25 MHz, PAL-N uses 4.2 MHz and 0.55 MHz, and PAL-D/K uses 6.0 MHz
+  and 0.57 MHz.
 
 The following settings apply to the legacy RF pipeline:
 
@@ -292,7 +315,7 @@ The following settings apply to the legacy RF pipeline:
 
 ### Timing
 
-  * SC_FREQ_MODE - Subcarrier frequency mode (auto, NTSC, PAL, PAL-M, custom, off): Auto mode chooses from the core refresh rate; custom uses the SC_FREQ components.
+  * SC_FREQ_MODE - Subcarrier frequency mode (auto, NTSC, PAL, PAL-M, custom, off, PAL-N): Auto mode chooses from the core refresh rate; custom uses the SC_FREQ components. PAL-N is 3.58205625 MHz.
 
   * SC_FREQ_WHOLE, SC_FREQ_FRAC6, SC_FREQ_FRAC11 - Custom subcarrier frequency in MHz.
 
@@ -354,7 +377,7 @@ These settings are identical in purpose to Display RGB, but apply at the system 
 
 ### Encoder
 
-  * ENCODER_SETUP - Setup (off, on): Pushes the luminance level by 7.5 IRE and normalizes gain before encoding
+  * ENCODER_SETUP - Setup (match display, off, on): Pushes the luminance level by 7.5 IRE and normalizes gain before encoding; “match display” derives the setting from the active display standard
 
   * PAL phase alternation is selected automatically; `DEBUG_PAL` forces it on in debug mode.
 
@@ -439,6 +462,8 @@ These are compile-time options from `config/options.skel.cfg`. Unlike runtime pa
   * OPTION_NOCOLOR - Disable color correction and treat the pipeline effectively as Rec.709
 
   * OPTION_NOCAT - Disable chromatic adaptation (for example, NTSC-J presets will render at 9300K relative to D65)
+
+  * OPTION_DEFAULT_REGION_525, OPTION_DEFAULT_REGION_625 - Set the initial 525-line and 625-line region selector values; unset values default to 0
 
   * OPTION_FLAT - Force flat geometry with no curvature or geometric distortion
 

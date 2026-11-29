@@ -192,7 +192,7 @@ float contract_field_parity(
     if (!(profile_first_odd == -1.0 || profile_first_odd == 0.0 || profile_first_odd == 1.0))
         return uintBitsToFloat(0x7fc00000u);
     bool first_is_odd = profile_first_odd < 0.0
-        ? standard == 1 || (standard >= 3 && original_fps <= 55.0)
+        ? standard == 1 || standard == 5 || (standard >= 3 && original_fps <= 55.0)
         : profile_first_odd > 0.5;
     uint first_odd = first_is_odd ? 1u : 0u;
     uint reversed = (field_odd > 0.5) ? 1u : 0u;
@@ -412,6 +412,16 @@ double timing_remainder(double value, double modulus)
     return remainder;
 }
 
+double timing_gcd(double a, double b)
+{
+    for (int i = 0; i < 80 && b > 0.0lf; ++i) {
+        double remainder = timing_remainder(a, b);
+        a = b;
+        b = remainder;
+    }
+    return a;
+}
+
 // All operands are integers below 2^53. Avoid an overflowing product.
 double timing_multiply_mod(double a, double b, double modulus)
 {
@@ -486,7 +496,7 @@ float contract_initial_subcarrier_phase_frac(
     float shorten_odd_field_time,
     float field_odd, vec3 pixel_clock_parts, vec3 sc_freq_parts, dvec2 profile_pixel_ratio,
     float phase_zero, dvec4 profile_clock_numerators, dvec4 profile_clock_denominators,
-    float profile_first_odd)
+    float profile_first_odd, vec3 receiver_carrier_parts)
 {
     float sc_freq_hz;
     int standard;
@@ -522,7 +532,7 @@ float contract_initial_subcarrier_phase_frac(
         odd_length = double(frame_width) * double(is_interlaced ? floor(v_lines_per_field) : v_lines_per_field);
         if (shorten_odd_field_time > 0.5 && (standard == 0 || standard == 2) && !is_interlaced)
             odd_length -= 4.0lf;
-        if (shorten_odd_field_time > 0.5 && standard == 1 && is_interlaced)
+        if (shorten_odd_field_time > 0.5 && (standard == 1 || standard == 5) && is_interlaced)
             odd_length += 4.0lf;
     } else {
         double even_numerator = is_interlaced ? profile_clock_numerators.z : profile_clock_numerators.x;
@@ -544,7 +554,7 @@ float contract_initial_subcarrier_phase_frac(
 
     if (!(profile_first_odd == -1.0 || profile_first_odd == 0.0 || profile_first_odd == 1.0))
         return uintBitsToFloat(0x7fc00000u);
-    bool standard_first_odd = standard == 1 || (standard >= 3 && original_fps <= 55.0);
+    bool standard_first_odd = standard == 1 || standard == 5 || (standard >= 3 && original_fps <= 55.0);
     bool first_odd = (profile_first_odd < 0.0 ? standard_first_odd : profile_first_odd > 0.5)
         != (field_odd > 0.5);
     if (!(even_length >= 0.0lf && even_length < 9007199254740992.0lf)
@@ -571,7 +581,8 @@ float contract_initial_subcarrier_phase_frac(
         numerator = profile_pixel_ratio.y;
         denominator = profile_pixel_ratio.x;
     }
-    if (standard == 4)
+    bool receiver_override = !(receiver_carrier_parts.x < 0.0);
+    if (standard == 4 && !receiver_override)
         return float(fract(double(phase_zero) / 360.0lf));
 
     double carrier_ticks;
@@ -580,16 +591,53 @@ float contract_initial_subcarrier_phase_frac(
     else if (standard == 1)
         carrier_ticks = 443361875000.0lf;
     else if (standard == 2)
-        carrier_ticks = 357561100000.0lf;
+        carrier_ticks = timing_decimal_ticks(PAL_M_FSC_PARTS);
+    else if (standard == 5)
+        carrier_ticks = timing_decimal_ticks(PAL_N_FSC_PARTS);
+    else if (standard == 4)
+        carrier_ticks = 0.0lf;
     else if (timing_valid_parts(sc_freq_parts, 10.0))
         carrier_ticks = timing_decimal_ticks(sc_freq_parts);
     else
         return uintBitsToFloat(0x7fc00000u);
 
-    if (carrier_ticks <= 0.0lf)
+    if (carrier_ticks <= 0.0lf && !(legacy && pixel_clock_mode < 0.5 && receiver_override))
         return uintBitsToFloat(0x7fc00000u);
     if (legacy)
         numerator = pixel_clock_mode >= 0.5 ? 100000000000.0lf : carrier_ticks;
+
+    if (receiver_override) {
+        if (!timing_valid_parts(receiver_carrier_parts, 10.0))
+            return uintBitsToFloat(0x7fc00000u);
+        double receiver_ticks = timing_decimal_ticks(receiver_carrier_parts);
+        if (receiver_ticks <= 0.0lf)
+            return uintBitsToFloat(0x7fc00000u);
+        if (legacy && pixel_clock_mode < 0.5) {
+            numerator = receiver_ticks;
+        } else if (receiver_ticks != carrier_ticks) {
+            // Cancel across the products before multiplying to keep integers exact.
+            double a = receiver_ticks;
+            double b = numerator;
+            double c = carrier_ticks;
+            double d = denominator;
+            double divisor = timing_gcd(a, c);
+            a /= divisor;
+            c /= divisor;
+            divisor = timing_gcd(a, d);
+            a /= divisor;
+            d /= divisor;
+            divisor = timing_gcd(b, c);
+            b /= divisor;
+            c /= divisor;
+            divisor = timing_gcd(b, d);
+            b /= divisor;
+            d /= divisor;
+            if (!(a < 9007199254740992.0lf / b && c < 9007199254740992.0lf / d))
+                return uintBitsToFloat(0x7fc00000u);
+            numerator = a * b;
+            denominator = c * d;
+        }
+    }
 
     double even_integer = floor(even_length);
     double odd_integer = floor(odd_length);

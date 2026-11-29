@@ -27,6 +27,8 @@
 #include "geometry.inc"
 #include "texture.inc"
 
+#pragma include_optional "../config/options.cfg"
+#include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 #include "menus/parameters/factory-geometry.inc"
 #include "menus/parameters/scanraster.inc"
@@ -89,6 +91,8 @@ layout(push_constant) uniform Push
 layout(std140, set = 0, binding = 0) uniform UBO {
     float FIELD_ODD;
     float TIMING_PROFILE;
+    float REGION_SELECT_525;
+    float REGION_SELECT_625;
     mat4 MVP;
     float SC_FREQ_FRAC6;
     float SC_FREQ_FRAC11;
@@ -118,7 +122,7 @@ layout(std140, set = 0, binding = 0) uniform UBO {
 
 #define V_FREQ_MODE timing_profile_v_mode(TIMING_PROFILE_MODE, config.OriginalSize.y, global.V_FREQ_MODE)
 #define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, global.FrameCount, global.FIELD_ODD, global.V_FREQ)
-#define SC_FREQ_MODE timing_profile_sc_mode(TIMING_PROFILE_MODE, global.SC_FREQ_MODE)
+#define SC_FREQ_MODE timing_profile_sc_mode(TIMING_PROFILE_MODE, global.SC_FREQ_MODE, global.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625)
 #define SC_FREQ timing_decimal_value(vec3(global.SC_FREQ_WHOLE, global.SC_FREQ_FRAC6, global.SC_FREQ_FRAC11))
 #define PIXEL_CLOCK_MODE timing_profile_pixel_mode(TIMING_PROFILE_MODE, global.PIXEL_CLOCK_MODE)
 #define PIXEL_CLOCK timing_profile_pixel_value(TIMING_PROFILE_MODE, timing_decimal_value(vec3(global.PIXEL_CLOCK_WHOLE, config.PIXEL_CLOCK_FRAC6, config.PIXEL_CLOCK_FRAC11)))
@@ -161,7 +165,7 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, global.OriginalFPS);
+    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, global.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625);
 
     // Selected target aspect ratio for framing
     maskAR = (ASPECT < 0.5) ? (4.0 / 3.0)

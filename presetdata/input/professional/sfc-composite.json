@@ -1,5 +1,5 @@
 {
-  "filename" : "sfc-composite_sfcjr",
+  "filename" : "sfc_snes-composite",
   "type" : "professional",
   "title" : "Super Famicom composite shader set",
   "description" : "All models included an A/V cable with the console.",
@@ -10,7 +10,6 @@
   ],
   "parameter_sets" : [
     "sys/sfc/base.json",
-    "disp/ntscj.json",
     "disp/trinitron.json",
     "disp/tvl-m-600.json"
   ],

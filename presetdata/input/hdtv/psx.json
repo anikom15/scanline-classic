@@ -1,7 +1,7 @@
 {
   "filename" : "psx",
   "type" : "hdtv",
-  "title" : "PlayStation S-Video shader set (Hi-Vision)",
+  "title" : "PlayStation S-Video shader set (widescreen stretch)",
   "description" : "Simulates PlayStation connected via S-Video to a widescreen set.  For 4:3 content or 16:9 with widescreen hack; for native 16:9 (e.g. Ghost in the Shell), see psx-ws.",
   "pipelines" : [
     "sys/rgb-component-yc.json",
@@ -10,8 +10,9 @@
   ],
   "parameter_sets" : [
     "sys/psx/base.json",
-    "sys/psx/ntscj.json",
     "misc/svideo.json",
+    "disp/consumer-color.json",
+    "disp/deflicker-pal.json",
     "disp/trinitron-hv.json",
     "disp/tvl-a-600.json"
   ],

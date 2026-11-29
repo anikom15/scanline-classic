@@ -1,6 +1,0 @@
-{
-    "parameters" : {
-        "IQ_RF_UPPER_BANDWIDTH" : 5.0,
-        "IQ_RF_UPPER_ROLLOFF" : 1.75
-    }
-}

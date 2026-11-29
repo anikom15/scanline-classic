@@ -20,6 +20,9 @@
 const float NTSC_FSC = 3.579545e6;
 const float PAL_FSC = 4.433618750e6;
 const float PAL_M_FSC = 3.575611e6;
+const float PAL_N_FSC = 3.58205625e6;
+const vec3 PAL_M_FSC_PARTS = vec3(3.0, 575611.0, 0.0);
+const vec3 PAL_N_FSC_PARTS = vec3(3.0, 582056.0, 25000.0);
 
 #define NTSC_H_FREQ (NTSC_FSC / 227.5) // ≈15.734 kHz
 const float PAL_H_FREQ = 15.625e3;
@@ -140,7 +143,7 @@ float compute_carrier_phase_discrete(
 // ============================================================================
 
 // Compute subcarrier frequency and identify video standard.
-// Returns standard: 0=NTSC, 1=PAL, 2=PAL-M, 3=custom, 4=off.
+// Returns standard: 0=NTSC, 1=PAL, 2=PAL-M, 3=custom, 4=off, 5=PAL-N.
 void compute_subcarrier_freq(
     float sc_freq_mode, float sc_freq_custom_mhz,
     float core_refresh_hz,
@@ -167,10 +170,25 @@ void compute_subcarrier_freq(
     } else if (sc_freq_mode < 4.5) {
         sc_freq_hz = max(sc_freq_custom_mhz, 0.0) * 1.0e6;
         standard = 3;
-    } else {
+    } else if (sc_freq_mode < 5.5) {
         sc_freq_hz = 0.0;
         standard = 4;
+    } else {
+        sc_freq_hz = PAL_N_FSC;
+        standard = 5;
     }
+}
+
+float compute_receiver_subcarrier_freq(float receiver_mode, float system_freq_hz, float core_refresh_hz)
+{
+    if (receiver_mode < 0.0)
+        return system_freq_hz;
+    if (!(receiver_mode == 3.0 || receiver_mode == 6.0))
+        return uintBitsToFloat(0x7fc00000u);
+    float receiver_hz;
+    int standard;
+    compute_subcarrier_freq(receiver_mode, 0.0, core_refresh_hz, receiver_hz, standard);
+    return receiver_hz;
 }
 
 // Compute pixel clock frequency from mode and parameters.
@@ -197,7 +215,7 @@ float compute_h_freq(
         // Standard
         if (standard == 0) {
             return NTSC_H_FREQ;
-        } else if (standard == 1) {
+        } else if (standard == 1 || standard == 5) {
             return PAL_H_FREQ;
         } else if (standard == 2) {
             return PAL_M_H_FREQ;

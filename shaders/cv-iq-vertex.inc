@@ -21,8 +21,8 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int mode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS);
-    float sc_mode = timing_profile_sc_mode(mode, config.SC_FREQ_MODE);
+    int mode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625);
+    float sc_mode = timing_profile_sc_mode(mode, config.SC_FREQ_MODE, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625);
     float sc_freq = timing_decimal_value(vec3(config.SC_FREQ_WHOLE, global.SC_FREQ_FRAC6, global.SC_FREQ_FRAC11));
     float pixel_mode = timing_profile_pixel_mode(mode, config.PIXEL_CLOCK_MODE);
     float pixel_freq = timing_profile_pixel_value(mode, timing_decimal_value(vec3(config.PIXEL_CLOCK_WHOLE, global.PIXEL_CLOCK_FRAC6, global.PIXEL_CLOCK_FRAC11)));
@@ -56,11 +56,12 @@ void main()
         InterpGain += rf_iq_interpolation_tap(k);
 #endif
 #ifdef IQ_FILTER_DOMAIN
+    vec2 rf_upper_parameters = iq_rf_upper_parameters(config.OriginalFPS);
     float fs_mhz = DSP_SD_IQ_WORKING_FS / 1.0e6;
-    bool valid = global.IQ_RF_UPPER_BANDWIDTH > global.IQ_RF_VESTIGE_BANDWIDTH &&
+    bool valid = rf_upper_parameters.x > global.IQ_RF_VESTIGE_BANDWIDTH &&
         global.IQ_RF_VESTIGE_BANDWIDTH > 0.0 &&
-        global.IQ_RF_UPPER_ROLLOFF >= 0.25 && global.IQ_RF_VESTIGE_ROLLOFF >= 0.25 &&
-        global.IQ_RF_UPPER_BANDWIDTH + 0.5 * global.IQ_RF_UPPER_ROLLOFF < 0.5 * fs_mhz;
+        rf_upper_parameters.y >= 0.25 && global.IQ_RF_VESTIGE_ROLLOFF >= 0.25 &&
+        rf_upper_parameters.x + 0.5 * rf_upper_parameters.y < 0.5 * fs_mhz;
 #ifdef IQ_TX_STAGE
     valid = valid && (global.IQ_TX_FILTER_MODE > 0.5 ||
         (global.IQ_RF_TRACKING >= 0.0 && global.IQ_RF_TRACKING <= 100.0));
@@ -70,9 +71,9 @@ void main()
         RFDesign = vec4(0.0);
         return;
     }
-    float upper = global.IQ_RF_UPPER_BANDWIDTH / fs_mhz;
+    float upper = rf_upper_parameters.x / fs_mhz;
     float vestige = global.IQ_RF_VESTIGE_BANDWIDTH / fs_mhz;
-    float upper_taps = iq_rf_taps(global.IQ_RF_UPPER_ROLLOFF);
+    float upper_taps = iq_rf_taps(rf_upper_parameters.y);
     float vestige_taps = iq_rf_taps(global.IQ_RF_VESTIGE_ROLLOFF);
     int radius = int((max(upper_taps, vestige_taps) - 1.0) * 0.5);
     bool vsb = false;

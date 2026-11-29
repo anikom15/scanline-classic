@@ -1,5 +1,5 @@
 {
-  "filename" : "md-fr",
+  "filename" : "md-rgb",
   "type" : "consumer",
   "title" : "Mega Drive RGB shader set",
   "description" : "RGB was officially supported in France, however RGB output is available on most Mega Drives.",
@@ -10,11 +10,9 @@
   ],
   "parameter_sets" : [
     "sys/md/base.json",
-    "sys/md/pal.json",
-    "disp/pal.json",
     "disp/tv.json",
-    "disp/consumer-color-pal.json",
-    "disp/deflicker.json",
+    "disp/consumer-color.json",
+    "disp/deflicker-pal.json",
     "disp/tvl-a-340.json"
   ],
   "parameter_overrides" : {

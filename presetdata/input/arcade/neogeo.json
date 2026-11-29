@@ -10,7 +10,6 @@
   ],
   "parameter_sets" : [
     "sys/neogeo.json",
-    "disp/ntscj.json",
     "disp/arcade-flat.json",
     "disp/tvl-a-450.json"
   ],

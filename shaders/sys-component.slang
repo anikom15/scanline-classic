@@ -36,9 +36,10 @@
 #include "dsp.inc"
 
 #include "menus/parameters/sys-component.inc"
+#pragma include_optional "../config/options.cfg"
+#include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 
-#pragma include_optional "../config/options.cfg"
 
 #include "timing-profiles.inc"
 #define TIMING_PROFILE_MODE timingProfileMode
@@ -80,7 +81,7 @@ layout(push_constant) uniform Push
 
 #define V_FREQ_MODE timing_profile_v_mode(TIMING_PROFILE_MODE, config.OriginalSize.y, config.V_FREQ_MODE)
 #define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, global.FIELD_ODD, config.V_FREQ)
-#define SC_FREQ_MODE timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE)
+#define SC_FREQ_MODE timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625)
 #define SC_FREQ timing_decimal_value(vec3(config.SC_FREQ_WHOLE, config.SC_FREQ_FRAC6, config.SC_FREQ_FRAC11))
 #define PIXEL_CLOCK_MODE timing_profile_pixel_mode(TIMING_PROFILE_MODE, config.PIXEL_CLOCK_MODE)
 #define PIXEL_CLOCK timing_profile_pixel_value(TIMING_PROFILE_MODE, timing_decimal_value(vec3(config.PIXEL_CLOCK_WHOLE, config.PIXEL_CLOCK_FRAC6, config.PIXEL_CLOCK_FRAC11)))
@@ -98,6 +99,8 @@ layout(std140, set = 0, binding = 0) uniform UBO
 {
     float FIELD_ODD;
     float TIMING_PROFILE;
+    float REGION_SELECT_525;
+    float REGION_SELECT_625;
     mat4 MVP;
 
 #ifdef OPTION_DEBUG
@@ -132,7 +135,7 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS);
+    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625);
 
     float fs_current = contract_working_sample_rate(
         config.OriginalFPS,

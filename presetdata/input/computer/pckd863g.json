@@ -10,7 +10,6 @@
   ],
   "parameter_sets" : [
     "sys/pce/base.json",
-    "disp/ntscj.json",
     "disp/monitor.json",
     "disp/necpc98.json",
     "disp/tvl-m-450.json"

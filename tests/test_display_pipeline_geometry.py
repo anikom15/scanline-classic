@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -24,6 +25,175 @@ def pal_mega_drive_width(sample_rate_hz):
 
 
 class DisplayPipelineGeometryTests(unittest.TestCase):
+    def test_double_refresh_modes_follow_source_line_standard(self):
+        compiler = shutil.which('g++')
+        if compiler is None:
+            self.skipTest('g++ is required to exercise shader functions')
+        source = (ROOT / 'shaders' / 'framev.slang').read_text(encoding='utf-8')
+        state_start = source.index('struct FrameVState {')
+        state = source[state_start:source.index('};', state_start) + 2]
+        functions = '\n'.join(shader_function(source, signature) for signature in (
+            'FrameVState compute_framev_state(', 'float compute_blank_mix(',
+            'vec3 sample_source_signal(', 'vec3 sample_signal_content(', 'float average_signal_gain(',
+        ))
+        functions = re.sub(r'(?<![\w.])(\d+\.\d+)\b', r'\1f', functions)
+        harness = r'''
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+using std::ceil; using std::floor; using std::max; using std::min;
+using uint = unsigned int;
+struct vec2 { float x,y; vec2(float a,float b):x(a),y(b) {} };
+vec2 operator+(vec2 a,float b) { return {a.x+b,a.y+b}; }
+vec2 operator*(vec2 a,vec2 b) { return {a.x*b.x,a.y*b.y}; }
+struct vec3 { float r; explicit vec3(float a):r(a) {} };
+vec3 mix(vec3 a,vec3 b,float t) { return vec3(a.r*(1-t)+b.r*t); }
+struct vec4 { vec3 rgb; };
+struct Size { float x,y; vec2 xy{0,0},zw{1,1}; };
+struct { Size OriginalSize,SourceSize,OutputSize; float OriginalFPS,DOUBLE_REFRESH;
+         uint FrameCount,CurrentSubFrame,TotalSubFrames; } config;
+struct { float FIELD_ODD; } global;
+float interlaced;
+int Source=0, CRTLinearFeedback=1;
+vec4 texture(int sampler,vec2) { return {vec3(sampler ? 2 : 1)}; }
+float mod(float a,float b) { return a-b*floor(a/b); }
+float clamp(float x,float a,float b) { return std::clamp(x,a,b); }
+float contract_frame_height(...) { return 2; }
+float contract_full_frame_height(...) { return 4; }
+float contract_is_interlaced(...) { return interlaced; }
+float contract_field(uint frame) { return float(frame); }
+float contract_field_parity(...) { return 0; }
+float timing_profile_full_frame_height(int,float,float value) { return value; }
+float timing_profile_first_field_odd(int,float value) { return value; }
+#define TIMING_PROFILE_MODE timingProfileMode
+#define V_FREQ_MODE 0
+#define V_FREQ 0
+#define SC_FREQ_MODE 0
+#define SC_FREQ 0
+#define PIXEL_CLOCK_MODE 0
+#define PIXEL_CLOCK 0
+#define H_FREQ_MODE 0
+#define H_FREQ 0
+#define DOUBLE_REFRESH config.DOUBLE_REFRESH
+#define SCANLINE_BLANK_WEIGHT 100.0f
+#define CURRENT_SUBFRAME config.CurrentSubFrame
+#define HAS_SUBFRAMES (config.TotalSubFrames > 1u)
+'''
+        checks = r'''
+int main() {
+    config.OriginalSize.y=4;
+    config.OutputSize.y=8;
+    config.SourceSize.x=4;
+    config.SourceSize.y=4;
+    config.FrameCount=0;
+    for (float fps : {50.0f,55.0f,55.01f,59.94f}) {
+        for (float mode : {0.0f,1.0f,2.0f}) {
+            for (float scan : {0.0f,1.0f}) for (uint subframes : {1u,2u}) {
+                config.OriginalFPS=fps;
+                DOUBLE_REFRESH=mode;
+                config.TotalSubFrames=subframes;
+                config.CurrentSubFrame=1;
+                interlaced=scan;
+                FrameVState state=compute_framev_state(0);
+                bool enabled=mode==2 || (mode==1 && fps<=55);
+                if (state.effective_double_refresh != float(enabled))
+                    throw std::runtime_error("incorrect double-refresh mode");
+                float offset=enabled && scan==1 && subframes==2 ? 1 : 0;
+                if (state.subframe_field_offset != offset)
+                    throw std::runtime_error("incorrect subframe field offset");
+                if (scan==1 && subframes==1) {
+                    float pixel=sample_signal_content(0,1,state).r;
+                    if ((pixel==2) != enabled || (average_signal_gain(state)==1) != enabled)
+                        throw std::runtime_error("incorrect feedback behavior");
+                }
+                if (scan==1 && subframes==2) {
+                    float live_row=enabled ? 2 : 0;
+                    if (sample_signal_content(0,live_row,state).r != 1)
+                        throw std::runtime_error("incorrect subframe placement");
+                }
+            }
+        }
+    }
+}
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            cpp = Path(temp) / 'double-refresh.cpp'
+            executable = Path(temp) / 'double-refresh'
+            cpp.write_text(harness + state + functions + checks, encoding='utf-8')
+            subprocess.run([compiler, '-std=c++17', '-O2', str(cpp), '-o', str(executable)], check=True)
+            subprocess.run([str(executable)], check=True)
+
+    def test_ntsc_conversion_only_applies_to_525_line_input(self):
+        compiler = shutil.which('g++')
+        if compiler is None:
+            self.skipTest('g++ is required to exercise shader functions')
+        source = (ROOT / 'shaders' / 'display-rgb-amp.slang').read_text(encoding='utf-8')
+        vertex, fragment = source.split('#pragma stage vertex', 1)[1].split('#pragma stage fragment', 1)
+        main = shader_function(vertex, 'void main()').replace('void main()', 'void render_vertex()', 1)
+        self.assertIn('mix(color, correctionMatrix * color, NTSC_CONVERSION)', fragment)
+        harness = r'''
+#include <initializer_list>
+#include <stdexcept>
+struct vec2 {
+    float x, y;
+    vec2(float a=0, float b=0): x(a), y(b) {}
+};
+vec2 operator+(vec2 a, vec2 b) { return {a.x+b.x, a.y+b.y}; }
+vec2 operator-(vec2 a, vec2 b) { return {a.x-b.x, a.y-b.y}; }
+vec2 operator*(vec2 a, float b) { return {a.x*b, a.y*b}; }
+struct vec3 {
+    float x, y, z;
+    vec3(float a=0, float b=0, float c=0): x(a), y(b), z(c) {}
+};
+struct vec4 {};
+struct mat3 { float value; mat3(float a=1): value(a) {} };
+mat3 operator*(mat3 a, mat3 b) { return mat3(a.value*b.value); }
+vec3 operator*(mat3, vec3 a) { return a; }
+vec4 operator*(int, vec4 a) { return a; }
+struct Colorimetry {
+    vec2 red_xy, green_xy, blue_xy, white_xy;
+    Colorimetry(vec2 r, vec2 g, vec2 b, vec2 w): red_xy(r), green_xy(g), blue_xy(b), white_xy(w) {}
+    Colorimetry() = default;
+};
+vec3 xyY_to_XYZ(vec3 a) { return a; }
+mat3 get_RGB_to_XYZ(vec3, vec3, vec3, vec3) { return mat3(1); }
+mat3 bradford_linear(vec3, vec3) { return mat3(2); }
+mat3 inverse(mat3 a) { return mat3(1/a.value); }
+float db_to_linear(float) { return 1; }
+const mat3 NTSC_TO_XYZ(1);
+const vec3 WHITE(1,1,1);
+vec4 gl_Position, Position;
+vec2 vTexCoord, TexCoord;
+vec3 rgbGain, rgbBias;
+mat3 correctionMatrix;
+struct { int MVP; } global;
+struct { float OriginalFPS; } config;
+float NTSC_CONVERSION, NTSC_CONVERSION_WEIGHT=0.8f, COLORIMETRY_PRESET=1;
+float R_X=0, R_Y=0, G_X=0, G_Y=0, B_X=0, B_Y=0, W_X=0, W_Y=0;
+float DISPLAY_GAIN_R=0, DISPLAY_GAIN_G=0, DISPLAY_GAIN_B=0;
+float DISPLAY_BIAS_R=0, DISPLAY_BIAS_G=0, DISPLAY_BIAS_B=0;
+'''
+        checks = r'''
+int main() {
+    for (float fps : {50.0f, 55.0f, 55.01f, 59.94f}) {
+        for (float enabled : {0.0f, 1.0f}) {
+            config.OriginalFPS = fps;
+            NTSC_CONVERSION = enabled;
+            render_vertex();
+            float expected = enabled > 0.5f && fps > 55.0f ? 2.0f : 1.0f;
+            if (correctionMatrix.value != expected)
+                throw std::runtime_error("incorrect NTSC conversion gating");
+        }
+    }
+}
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            cpp = Path(temp) / 'ntsc-conversion.cpp'
+            executable = Path(temp) / 'ntsc-conversion'
+            cpp.write_text(harness + main + checks, encoding='utf-8')
+            subprocess.run([compiler, '-std=c++17', '-O2', str(cpp), '-o', str(executable)], check=True)
+            subprocess.run([str(executable)], check=True)
+
     def test_dac_jitter_matches_percentage_rms(self):
         compiler = shutil.which('g++')
         if compiler is None:
@@ -213,7 +383,7 @@ int main() {
     OutputFrameWidth=4092; OutputDataLength=1072092; OutputPackedWidth=2048; pfilt.Delta=3;
     sample(2047,682); sample(2048,683); sample(4092,1364);
     sample(1072091,357363); sample(1072092,0);
-    profile_mode=4; InputFrameWidth=3413; OutputFrameWidth=2034; OutputDataLength=600000;
+    profile_mode=5; InputFrameWidth=3413; OutputFrameWidth=2034; OutputDataLength=600000;
     InputDataLength=897487;
     double expected=260000.0*3413/2034;
     sample(260000,float(std::floor(expected+0.5)));
@@ -407,7 +577,7 @@ int main() {
     sample(0,18,18*1364+4);
     sample(0,311,311*1364+4);
     sample(1363,311,312*1364+3);
-    profile_mode=4; global.FrameCount=0; config.OriginalSize.y=240;
+    profile_mode=5; global.FrameCount=0; config.OriginalSize.y=240;
     BaseFrameWidthOut=3413;
     OutputFrameHeight=263; OutputFrameWidth=InputFrameWidth=2047;
     InputDataLength=OutputDataLength=std::ceil(897487.0*2047/3413);
@@ -522,7 +692,7 @@ int main() {
     sample(1360,258,0,true);
     deskew_bypass=1;
     sample(0,259,259*1364-4);
-    profile_mode=4; config.OriginalSize={640,480,{640,480}};
+    profile_mode=5; config.OriginalSize={640,480,{640,480}};
     InputFrameWidth=2047; OutputFrameWidth=1017; BaseFrameWidthOut=3413;
     OutputFrameHeight=263; InputDataLength=538239; OutputDataLength=267455;
     LineCarryClocksOut=0; deskew_bypass=0;
@@ -539,10 +709,10 @@ int main() {
     sample(0,1,2047);
     if (captured_fraction!=0) throw std::runtime_error("deskew bypass did not preserve stored boundary");
     deskew_bypass=0;
-    for (int mode : {1,2,3,5}) for (int frame : {0,1}) {
-        profile_mode=mode; config.FrameCount=frame; config.OriginalSize.y=mode==5 ? 576 : 478;
-        BaseFrameWidthOut=mode==5 ? 3405 : 1364;
-        OutputFrameHeight=mode==5 ? (frame==0 ? 312 : 313) : (mode==2 ? (frame==0 ? 312 : 313) : (frame==0 ? 263 : 262));
+    for (int mode : {1,2,3,6}) for (int frame : {0,1}) {
+        profile_mode=mode; config.FrameCount=frame; config.OriginalSize.y=mode==6 ? 576 : 478;
+        BaseFrameWidthOut=mode==6 ? 3405 : 1364;
+        OutputFrameHeight=mode==6 ? (frame==0 ? 312 : 313) : (mode==2 ? (frame==0 ? 312 : 313) : (frame==0 ? 263 : 262));
         InputDataLength=OutputDataLength=1000000;
         for (int line=0;line<int(OutputFrameHeight);++line) {
             int clock_start=line*int(BaseFrameWidthOut);
@@ -624,7 +794,7 @@ vec4 texture(int,vec2 uv) { return {vec3(uv.x*config.SourceSize.x-0.5f)}; }
         checks = r'''
 int main() {
     config.OriginalSize.y=480; config.SourceSize={2048,512,{1.0f/2048,1.0f/512}};
-    profile_mode=4; BaseFrameWidthOut=3413; ClockFactorOut=4; SampleRatio=1;
+    profile_mode=5; BaseFrameWidthOut=3413; ClockFactorOut=4; SampleRatio=1;
     for (int line=0;line<263;++line) {
         int clocks=(line/2)*6825+(line%2)*3412;
         double exact=double(clocks)*1017/3413;
@@ -709,9 +879,9 @@ struct vec2 {
 };
 struct Size { float x,y; vec2 xy; };
 struct { Size OriginalSize,SourceSize; float H_FREQ_MODE; } config;
-struct { float OriginalFPS,FIELD_ODD,TIMING_PROFILE; uint FrameCount; int MVP; } global;
+struct { float OriginalFPS,FIELD_ODD,TIMING_PROFILE,REGION_SELECT_525,REGION_SELECT_625; uint FrameCount; int MVP; } global;
 int Position,gl_Position,profile_mode,selection_count;
-int timing_profile_select(float, vec2, float) { ++selection_count; return profile_mode; }
+int timing_profile_select(float, vec2, float, float, float) { ++selection_count; return profile_mode; }
 vec2 TexCoord,vTexCoord,ActiveCenterOffset;
 float maskAR,OriginalFrameWidth,OriginalFrameHeight,OriginalFullFrameHeight;
 float IsInterlaced,OutputFrameWidth,OutputFrameHeight;

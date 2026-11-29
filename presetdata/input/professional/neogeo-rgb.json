@@ -10,7 +10,6 @@
   ],
   "parameter_sets" : [
     "sys/neogeo.json",
-    "disp/ntscj.json",
     "disp/trinitron.json",
     "disp/tvl-m-600.json"
   ],

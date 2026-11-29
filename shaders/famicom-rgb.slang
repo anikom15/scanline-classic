@@ -23,6 +23,8 @@
 #include "common.inc"
 #include "modulation.inc"
 
+#pragma include_optional "../config/options.cfg"
+#include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 
 layout(push_constant) uniform Push

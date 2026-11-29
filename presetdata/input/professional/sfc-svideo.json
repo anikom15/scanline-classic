@@ -1,5 +1,5 @@
 {
-    "filename" : "sfc-svideo",
+    "filename" : "sfc_snes-svideo",
     "type" : "professional",
     "title" : "Super Famicom S-Video shader set",
     "description" : "All standard NTSC models, but not the Jr. and Mini models, have an S-Video output available without modification. Official cables were available in Japan and the United States.",
@@ -11,7 +11,6 @@
     "parameter_sets" : [
         "sys/sfc/base.json",
         "misc/svideo.json",
-        "disp/ntscj.json",
         "disp/trinitron.json",
         "disp/tvl-m-600.json"
     ],

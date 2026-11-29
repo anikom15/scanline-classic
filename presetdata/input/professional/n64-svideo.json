@@ -10,9 +10,7 @@
   ],
   "parameter_sets" : [
     "sys/n64/base.json",
-    "sys/n64/ntsc.json",
     "misc/svideo.json",
-    "disp/ntscj.json",
     "disp/trinitron.json",
     "disp/tvl-m-600.json"
   ],

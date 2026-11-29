@@ -14,7 +14,7 @@
     "misc/rf-ntsc.json",
     "disp/ntsc.json",
     "disp/tv.json",
-    "disp/consumer-color-ntsc.json",
+    "disp/consumer-color.json",
     "disp/tvl-a-340.json"
   ],
   "parameter_overrides" : {

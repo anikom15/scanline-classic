@@ -15,7 +15,6 @@
     "sys/3do/ntsc.json",
     "sys/3do/svideo.json",
     "sys/3do/240p.json",
-    "disp/ntscj.json",
     "disp/trinitron.json",
     "disp/tvl-m-600.json"
   ],

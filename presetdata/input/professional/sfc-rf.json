@@ -1,5 +1,5 @@
 {
-  "filename" : "sfc-rf",
+  "filename" : "sfc_snes-rf",
   "type" : "professional",
   "title" : "Super Famicom RF",
   "description" : "NTSC-J variant",
@@ -10,8 +10,6 @@
   ],
   "parameter_sets" : [
     "sys/sfc/base.json",
-    "misc/rf-ntsc.json",
-    "disp/ntscj.json",
     "disp/trinitron.json",
     "disp/tvl-m-600.json"
   ],

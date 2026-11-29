@@ -14,7 +14,7 @@
     "sys/psx/ntscj.json",
     "disp/ntscj.json",
     "disp/trinitron.json",
-    "disp/consumer-color-ntsc.json",
+    "disp/consumer-color.json",
     "disp/tvl-a-450.json"
   ],
   "parameter_overrides" : {

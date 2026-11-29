@@ -32,11 +32,12 @@
 #include "color.inc"
 #include "modulation.inc"
 
+#pragma include_optional "../config/options.cfg"
+#include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 #include "menus/parameters/digital-component.inc"
 #include "menus/parameters/digital-chroma-subsample.inc"
 
-#pragma include_optional "../config/options.cfg"
 
 #ifdef OPTION_DEBUG
 #pragma parameter DEBUG_CHROMA_SUBSAMPLE_HEADER " —— Debug Chroma Subsample —— " 0.0 0.0 0.0 0.0

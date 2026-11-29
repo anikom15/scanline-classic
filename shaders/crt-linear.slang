@@ -32,9 +32,10 @@
 #include "color.inc"
 
 #include "menus/parameters/user-common.inc"
+#pragma include_optional "../config/options.cfg"
+#include "menus/parameters/region-select.inc"
 #include "menus/parameters/colorimetry.inc"
 
-#pragma include_optional "../config/options.cfg"
 
 layout(push_constant) uniform Push
 {

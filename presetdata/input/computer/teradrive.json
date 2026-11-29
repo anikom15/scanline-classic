@@ -10,9 +10,7 @@
   ],
   "parameter_sets" : [
     "sys/md/base.json",
-    "sys/md/ntsc.json",
     "disp/vga.json",
-    "disp/ntscj.json",
     "disp/monitor-workstation.json",
     "disp/tvl-m-600.json"
   ],

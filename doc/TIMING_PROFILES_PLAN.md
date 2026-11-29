@@ -13,7 +13,7 @@ same original-source inputs.
 
 ## Current Status
 
-- SFC NTSC, PAL and PAL-M use profile 1; PSX NTSC and PAL use profile 2.
+- SFC NTSC, PAL, PAL-M and PAL-N use profile 1; PSX NTSC and PAL use profile 2.
   Other systems continue to use profile 0 and the legacy timing parameters.
 - Build-time generation validates the catalog and writes
   `out/shaders/timing-profiles.inc`; generated shaders are not source files.
@@ -146,12 +146,17 @@ video area. The initial SFC implementation assumes the documented dimensions
 and nominal 50/60 Hz rates, including rates rounded to two decimal places; the
 profile supplies the actual clocks rather than deriving them from those rates.
 
-Initial SFC behavior:
-
-1. Select NTSC by default.
-2. Select PAL when the validated 50 Hz trigger matches.
-3. If `OPTION_REPLACE_NTSC_PALM` is enabled, replace a selected NTSC mode with
-   PAL-M; leave a selected PAL mode unchanged.
+Region selection is independent of the profile's timing detection. The source
+refresh rate selects the 525- or 625-line family; `REGION_SELECT_525` then
+chooses NTSC-J, NTSC-M or PAL-M, while `REGION_SELECT_625` chooses the PAL
+regional display and RF system. `OPTION_DEFAULT_REGION_525` and
+`OPTION_DEFAULT_REGION_625` provide compile-time defaults, and the runtime
+selectors can override them. SFC profile timing uses the 525 selector to
+distinguish PAL-M from NTSC and the 625 selector distinguishes PAL-N from PAL.
+If PAL-M or PAL-N system timing is unavailable,
+the system uses NTSC-M or PAL-G timing respectively, but the display still
+decodes the selected PAL region, including its chroma carrier. This mismatch
+can intentionally cause distortion or color loss.
 
 The initial SFC selector uses a 55 Hz boundary, tolerant of both nominal and
 documented rates. NTSC and PAL-M have the same eight documented SFC output modes
@@ -170,7 +175,7 @@ and reliable triggers.
 ## Implementation Status
 
 1. **Done:** Define the profile schema and build-time validation, and encode
-   SFC NTSC, PAL and PAL-M plus PSX NTSC and PAL modes. The current schema
+   SFC NTSC, PAL, PAL-M and PAL-N plus PSX NTSC and PAL modes. The current schema
    supports subcarrier-multiplied clocks and explicit rational field durations;
    extend it before migrating systems with other clock models.
 2. **Done, with efficiency work remaining:** Generate shared shader-readable
@@ -280,7 +285,7 @@ proof that they are free.
   remains open.
 - A complete preprocessed baseline, target-GPU performance and resource
   measurements, and RetroArch visual validation remain open.
-- Normal, debug, PAL-M-remap and combined variants of the affected production
+- Normal, debug, non-default-region and combined variants of the affected production
   paths have been linked where existing sources allow it. Independent baseline
   compilation also fails for `composite-demod` and `digital-ycc-filter`
   (missing `sigma_tb`), `composite-prefilter` (missing `FrameHSize`),
@@ -301,7 +306,7 @@ offset remains additive. Test mode switches and returns at the same field count.
 - Compare SFC NTSC, PAL, and extrapolated PAL-M timings with the canonical
   reference. Exercise every documented output mode under its timing mode.
 - Verify PAL-M progressive phase includes the four-clock shortened odd field.
-- Test rule boundaries, precedence, default behavior, option remapping, invalid
+- Test rule boundaries, precedence, default behavior, region selection, invalid
   inputs, and consistent selection across passes.
 - Test progressive and interlaced field lengths, field ordering, and carrier
   phase within +/-1 degree, including long-running field counts and the chosen

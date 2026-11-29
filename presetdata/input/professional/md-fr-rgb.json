@@ -1,5 +1,5 @@
 {
-  "filename" : "md-fr_md2-eu",
+  "filename" : "md-rgb_md2",
   "type" : "professional",
   "title" : "Mega Drive RGB shader set",
   "description" : "RGB was officially supported in France, however RGB output is available on most Mega Drives.  An official cable was released for all European Mega Drive IIs.",
@@ -10,8 +10,6 @@
   ],
   "parameter_sets" : [
     "sys/md/base.json",
-    "sys/md/pal.json",
-    "disp/pal.json",
     "disp/trinitron.json",
     "disp/tvl-m-450.json"
   ],

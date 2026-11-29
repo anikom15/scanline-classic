@@ -13,9 +13,7 @@
         "sys/famicom/svideo.json",
         "sys/sfc/base.json",
         "sys/sfc/legacy.json",
-        "sys/sfc/ntsc.json",
         "misc/svideo.json",
-        "disp/ntscj.json",
         "disp/trinitron.json",
         "disp/tvl-m-450.json"
     ],

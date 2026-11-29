@@ -1,6 +1,6 @@
 {
     "parameters" : {
-        "ENCODER_SETUP" : 0.0,
+        "ENCODER_SETUP" : 1.0,
         "SYS_FILTER_DECIMATION" : 5.0,
 
         "COLOR_FILTER_MODE" : 0.0,

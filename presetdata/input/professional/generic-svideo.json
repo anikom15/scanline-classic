@@ -1,18 +1,16 @@
 {
-  "filename" : "psx-us",
+  "filename" : "aaa-generic-svideo",
   "type" : "professional",
-  "title" : "PlayStation S-Video shader set (NTSC-M)",
-  "description" : "S-Video was available on all PSX models.",
+  "title" : "Generic S-Video shader set",
+  "description" : "For use with any standard-definition TV-based system.",
   "pipelines" : [
     "sys/rgb-component-yc.json",
-    "disp/crt-svideo-sd.json",
+    "disp/crt-rgb-sd.json",
     "misc/post.json"
   ],
   "parameter_sets" : [
-    "sys/psx/base.json",
-    "sys/psx/ntsc.json",
+    "sys/generic/base.json",
     "misc/svideo.json",
-    "disp/ntsc.json",
     "disp/trinitron.json",
     "disp/tvl-m-600.json"
   ],

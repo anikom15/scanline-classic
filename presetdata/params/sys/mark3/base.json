@@ -1,6 +1,6 @@
 {
     "parameters" : {
-        "ENCODER_SETUP" : 0.0,
+        "ENCODER_SETUP" : 1.0,
         "SYS_BANDWIDTH_R" : 6.7,
         "SYS_BANDWIDTH_G" : 6.7,
         "SYS_BANDWIDTH_B" : 6.7,

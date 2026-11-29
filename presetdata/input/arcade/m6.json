@@ -10,8 +10,6 @@
   ],
   "parameter_sets" : [
     "sys/md/base.json",
-    "sys/md/ntsc.json",
-    "disp/ntscj.json",
     "disp/arcade-tvstyle.json",
     "disp/tvl-a-340.json"
   ],

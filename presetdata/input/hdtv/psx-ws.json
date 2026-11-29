@@ -1,7 +1,7 @@
 {
   "filename" : "psx-ws",
   "type" : "hdtv",
-  "title" : "PlayStation S-Video shader set (Hi-Vision widescreen)",
+  "title" : "PlayStation S-Video shader set (widescreen)",
   "description" : "Simulates PlayStation connected via S-Video to a widescreen set.  For native 16:9 content only.  For widescreen hack, see psx.",
   "pipelines" : [
     "sys/rgb-component-yc.json",
@@ -10,8 +10,9 @@
   ],
   "parameter_sets" : [
     "sys/psx/base.json",
-    "sys/psx/ntscj.json",
     "misc/svideo.json",
+    "disp/consumer-color.json",
+    "disp/deflicker-pal.json",
     "disp/trinitron-hv-stretch.json",
     "disp/tvl-a-600.json"
   ],

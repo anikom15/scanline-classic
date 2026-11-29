@@ -32,11 +32,13 @@
 #include "color.inc"
 #include "tools/zebra.inc"
 
+#pragma include_optional "../config/options.cfg"
+#include "region-select.inc"
+#include "menus/parameters/region-select.inc"
 #include "menus/parameters/colorimetry.inc"
 #include "menus/parameters/display-rgb-amp.inc"
 #include "menus/parameters/user-uncommon.inc"
 
-#pragma include_optional "../config/options.cfg"
 
 #ifdef OPTION_DEBUG
 #pragma parameter DEBUG_DISPLAY_RGB_AMP_HEADER " —— Debug Display RGB Amplifier —— " 0.0 0.0 0.0 0.0
@@ -49,6 +51,7 @@ layout(push_constant) uniform Push
     // Output size info
     vec4 OutputSize;
     uint FrameCount;
+    float OriginalFPS;
 
     // User video adjustments
     float USER_GAMMA;
@@ -66,6 +69,8 @@ layout(push_constant) uniform Push
     float W_X;
     float W_Y;
     float COLORIMETRY_PRESET;
+    float REGION_SELECT_525;
+    float REGION_SELECT_625;
 
     // Amp
     float DISPLAY_GAIN_R;
@@ -95,7 +100,7 @@ layout(push_constant) uniform Push
 #define B_Y config.B_Y
 #define W_X config.W_X
 #define W_Y config.W_Y
-#define COLORIMETRY_PRESET config.COLORIMETRY_PRESET
+#define COLORIMETRY_PRESET region_resolve_colorimetry(config.COLORIMETRY_PRESET, config.OriginalFPS, config.REGION_SELECT_525)
 
 #define DISPLAY_GAIN_R config.DISPLAY_GAIN_R
 #define DISPLAY_GAIN_G config.DISPLAY_GAIN_G
@@ -132,7 +137,7 @@ void main()
 
 #ifdef OPTION_NOCOLOR
 #else
-    if (NTSC_CONVERSION > 0.5) {
+    if (NTSC_CONVERSION > 0.5 && config.OriginalFPS > 55.0) {
         // Set up reference conversion matrix (NTSC C)
         const Colorimetry reference = Colorimetry(
             vec2(0.670, 0.330),

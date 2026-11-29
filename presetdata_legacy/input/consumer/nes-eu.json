@@ -16,7 +16,7 @@
     "misc/rf-pali.json",
     "disp/pal.json",
     "disp/tv.json",
-    "disp/consumer-color-pal.json",
+    "disp/consumer-color.json",
     "disp/tvl-a-300.json"
   ],
   "parameter_overrides" : {

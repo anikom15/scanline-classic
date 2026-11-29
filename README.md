@@ -84,8 +84,6 @@ Scanline Classic provides a wide range of presets tailored for both consumer and
 
 - **sfc.slangp**: Super Famicom (Japan) base preset
 - **snes.slangp**: Super Nintendo (North America) base preset
-- **snes-br.slangp**: Super Nintendo (Brazil) base preset
-- **snes-eu.slangp**: Super Nintendo (Europe) base preset
 
 ### Professional Presets
 
@@ -96,12 +94,8 @@ Scanline Classic provides a wide range of presets tailored for both consumer and
 - **snes-composite.slangp**: Super Nintendo (North America) with composite video
 - **snes-svideo.slangp**: Super Nintendo (North America) with S-Video
 - **snes-rf.slangp**: Super Nintendo (North America) with RF
-- **snes-eu-composite.slangp**: Super Nintendo (Europe) with composite video
-- **snes-eu-rf.slangp**: Super Nintendo (Europe) with RF
-- **snes-gb-rf.slangp**: Super Nintendo (Great Britain) with RF
-- **snes-br.slangp**: Super Nintendo (Brazil) professional preset
 
-The Super Nintendo presets are representative for other systems. For other systems, the distribution included with Libretro/slang-shaders is limited to a consumer and a professional preset for each major region (Japan, America, and Europe). A full set of presets can be downloaded from the EXTRAS distribution.
+Region selection replaces region-only display variants: the same system and signal-path preset adapts its display and RF behavior to the selected region. Separate presets remain for systems and signal paths with genuinely different hardware behavior.
 
 Each preset is designed to closely match the characteristics of the original hardware and signal path, including colorimetry, geometry, and signal artifacts. Use these as starting points for your own customizations or as reference-quality emulation targets.
 
@@ -130,20 +124,23 @@ To use global options:
 
 Global options are compile-time toggles, so they affect shader behavior globally rather than per-preset.
 
-For SFC/SNES profiles, `OPTION_REPLACE_NTSC_PALM` selects PAL-M instead of
-NTSC for 60 Hz sources; 50 Hz sources continue to use PAL. Profiles without
-PAL-M, including PSX and unprofiled systems, use NTSC for 60 Hz sources.
-Encoders and composite/S-Video decoders follow the selected standard; legacy
-systems use PAL at 55 Hz or below and NTSC above 55 Hz. `OPTION_DEBUG` enables
-`DEBUG_PAL`, which forces PAL phase alternation when enabled. Saved `PAL` and
-`DECODER_TYPE` settings no longer select the standard. Other display settings,
-including setup and colorimetry, remain independent.
-Regenerate saved legacy PAL-M presets to replace their old custom timing values
-with the NTSC fallback; `DEBUG_PAL` does not change carrier frequency or timing.
-Existing saved SFC/SNES and PSX presets should be regenerated to use their
-timing profiles. Legacy timing controls remain available for systems not yet
-migrated and are ignored by those profiles. PSX display mode is inferred from
-source dimensions, so unusually cropped or oversized images can be ambiguous.
+`REGION_SELECT_525` and `REGION_SELECT_625` select the region for each line
+standard; their defaults can be set with `OPTION_DEFAULT_REGION_525` and
+`OPTION_DEFAULT_REGION_625` in `config/options.cfg`. The selectors can also be
+overridden at runtime. Display decoder setup and colorimetry follow the selected
+region by default, with runtime overrides available. Encoder setup remains a
+system property: presets can disable or enable it, or use “match display” when
+that system follows the display standard. PAL 625-line modes share timing when
+no regional system profile exists; PAL-N uses its own display chroma carrier,
+and the RF filter selects regional bandwidth and roll-off automatically. If a
+PAL-M or PAL-N system timing is unavailable, the system falls back to NTSC-M
+or PAL-G respectively while the display still decodes the selected PAL region.
+This intentional mismatch can cause distortion or loss of color.
+
+`OPTION_DEBUG` enables `DEBUG_PAL`, which forces PAL phase alternation when
+enabled. Timing profiles select their mode from the source refresh rate and
+region selection; legacy timing controls remain available for systems not yet
+migrated and are ignored by profile-backed systems.
 
 Available options in the skeleton include:
 

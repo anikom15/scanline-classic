@@ -1,6 +1,6 @@
 {
     "parameters" : {
-        "ENCODER_SETUP" : 0.0,
+        "ENCODER_SETUP" : 1.0,
         "SYS_GAIN_R" : 0.6,
         "SYS_GAIN_G" : 0.6,
         "SYS_GAIN_B" : 0.6,

@@ -1,5 +1,6 @@
 {
     "parameters" : {
+        "ENCODER_SETUP" : 0.0,
         "SYS_FILTER_DECIMATION" : 4.0,
 
         "SYS_BANDWIDTH_U" : 1.3,

@@ -10,8 +10,6 @@
   ],
   "parameter_sets" : [
     "sys/psx/base.json",
-    "sys/psx/ntscj.json",
-    "disp/ntscj.json",
     "disp/trinitron.json",
     "disp/tvl-m-600.json"
   ],

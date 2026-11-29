@@ -12,8 +12,6 @@
     "sys/famicom/base.json",
     "sys/sfc/base.json",
     "sys/sfc/legacy.json",
-    "sys/sfc/ntsc.json",
-    "disp/ntscj.json",
     "disp/arcade-flat.json",
     "disp/tvl-a-300.json"
   ],

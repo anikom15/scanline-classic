@@ -33,9 +33,10 @@
 #include "contract.inc"
 
 #include "menus/parameters/scanraster.inc"
+#pragma include_optional "../config/options.cfg"
+#include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 
-#pragma include_optional "../config/options.cfg"
 
 #include "timing-profiles.inc"
 #define TIMING_PROFILE_MODE timingProfileMode
@@ -69,7 +70,7 @@ layout(push_constant) uniform Push
 
 #define V_FREQ_MODE timing_profile_v_mode(TIMING_PROFILE_MODE, config.OriginalSize.y, config.V_FREQ_MODE)
 #define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, global.FIELD_ODD, config.V_FREQ)
-#define SC_FREQ_MODE timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE)
+#define SC_FREQ_MODE timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625)
 #define SC_FREQ timing_decimal_value(vec3(config.SC_FREQ_WHOLE, config.SC_FREQ_FRAC6, config.SC_FREQ_FRAC11))
 #define PIXEL_CLOCK_MODE timing_profile_pixel_mode(TIMING_PROFILE_MODE, config.PIXEL_CLOCK_MODE)
 #define PIXEL_CLOCK timing_profile_pixel_value(TIMING_PROFILE_MODE, timing_decimal_value(vec3(config.PIXEL_CLOCK_WHOLE, config.PIXEL_CLOCK_FRAC6, config.PIXEL_CLOCK_FRAC11)))
@@ -89,6 +90,8 @@ layout(std140, set = 0, binding = 0) uniform UBO
 {
     float FIELD_ODD;
     float TIMING_PROFILE;
+    float REGION_SELECT_525;
+    float REGION_SELECT_625;
     mat4 MVP;
 } global;
 
@@ -166,7 +169,8 @@ FrameVState compute_framev_state(int timingProfileMode)
     // Use integer vertical scaling and anchor the signal to the top-left so
     // any unused space remains only at the bottom / right edges.
     state.v_scale = max(floor(config.OutputSize.y / max(state.full_height, 1.0)), 1.0);
-    state.effective_double_refresh = (DOUBLE_REFRESH > 0.5) ? 1.0 : 0.0;
+    state.effective_double_refresh = (DOUBLE_REFRESH > 1.5
+        || (DOUBLE_REFRESH > 0.5 && config.OriginalFPS <= 55.0)) ? 1.0 : 0.0;
 
     state.subframe_field_offset = 0.0;
     if (state.is_interlaced > 0.5 && HAS_SUBFRAMES && state.effective_double_refresh > 0.5)
@@ -186,7 +190,7 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS);
+    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625);
     vFrameState = compute_framev_state(timingProfileMode);
 }
 

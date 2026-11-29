@@ -45,7 +45,7 @@ class TimingProfileGenerationTests(unittest.TestCase):
 
     def test_sfc_field_lines_match_reference_parities(self):
         for mode in self.data['profiles'][0]['modes']:
-            reference = REFERENCES[mode['name']]
+            reference = REFERENCES['pal' if mode['name'] == 'paln' else mode['name']]
             for interlaced, scan in ((False, 'progressive'), (True, 'interlaced')):
                 first, second = reference['lines'][interlaced]
                 expected = {'even': first, 'odd': second}
@@ -109,7 +109,8 @@ class TimingProfileGenerationTests(unittest.TestCase):
         for mode in modes:
             with self.subTest(mode=mode['name']):
                 self.assertEqual(Fraction(*mode['pixel_clock_multiplier']),
-                                 1 / REFERENCES[mode['name']]['carrier_per_clock'])
+                                 Fraction(6) if mode['name'] == 'paln'
+                                 else 1 / REFERENCES[mode['name']]['carrier_per_clock'])
         modes[0]['pixel_clock_multiplier'] = [14, 6]
         source = generate_source(self.data)
         self.assertIn('return 7.0 / 3.0;', source)
@@ -117,15 +118,15 @@ class TimingProfileGenerationTests(unittest.TestCase):
         modes[0]['pixel_clock_multiplier'] = [2**24, 65537]
         self.assertIn('return dvec2(16777216.0lf, 65537.0lf);', generate_source(self.data))
 
-    def test_build_rejects_unknown_remap_option(self):
-        self.data['profiles'][0]['remaps'][0]['option'] = 'OPTION_NOT_DEFINED'
+    def test_build_rejects_invalid_region_remap(self):
+        self.data['profiles'][0]['remaps'][0]['value'] = 3
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / 'presetdata').mkdir()
             (root / 'config').mkdir()
             (root / 'presetdata' / 'timing-profiles.json').write_text(json.dumps(self.data), encoding='utf-8')
             shutil.copy2(ROOT / 'config' / 'options.skel.cfg', root / 'config')
-            with self.assertRaisesRegex(ValueError, 'Unknown timing profile option'):
+            with self.assertRaisesRegex(ValueError, 'Invalid region remap'):
                 generate_timing_profiles(root)
 
 
@@ -145,35 +146,59 @@ class TimingProfileRuntimeTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         cls.addClassCleanup(temporary.cleanup)
         cls.executables = {}
-        for palm, custom_rules in ((False, False), (True, False), (False, True)):
+        for custom_rules in (False, True):
             source = re.sub(r'(?<=\d)lf\b', '', cpp_profile_source(generate_source(rules_data if custom_rules else data)))
-            define = '#define OPTION_REPLACE_NTSC_PALM\n' if palm else ''
-            cpp = Path(temporary.name) / f'profile-{palm}-{custom_rules}.cpp'
-            executable = Path(temporary.name) / f'profile-{palm}-{custom_rules}'
-            cpp.write_text(CPP_HEADER + define + source + r'''
+            cpp = Path(temporary.name) / f'profile-{custom_rules}.cpp'
+            executable = Path(temporary.name) / f'profile-{custom_rules}'
+            cpp.write_text(CPP_HEADER + source + r'''
 int main() {
-    float profile, width, height, fps;
-    while (std::cin >> profile >> width >> height >> fps) {
-        int mode = timing_profile_select(profile, vec2{width, height}, fps);
+    float profile, width, height, fps, region_525, region_625;
+    while (std::cin >> profile >> width >> height >> fps >> region_525 >> region_625) {
+        int mode = timing_profile_select(profile, vec2{width, height}, fps, region_525, region_625);
         std::cout << mode << ' ' << timing_profile_initial_phase(mode, 12.0f)
                   << ' ' << timing_profile_pal(mode, 0.25f) << '\n';
     }
 }
 ''', encoding='utf-8')
             subprocess.run([compiler, '-std=c++17', '-O2', str(cpp), '-o', str(executable)], check=True)
-            cls.executables[(palm, custom_rules)] = executable
+            cls.executables[custom_rules] = executable
 
-    def run_selection(self, profile, width, height, fps, palm=False, custom_rules=False):
+    def run_selection(self, profile, width, height, fps, region_525=0, custom_rules=False, region_625=0):
         result = subprocess.run(
-            [str(self.executables[(palm, custom_rules)])], input=f'{profile} {width} {height} {fps}\n',
+            [str(self.executables[custom_rules])],
+            input=f'{profile} {width} {height} {fps} {region_525} {region_625}\n',
             text=True, capture_output=True, check=True,
         )
         return tuple(float(value) for value in result.stdout.split())
 
     def test_override_and_relative_initial_phase(self):
         self.assertEqual(self.run_selection(1, 256, 224, 60), (1, 0, 0))
-        self.assertEqual(self.run_selection(1, 256, 224, 60, palm=True), (3, 37, 1))
-        self.assertEqual(self.run_selection(1, 512, 478, 50, palm=True), (2, 0, 1))
+        self.assertEqual(self.run_selection(1, 256, 224, 60, region_525=3), (3, 37, 1))
+        self.assertEqual(self.run_selection(1, 512, 478, 50, region_525=3), (2, 0, 1))
+
+    def test_configured_default_drives_auto_selection(self):
+        source = re.sub(
+            r'(?<=\d)lf\b',
+            '',
+            cpp_profile_source(generate_source(json.loads(
+                (ROOT / 'presetdata' / 'timing-profiles.json').read_text(encoding='utf-8')
+            ))),
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            cpp = Path(temp) / 'default-region.cpp'
+            executable = Path(temp) / 'default-region'
+            cpp.write_text(CPP_HEADER + '#define OPTION_DEFAULT_REGION_525 2\n'
+                           + '#define OPTION_DEFAULT_REGION_625 4\n' + source + r'''
+int main() {
+    std::cout << timing_profile_select(1.0f, vec2{256, 224}, 60.0f, 0.0f, 0.0f) << ' '
+              << timing_profile_sc_mode(0, 0.0f, 60.0f, 0.0f, 0.0f) << ' '
+              << timing_profile_select(1.0f, vec2{256, 224}, 50.0f, 0.0f, 0.0f) << ' '
+              << timing_profile_select(1.0f, vec2{256, 224}, 50.0f, 0.0f, 1.0f) << '\n';
+}
+''', encoding='utf-8')
+            subprocess.run([shutil.which('g++'), '-std=c++17', '-O2', str(cpp), '-o', str(executable)], check=True)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+        self.assertEqual(result.stdout.strip(), '3 1 4 2')
 
     def test_legacy_and_invalid_inputs(self):
         self.assertEqual(self.run_selection(0, 0, 0, 0), (0, 12, 0.25))
@@ -191,8 +216,11 @@ int main() {
                 self.assertEqual(mode, expected)
 
     def test_psx_selection(self):
-        self.assertEqual(self.run_selection(2, 320, 240, 60), (4, 0, 0))
-        self.assertEqual(self.run_selection(2, 320, 288, 50, palm=True), (5, 0, 1))
+        self.assertEqual(self.run_selection(2, 320, 240, 60), (5, 0, 0))
+        self.assertEqual(self.run_selection(2, 320, 240, 60, region_525=3), (5, 0, 0))
+        self.assertEqual(self.run_selection(2, 320, 288, 50, region_625=5), (6, 0, 1))
+        self.assertEqual(self.run_selection(1, 256, 224, 50, region_625=5), (4, 0, 1))
+        self.assertEqual(self.run_selection(1, 256, 224, 60, region_525=1, region_625=5), (1, 0, 0))
 
     def test_signal_standard_tracks_profile_refresh_and_debug_override(self):
         compiler = shutil.which('g++')
@@ -202,48 +230,46 @@ int main() {
         function = shader_function(standard, 'float signal_pal(')
         checks = r'''
 int main() {
-    float profile, fps, debug_pal;
-    while (std::cin >> profile >> fps >> debug_pal) {
-        int mode = timing_profile_select(profile, vec2{320, 240}, fps);
+    float profile, fps, region_525, debug_pal;
+    while (std::cin >> profile >> fps >> region_525 >> debug_pal) {
+        int mode = timing_profile_select(profile, vec2{320, 240}, fps, region_525, 0);
         std::cout << signal_pal(mode, fps, debug_pal) << '\n';
     }
 }
 '''
         cases = (
-            (1, 60, 0, 0, 1),
-            (1, 50, 0, 1, 1),
-            (1, 55, 0, 1, 1),
-            (1, 55.01, 0, 0, 1),
-            (2, 60, 0, 0, 0),
-            (2, 50, 0, 1, 1),
+            (1, 60, 0, 0, 0),
+            (1, 60, 3, 0, 1),
+            (1, 50, 3, 0, 1),
+            (1, 55, 0, 0, 1),
+            (1, 55.01, 0, 0, 0),
+            (2, 60, 3, 0, 0),
+            (2, 50, 3, 0, 1),
             (0, 60, 0, 0, 0),
-            (0, 50, 0, 1, 1),
-            (0, 55, 0, 1, 1),
+            (0, 50, 0, 0, 1),
+            (0, 55, 0, 0, 1),
             (0, 55.01, 0, 0, 0),
-            (0, 60, 1, 1, 1),
-            (2, 60, 1, 1, 1),
-            (3, 60, 0, math.nan, math.nan),
-            (3, 60, 1, math.nan, math.nan),
+            (0, 60, 3, 1, 1),
+            (2, 60, 3, 1, 1),
+            (3, 60, 0, 0, math.nan),
+            (3, 60, 2, 1, math.nan),
         )
         with tempfile.TemporaryDirectory() as temp:
-            for palm in (False, True):
-                cpp = Path(temp) / f'decoder-{palm}.cpp'
-                executable = Path(temp) / f'decoder-{palm}'
-                define = '#define OPTION_REPLACE_NTSC_PALM\n' if palm else ''
-                cpp.write_text(CPP_HEADER + define + source + function + checks, encoding='utf-8')
-                subprocess.run([compiler, '-std=c++17', '-O2', str(cpp), '-o', str(executable)], check=True)
-                for profile, fps, debug_pal, normal, replaced in cases:
-                    with self.subTest(palm=palm, profile=profile, fps=fps, debug_pal=debug_pal):
-                        result = subprocess.run(
-                            [str(executable)], input=f'{profile} {fps} {debug_pal}\n',
-                            text=True, capture_output=True, check=True,
-                        )
-                        actual = float(result.stdout)
-                        expected = replaced if palm else normal
-                        if math.isnan(expected):
-                            self.assertTrue(math.isnan(actual))
-                        else:
-                            self.assertEqual(actual, expected)
+            cpp = Path(temp) / 'decoder.cpp'
+            executable = Path(temp) / 'decoder'
+            cpp.write_text(CPP_HEADER + source + function + checks, encoding='utf-8')
+            subprocess.run([compiler, '-std=c++17', '-O2', str(cpp), '-o', str(executable)], check=True)
+            for profile, fps, region_525, debug_pal, expected in cases:
+                with self.subTest(profile=profile, fps=fps, region_525=region_525, debug_pal=debug_pal):
+                    result = subprocess.run(
+                        [str(executable)], input=f'{profile} {fps} {region_525} {debug_pal}\n',
+                        text=True, capture_output=True, check=True,
+                    )
+                    actual = float(result.stdout)
+                    if math.isnan(expected):
+                        self.assertTrue(math.isnan(actual))
+                    else:
+                        self.assertEqual(actual, expected)
 
     def test_psx_geometry_and_exact_phase(self):
         compiler = shutil.which('g++')
@@ -299,7 +325,7 @@ int main() {
             source.write_text(CPP_HEADER + cpp_shader_source(generate_source(data)) + r'''
 #include <stdexcept>
 int main() {
-    for (int mode : {4, 5}) {
+    for (int mode : {5, 6}) {
         int widths[] = {200, 256, 319, 320, 367, 368, 511, 512, 639, 640, 700};
         int nominal[] = {256, 256, 256, 320, 320, 368, 368, 512, 512, 640, 640};
         int factors[] = {10, 10, 10, 8, 8, 7, 7, 5, 5, 4, 4};
@@ -307,33 +333,33 @@ int main() {
             if (timing_profile_nominal_width(mode, widths[i], 0) != nominal[i] ||
                 timing_profile_clock_factor(mode, widths[i], 0) != factors[i])
                 throw std::runtime_error("PSX horizontal mode inference mismatch");
-            float first = timing_profile_active_left(mode, mode == 4 ? 3412 : 3405, widths[i], factors[i], 0);
-            float second = timing_profile_active_left(mode, mode == 4 ? 3413 : 3405, widths[i], factors[i], 0);
+            float first = timing_profile_active_left(mode, mode == 5 ? 3412 : 3405, widths[i], factors[i], 0);
+            float second = timing_profile_active_left(mode, mode == 5 ? 3413 : 3405, widths[i], factors[i], 0);
             if (first != second)
                 throw std::runtime_error("PSX active placement changes with line length");
         }
         if (timing_profile_vertical_sync_lines(mode, 0) != 1 ||
             timing_profile_horizontal_sync_cycles(mode, 0) != 100 ||
-            timing_profile_active_top(mode, mode == 4 ? 240 : 288, 0) != 12)
+            timing_profile_active_top(mode, mode == 5 ? 240 : 288, 0) != 12)
             throw std::runtime_error("PSX sync or picture origin mismatch");
     }
-    float picture_start = timing_profile_active_left(4, 3412, 640, 4, 0);
-    if (picture_start != 752 || timing_profile_active_left(4, 3412.5f, 640, 4, 0) != 752 ||
+    float picture_start = timing_profile_active_left(5, 3412, 640, 4, 0);
+    if (picture_start != 752 || timing_profile_active_left(5, 3412.5f, 640, 4, 0) != 752 ||
         3412 - (picture_start + 640*4) != 100 ||
         3413 - (picture_start + 640*4) != 101)
         throw std::runtime_error("PSX picture or front porch timing mismatch");
-    for (int mode : {4, 5}) for (int interlaced : {0, 1})
+    for (int mode : {5, 6}) for (int interlaced : {0, 1})
     for (int frame : {0, 1}) for (int reverse : {0, 1})
     for (int width : {2047, 3405, 3413, 4096}) {
-        int odd = (frame + reverse + (mode == 5)) % 2;
-        int height = interlaced ? (mode == 4 ? 480 : 576) : (mode == 4 ? 240 : 288);
-        int lines = mode == 4 ? (interlaced && odd ? 262 : 263)
+        int odd = (frame + reverse + (mode == 6)) % 2;
+        int height = interlaced ? (mode == 5 ? 480 : 576) : (mode == 5 ? 240 : 288);
+        int lines = mode == 5 ? (interlaced && odd ? 262 : 263)
                               : (interlaced ? (odd ? 312 : 313) : 314);
-        int scale = mode == 4 ? 3413 : 3405;
+        int scale = mode == 5 ? 3413 : 3405;
         auto boundary = [=](int line) {
-            long long clocks = mode == 4 ? (line / 2) * 6825LL + (line % 2) * 3412LL
+            long long clocks = mode == 5 ? (line / 2) * 6825LL + (line % 2) * 3412LL
                                          : line * 3405LL;
-            if (mode == 4 && interlaced && odd) {
+            if (mode == 5 && interlaced && odd) {
                 if (line >= 10) clocks -= 4;
                 if (line >= 13) clocks += 3;
             }
@@ -378,11 +404,11 @@ int main() {
             source.write_text(CPP_HEADER + cpp_shader_source(generate_source(data)) + mapping + r'''
 #include <stdexcept>
 int main() {
-    const double clocks[] = {1, 21477270, 21281370, 21453666, 53693175, 53203425};
-    for (int mode : {0, 1, 2, 3, 4, 5}) for (int interlaced : {0, 1})
+    const double clocks[] = {1, 21477270, 21281370, 21453666, 21492337.5, 53693175, 53203425};
+    for (int mode : {0, 1, 2, 3, 5, 6}) for (int interlaced : {0, 1})
     for (uint frame : {0u, 1u}) for (float reverse : {0.0f, 1.0f}) {
         float height = interlaced ? 576 : 240;
-        float scale = mode == 4 ? 3413 : mode == 5 ? 3405 : 1364;
+        float scale = mode == 5 ? 3413 : mode == 6 ? 3405 : 1364;
         float lines = mode == 0 ? 262 : timing_profile_v_freq(mode, height, frame, reverse, 262);
         vec4 pattern(0); ivec2 span(0, 0);
         timing_profile_raster_descriptor(mode, height, frame, reverse, pattern, span);
@@ -398,13 +424,13 @@ int main() {
                 if (actual.x != expected.x || actual.y != expected.y)
                     throw std::runtime_error("selected line range differs");
                 if (mode > 0) {
-                    bool odd = (frame + int(reverse) + (mode == 2 || mode == 5)) % 2;
+                    bool odd = (frame + int(reverse) + (mode == 2 || mode == 6)) % 2;
                     auto boundary = [&](int n) {
-                        long long c = mode == 4 ? (n / 2) * 6825LL + (n % 2) * 3412LL
+                        long long c = mode == 5 ? (n / 2) * 6825LL + (n % 2) * 3412LL
                                                 : n * static_cast<long long>(scale);
                         if ((mode == 1 || mode == 3) && !interlaced && odd && n >= 259) c -= 4;
                         if (mode == 2 && interlaced && odd && n >= 18) c += 4;
-                        if (mode == 4 && interlaced && odd) {
+                        if (mode == 5 && interlaced && odd) {
                             if (n >= 10) c -= 4;
                             if (n >= 13) c += 3;
                         }
@@ -434,7 +460,7 @@ int main() {
     vec2 invalid = raster_position(pattern, span, 0, 1364);
     if (!std::isnan(invalid.x) || !std::isnan(invalid.y))
         throw std::runtime_error("invalid profile did not propagate");
-    timing_profile_raster_descriptor(4, 480, 1, 0, pattern, span);
+    timing_profile_raster_descriptor(5, 480, 1, 0, pattern, span);
     pattern.w = 262.5f;
     vec2 partial = raster_line_range(pattern, span, 262, 3413);
     vec2 position = raster_position(pattern, span, partial.x, 3413);
@@ -558,13 +584,13 @@ int main() {
 int main() {
     auto fits = [](int mode, float height, uint frame, float width, float lines, float x, float y) {
         return timing_profile_presentation_fits(mode, height, frame, 0, width,
-                                                mode == 4 ? 3413 : 1364, lines, vec2{x,y});
+                                                mode == 5 ? 3413 : 1364, lines, vec2{x,y});
     };
     if (!fits(2, 478, 0, 1364, 312, 1368, 312) ||
         fits(2, 478, 0, 1364, 312, 1367, 312) ||
         fits(2, 478, 0, 1364, 312, 1368, 311) ||
         !fits(1, 239, 1, 1364, 262, 1364, 262) ||
-        !fits(4, 480, 1, 3413, 262, 3413, 262) ||
+        !fits(5, 480, 1, 3413, 262, 3413, 262) ||
         fits(0, 224, 0, 1025.5, 262, 1025, 512) ||
         !fits(0, 224, 0, 1025.5, 262, 1026, 512) ||
         fits(-1, 224, 0, 1024, 262, 2048, 512))
@@ -584,10 +610,10 @@ int main() {
             source.write_text(CPP_HEADER + cpp_shader_source() + r'''
 #include <stdexcept>
 int main() {
-    for (int mode : {0, 1, 2, 3, 4, 5}) for (int interlaced : {0, 1})
+    for (int mode : {0, 1, 2, 3, 5, 6}) for (int interlaced : {0, 1})
     for (uint frame : {0u, 1u}) for (int reverse : {0, 1}) {
         float height = interlaced ? 576 : 240;
-        float base = mode == 4 ? 3413 : mode == 5 ? 3405 : 1364;
+        float base = mode == 5 ? 3413 : mode == 6 ? 3405 : 1364;
         float lines = mode == 0 ? 262 : timing_profile_v_freq(mode, height, frame, reverse, 262);
         for (double width : {double(base), 1025.498, 2047.125}) {
             double maximum = 0;
@@ -626,8 +652,8 @@ int main() {
             source.write_text(CPP_HEADER + cpp_shader_source(generate_source(data)) + r'''
 #include <stdexcept>
 int main() {
-    if (!timing_profile_presentation_fits(4, 480, 1, 0, 3413, 3413, 262, vec2{3412,262}) ||
-        timing_profile_presentation_fits(4, 480, 1, 0, 3413, 3413, 262, vec2{3411,262}) ||
+    if (!timing_profile_presentation_fits(5, 480, 1, 0, 3413, 3413, 262, vec2{3412,262}) ||
+        timing_profile_presentation_fits(5, 480, 1, 0, 3413, 3413, 262, vec2{3411,262}) ||
         !timing_profile_presentation_fits(2, 478, 0, 0, 1364, 1364, 10, vec2{1364,10}))
         throw std::runtime_error("incorrect maximum or partial-field fallback");
 }
@@ -645,17 +671,17 @@ int main() {
             source.write_text(CPP_HEADER + cpp_shader_source() + r'''
 #include <stdexcept>
 int main() {
-    for (int mode : {0, 1, 2, 4, 5}) for (int frame : {0, 1}) {
+    for (int mode : {0, 1, 2, 5, 6}) for (int frame : {0, 1}) {
         float width = 1025.498f;
         int lines = mode == 0 ? 262 : int(timing_profile_v_freq(mode, 478, frame, 0, 262));
         float height = mode == 0 ? 224 : 478;
         auto boundary = [=](int line) {
-            double clocks = line * (mode == 4 ? 3413.0 : mode == 5 ? 3405.0 : 1364.0);
-            if (mode == 4) {
+            double clocks = line * (mode == 5 ? 3413.0 : mode == 6 ? 3405.0 : 1364.0);
+            if (mode == 5) {
                 clocks = (line / 2) * 6825.0 + (line % 2) * 3412.0;
             }
             if (mode == 2 && frame == 0 && line >= 18) clocks += 4;
-            double scale = mode == 4 ? 3413.0 : mode == 5 ? 3405.0 : 1364.0;
+            double scale = mode == 5 ? 3413.0 : mode == 6 ? 3405.0 : 1364.0;
             return std::ceil(clocks * double(width) / scale);
         };
         float length = timing_profile_storage_length(mode, height, frame, 0, width, width * lines);
@@ -698,9 +724,9 @@ int main() {
             source.write_text(CPP_HEADER + cpp_shader_source() + functions + r'''
 #include <stdexcept>
 int main() {
-    const double clocks[] = {0, 21477270, 21281370, 21453666, 53693175, 53203425};
-    for (int mode = 1; mode <= 5; ++mode) {
-        float sc_mode = timing_profile_sc_mode(mode, 0), pc_mode = timing_profile_pixel_mode(mode, 0);
+    const double clocks[] = {0, 21477270, 21281370, 21453666, 21492337.5, 53693175, 53203425};
+    for (int mode = 1; mode <= 6; ++mode) {
+        float sc_mode = timing_profile_sc_mode(mode, 0, 60, 0, 0), pc_mode = timing_profile_pixel_mode(mode, 0);
         float pc = timing_profile_pixel_value(mode, 0), h_mode = timing_profile_h_mode(mode, 0);
         float h = timing_profile_h_freq(mode, 0);
         float base = contract_frame_width(60, sc_mode, 0, pc_mode, pc, h_mode, h);
@@ -717,7 +743,7 @@ int main() {
                   timing_profile_presentation_fits(mode, 478, 0, 0, width, 1364, 312, vec2{1028,512})))
                 throw std::runtime_error("PAL extended line requires 1029 presentation pixels");
             for (int line = 0; line < 260; ++line) {
-                double line_clock = mode == 4 ? (line / 2) * 6825.0 + (line % 2) * 3412.0
+                double line_clock = mode == 5 ? (line / 2) * 6825.0 + (line % 2) * 3412.0
                                                : line * double(base);
                 double expected = std::ceil(line_clock * (rate * 1000000.0) / clocks[mode]);
                 vec2 range = timing_profile_line_range(mode, 239, 0, 0, line, width);
@@ -750,7 +776,7 @@ int main() {
         float phase = contract_initial_subcarrier_phase_frac(
             vec2{256, 224}, 60, 1, 1, 6, 1, 0, 1, 1364, 5, 262, 1, 0,
             vec3(6, 0, 0), vec3(0, 0, 0), dvec2(numerator, denominator), 0,
-            dvec4(357368, 357364, 358732, 357368), dvec4(1), 0);
+            dvec4(357368, 357364, 358732, 357368), dvec4(1), 0, vec3(-1));
         std::cout << std::setprecision(17) << phase << '\n';
     }
 }
@@ -843,46 +869,160 @@ int main() {
                                 self.assertEqual(values[11 + 3 * index], (field + 1 + reverse) % 2)
 
 
+class RegionSelectionRuntimeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        compiler = shutil.which('g++')
+        if compiler is None:
+            raise unittest.SkipTest('g++ is required to exercise shader functions')
+        region_source = (ROOT / 'shaders' / 'region-select.inc').read_text(encoding='utf-8')
+        rf_source = (ROOT / 'shaders' / 'rf-region.inc').read_text(encoding='utf-8')
+        functions = '\n'.join((
+            shader_function(region_source, 'float region_resolve_525('),
+            shader_function(region_source, 'float region_resolve_625('),
+            shader_function(region_source, 'float region_default_decoder_setup('),
+            shader_function(region_source, 'float region_resolve_decoder_setup('),
+            shader_function(region_source, 'float region_resolve_encoder_setup('),
+            shader_function(region_source, 'float region_resolve_colorimetry('),
+            shader_function(rf_source, 'vec2 rf_region_upper_parameters('),
+        ))
+        temporary = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temporary.cleanup)
+        source = Path(temporary.name) / 'region-selection.cpp'
+        cls.executable = Path(temporary.name) / 'region-selection'
+        source.write_text(r'''
+#include <cmath>
+#include <iostream>
+bool isinf(float value) { return std::isinf(value); }
+float uintBitsToFloat(unsigned int bits) {
+    union { unsigned int integer; float floating; } value;
+    value.integer = bits;
+    return value.floating;
+}
+struct vec2 {
+    float x, y;
+    vec2(float a, float b) : x(a), y(b) {}
+};
+#define OPTION_DEFAULT_REGION_525 1
+#define OPTION_DEFAULT_REGION_625 5
+''' + functions + r'''
+int main() {
+    float fps, region_525, region_625;
+    while (std::cin >> fps >> region_525 >> region_625) {
+        vec2 rf = rf_region_upper_parameters(fps, region_625);
+        std::cout << region_resolve_decoder_setup(0.0f, fps, region_525) << ' '
+                  << region_resolve_encoder_setup(0.0f, fps, region_525) << ' '
+                  << region_resolve_colorimetry(0.0f, fps, region_525) << ' '
+                  << region_resolve_decoder_setup(1.0f, fps, region_525) << ' '
+                  << region_resolve_decoder_setup(2.0f, fps, region_525) << ' '
+                  << region_resolve_colorimetry(5.0f, fps, region_525) << ' '
+                  << rf.x << ' ' << rf.y << ' '
+                  << region_resolve_encoder_setup(1.0f, fps, region_525) << ' '
+                  << region_resolve_encoder_setup(2.0f, fps, region_525) << ' '
+                  << region_resolve_colorimetry(1.0f, fps, region_525) << ' '
+                  << region_resolve_colorimetry(2.0f, fps, region_525) << ' '
+                  << region_resolve_colorimetry(3.0f, fps, region_525) << ' '
+                  << region_resolve_colorimetry(4.0f, fps, region_525) << '\n';
+    }
+}
+''', encoding='utf-8')
+        subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(cls.executable)], check=True)
+
+    def test_display_and_rf_defaults_follow_region_selection(self):
+        cases = [
+            (60, 0, 0, (1, 1, 1, 0, 1, 4, 4.2, 0.55)),
+            (60, 1, 0, (0, 0, 2, 0, 1, 4, 4.2, 0.55)),
+            (60, 2, 0, (1, 1, 1, 0, 1, 4, 4.2, 0.55)),
+            (60, 3, 0, (1, 1, 1, 0, 1, 4, 4.2, 0.55)),
+            (50, 0, 0, (0, 0, 3, 0, 1, 4, 6.0, 0.57)),
+            (50, 0, 1, (0, 0, 3, 0, 1, 4, 5.0, 1.066)),
+            (50, 0, 2, (0, 0, 3, 0, 1, 4, 5.5, 1.25)),
+            (50, 0, 3, (0, 0, 3, 0, 1, 4, 5.0, 1.066)),
+            (50, 0, 4, (0, 0, 3, 0, 1, 4, 5.0, 1.066)),
+            (50, 0, 5, (0, 0, 3, 0, 1, 4, 4.2, 0.55)),
+            (50, 0, 6, (0, 0, 3, 0, 1, 4, 6.0, 0.57)),
+            (0, 0, 0, (math.nan, math.nan, math.nan, 0, 1, 4, math.nan, math.nan)),
+            (60, 4, 0, (math.nan, math.nan, math.nan, 0, 1, 4, 4.2, 0.55)),
+            (50, 0, 7, (0, 0, 3, 0, 1, 4, math.nan, math.nan)),
+        ]
+        result = subprocess.run(
+            [str(self.executable)],
+            input=''.join(f'{fps} {region_525} {region_625}\n'
+                          for fps, region_525, region_625, _ in cases),
+            capture_output=True, text=True, check=True,
+        )
+        rows = [[float(value) for value in line.split()] for line in result.stdout.splitlines()]
+        self.assertEqual(len(rows), len(cases))
+        for row, (fps, region_525, region_625, expected) in zip(rows, cases):
+            with self.subTest(fps=fps, region_525=region_525, region_625=region_625):
+                self.assertEqual(row[8:], [0, 1, 0, 1, 2, 3])
+                for actual, wanted in zip(row, expected):
+                    if math.isnan(wanted):
+                        self.assertTrue(math.isnan(actual))
+                    else:
+                        self.assertAlmostEqual(actual, wanted, places=5)
+
+    def test_rf_preset_leaves_region_selection_automatic(self):
+        preset = json.loads((ROOT / 'presetdata' / 'input' / 'professional' / 'sfc-rf.json')
+                            .read_text(encoding='utf-8'))
+        self.assertFalse(any(value in ('misc/rf-palg.json', 'misc/rf-pali.json')
+                              for value in preset['parameter_sets']))
+        parameters = (ROOT / 'shaders' / 'menus' / 'parameters' / 'iq-rf-filter.inc')
+        source = parameters.read_text(encoding='utf-8')
+        self.assertRegex(source, r'(?m)^#pragma parameter IQ_RF_REGION_MODE "[^"]+" 0\.0 0\.0 1\.0 1\.0$')
+
+    def test_auto_parameter_modes_are_zero(self):
+        for path in (ROOT / 'shaders').rglob('*'):
+            if path.suffix not in ('.inc', '.slang'):
+                continue
+            for line in path.read_text(encoding='utf-8').splitlines():
+                match = re.match(r'^#pragma parameter (\w+) "([^"]+)" \S+ (\S+)', line)
+                if match is None:
+                    continue
+                name, description, minimum = match.groups()
+                modes = re.search(r'\(([^()]*)\)', description)
+                if modes is None:
+                    continue
+                choices = [choice.strip().lower() for choice in modes.group(1).split(',')]
+                if 'auto' in choices or 'match display' in choices:
+                    with self.subTest(path=path, parameter=name):
+                        self.assertIn(choices[0], ('auto', 'match display'))
+                        self.assertEqual(float(minimum), 0.0)
+
+    def test_shader_sources_own_parameter_dependencies(self):
+        parameter_root = ROOT / 'shaders' / 'menus' / 'parameters'
+        for path in parameter_root.rglob('*.inc'):
+            with self.subTest(parameter_file=path.name):
+                source = path.read_text(encoding='utf-8')
+                self.assertNotRegex(source, r'(?m)^\s*#(?:include|pragma include_optional)\b')
+
+        region_parameters = (parameter_root / 'region-select.inc').read_text(encoding='utf-8')
+        self.assertTrue(all(not line.strip() or line.startswith('#pragma parameter ')
+                            for line in region_parameters.splitlines()))
+
+        consumers = []
+        for path in (ROOT / 'shaders').rglob('*'):
+            if path.suffix not in ('.slang', '.inc'):
+                continue
+            source = path.read_text(encoding='utf-8')
+            if not re.search(
+                    r'(?m)^\s*#include "menus/parameters/(?:sys-timing|sys-encode|colorimetry)\.inc"',
+                    source):
+                continue
+            consumers.append(path)
+            option_index = source.index('#pragma include_optional "../config/options.cfg"')
+            region_index = source.index('#include "menus/parameters/region-select.inc"')
+            self.assertLess(option_index, region_index, path.name)
+            if '#include "region-select.inc"' in source:
+                self.assertLess(option_index, source.index('#include "region-select.inc"'), path.name)
+        self.assertTrue(consumers)
+
+
 class TimingProfilePresetTests(unittest.TestCase):
     def prepare_generated_includes(self, output):
         with contextlib.redirect_stdout(io.StringIO()):
             generate_filter_taps(ROOT, output / 'shaders')
         generate_timing_profiles(ROOT, output / 'shaders')
-
-    def test_rf_presets_use_new_filter_parameters(self):
-        source = json.loads((ROOT / 'presetdata' / 'input' / 'professional' / 'sfc-rf.json')
-                            .read_text(encoding='utf-8'))
-        with tempfile.TemporaryDirectory() as temp:
-            for region, bandwidth, rolloff in (('palg', 5.0, 1.75), ('pali', 5.5, 1.25)):
-                with self.subTest(region=region):
-                    output = Path(temp) / region
-                    self.prepare_generated_includes(output)
-                    preset_input = dict(source)
-                    preset_input['parameter_sets'] = [
-                        f'misc/rf-{region}.json' if item == 'misc/rf-ntsc.json' else item
-                        for item in source['parameter_sets']
-                    ]
-                    input_path = Path(temp) / f'{region}.json'
-                    input_path.write_text(json.dumps(preset_input), encoding='utf-8')
-                    subprocess.run([
-                        sys.executable, str(ROOT / 'external' / 'presetgen' / 'presetgen.py'),
-                        '--input', str(input_path), '--output', str(output),
-                        '--config', str(ROOT / 'presetdata' / 'presetgen.json'),
-                    ], capture_output=True, text=True, check=True)
-                    preset = (output / 'presets' / 'professional' / 'sfc-rf.slangp').read_text(encoding='utf-8')
-                    values = {
-                        key.strip(): value.strip().strip('"')
-                        for line in preset.splitlines() if '=' in line
-                        for key, value in [line.split('=', 1)]
-                    }
-                    self.assertEqual(float(values['IQ_RF_UPPER_BANDWIDTH']), bandwidth)
-                    self.assertEqual(float(values['IQ_RF_UPPER_ROLLOFF']), rolloff)
-                    for legacy in ('USB_BANDWIDTH', 'USB_ROLL_OFF', 'IQ_DEMOD_Q_WEIGHT', 'NOISE_AWGN_DB'):
-                        self.assertNotIn(legacy, values)
-                    menu = next((output / 'shaders' / 'menus').glob('menu-sfc-rf-*.slang'))
-                    menu_text = menu.read_text(encoding='utf-8')
-                    self.assertIn('parameters/iq-rf-filter.inc', menu_text)
-                    self.assertNotIn('parameters/rf.inc', menu_text)
 
     def test_console_crosstalk_overrides_reach_generated_presets(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -994,7 +1134,7 @@ class TimingProfilePresetTests(unittest.TestCase):
 
     def test_profile_pipeline_timing_passes_resolve_profiles(self):
         names = set()
-        for preset_name in ('sfc-rgb', 'sfc-svideo', 'sfc-composite', 'snes-eu-composite', 'psx-rgb'):
+        for preset_name in ('sfc-rgb', 'sfc-svideo', 'sfc-composite', 'snes-composite', 'psx-rgb'):
             path = ROOT / 'presetdata' / 'input' / 'professional' / f'{preset_name}.json'
             preset = json.loads(path.read_text(encoding='utf-8'))
             for pipeline_name in preset['pipelines']:
@@ -1038,9 +1178,9 @@ class TimingProfilePresetTests(unittest.TestCase):
             shutil.copytree(ROOT / 'shaders', output / 'shaders')
             self.prepare_generated_includes(output)
             for name, result_name, expected in (
-                ('sfc-rgb', 'sfc', {'TIMING_PROFILE': 1.0}),
-                ('snes-eu-composite', 'snes-eu', {'TIMING_PROFILE': 1.0}),
-                ('psx-rgb', 'psx', {'TIMING_PROFILE': 2.0}),
+                ('sfc-rgb', 'sfc', {'TIMING_PROFILE': 1.0, 'ENCODER_SETUP': 1.0}),
+                ('snes-composite', 'snes-composite_snesmini', {'TIMING_PROFILE': 1.0, 'ENCODER_SETUP': 1.0}),
+                ('psx-rgb', 'psx', {'TIMING_PROFILE': 2.0, 'ENCODER_SETUP': 0.0}),
                 ('3do-eu-svideo', '3do-eu', {}),
                 ('famicom-c1', 'famicom-c1', {'H_FREQ': 1364.0, 'SHORTEN_ODD_FIELD_TIME': 1.0}),
             ):
@@ -1061,7 +1201,7 @@ class TimingProfilePresetTests(unittest.TestCase):
                         self.assertEqual(float(values[key]), value)
                     self.assertNotIn('DECODER_TYPE', values)
                     self.assertNotIn('PAL', values)
-                    if name in ('sfc-rgb', 'snes-eu-composite'):
+                    if name in ('sfc-rgb', 'snes-composite'):
                         self.assertNotIn('H_FREQ', values)
 
 
