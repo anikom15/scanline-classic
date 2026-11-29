@@ -136,7 +136,7 @@ int main() {
             cpp = Path(temp) / 'double-refresh.cpp'
             executable = Path(temp) / 'double-refresh'
             cpp.write_text(harness + state + functions + checks, encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(cpp), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(cpp), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
     def test_ntsc_conversion_only_applies_to_525_line_input(self):
@@ -207,7 +207,7 @@ int main() {
             cpp = Path(temp) / 'ntsc-conversion.cpp'
             executable = Path(temp) / 'ntsc-conversion'
             cpp.write_text(harness + main + checks, encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(cpp), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(cpp), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
     def test_dac_jitter_matches_percentage_rms(self):
@@ -272,7 +272,7 @@ int main() {
             source = Path(temp) / 'dac-jitter.cpp'
             executable = Path(temp) / 'dac-jitter'
             source.write_text(harness + functions + checks, encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
     def test_modulator_leaks_the_carrier_not_dc(self):
@@ -332,7 +332,7 @@ int main() {
             source = Path(temp) / 'carrier-leakage.cpp'
             executable = Path(temp) / 'carrier-leakage'
             source.write_text(harness + functions + checks, encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
     def test_working_resampler_packs_independently_of_raster_width(self):
@@ -419,7 +419,7 @@ int main() {
             source = Path(temp) / 'working-resampler.cpp'
             executable = Path(temp) / 'working-resampler'
             source.write_text(harness + code + checks, encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
     def test_composite_modulator_uses_physical_line_not_storage_row(self):
@@ -494,7 +494,7 @@ int main() {
             source = Path(temp) / 'composite-modulator.cpp'
             executable = Path(temp) / 'composite-modulator'
             source.write_text(harness + code + checks, encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
     def test_display_resampler_restores_physical_line_positions(self):
@@ -632,7 +632,7 @@ int main() {
                                       shader_function(profiles, 'vec2 timing_profile_line_range('),
                                       shader_function(fragment, 'float compute_row_shift_output_samples('), main))
                     path.write_text(harness + code + checks, encoding='utf-8')
-                    subprocess.run([compiler, '-std=c++17', '-O2', str(path), '-o', str(executable)], check=True)
+                    subprocess.run([compiler, '-std=c++17', '-O0', str(path), '-o', str(executable)], check=True)
                     subprocess.run([str(executable)], check=True)
 
     def test_svideo_filter_deskews_packed_input_in_presentation_rows(self):
@@ -766,7 +766,7 @@ int main() {
             source = Path(temp) / 'svideo-deskew.cpp'
             executable = Path(temp) / 'svideo-deskew'
             source.write_text(harness + code + checks, encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
     def test_standalone_deskew_tracks_physical_hsync(self):
@@ -836,7 +836,7 @@ int main() {
             source = Path(temp) / 'standalone-deskew.cpp'
             executable = Path(temp) / 'standalone-deskew'
             source.write_text(harness + code + checks, encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
     def test_profile_blanking_is_centered_in_presentation(self):
@@ -870,7 +870,7 @@ int main() {
             source = Path(temp) / 'center.cpp'
             executable = Path(temp) / 'center-test'
             source.write_text(harness, encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
     def test_beam_uses_stable_interlaced_presentation_height(self):
@@ -984,7 +984,7 @@ int main() {
             source = Path(temp) / 'beam.cpp'
             executable = Path(temp) / 'beam-test'
             source.write_text(harness + functions + checks, encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
     def test_sd_outputs_fit_canonical_pal_at_16_mhz(self):

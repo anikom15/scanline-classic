@@ -100,7 +100,7 @@ int main() {
         throw std::runtime_error("insufficient output-Nyquist attenuation");
 }
 ''', encoding='utf-8')
-        subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+        subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
         subprocess.run([str(executable)], check=True)
 
     def test_generated_include_is_written_to_output(self):
@@ -239,7 +239,7 @@ int main() {
         source = self.root / 'iq-round-trip.cpp'
         executable = self.root / 'iq-round-trip'
         source.write_text(harness + arrays + analysis + synthesis + checks, encoding='utf-8')
-        subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+        subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
         subprocess.run([str(executable)], check=True)
 
     def test_rf_filter_sideband_responses(self):
@@ -378,7 +378,7 @@ int main() {
         throw std::runtime_error("consumer TX/RX ringing exceeds the 0.5 us target");
 }
 ''', encoding='utf-8')
-        subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+        subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
         subprocess.run([str(executable)], check=True)
 
     def test_rf_envelope_conversion_rejects_aliasing_and_reconstructs(self):
@@ -453,7 +453,7 @@ int main() {
     }
 }
 ''', encoding='utf-8')
-        subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+        subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
         subprocess.run([str(executable)], check=True)
 
     def test_rf_filter_processes_complex_packed_samples(self):
@@ -566,7 +566,7 @@ int main() {
     if (FragColor.x!=1 || FragColor.z!=1) throw std::runtime_error("invalid texture not flagged");
 }
 ''', encoding='utf-8')
-        subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+        subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
         subprocess.run([str(executable)], check=True)
 
     def test_sys_yc_filter_supports_svideo_output_mode(self):

@@ -293,7 +293,7 @@ class SfcContractTimingTests(unittest.TestCase):
         source = Path(temporary.name) / 'contract.cpp'
         executable = Path(temporary.name) / 'contract'
         source.write_text(CPP_HEADER + cpp_shader_source() + CPP_MAIN, encoding='utf-8')
-        subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+        subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
         cls.executable = executable
 
         cls.results = {}
@@ -550,7 +550,7 @@ int main() {
                   << fract(timing_fractional_clock_phase(fraction, numerator, denominator) * double(fields)) << '\n';
 }
 ''', encoding='utf-8')
-        subprocess.run([shutil.which('g++'), '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+        subprocess.run([shutil.which('g++'), '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
         cases = (
             (100000000000, 3, Fraction(1, 8), 4_294_967_295),
             (443361866667, 5320342400000, Fraction(32767, 32768), 4_294_967_295),
@@ -636,7 +636,7 @@ int main() {
     }
 }
 ''', encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             cases = (
                 # PSX PAL-M defaults to NTSC system timing but PAL receiver.
                 ((2, 60, 320, 240, 0, 0, 0, 0), (5, 1, 3579545, 3575611, 1),

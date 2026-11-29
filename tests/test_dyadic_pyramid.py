@@ -215,7 +215,7 @@ int main() {
             executable = Path(temp) / 'sync-raster'
             path.write_text(harness + state.group() + '\nSyncState vSyncState;\n'
                             + shader_code[len(state.group()):] + checks, encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(path), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(path), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
     def test_sync_uses_profile_blanking_and_rejects_overflow(self):
@@ -305,7 +305,7 @@ int main() {
             path = Path(temp) / 'sync.cpp'
             executable = Path(temp) / 'sync-test'
             path.write_text(harness + shader_code + checks, encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(path), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(path), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
     def test_noise_pipelines_read_the_send_source_directly(self):
@@ -459,7 +459,7 @@ int main() {
             for iq in (False, True):
                 executable = Path(temp) / ('noise-iq' if iq else 'noise-dsp')
                 flags = ['-DSEND_IQ_DOMAIN'] if iq else []
-                subprocess.run([compiler, '-std=c++17', '-O2', *flags, str(source),
+                subprocess.run([compiler, '-std=c++17', '-O0', *flags, str(source),
                                 '-o', str(executable)], check=True)
                 subprocess.run([str(executable)], check=True)
 
@@ -766,7 +766,7 @@ int main() {
                     if debug:
                         flags.append('-DOPTION_DEBUG')
                     with self.subTest(count=count, debug=debug):
-                        subprocess.run([compiler, '-std=c++17', '-O2', *flags, str(source),
+                        subprocess.run([compiler, '-std=c++17', '-O0', *flags, str(source),
                                         '-o', str(executable)], check=True)
                         subprocess.run([str(executable)], check=True)
 
@@ -934,7 +934,7 @@ int main() {
             path = Path(temp) / 'frame.cpp'
             executable = Path(temp) / 'frame-test'
             path.write_text(harness + shader_code + checks, encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(path), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(path), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
 

@@ -156,6 +156,8 @@ python -m unittest discover -s tests -p "test_*.py" -v
 The timing-profile tests use `g++` to compile shader-derived C++ test harnesses.
 Install a C++17 compiler and make `g++` available on `PATH` to run those tests;
 they are skipped when it is unavailable.
+The harnesses compile with optimizations disabled to reduce test compile time;
+they verify functional behavior rather than optimized performance.
 
 ## Linting shader formatting
 

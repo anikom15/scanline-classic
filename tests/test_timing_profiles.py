@@ -207,7 +207,7 @@ int main() {
     }
 }
 ''', encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(cpp), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(cpp), '-o', str(executable)], check=True)
             cls.executables[custom_rules] = executable
 
     def run_selection(self, profile, width, height, fps, region_525=0, custom_rules=False, region_625=0):
@@ -243,7 +243,7 @@ int main() {
               << timing_profile_select(1.0f, vec2{256, 224}, 50.0f, 0.0f, 1.0f) << '\n';
 }
 ''', encoding='utf-8')
-            subprocess.run([shutil.which('g++'), '-std=c++17', '-O2', str(cpp), '-o', str(executable)], check=True)
+            subprocess.run([shutil.which('g++'), '-std=c++17', '-O0', str(cpp), '-o', str(executable)], check=True)
             result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
         self.assertEqual(result.stdout.strip(), '3 1 4 2')
 
@@ -311,7 +311,7 @@ int main() {
             cpp = Path(temp) / 'decoder.cpp'
             executable = Path(temp) / 'decoder'
             cpp.write_text(CPP_HEADER + source + function + checks, encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(cpp), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(cpp), '-o', str(executable)], check=True)
             for profile, fps, region_525, debug_pal, expected in cases:
                 with self.subTest(profile=profile, fps=fps, region_525=region_525, debug_pal=debug_pal):
                     result = subprocess.run(
@@ -332,7 +332,7 @@ int main() {
             source = Path(temp) / 'psx-contract.cpp'
             executable = Path(temp) / 'psx-contract'
             source.write_text(CPP_HEADER + cpp_shader_source() + CPP_MAIN, encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             for region, fps, lines, durations, ratio, first_odd in (
                 ('ntsc', 60, ((263, 263), (263, 262)),
                  ((897487, 897487), (897487, 894075)), 15, False),
@@ -435,7 +435,7 @@ int main() {
     }
 }
 ''', encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
     def test_selected_raster_mapping_matches_existing_boundaries(self):
@@ -521,7 +521,7 @@ int main() {
         throw std::runtime_error("fractional field mapping differs");
 }
 ''', encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
     def test_exceptional_line_locations_and_field_lengths(self):
@@ -546,7 +546,7 @@ int main() {
     }
 }
 ''', encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             cases = []
             expected = []
             for mode, region in enumerate(('ntsc', 'pal', 'palm'), 1):
@@ -622,7 +622,7 @@ int main() {
         throw std::runtime_error("multiple line positions or field length are incorrect");
 }
 ''', encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
     def test_presentation_capacity_includes_exceptional_lines(self):
@@ -650,7 +650,7 @@ int main() {
         throw std::runtime_error("presentation capacity check mismatch");
 }
 ''', encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
     def test_presentation_capacity_matches_all_line_ranges(self):
@@ -685,7 +685,7 @@ int main() {
     }
 }
 ''', encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
     def test_presentation_capacity_accounts_for_all_overridden_long_lines(self):
@@ -711,7 +711,7 @@ int main() {
         throw std::runtime_error("incorrect maximum or partial-field fallback");
 }
 ''', encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
     def test_fractional_widths_use_cumulative_boundaries(self):
@@ -757,7 +757,7 @@ int main() {
     }
 }
 ''', encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
     def test_fixed_rates_follow_exact_profile_clocks(self):
@@ -810,7 +810,7 @@ int main() {
     }
 }
 ''', encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
 
@@ -834,7 +834,7 @@ int main() {
     }
 }
 ''', encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             ratios = ((7, 3), (0, 1), (1, 0), (-1, 1), (1.5, 1),
                       (1, 1.5), (2**24 + 1, 65537), (1, 2**24 + 1), (501, 1))
             result = subprocess.run(
@@ -863,7 +863,7 @@ int main() {
                 source = Path(temp) / 'rational.cpp'
                 executable = Path(temp) / 'rational'
                 source.write_text(CPP_HEADER + cpp_shader_source(generate_source(data)) + CPP_MAIN, encoding='utf-8')
-                subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+                subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
                 for interlaced, size in ((False, (256, 224)), (True, (256, 478))):
                     clocks = mode['field_clocks']['interlaced' if interlaced else 'progressive']
                     even, odd = (Fraction(*clocks[key]) for key in ('even', 'odd'))
@@ -902,7 +902,7 @@ int main() {
                 source = Path(temp) / 'explicit.cpp'
                 executable = Path(temp) / 'explicit'
                 source.write_text(CPP_HEADER + cpp_shader_source(generate_source(data)) + CPP_MAIN, encoding='utf-8')
-                subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
+                subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
                 for interlaced, size in ((False, (256, 224)), (True, (256, 478))):
                     clocks = mode['field_clocks']['interlaced' if interlaced else 'progressive']
                     even, odd = (Fraction(*clocks[key]) if isinstance(clocks[key], list)
@@ -979,7 +979,7 @@ int main() {
     }
 }
 ''', encoding='utf-8')
-        subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(cls.executable)], check=True)
+        subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(cls.executable)], check=True)
 
     def test_display_and_rf_defaults_follow_region_selection(self):
         cases = [
