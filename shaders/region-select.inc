@@ -88,8 +88,8 @@ float region_display_pal(float system_pal, float original_fps, float region_525)
     return system_pal;
 }
 
-// Chooses the automatic decoder setup from original_fps and the 525-line menu region.
-// Returns zero-based setup 0/1 (625-line defaults to 0); invalid timing/region returns NaN.
+// Only NTSC-M uses setup; NTSC-J, PAL-M, and 625-line regions do not.
+// Invalid timing/region selections return NaN.
 float region_default_decoder_setup(float original_fps, float region_select_525)
 {
     if (!(original_fps > 0.0) || isinf(original_fps))
@@ -98,7 +98,7 @@ float region_default_decoder_setup(float original_fps, float region_select_525)
         float region = region_resolve_525(region_select_525);
         if (region < 0.0 || region > 2.0 || region != floor(region))
             return uintBitsToFloat(0x7fc00000u);
-        return region < 0.5 ? 0.0 : 1.0;
+        return region > 0.5 && region < 1.5 ? 1.0 : 0.0;
     }
     return 0.0;
 }

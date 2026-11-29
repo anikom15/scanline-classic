@@ -150,7 +150,7 @@ Represents controls available either through the service menu, from the back of 
 
 ### S-Video Input
 
-  * DECODER_SETUP - Setup (auto, off, on): Auto selects setup from the active region; when enabled, the decoder pulls down luminance by 7.5 IRE and normalizes gain after processing
+  * DECODER_SETUP - Setup (auto, off, on): Auto enables setup only for NTSC-M; NTSC-J, PAL-M, and 625-line regions do not use setup. When enabled, the decoder pulls down luminance by 7.5 IRE and normalizes gain after processing
 
   * PAL_DECODER_MODE - PAL Decoder Mode (simple, delay-line, adaptive): Selects the PAL line decoding method. The decoder follows the system timing profile, or the source refresh rate for legacy systems; `DEBUG_PAL` forces PAL phase alternation in debug mode.
 

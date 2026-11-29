@@ -90,6 +90,55 @@ class TimingProfileGenerationTests(unittest.TestCase):
                     Fraction(str(mode['subcarrier_hz'])),
                     Fraction(13_500_000))
 
+    def test_megadrive_profile_matches_reference_modes(self):
+        profile = next(profile for profile in self.data['profiles'] if profile['name'] == 'md')
+        self.assertEqual(profile['id'], 4)
+        self.assertEqual(profile['reference'], 'https://www.scanlineclassic.com/theory/timings.html')
+        expected = {
+            'ntsc_256': ('ntsc', [15, 1], 262, 262.5, 896040, 897750, 897750, 262, 256, 10, 260, 350,
+                           {(256, 192), (256, 224), (256, 448)}),
+            'ntsc_320': ('ntsc', [15, 1], 262, 262.5, 896040, 897780, 897750, 262, 320, 8, 332, 184,
+                           {(320, 224), (320, 448)}),
+            'pal_256': ('pal', [12, 1], 313, 312.5, 1070460, 1068750, 1068750, 313, 256, 10, 260, 350,
+                          {(256, 192), (256, 224), (256, 240), (256, 448)}),
+            'pal_320': ('pal', [12, 1], 313, 312.5, 1070460, 1068780, 1068750, 313, 320, 8, 332, 184,
+                          {(320, 224), (320, 240), (320, 448)}),
+            'palm_256': ('palm', [15, 1], 262, 262.5, 896040, 897750, 897750, 262, 256, 10, 260, 350,
+                            {(256, 192), (256, 224), (256, 448)}),
+            'palm_320': ('palm', [15, 1], 262, 262.5, 896040, 897780, 897750, 262, 320, 8, 332, 184,
+                            {(320, 224), (320, 448)}),
+            'paln_256': ('paln', [15, 1], 313, 312.5, 1070460, 1068750, 1068750, 313, 256, 10, 260, 350,
+                            {(256, 192), (256, 224), (256, 240), (256, 448)}),
+            'paln_320': ('paln', [15, 1], 313, 312.5, 1070460, 1068780, 1068750, 313, 320, 8, 332, 184,
+                            {(320, 224), (320, 240), (320, 448)}),
+        }
+        self.assertEqual({mode['name'] for mode in profile['modes']}, set(expected))
+        outputs = {
+            mode: {tuple(output['size']) for output in profile['output_modes']
+                   if mode in output['timing_modes']}
+            for mode in expected
+        }
+        for mode in profile['modes']:
+            standard, multiplier, progressive_lines, interlaced_lines, progressive_clocks, even_clocks, odd_clocks, threshold, width, factor, sync, front, sizes = expected[mode['name']]
+            with self.subTest(mode=mode['name']):
+                self.assertEqual(mode['standard'], standard)
+                self.assertEqual(mode['pixel_clock_multiplier'], multiplier)
+                self.assertEqual(mode['clocks_per_line'], 3420)
+                self.assertEqual(mode['field_lines']['progressive'], {
+                    'even': progressive_lines, 'odd': progressive_lines})
+                self.assertEqual(mode['field_lines']['interlaced'], {
+                    'even': interlaced_lines, 'odd': interlaced_lines})
+                self.assertEqual(mode['field_clocks']['progressive'], {
+                    'even': progressive_clocks, 'odd': progressive_clocks})
+                self.assertEqual(mode['field_clocks']['interlaced'], {
+                    'even': even_clocks, 'odd': odd_clocks})
+                self.assertEqual(mode['raster']['interlace_height_threshold'], threshold)
+                self.assertEqual(mode['raster']['horizontal_sync_cycles'], sync)
+                self.assertEqual(mode['raster']['horizontal_front_porch_cycles'], front)
+                self.assertEqual(mode['raster']['horizontal_modes'], [
+                    {'width': width, 'clock_factor': factor}])
+                self.assertEqual(outputs[mode['name']], sizes)
+
     def test_sfc_field_lines_match_reference_parities(self):
         for mode in self.data['profiles'][0]['modes']:
             reference = REFERENCES['pal' if mode['name'] == 'paln' else mode['name']]
@@ -249,7 +298,7 @@ int main() {
 
     def test_legacy_and_invalid_inputs(self):
         self.assertEqual(self.run_selection(0, 0, 0, 0), (0, 12, 0.25))
-        for profile, width, height, fps in ((4, 256, 224, 60), (1, 0, 224, 60), (1, 256, 224, 0)):
+        for profile, width, height, fps in ((5, 256, 224, 60), (1, 0, 224, 60), (1, 256, 224, 0)):
             mode, phase, pal = self.run_selection(profile, width, height, fps)
             with self.subTest(profile=profile, width=width, fps=fps):
                 self.assertEqual(mode, -1)
@@ -268,6 +317,23 @@ int main() {
         self.assertEqual(self.run_selection(2, 320, 288, 50, region_625=5), (6, 0, 1))
         self.assertEqual(self.run_selection(1, 256, 224, 50, region_625=5), (4, 0, 1))
         self.assertEqual(self.run_selection(1, 256, 224, 60, region_525=1, region_625=5), (1, 0, 0))
+
+    def test_megadrive_selection_by_region_and_width(self):
+        cases = (
+            (256, 60, 0, 0, 11),
+            (320, 60, 0, 0, 12),
+            (256, 50, 0, 0, 13),
+            (320, 50, 0, 0, 14),
+            (256, 60, 3, 0, 15),
+            (320, 60, 3, 0, 16),
+            (256, 50, 0, 5, 17),
+            (320, 50, 0, 5, 18),
+        )
+        for width, fps, region_525, region_625, expected_mode in cases:
+            with self.subTest(width=width, fps=fps, region_525=region_525, region_625=region_625):
+                mode, _, _ = self.run_selection(
+                    4, width, 224, fps, region_525=region_525, region_625=region_625)
+                self.assertEqual(mode, expected_mode)
 
     def test_canonical_selection_and_regional_carriers(self):
         self.assertEqual(self.run_selection(3, 720, 480, 59.94), (7, 0, 0))
@@ -304,8 +370,12 @@ int main() {
             (0, 55.01, 0, 0, 0),
             (0, 60, 3, 1, 1),
             (2, 60, 3, 1, 1),
-            (4, 60, 0, 0, math.nan),
-            (4, 60, 2, 1, math.nan),
+            (4, 60, 0, 0, 0),
+            (4, 60, 3, 0, 1),
+            (4, 50, 0, 0, 1),
+            (4, 50, 0, 5, 1),
+            (5, 60, 0, 0, math.nan),
+            (5, 60, 2, 1, math.nan),
         )
         with tempfile.TemporaryDirectory() as temp:
             cpp = Path(temp) / 'decoder.cpp'
@@ -986,7 +1056,7 @@ int main() {
             (60, 0, 0, (1, 1, 1, 0, 1, 4, 4.2, 0.55)),
             (60, 1, 0, (0, 0, 2, 0, 1, 4, 4.2, 0.55)),
             (60, 2, 0, (1, 1, 1, 0, 1, 4, 4.2, 0.55)),
-            (60, 3, 0, (1, 1, 1, 0, 1, 4, 4.2, 0.55)),
+            (60, 3, 0, (0, 0, 1, 0, 1, 4, 4.2, 0.55)),
             (50, 0, 0, (0, 0, 3, 0, 1, 4, 6.0, 0.57)),
             (50, 0, 1, (0, 0, 3, 0, 1, 4, 5.0, 1.066)),
             (50, 0, 2, (0, 0, 3, 0, 1, 4, 5.5, 1.25)),
@@ -1096,6 +1166,45 @@ class TimingProfilePresetTests(unittest.TestCase):
                     }
                     self.assertEqual(float(values['TXRX_NOISE_XTALK_DB']), -62.0)
                     self.assertNotIn('TXRX_NOISE_CROSSTALK_DB', values)
+
+    def test_megadrive_presets_use_profile_without_legacy_horizontal_timing(self):
+        for system_set in ('base.json', 'base2.json'):
+            parameters = json.loads(
+                (ROOT / 'presetdata' / 'params' / 'sys' / 'md' / system_set).read_text(encoding='utf-8')
+            )['parameters']
+            self.assertEqual(parameters['TIMING_PROFILE'], 4.0)
+            self.assertNotIn('H_FREQ_MODE', parameters)
+            self.assertNotIn('H_FREQ', parameters)
+
+        preset_paths = []
+        for path in sorted((ROOT / 'presetdata' / 'input').rglob('*.json')):
+            data = json.loads(path.read_text(encoding='utf-8'))
+            if any(parameter_set in ('sys/md/base.json', 'sys/md/base2.json')
+                   for parameter_set in data.get('parameter_sets', [])):
+                preset_paths.append((path, data))
+        self.assertTrue(preset_paths)
+
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp)
+            shutil.copytree(ROOT / 'shaders', output / 'shaders')
+            self.prepare_generated_includes(output)
+            for path, data in preset_paths:
+                with self.subTest(preset=data['filename']):
+                    subprocess.run([
+                        PRESETGEN_PYTHON, str(ROOT / 'external' / 'presetgen' / 'presetgen.py'),
+                        '--input', str(path), '--output', str(output),
+                        '--config', str(ROOT / 'presetdata' / 'presetgen.json'),
+                    ], capture_output=True, text=True, check=True)
+                    preset = (output / 'presets' / data['type'] /
+                              f"{data['filename']}.slangp").read_text(encoding='utf-8')
+                    values = {
+                        key.strip(): value.strip().strip('"')
+                        for line in preset.splitlines() if '=' in line
+                        for key, value in [line.split('=', 1)]
+                    }
+                    self.assertEqual(float(values['TIMING_PROFILE']), 4.0)
+                    self.assertNotIn('H_FREQ_MODE', values)
+                    self.assertNotIn('H_FREQ', values)
 
     def test_vga_rates_are_exposed_only_to_vga_presets(self):
         cases = (
