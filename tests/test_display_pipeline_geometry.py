@@ -32,12 +32,12 @@ def load_json(*parts):
     return json.loads(ROOT.joinpath(*parts).read_text(encoding='utf-8'))
 
 
-def pal_mega_drive_width(sample_rate_hz):
-    base = load_json('presetdata', 'params', 'sys', 'md', 'base.json')['parameters']
-    pal = load_json('presetdata', 'params', 'sys', 'md', 'pal.json')['parameters']
-    clock_mhz = (pal['PIXEL_CLOCK_WHOLE'] + pal['PIXEL_CLOCK_FRAC6'] * 1.0e-6
-                 + pal['PIXEL_CLOCK_FRAC11'] * 1.0e-11)
-    return round(base['H_FREQ'] * sample_rate_hz / (clock_mhz * 1.0e6))
+def canonical_pal_width(sample_rate_hz):
+    profile = load_json('presetdata', 'timing-profiles.json')['profiles'][2]
+    mode = next(mode for mode in profile['modes'] if mode['name'] == 'pal')
+    numerator, denominator = mode['pixel_clock_multiplier']
+    pixel_clock_hz = mode['subcarrier_hz'] * numerator / denominator
+    return round(mode['clocks_per_line'] * sample_rate_hz / pixel_clock_hz)
 
 
 class DisplayPipelineGeometryTests(unittest.TestCase):
@@ -987,8 +987,8 @@ int main() {
             subprocess.run([compiler, '-std=c++17', '-O2', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
-    def test_sd_outputs_fit_pal_mega_drive_at_16_mhz(self):
-        width = pal_mega_drive_width(16.0e6)
+    def test_sd_outputs_fit_canonical_pal_at_16_mhz(self):
+        width = canonical_pal_width(16.0e6)
         for pipeline, stage in (
                 ('crt-rgb-sd.json', 'input'),
                 ('crt-svideo-sd.json', 'filter'),
@@ -999,9 +999,9 @@ int main() {
                 self.assertEqual(settings['scale'][1], 512)
                 self.assertGreaterEqual(settings['scale'][0], width)
 
-    def test_rgb_working_output_fits_pal_mega_drive_at_32_mhz(self):
+    def test_rgb_working_output_fits_canonical_pal_at_32_mhz(self):
         settings = load_json('presetdata', 'pipelines', 'sys', 'rgb.json')['options']['bandlimit']
-        samples = pal_mega_drive_width(32.0e6) * 313
+        samples = canonical_pal_width(32.0e6) * 313
         stride = 2 ** ((samples - 1).bit_length() // 2 + (samples - 1).bit_length() % 2)
         self.assertEqual(settings['scale_type'], ['absolute', 'absolute'])
         self.assertGreaterEqual(settings['scale'][0], stride)

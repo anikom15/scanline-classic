@@ -241,6 +241,138 @@
         {"size": [640, 576], "interlaced": true, "timing_modes": ["pal"]}
       ],
       "remaps": []
+    },
+    {
+      "id": 3,
+      "name": "canonical",
+      "primary": "ntsc",
+      "default": "ntsc",
+      "reference": "https://www.scanlineclassic.com/theory/timings.html",
+      "modes": [
+        {
+          "name": "ntsc",
+          "standard": "ntsc",
+          "subcarrier_hz": 3579545,
+          "pixel_clock_multiplier": [2700000, 715909],
+          "clocks_per_line": 858,
+          "raster": {
+            "interlace_height_threshold": 262,
+            "vertical_sync_lines": 3,
+            "vertical_back_porch_lines": 15,
+            "horizontal_sync_cycles": 63,
+            "horizontal_back_porch_cycles": 75
+          },
+          "field_lines": {
+            "progressive": {"even": 262.5, "odd": 262.5},
+            "interlaced": {"even": 262.5, "odd": 262.5}
+          },
+          "field_clocks": {
+            "progressive": {"even": 225225, "odd": 225225},
+            "interlaced": {"even": 225225, "odd": 225225}
+          },
+          "line_overrides": [],
+          "first_field": "even",
+          "field_adjustment": true,
+          "initial_phase_degrees": 0
+        },
+        {
+          "name": "pal",
+          "standard": "pal",
+          "subcarrier_hz": 4433618.75,
+          "pixel_clock_multiplier": [2160000, 709379],
+          "clocks_per_line": 864,
+          "raster": {
+            "interlace_height_threshold": 312,
+            "vertical_sync_lines": 5,
+            "vertical_back_porch_lines": 10,
+            "horizontal_sync_cycles": 64,
+            "horizontal_back_porch_cycles": 80
+          },
+          "field_lines": {
+            "progressive": {"even": 312.5, "odd": 312.5},
+            "interlaced": {"even": 312.5, "odd": 312.5}
+          },
+          "field_clocks": {
+            "progressive": {"even": 270000, "odd": 270000},
+            "interlaced": {"even": 270000, "odd": 270000}
+          },
+          "line_overrides": [],
+          "first_field": "odd",
+          "field_adjustment": true,
+          "initial_phase_degrees": 0
+        },
+        {
+          "name": "palm",
+          "standard": "palm",
+          "subcarrier_hz": 3575611,
+          "pixel_clock_multiplier": [13500000, 3575611],
+          "clocks_per_line": 858,
+          "raster": {
+            "interlace_height_threshold": 262,
+            "vertical_sync_lines": 3,
+            "vertical_back_porch_lines": 15,
+            "horizontal_sync_cycles": 63,
+            "horizontal_back_porch_cycles": 75
+          },
+          "field_lines": {
+            "progressive": {"even": 262.5, "odd": 262.5},
+            "interlaced": {"even": 262.5, "odd": 262.5}
+          },
+          "field_clocks": {
+            "progressive": {"even": 225225, "odd": 225225},
+            "interlaced": {"even": 225225, "odd": 225225}
+          },
+          "line_overrides": [],
+          "first_field": "even",
+          "field_adjustment": true,
+          "initial_phase_degrees": 0
+        },
+        {
+          "name": "paln",
+          "standard": "paln",
+          "subcarrier_hz": 3582056.25,
+          "pixel_clock_multiplier": [80000, 21227],
+          "clocks_per_line": 864,
+          "raster": {
+            "interlace_height_threshold": 312,
+            "vertical_sync_lines": 5,
+            "vertical_back_porch_lines": 10,
+            "horizontal_sync_cycles": 64,
+            "horizontal_back_porch_cycles": 80
+          },
+          "field_lines": {
+            "progressive": {"even": 312.5, "odd": 312.5},
+            "interlaced": {"even": 312.5, "odd": 312.5}
+          },
+          "field_clocks": {
+            "progressive": {"even": 270000, "odd": 270000},
+            "interlaced": {"even": 270000, "odd": 270000}
+          },
+          "line_overrides": [],
+          "first_field": "odd",
+          "field_adjustment": true,
+          "initial_phase_degrees": 0
+        }
+      ],
+      "rules": [
+        {"priority": 1, "mode": "pal", "max_fps": 55}
+      ],
+      "output_modes": [
+        {"size": [256, 224], "interlaced": false, "timing_modes": ["ntsc", "palm"]},
+        {"size": [256, 240], "interlaced": false, "timing_modes": ["ntsc", "palm"]},
+        {"size": [320, 240], "interlaced": false, "timing_modes": ["ntsc", "palm"]},
+        {"size": [640, 480], "interlaced": true, "timing_modes": ["ntsc", "palm"]},
+        {"size": [720, 480], "interlaced": true, "timing_modes": ["ntsc", "palm"]},
+        {"size": [256, 288], "interlaced": false, "timing_modes": ["pal", "paln"]},
+        {"size": [320, 288], "interlaced": false, "timing_modes": ["pal", "paln"]},
+        {"size": [512, 288], "interlaced": false, "timing_modes": ["pal", "paln"]},
+        {"size": [640, 576], "interlaced": true, "timing_modes": ["pal", "paln"]},
+        {"size": [720, 576], "interlaced": true, "timing_modes": ["pal", "paln"]}
+      ],
+      "remaps": [
+        {"region_select": "525", "value": 2, "from": "ntsc", "to": "palm"},
+        {"region_select": "625", "value": 4, "from": "pal", "to": "paln"}
+      ]
     }
   ]
 }

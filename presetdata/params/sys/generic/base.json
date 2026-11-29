@@ -1,5 +1,6 @@
 {
     "parameters" : {
-        "ENCODER_SETUP" : 0.0
+        "TIMING_PROFILE" : 3.0,
+        "COLOR_FILTER_MODE" : 0.0
     }
 }

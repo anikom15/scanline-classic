@@ -1,0 +1,21 @@
+{
+  "filename" : "aaa-generic-composite",
+  "type" : "consumer",
+  "title" : "Generic consumer composite shader set",
+  "description" : "For use with any standard-definition TV-based system.",
+  "pipelines" : [
+    "sys/rgb-component-composite.json",
+    "disp/crt-composite-sd.json",
+    "misc/post.json"
+  ],
+  "parameter_sets" : [
+    "sys/generic/base.json",
+    "sys/generic/low-noise.json",
+    "disp/tv.json",
+    "disp/consumer-color.json",
+    "disp/deflicker-pal.json",
+    "disp/tvl-a-450.json"
+  ],
+  "parameter_overrides" : {
+  }
+}

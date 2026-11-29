@@ -1,0 +1,19 @@
+{
+  "filename" : "aaa-generic-rf",
+  "type" : "professional",
+  "title" : "Generic RF shader set",
+  "description" : "For use with any standard-definition TV-based system.",
+  "pipelines" : [
+    "sys/rgb-component-composite-iq.json",
+    "disp/crt-composite-sd.json",
+    "misc/post.json"
+  ],
+  "parameter_sets" : [
+    "sys/generic/base.json",
+    "sys/generic/low-noise.json",
+    "disp/trinitron.json",
+    "disp/tvl-m-600.json"
+  ],
+  "parameter_overrides" : {
+  }
+}

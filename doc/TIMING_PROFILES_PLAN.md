@@ -14,7 +14,9 @@ same original-source inputs.
 ## Current Status
 
 - SFC NTSC, PAL, PAL-M and PAL-N use profile 1; PSX NTSC and PAL use profile 2.
-  Other systems continue to use profile 0 and the legacy timing parameters.
+  Generic SD systems use canonical 525/60 and 625/50 timing in profile 3,
+  including PAL-M/PAL-N carrier remaps. Other systems continue to use profile 0
+  and the legacy timing parameters.
 - Build-time generation validates the catalog and writes
   `out/shaders/timing-profiles.inc`; generated shaders are not source files.
   The build also generates the filter tap include in the output tree.

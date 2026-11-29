@@ -66,9 +66,13 @@ Scanline Classic's build inputs currently cover arcade, computer, consumer,
 HDTV, and professional systems. The build writes presets to
 `out/presets/<type>/<filename>.slangp`; `<type>` and `<filename>` come from each
 input definition in `presetdata/input/`. Examples include
-`consumer/md-rgb.slangp`, `consumer/sfc_snes.slangp`,
-`professional/famicom-c1.slangp`, `professional/sfc_snes-composite.slangp`,
-and `hdtv/psx-rgb.slangp`. The input directory is
+`consumer/aaa-generic-composite.slangp`, `consumer/md-rgb.slangp`,
+`consumer/sfc_snes.slangp`, `professional/aaa-generic-composite.slangp`,
+`professional/aaa-generic-rf.slangp`, `professional/famicom-c1.slangp`,
+`professional/sfc_snes-composite.slangp`, and `hdtv/psx-rgb.slangp`.
+Generic system sets use the canonical 525/60 and 625/50 timing profile with
+lower-noise parameter defaults; the consumer generic set is composite-only.
+The input directory is
 the authoritative inventory of current presets.
 
 Region selection replaces region-only display variants: the same system and signal-path preset adapts its display and RF behavior to the selected region. Separate presets remain for systems and signal paths with genuinely different hardware behavior.
@@ -140,6 +144,18 @@ Download the latest EXTRAS release from GitHub and copy the files to your instal
 
 The presets are built dynamically from a Python script, `build.py`.  See `external/presetgen` for dependency information.
 After building, the shaders can be found in the `out` directory.
+
+## Running Unit Tests
+
+From the repository root, run all Python unit tests with:
+
+```bash
+python -m unittest discover -s tests -p "test_*.py" -v
+```
+
+The timing-profile tests use `g++` to compile shader-derived C++ test harnesses.
+Install a C++17 compiler and make `g++` available on `PATH` to run those tests;
+they are skipped when it is unavailable.
 
 ## Linting shader formatting
 

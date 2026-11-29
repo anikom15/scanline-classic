@@ -1,0 +1,14 @@
+{
+    "parameters" : {
+        "DAC_NOISE_AWGN_DB" : -50.0,
+        "DAC_NOISE_JITTER_UI" : 2.0,
+        "YC_CARRIER_LEAKAGE" : -40.0,
+        "YC_IQ_GAIN_IMBALANCE" : 0.0,
+        "YC_IQ_PHASE_IMBALANCE" : 0.0,
+        "CV_DIFFERENTIAL_GAIN" : 1.0,
+        "CV_DIFFERENTIAL_PHASE" : 1.0,
+        "TXRX_NOISE_FEEDBACK_DB" : -50.0,
+        "TXRX_NOISE_XTALK_DB" : -62.0,
+        "IQ_TX_FILTER_MODE" : 1.0
+    }
+}

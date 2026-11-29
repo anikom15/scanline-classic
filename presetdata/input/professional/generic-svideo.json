@@ -10,6 +10,7 @@
   ],
   "parameter_sets" : [
     "sys/generic/base.json",
+    "sys/generic/low-noise.json",
     "misc/svideo.json",
     "disp/trinitron.json",
     "disp/tvl-m-600.json"

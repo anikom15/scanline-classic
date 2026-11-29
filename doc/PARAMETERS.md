@@ -315,6 +315,8 @@ The following settings apply to the legacy RF pipeline:
 
 ### Timing
 
+  * TIMING_PROFILE - Timing reference (legacy, SFC, PSX, canonical SD): Selects the build-generated system timing profile. Profile 0 uses legacy controls; profiles 1 and 2 are SFC and PSX; profile 3 uses canonical BT.601 525/60 or 625/50 timing. Region selectors remap its carrier to PAL-M or PAL-N where selected. See [the timing profile reference](https://www.scanlineclassic.com/theory/timings.html).
+
   * SC_FREQ_MODE - Subcarrier frequency mode (auto, NTSC, PAL, PAL-M, custom, off, PAL-N): Auto mode chooses from the core refresh rate; custom uses the SC_FREQ components. PAL-N is 3.58205625 MHz.
 
   * SC_FREQ_WHOLE, SC_FREQ_FRAC6, SC_FREQ_FRAC11 - Custom subcarrier frequency in MHz.

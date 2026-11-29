@@ -22,12 +22,12 @@ import math
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
 from fractions import Fraction
 from pathlib import Path
 
+from build import get_python_executable
 import test_contract_timings as contract_timings
 from scripts.generate_timing_profiles import generate_source, generate_timing_profiles
 from scripts.generate_filter_taps import generate_filter_taps
@@ -36,6 +36,9 @@ from test_contract_timings import (
     cpp_profile_source, cpp_shader_source, phase_distance,
 )
 from test_dyadic_pyramid import shader_function, timing_profile_source
+
+
+PRESETGEN_PYTHON = get_python_executable()
 
 
 class TimingProfileGenerationTests(unittest.TestCase):
@@ -58,6 +61,34 @@ class TimingProfileGenerationTests(unittest.TestCase):
             }
             with self.subTest(timing_mode=region):
                 self.assertEqual(sizes, set(OUTPUT_MODES))
+
+    def test_canonical_profile_matches_bt601_clock_reference(self):
+        profile = self.data['profiles'][2]
+        self.assertEqual(profile['id'], 3)
+        self.assertEqual(profile['name'], 'canonical')
+        self.assertEqual(profile['reference'], 'https://www.scanlineclassic.com/theory/timings.html')
+        expected = {
+            'ntsc': (858, 225225, 262.5),
+            'palm': (858, 225225, 262.5),
+            'pal': (864, 270000, 312.5),
+            'paln': (864, 270000, 312.5),
+        }
+        for mode in profile['modes']:
+            with self.subTest(mode=mode['name']):
+                clocks_per_line, field_clocks, field_lines = expected[mode['name']]
+                self.assertEqual(mode['clocks_per_line'], clocks_per_line)
+                self.assertEqual(mode['field_clocks']['progressive'], {
+                    'even': field_clocks, 'odd': field_clocks})
+                self.assertEqual(mode['field_clocks']['interlaced'], {
+                    'even': field_clocks, 'odd': field_clocks})
+                self.assertEqual(mode['field_lines']['progressive'], {
+                    'even': field_lines, 'odd': field_lines})
+                self.assertEqual(mode['field_lines']['interlaced'], {
+                    'even': field_lines, 'odd': field_lines})
+                self.assertEqual(
+                    Fraction(*mode['pixel_clock_multiplier']) *
+                    Fraction(str(mode['subcarrier_hz'])),
+                    Fraction(13_500_000))
 
     def test_sfc_field_lines_match_reference_parities(self):
         for mode in self.data['profiles'][0]['modes']:
@@ -218,7 +249,7 @@ int main() {
 
     def test_legacy_and_invalid_inputs(self):
         self.assertEqual(self.run_selection(0, 0, 0, 0), (0, 12, 0.25))
-        for profile, width, height, fps in ((3, 256, 224, 60), (1, 0, 224, 60), (1, 256, 224, 0)):
+        for profile, width, height, fps in ((4, 256, 224, 60), (1, 0, 224, 60), (1, 256, 224, 0)):
             mode, phase, pal = self.run_selection(profile, width, height, fps)
             with self.subTest(profile=profile, width=width, fps=fps):
                 self.assertEqual(mode, -1)
@@ -237,6 +268,12 @@ int main() {
         self.assertEqual(self.run_selection(2, 320, 288, 50, region_625=5), (6, 0, 1))
         self.assertEqual(self.run_selection(1, 256, 224, 50, region_625=5), (4, 0, 1))
         self.assertEqual(self.run_selection(1, 256, 224, 60, region_525=1, region_625=5), (1, 0, 0))
+
+    def test_canonical_selection_and_regional_carriers(self):
+        self.assertEqual(self.run_selection(3, 720, 480, 59.94), (7, 0, 0))
+        self.assertEqual(self.run_selection(3, 720, 576, 50), (8, 0, 1))
+        self.assertEqual(self.run_selection(3, 720, 480, 59.94, region_525=3), (9, 0, 1))
+        self.assertEqual(self.run_selection(3, 720, 576, 50, region_625=5), (10, 0, 1))
 
     def test_signal_standard_tracks_profile_refresh_and_debug_override(self):
         compiler = shutil.which('g++')
@@ -267,8 +304,8 @@ int main() {
             (0, 55.01, 0, 0, 0),
             (0, 60, 3, 1, 1),
             (2, 60, 3, 1, 1),
-            (3, 60, 0, 0, math.nan),
-            (3, 60, 2, 1, math.nan),
+            (4, 60, 0, 0, math.nan),
+            (4, 60, 2, 1, math.nan),
         )
         with tempfile.TemporaryDirectory() as temp:
             cpp = Path(temp) / 'decoder.cpp'
@@ -1047,7 +1084,7 @@ class TimingProfilePresetTests(unittest.TestCase):
                     output = Path(temp) / name
                     self.prepare_generated_includes(output)
                     subprocess.run([
-                        sys.executable, str(ROOT / 'external' / 'presetgen' / 'presetgen.py'),
+                        PRESETGEN_PYTHON, str(ROOT / 'external' / 'presetgen' / 'presetgen.py'),
                         '--input', str(ROOT / 'presetdata' / 'input' / 'professional' / f'{name}.json'),
                         '--output', str(output), '--config', str(ROOT / 'presetdata' / 'presetgen.json'),
                     ], capture_output=True, text=True, check=True)
@@ -1071,7 +1108,7 @@ class TimingProfilePresetTests(unittest.TestCase):
                 output = Path(temp) / name
                 self.prepare_generated_includes(output)
                 command = [
-                    sys.executable, str(ROOT / 'external' / 'presetgen' / 'presetgen.py'),
+                    PRESETGEN_PYTHON, str(ROOT / 'external' / 'presetgen' / 'presetgen.py'),
                     '--input', str(ROOT / 'presetdata' / 'input' / category / f'{name}.json'),
                     '--output', str(output), '--config', str(ROOT / 'presetdata' / 'presetgen.json'),
                 ]
@@ -1140,17 +1177,17 @@ class TimingProfilePresetTests(unittest.TestCase):
                 if 'raster_position(' in fragment or 'raster_line_range(' in fragment:
                     self.assertIn('timing_profile_raster_descriptor(', vertex)
 
-    def test_unprofiled_palm_parameter_sets_fall_back_to_ntsc(self):
-        for system in ('sfc', 'md'):
-            root = ROOT / 'presetdata' / 'params' / 'sys' / system
-            with self.subTest(system=system):
-                ntsc = json.loads((root / 'ntsc.json').read_text(encoding='utf-8'))
-                palm = json.loads((root / 'palm.json').read_text(encoding='utf-8'))
-                self.assertEqual(palm, ntsc)
+    def test_sfc_legacy_palm_parameters_match_ntsc(self):
+        root = ROOT / 'presetdata' / 'params' / 'sys' / 'sfc'
+        ntsc = json.loads((root / 'ntsc.json').read_text(encoding='utf-8'))
+        palm = json.loads((root / 'palm.json').read_text(encoding='utf-8'))
+        self.assertEqual(palm, ntsc)
 
     def test_profile_pipeline_timing_passes_resolve_profiles(self):
         names = set()
-        for preset_name in ('sfc-rgb', 'sfc-svideo', 'sfc-composite', 'snes-composite', 'psx-rgb'):
+        for preset_name in (
+                'generic-rgb', 'generic-svideo', 'generic-composite', 'generic-rf',
+                'sfc-rgb', 'sfc-svideo', 'sfc-composite', 'sfc-rf', 'psx-rgb'):
             path = ROOT / 'presetdata' / 'input' / 'professional' / f'{preset_name}.json'
             preset = json.loads(path.read_text(encoding='utf-8'))
             for pipeline_name in preset['pipelines']:
@@ -1195,13 +1232,16 @@ class TimingProfilePresetTests(unittest.TestCase):
             self.prepare_generated_includes(output)
             for name, result_name, expected in (
                 ('sfc-rgb', 'sfc', {'TIMING_PROFILE': 1.0, 'ENCODER_SETUP': 1.0}),
-                ('snes-composite', 'snes-composite_snesmini', {'TIMING_PROFILE': 1.0, 'ENCODER_SETUP': 1.0}),
+                ('sfc-composite', 'sfc_snes-composite', {'TIMING_PROFILE': 1.0, 'ENCODER_SETUP': 1.0}),
                 ('psx-rgb', 'psx', {'TIMING_PROFILE': 2.0, 'ENCODER_SETUP': 0.0}),
+                ('generic-rgb', 'aaa-generic-rgb', {'TIMING_PROFILE': 3.0}),
+                ('generic-composite', 'aaa-generic-composite', {'TIMING_PROFILE': 3.0}),
+                ('generic-rf', 'aaa-generic-rf', {'TIMING_PROFILE': 3.0}),
                 ('3do-eu-svideo', '3do-eu', {}),
                 ('famicom-c1', 'famicom-c1', {'H_FREQ': 1364.0, 'SHORTEN_ODD_FIELD_TIME': 1.0}),
             ):
                 command = [
-                    sys.executable, str(ROOT / 'external' / 'presetgen' / 'presetgen.py'),
+                    PRESETGEN_PYTHON, str(ROOT / 'external' / 'presetgen' / 'presetgen.py'),
                     '--input', str(ROOT / 'presetdata' / 'input' / 'professional' / f'{name}.json'),
                     '--output', str(output), '--config', str(ROOT / 'presetdata' / 'presetgen.json'),
                 ]
@@ -1217,7 +1257,7 @@ class TimingProfilePresetTests(unittest.TestCase):
                         self.assertEqual(float(values[key]), value)
                     self.assertNotIn('DECODER_TYPE', values)
                     self.assertNotIn('PAL', values)
-                    if name in ('sfc-rgb', 'snes-composite'):
+                    if name in ('sfc-rgb', 'sfc-composite'):
                         self.assertNotIn('H_FREQ', values)
 
 

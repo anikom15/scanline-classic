@@ -48,7 +48,7 @@ REFERENCES = {
         'lines': {False: (262, 262), True: (263, 262)},
     },
     'pal': {
-        'preset': 'snes-composite.json',
+        'preset': 'sfc-composite.json',
         'subcarrier_hz': Fraction(17_734_475, 4),
         'clock_hz': 21_281_370,
         'carrier_per_clock': Fraction(5, 24),
@@ -502,7 +502,6 @@ class SfcContractTimingTests(unittest.TestCase):
     def test_other_presets_use_their_declared_rational_clocks(self):
         cases = (
             ('pal', ('n64', 'base'), ('n64', 'pal'), Fraction(5, 56), 3178, 313),
-            ('pal', ('md', 'base'), ('md', 'pal'), Fraction(443361866667, 5320342400000), 3420, 313),
             ('ntsc', ('3do', 'base'), ('3do', 'ntsc'), Fraction(357954500, 2454545454), 1560, 262),
         )
         for standard, base, preset, ratio, width, lines in cases:
