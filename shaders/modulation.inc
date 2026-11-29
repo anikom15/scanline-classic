@@ -179,6 +179,8 @@ void compute_subcarrier_freq(
     }
 }
 
+// Negative mode follows the system carrier; modes 3 and 6 select fixed receiver
+// standards. Unsupported modes return NaN so invalid configuration propagates.
 float compute_receiver_subcarrier_freq(float receiver_mode, float system_freq_hz, float core_refresh_hz)
 {
     if (receiver_mode < 0.0)

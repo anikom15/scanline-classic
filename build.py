@@ -1,3 +1,19 @@
+#
+# Copyright (C) 2025-2026 W. M. Martinez
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 import argparse
 import concurrent.futures
 import os
@@ -20,10 +36,26 @@ top_files = ['README.md', 'COPYING', 'NEWS']
 top_dirs = ['share', 'doc', 'config', 'shaders']
 
 def default_workers():
+    """Return a bounded CPU-derived worker count, clamped to 1--32."""
     count = os.cpu_count() or 4
     return max(1, min(32, count))
 
 def prepare_out_folder(verbose=False):
+    """Create the build output tree and copy distributed files and directories into it.
+
+    Args:
+        verbose: Print removals, creations, and copy operations.
+
+    Preconditions:
+        ``ROOT``, ``OUT``, ``PRESETS_OUT``, ``top_files``, and ``top_dirs`` describe
+        the repository layout; this function does not create or validate ``ROOT``.
+
+    Side effects:
+        Deletes the existing ``OUT`` directory before recreating ``PRESETS_OUT``.
+        Missing source files or directories are reported as warnings and skipped.
+        Existing output files/directories inside ``OUT`` are removed by the initial
+        recursive deletion.
+    """
     # Remove OUT first
     if os.path.exists(OUT):
         if verbose:
@@ -55,6 +87,11 @@ def prepare_out_folder(verbose=False):
             print(f"Warning: {fname} not found.")
 
 def get_python_executable():
+    """Return the project virtual-environment Python when present, otherwise ``python``.
+
+    The virtual environment layout is platform-specific: ``Scripts/python.exe`` on
+    Windows and ``bin/python`` on Unix-like systems.
+    """
     # Prefer .venv/Scripts/python.exe on Windows, .venv/bin/python on Unix
     venv_dir = os.path.join(ROOT, '.venv')
     if os.name == 'nt':
@@ -66,6 +103,27 @@ def get_python_executable():
     return 'python'
 
 def run_presetgen(verbose=False, jobs=1):
+    """Run presetgen concurrently for every JSON input below ``PRESETDATA/input``.
+
+    Args:
+        verbose: Pass presetgen's ``-v`` flag and print each command.
+        jobs: Maximum number of worker threads; callers may pass any integer, but
+            ``main`` first clamps it to at least one.
+
+    Returns:
+        ``None``. With no input JSON files, the function reports that fact and exits
+        normally; a presetgen subprocess failure prints an error and terminates.
+
+    Side effects:
+        Writes generated presets into ``OUT`` through the external presetgen process.
+        Launches one external Python process per discovered ``.json`` input.
+        The input list is sorted before submission, but completed-process ordering
+        is not guaranteed.
+
+    Raises:
+        The function invokes ``subprocess.run(..., check=True)``; a nonzero result
+        is caught, reported, and converted to ``sys.exit(1)``.
+    """
     python_exec = get_python_executable()
     presetgen_config = os.path.join(PRESETDATA, 'presetgen.json')
     # Find all JSON files in presetdata/input/ and its subdirectories
@@ -82,6 +140,15 @@ def run_presetgen(verbose=False, jobs=1):
     input_files.sort()
 
     def run_one(infile):
+        """Run external presetgen for one input and propagate subprocess errors.
+
+        Args:
+            infile: JSON preset input path discovered under ``PRESETDATA/input``.
+
+        Side effects:
+            Launches presetgen, which writes generated output under ``OUT``.
+            ``subprocess.CalledProcessError`` propagates to the parent future.
+        """
         cmd = [
             python_exec, os.path.join(ROOT, 'external', 'presetgen', 'presetgen.py'),
             '--input', infile,
@@ -104,6 +171,26 @@ def run_presetgen(verbose=False, jobs=1):
                 sys.exit(1)
 
 def normalize_flat_preset_paths(verbose=False):
+    """Normalize legacy relative shader/share paths in generated ``.slangp`` files.
+
+    Args:
+        verbose: Print the number of normalized preset files and the number where
+            final-pass scale-type entries were removed.
+
+    Invariants:
+        Only files whose names end in ``.slangp`` under ``PRESETS_OUT`` are read.
+        A file with no parseable positive ``shaders=N`` header is not edited for
+        final-pass scale-type keys.
+
+    The scan is limited to ``PRESETS_OUT``. It rewrites three-level
+    ``shaders``/``share`` relative paths to Windows-style separators and removes
+    scale-type keys for the final pass reported by ``shaders=N``. Files are
+    rewritten only when their content changes.
+
+    Side effects:
+        Opens matching preset files in UTF-8 and replaces only files whose
+        normalized content differs.
+    """
     presets_dir = PRESETS_OUT
     if not os.path.exists(presets_dir):
         return
@@ -165,6 +252,16 @@ def normalize_flat_preset_paths(verbose=False):
         print(f"Removed final-pass scale_type entries in {fixed_scale_type_files} preset file(s).")
 
 def run_shader_lint(verbose=False, strict_structure=False):
+    """Run the repository shader linter as a subprocess.
+
+    Args:
+        verbose: Forward whether lint output should be verbose (currently only
+            affects build-level printing).
+        strict_structure: Add ``--strict-structure`` to the linter command.
+
+    Side effects:
+        Prints the command and exits the build process if linting fails.
+    """
     python_exec = get_python_executable()
     cmd = [python_exec, os.path.join(ROOT, 'scripts', 'lint_shaders.py')]
     if strict_structure:
@@ -177,6 +274,7 @@ def run_shader_lint(verbose=False, strict_structure=False):
         sys.exit(1)
 
 def parse_args():
+    """Create the build argument parser and return the parsed command-line options."""
     parser = argparse.ArgumentParser(description='Build scanline-classic output')
     parser.add_argument('-v', '--verbose', action='store_true')
     parser.add_argument('--jobs', type=int, default=default_workers())
@@ -193,6 +291,7 @@ def parse_args():
     return parser.parse_args()
 
 def main():
+    """Execute the configured build steps and print the output location."""
     args = parse_args()
     verbose = args.verbose
     jobs = max(1, args.jobs)

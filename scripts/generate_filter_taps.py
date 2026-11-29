@@ -1,3 +1,19 @@
+#
+# Copyright (C) 2025-2026 W. M. Martinez
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 """Calculate the reference-domain tap caps used by the packaged shaders."""
 
 import ast
@@ -16,7 +32,19 @@ _OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub,
 
 
 def _number_expression(text):
+    """Parse a numeric literal expression containing only arithmetic operators.
+
+    Args:
+        text: Python-readable expression text to evaluate.
+
+    Returns:
+        The expression value as a float.
+
+    Raises:
+        ValueError: If the expression contains unsupported operators or constants.
+    """
     def evaluate(node):
+        """Recursively evaluate an AST node using the expression rules above."""
         if isinstance(node, ast.Constant) and type(node.value) in (int, float):
             return float(node.value)
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
@@ -30,6 +58,20 @@ def _number_expression(text):
 
 
 def _constant(path, name):
+    """Read one uniquely declared ``const float`` value from a shader file.
+
+    Args:
+        path: Shader or include file to inspect.
+        name: Exact C-style identifier following ``const float``.
+
+    Returns:
+        The declaration's numeric value as a float.
+
+    Raises:
+        OSError: If ``path`` cannot be read.
+        ValueError: If the name is declared zero or multiple times, or if the
+            expression is not a supported numeric expression.
+    """
     text = path.read_text(encoding='utf-8')
     matches = re.findall(r'^\s*const\s+float\s+' + re.escape(name) + r'\s*=\s*([^;]+);',
                          text, re.MULTILINE)
@@ -39,6 +81,17 @@ def _constant(path, name):
 
 
 def _parameter(path, name):
+    """Read a shader parameter's validated default, minimum, maximum, and step.
+
+    Returns:
+        A ``(minimum, maximum)`` pair. A step greater than zero and a default
+        within the range are required invariants.
+
+    Raises:
+        OSError: If ``path`` cannot be read.
+        ValueError: If exactly one matching parameter is not found, or if its
+            default is outside the range or its step is non-positive.
+    """
     text = path.read_text(encoding='utf-8')
     pattern = (r'^\s*#pragma\s+parameter\s+' + re.escape(name) +
                r'\s+"[^"]*"\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)')
@@ -52,6 +105,18 @@ def _parameter(path, name):
 
 
 def _sigma(cutoff_hz, attenuation_db):
+    """Convert cutoff frequency and dB attenuation to Gaussian sigma seconds.
+
+    Args:
+        cutoff_hz: Positive cutoff frequency in Hz.
+        attenuation_db: Desired Gaussian attenuation in positive dB.
+
+    Returns:
+        Sigma in seconds. Negative or zero attenuation produces zero sigma.
+
+    Raises:
+        ValueError: If ``cutoff_hz`` is not positive.
+    """
     if cutoff_hz <= 0.0:
         raise ValueError("Filter cutoff must be positive")
     if attenuation_db <= 0.0:
@@ -60,12 +125,43 @@ def _sigma(cutoff_hz, attenuation_db):
 
 
 def _gaussian_taps(sigma_seconds, sample_rate_hz, threshold):
+    """Return the odd tap count needed to cover the Gaussian impulse radius.
+
+    Args:
+        sigma_seconds: Gaussian standard deviation in seconds.
+        sample_rate_hz: Positive sample rate used to convert the radius to samples.
+        threshold: Positive fractional amplitude at which to truncate the impulse;
+            expected to be less than one.
+
+    Returns:
+        The centered total tap count ``2 * ceil(radius) + 1``. Inputs are assumed
+        valid and are not range-checked here.
+    """
     radius = sigma_seconds * sample_rate_hz * math.sqrt(-2.0 * math.log(threshold))
     return 2 * math.ceil(radius) + 1
 
 
 def _butterworth_taps(cutoff_hz, attenuation_db, sample_rate_hz, threshold, eps,
                       *, guarded_sigma, clamp_cutoff, bypass_zero=True):
+    """Calculate a Butterworth impulse truncation tap count.
+
+    Args:
+        cutoff_hz: Cutoff or pass-band frequency in Hz.
+        attenuation_db: Positive attenuation used to derive the impulse decay.
+        sample_rate_hz: Reference sample rate for Nyquist normalization.
+        threshold: Fractional impulse truncation threshold.
+        eps: Minimum positive alpha/denominator guard.
+        guarded_sigma: Clamp small derived denominators to ``eps``.
+        clamp_cutoff: Clamp normalized cutoff to the 0--0.25 range.
+        bypass_zero: Return one tap when attenuation is non-positive.
+
+    Returns:
+        A positive odd-or-any integer tap count, at least one.
+
+    Raises:
+        ValueError: If the cutoff is outside the required Nyquist domain or the
+            calculated impulse coefficient does not decay.
+    """
     if bypass_zero and attenuation_db <= 0.0:
         return 1
     if attenuation_db > 3.0:
@@ -86,6 +182,20 @@ def _butterworth_taps(cutoff_hz, attenuation_db, sample_rate_hz, threshold, eps,
 
 
 def _kaiser_taps(sample_rate_hz, transition_hz, attenuation_db):
+    """Calculate an odd Kaiser-window FIR side length.
+
+    Args:
+        sample_rate_hz: Positive reference sample rate.
+        transition_hz: Positive transition width in Hz.
+        attenuation_db: Kaiser attenuation above 8 dB.
+
+    Returns:
+        A positive odd integer tap count.
+
+    Raises:
+        ValueError: If transition width is not positive or attenuation is at or
+            below 8 dB.
+    """
     if transition_hz <= 0.0 or attenuation_db <= 8.0:
         raise ValueError("Kaiser design needs positive transition width and attenuation above 8 dB")
     delta_omega = 2.0 * math.pi * transition_hz / sample_rate_hz
@@ -93,6 +203,18 @@ def _kaiser_taps(sample_rate_hz, transition_hz, attenuation_db):
 
 
 def _iq_coefficients(threshold):
+    """Build Hilbert and synthesis polyphase coefficient dictionaries.
+
+    Args:
+        threshold: Analog truncation threshold from the shared shader constants.
+
+    Returns:
+        ``(hilbert_coefficients, synthesis_coefficients)`` keyed by odd/even
+        polyphase offsets.
+
+    Side effects:
+        None; this is a pure coefficient calculation.
+    """
     # Use the common analog attenuation and a 1 MHz transition to size both
     # kernels. Blackman suppresses finite-length Hilbert ripple.
     taps = _kaiser_taps(SYSTEM_DSP_HZ, 1.0e6, max(40.0, -20.0 * math.log10(threshold)))
@@ -126,12 +248,36 @@ def _iq_coefficients(threshold):
 
 
 def _minimum_transition(menu, cutoff_name, stopband_name, enforced_minimum):
+    """Compute a minimum FIR transition width from shader menu bounds.
+
+    Args:
+        menu: Shader include containing the named cutoff/stopband parameters.
+        cutoff_name: Parameter whose maximum cutoff sets the tightest transition.
+        stopband_name: Parameter whose minimum stopband sets the tightest transition.
+        enforced_minimum: Additional minimum transition in Hz.
+
+    Returns:
+        The larger of ``enforced_minimum`` and the derived MHz difference converted
+        to Hz. The menu parameter ranges must be uniquely declared and valid.
+    """
     cutoff_max = _parameter(menu, cutoff_name)[1]
     stopband_min = _parameter(menu, stopband_name)[0]
     return max(enforced_minimum, (stopband_min - cutoff_max) * 1.0e6)
 
 
 def _gaussian_thresholds(path, thresholds):
+    """Find Gaussian decay expressions and resolve their shared threshold names.
+
+    Args:
+        path: Shader source to scan after removing comments.
+        thresholds: Mapping from recognized threshold constant names to values.
+
+    Returns:
+        A list of ``(sigma_expression, threshold_value)`` pairs in source order.
+
+    Raises:
+        ValueError: If a Gaussian call names a threshold absent from ``thresholds``.
+    """
     text = re.sub(r'/\*.*?\*/|//[^\n]*', '', path.read_text(encoding='utf-8'), flags=re.DOTALL)
     calls = re.findall(r'gaussian_decay_time\s*\(([^\n]*),\s*([^,\s()]+)\s*\)', text)
     for _, name in calls:
@@ -141,6 +287,19 @@ def _gaussian_thresholds(path, thresholds):
 
 
 def _truncation_thresholds(path, thresholds):
+    """Resolve the single Gaussian and Butterworth truncation threshold in a shader.
+
+    Args:
+        path: Shader source whose tap-loop expressions are inspected.
+        thresholds: Mapping from common threshold names to numeric values.
+
+    Returns:
+        ``(gaussian_threshold, butterworth_threshold)`` numeric values.
+
+    Raises:
+        ValueError: If either expression is missing/ambiguous or names an unknown
+            shared threshold.
+    """
     text = re.sub(r'/\*.*?\*/|//[^\n]*', '', path.read_text(encoding='utf-8'), flags=re.DOTALL)
     gaussian = _gaussian_thresholds(path, thresholds)
     butterworth = re.findall(r'log\s*\(\s*([^()\s]+)\s*\)\s*/\s*log\s*\(', text)
@@ -152,6 +311,22 @@ def _truncation_thresholds(path, thresholds):
 
 
 def calculate_filter_taps(root):
+    """Calculate all reference-domain filter tap caps and IQ coefficients.
+
+    Args:
+        root: Repository root whose ``shaders`` and ``presetdata`` data are read.
+
+    Returns:
+        A list of ``(shader, symbol, design_counts)`` tuples. ``design_counts``
+        maps design names to their calculated counts.
+
+    Raises:
+        ValueError: If required constants or parameter ranges violate the
+            reference-domain assumptions.
+
+    Side effects:
+        None; this function only reads shader/menu source files.
+    """
     shaders = Path(root) / 'shaders'
     menus = shaders / 'menus' / 'parameters'
     common = shaders / 'common.inc'
@@ -286,6 +461,17 @@ def calculate_filter_taps(root):
 
 
 def generate_filter_taps(root, output_dir=None):
+    """Generate ``filter-taps.inc`` and print a concise tap-cap summary.
+
+    Args:
+        root: Repository root used to calculate caps and locate shader sources.
+        output_dir: Destination directory. If omitted, uses ``root/out/shaders``.
+
+    Side effects:
+        Creates ``output_dir`` and writes ``filter-taps.inc`` only when its content
+        differs, avoiding timestamp-only updates.
+        Also prints the calculated per-shader cap and component design counts.
+    """
     results = calculate_filter_taps(root)
     lines = ['// Generated by scripts/generate_filter_taps.py; do not edit.',
              '// Caps are based on the documented reference-domain sample rates.']

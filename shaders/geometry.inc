@@ -114,6 +114,8 @@ vec2 pincushion_nl(vec2 uv)
     return vec2(distorted_x, distorted_y);
 }
 
+// Apply barrel distortion to square-space angular coordinates (aspect already
+// applied); the caller must avoid cosine singularities.
 vec2 barrel(vec2 uv)
 {
     float distorted_x = uv.x;

@@ -291,6 +291,8 @@ layout(location = 20) flat in ivec2 vRasterExceptions;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 2) uniform sampler2D Source;
 
+// Convert the row's wrapped integer-clock carry into output samples. Debug
+// deskew bypass suppresses the shift.
 float compute_row_shift_output_samples(int output_y_i)
 {
     int carry_clocks = int(LineCarryClocksOut);

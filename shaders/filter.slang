@@ -148,6 +148,8 @@ layout(location = 2) in float pixel_time_px;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 2) uniform sampler2D Source;
 
+// Linearly sample the red channel along x at normalized uv, clamping horizontal
+// texel indices to outputSize.xy; outputSize.zw are reciprocal dimensions.
 float sample_r_linear_x(vec2 uv, vec4 outputSize, sampler2D source)
 {
     float x = uv.x * outputSize.x - 0.5;
@@ -165,6 +167,8 @@ float sample_r_linear_x(vec2 uv, vec4 outputSize, sampler2D source)
     return mix(s0, s1, frac_x);
 }
 
+// Apply signal-dependent delay before sampling red; pixelTimePx is seconds per
+// pixel. The debug bypass returns the undelayed sample.
 float dpd_sample_r(vec2 uv, vec4 outputSize, sampler2D source, float pixelTimePx)
 {
     float raw = sample_r_linear_x(uv, outputSize, source);
@@ -185,6 +189,8 @@ float dpd_sample_r(vec2 uv, vec4 outputSize, sampler2D source, float pixelTimePx
     return sample_r_linear_x(delayedUv, outputSize, source);
 }
 
+// Convolve delayed red samples horizontally with a normalized Gaussian of
+// sigmaR pixels, stopping at the threshold or eight taps on each side.
 float bandlimit_convolve_gaussian_x_r(vec2 uv, vec4 outputSize, sampler2D source, float sigmaR, float pixelTimePx)
 {
     vec2 uvPx = uv * outputSize.xy;

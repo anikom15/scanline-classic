@@ -1,5 +1,6 @@
 #version 450
-// Filename: color-base.slang
+
+// Filename: color.slang
 //
 // Copyright (C) 2025-2026 W. M. Martinez
 //
@@ -192,7 +193,9 @@ const float THRESHOLD = 1.0 / 255.0;
 // humans are less sensitive to chroma loss in dark colors while being
 // more sensitive to changes in luminance.
 
-// Scale luminance in CIE Luv space
+// Find a luminance multiplier in [0,1] for over-range RGB by binary search.
+// luv is the source color and toRGB maps XYZ to the output gamut; return 1
+// when no component exceeds 1.
 float scale_luminance_cieluv(vec3 color, vec3 luv, mat3 toRGB)
 {
     // Reduce luminance if any channel > 1
@@ -217,7 +220,8 @@ float scale_luminance_cieluv(vec3 color, vec3 luv, mat3 toRGB)
     return 1.0;
 }
 
-// Scale chroma in CIE Luv space
+// Find a chroma multiplier in [0,1] for negative RGB by binary search, holding
+// L fixed; return 1 when no component is negative.
 float scale_chroma_cieluv(vec3 color, vec3 luv, mat3 toRGB)
 {
     // Reduce chroma if any channel < 0
@@ -242,6 +246,8 @@ float scale_chroma_cieluv(vec3 color, vec3 luv, mat3 toRGB)
     return 1.0;
 }
 
+// IPT counterpart of the Luv luminance search: reduce I until converted RGB
+// is no greater than 1, or return 1 if color is already below the upper bound.
 float scale_luminance_ipt(vec3 color, vec3 ipt, mat3 toRGB)
 {
     if (any(greaterThan(color, vec3(1.0)))) {
@@ -265,6 +271,8 @@ float scale_luminance_ipt(vec3 color, vec3 ipt, mat3 toRGB)
     return 1.0;
 }
 
+// IPT counterpart of the Luv chroma search: reduce P/T until converted RGB
+// is nonnegative, or return 1 if color already meets the lower bound.
 float scale_chroma_ipt(vec3 color, vec3 ipt, mat3 toRGB)
 {
     if (any(lessThan(color, vec3(0.0)))) {
@@ -567,6 +575,8 @@ float uncharted2_tonemap( float color, float exposure_bias)
     return curr * white_scale;
 }
 
+// Decode normalized 16-bit packed gain into normalized high-byte average and
+// low-byte peak values.
 void unpack_gain_pair(float packed, out float avg_gain, out float peak_gain)
 {
     float combined = floor(packed * 65535.0 + 0.5);
@@ -588,6 +598,8 @@ vec3 rgb_to_YrYgYb(vec3 rgb, Colorimetry colorimetry)
     return rgb * S;
 }
 
+// Render six debug-card rows at normalized uv in the requested colorimetry,
+// using the supplied gain swatches; high_peak reports the card's peak level.
 vec3 render_debug_card(vec2 uv, float safe_gain, float peak_gain, Colorimetry colorimetry, out float high_peak)
 {
     float out_gray = 0.0;

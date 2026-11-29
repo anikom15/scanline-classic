@@ -191,6 +191,8 @@ void curve_filter_coefficients(out float B, out float C)
     B = 1.0 - 2.0 * C;
 }
 
+// Sample normalized tex using the configured debug filter, or directional
+// bilinear normally. B and C are bicubic coefficients used by debug modes.
 vec3 sample_curve_source(sampler2D source, vec2 tex, float B, float C)
 {
 

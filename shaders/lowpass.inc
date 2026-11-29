@@ -15,6 +15,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+// Sum a centered taps-wide Gaussian for DC normalization, floored at EPS.
+// sigma is measured in samples; the vector overload uses one sigma per channel.
 float gaussian_lowpass_gain(float sigma, float taps)
 {
     float gain = 0.0;
@@ -25,6 +27,8 @@ float gaussian_lowpass_gain(float sigma, float taps)
     return max(gain, EPS);
 }
 
+// sigma supplies one sample-domain width per color channel; taps is shared.
+// Returns independently accumulated, EPS-floored DC gains in RGB order.
 vec3 gaussian_lowpass_gain(vec3 sigma, float taps)
 {
     vec3 gain = vec3(0.0);
@@ -38,6 +42,8 @@ vec3 gaussian_lowpass_gain(vec3 sigma, float taps)
     return max(gain, vec3(EPS));
 }
 
+// Preserve cutoff at <=3 dB attenuation; otherwise derive a matched cutoff
+// from Gaussian sigma, guarding the denominator with min_denominator.
 float butterworth_matched_cutoff(float cutoff, float attenuation, float sigma, float min_denominator)
 {
     if (attenuation <= 3.0)
@@ -45,11 +51,14 @@ float butterworth_matched_cutoff(float cutoff, float attenuation, float sigma, f
     return sqrt(log(2.0)) / max(2.0 * PI * sigma, min_denominator);
 }
 
+// k is the prewarped normalized cutoff. Returns the one-pole decay coefficient;
+// callers must keep k in a range where the denominator is nonzero.
 float butterworth_alpha_from_prewarp(float k)
 {
     return (1.0 - k) / (1.0 + k);
 }
 
+// Vector overload applies the same prewarp-to-decay mapping componentwise.
 vec2 butterworth_alpha_from_prewarp(vec2 k)
 {
     return (1.0 - k) / (1.0 + k);

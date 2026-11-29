@@ -118,6 +118,9 @@ layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
 layout(location = 1) flat out FrameVState vFrameState;
 
+// timingProfileMode is the selected timing-profile ID. Returns frame/field
+// heights, integer vertical scale, field parity, subframe offset, and the
+// zero-stuffing period/blank-row layout consumed by the fragment stage.
 FrameVState compute_framev_state(int timingProfileMode)
 {
     FrameVState state;
@@ -227,6 +230,7 @@ float compute_blank_mix(float blank_index, float line_period, FrameVState state)
     return blank_mix;
 }
 
+// Fetch the source at texel coordinates, returning black outside its bounds.
 vec3 sample_source_signal(float output_x, float source_y)
 {
     if (output_x < 0.0 || output_x >= config.SourceSize.x || source_y < 0.0 || source_y >= config.SourceSize.y)

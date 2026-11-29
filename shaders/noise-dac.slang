@@ -123,6 +123,8 @@ layout(location = 1) flat out NoiseDACState vNoiseState;
 layout(location = 6) flat out vec4 vRasterPattern;
 layout(location = 7) flat out ivec2 vRasterExceptions;
 
+// Derive field dimensions and packed storage for the selected timing profile;
+// texture_fits indicates whether both source and output have sufficient space.
 NoiseDACState compute_noise_state(int timingProfileMode)
 {
     NoiseDACState state;
@@ -174,6 +176,8 @@ layout(location = 7) flat in ivec2 vRasterExceptions;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 
+// Interpolate the packed signal at a fractional 1D sample index, clamped to
+// the field's inclusive data range.
 vec4 sample_signal_linear(float sample_index, NoiseDACState state)
 {
     float data_limit = max(state.data_length - 1.0, 0.0);
@@ -187,6 +191,8 @@ vec4 sample_signal_linear(float sample_index, NoiseDACState state)
     return mix(s0, s1, frac);
 }
 
+// Return deterministic jitter in samples for a frame, row and sample index.
+// jitter_ui is a percentage; the line and fine noise terms share its variance.
 float compute_jitter_samples(float sample_index, int output_y_i, uint frame, float jitter_ui)
 {
     // The half-strength TPDF term contributes 1/96 of the line term's variance.

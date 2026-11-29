@@ -26,21 +26,27 @@ const float TARGET_NITS = 100.0;
 // Decibel conversion helpers.
 // Use amplitude conversions for voltages, gains, and signal magnitudes.
 // Use power conversions for squared-energy style controls such as noise power.
+// db is in dB; the result is a linear amplitude ratio (10^(db/20)).
 float db_to_linear(float db)
 {
     return exp(db * (LN10 / 20.0));
 }
 
+// linear is a nonnegative amplitude ratio. Values below EPS are floored before
+// taking log, so zero/negative inputs produce a finite lower-bound result.
 float linear_to_db(float linear)
 {
     return 20.0 * log(max(linear, EPS)) / LN10;
 }
 
+// db is in dB; the result is a linear power ratio (10^(db/10)).
 float db_to_linear_power(float db)
 {
     return exp(db * (LN10 / 10.0));
 }
 
+// power is nonnegative power. Values below EPS are floored before log to keep
+// zero/negative inputs finite.
 float power_to_db(float power)
 {
     return 10.0 * log(max(power, EPS)) / LN10;
@@ -69,6 +75,8 @@ int gcd(int a, int b) {
     return a;
 }
 
+// Evaluate an unnormalized Gaussian at sample offset x. A nonpositive sigma
+// becomes a unit impulse over [-0.5, 0.5); gaussian3 applies this per channel.
 float gaussian(float x, float sigma)
 {
     // Dirac-like impulse when sigma collapses: centered on [-0.5, 0.5)
@@ -81,6 +89,9 @@ float gaussian(float x, float sigma)
     return exp(-(x * x) / (2.0 * s * s));
 }
 
+// x is a sample offset; sigma is independent per channel. Each nonpositive
+// sigma selects a unit impulse on [-0.5, 0.5), while positive values return
+// the unnormalized Gaussian weight for that channel.
 vec3 gaussian3(float x, vec3 sigma)
 {
     // Component-wise Dirac handling when any channel’s sigma <= 0.
@@ -168,7 +179,8 @@ float erf(float x)
     return sign * y;
 }
 
-// Map normalized limited-range video signal to voltage
+// Convert normalized limited-range video to voltage (0.7143 V at 100 IRE);
+// norm is not clamped to the nominal range.
 // IRE = Input * 100.0
 // Voltage = IRE / 100.0 * 0.7143 V
 // Output = Input * 0.7143 V
@@ -177,6 +189,8 @@ vec3 normlimit_to_voltage(const vec3 norm)
     return norm * VOLTAGE_100;
 }
 
+// Converts voltage to the limited-range normalized code scale using VOLTAGE_100;
+// this is a linear scaling and does not clamp values outside the nominal range.
 vec3 voltage_to_normlimit(const vec3 voltage)
 {
     return voltage / VOLTAGE_100;
@@ -198,10 +212,16 @@ vec3 normlimit_to_normfull(const vec3 norm)
     return norm * VOLTAGE_100 / VOLTAGE_133;
 }
 
+// Maps voltage to normalized full-range video using VOLTAGE_133 as the white
+// reference; the input is not clamped.
 vec3 voltage_to_normfull(const vec3 voltage)
 {
     return voltage / VOLTAGE_133;
 }
+
+// Transfer-function helpers below map normalized, nonnegative signal values
+// pointwise; scalar and vec3 overloads are equivalent per channel and do not clamp.
+// crt_linear decodes with x^2.4; crt_gamma encodes with the inverse exponent.
 
 // Map normalized full-range video signal to voltage
 // Voltage = Input * Voltage range + Minimum voltage
@@ -235,6 +255,8 @@ vec3 bt1886_linear(const vec3 x, const float a, const float b)
     return pow(a * max(x + b, vec3(0.0)), vec3(2.4));
 }
 
+// SDR transfer functions use the BT.709-style piecewise breakpoint at 0.018.
+// The linear helper decodes gamma-coded input; the gamma helper encodes linear input.
 float sdr_linear(const float x)
 {
     return x < 0.018 ? x / 4.5 : pow((x + 0.099) / 1.099, 1.0 / 0.45);
@@ -257,7 +279,8 @@ vec3 sdr_gamma(const vec3 x)
         + vec3(greaterThan(x, vec3(0.018))) * (1.099 * pow(x, vec3(0.45)) - 0.099);
 }
 
-// DCI-P3 also uses sRGB's gamma functions.
+// sRGB helpers implement the standard piecewise transfer curves; DCI-P3 uses
+// these same curves. Linear decodes gamma-coded input and gamma encodes linear input.
 float srgb_linear(const float x)
 {
     return x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4);
@@ -280,6 +303,8 @@ vec3 srgb_gamma(const vec3 x)
         + vec3(greaterThan(x, vec3(0.0031308))) * (1.055 * pow(x, vec3(1.0 / 2.4)) - 0.055);
 }
 
+// Adobe RGB uses a pure 563/256 power law in both directions; these conversions
+// also operate independently per channel and leave range management to callers.
 float adobe_linear(const float x)
 {
     return pow(x, 563.0 / 256.0);
@@ -311,6 +336,8 @@ uint hash_u32(uint x)
 
 float hash_float(uvec2 v)
 {
+    // Unsigned arithmetic intentionally wraps modulo 2^32; the integer hash is
+    // then scaled to a deterministic float in [0, 1] for the input coordinate.
     return float(hash_u32(v.x * 0x9E3779B9u ^ v.y)) * (1.0 / 4294967295.0);
 }
 

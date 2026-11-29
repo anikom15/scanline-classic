@@ -4,7 +4,7 @@
 //
 // Copyright (C) 2026 W. M. Martinez
 //
-// Licensed under the Apache License, Version 2.0(the "License");
+// Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
@@ -76,6 +76,8 @@ vec3 pq_encode_from_100nits(vec3 linear)
     return vec3(pq_oetf(L.r), pq_oetf(L.g), pq_oetf(L.b));
 }
 
+// Render six test-card rows at normalized uv, returning linear RGB with 1.0
+// representing 100 nits (HDR ramps extend to 100.0).
 vec3 render_test_card(vec2 uv)
 {
     float out_gray = 0.0;

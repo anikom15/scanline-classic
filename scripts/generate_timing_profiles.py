@@ -1,3 +1,19 @@
+#
+# Copyright (C) 2025-2026 W. M. Martinez
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 """Validate timing profile data and generate shared shader selection code."""
 
 import json
@@ -22,6 +38,19 @@ RULE_INPUTS = {
 
 
 def _number(value, name, minimum=None):
+    """Validate a finite numeric value.
+
+    Args:
+        value: Value to validate. Python ``bool`` values are rejected.
+        name: Field name used in validation errors.
+        minimum: Optional inclusive lower bound.
+
+    Returns:
+        The original ``value`` unchanged.
+
+    Raises:
+        ValueError: If the value is non-numeric/non-finite or below ``minimum``.
+    """
     if type(value) not in (int, float) or not math.isfinite(value):
         raise ValueError(f'{name} must be finite')
     if minimum is not None and value < minimum:
@@ -30,11 +59,25 @@ def _number(value, name, minimum=None):
 
 
 def _glsl(value):
+    """Format a Python number as a GLSL floating literal."""
     text = str(value)
     return text if '.' in text or 'e' in text.lower() else text + '.0'
 
 
 def _field_clocks(value, name):
+    """Validate and convert integer or rational field-clocks data.
+
+    Args:
+        value: A positive integer or two-item ``[numerator, denominator]`` list.
+        name: Field name used in validation errors.
+
+    Returns:
+        An exact ``fractions.Fraction`` representation.
+
+    Raises:
+        ValueError: If the value is not an accepted integer/rational form, has
+            non-positive parts, or exceeds the documented exact shader limits.
+    """
     if type(value) is int:
         numerator, denominator = value, 1
     elif isinstance(value, list) and len(value) == 2:
@@ -51,6 +94,20 @@ def _field_clocks(value, name):
 
 
 def _line_clock_sum(mode, scan, parity, line):
+    """Render a GLSL expression for the cumulative clocks through a line index.
+
+    ``line`` is expected to be a GLSL expression. Odd/even line pairs and
+    per-line overrides are represented directly in the generated expression.
+
+    Args:
+        mode: Decoded timing mode containing clock and override fields.
+        scan: Scan name used to select line overrides.
+        parity: Field parity used to select line overrides.
+        line: GLSL expression identifying the current line.
+
+    Returns:
+        A GLSL arithmetic expression, not a numeric value.
+    """
     pair = mode.get('line_clocks')
     if pair:
         result = (f'(floor({line} / 2.0) * {_glsl(pair["odd"] + pair["even"])}'
@@ -67,6 +124,17 @@ def _line_clock_sum(mode, scan, parity, line):
 
 
 def _max_field_line_clocks(mode, scan, parity):
+    """Find the largest clocks-per-line value for one scan/field configuration.
+
+    Args:
+        mode: Validated timing mode containing base clocks and optional overrides.
+        scan: Scan key selecting a field-line count in ``mode``.
+        parity: Field key selecting the line count and matching line overrides.
+
+    Returns:
+        The largest effective clock count among overridden lines and remaining
+        odd/even lines. The mode is expected to have passed schema validation.
+    """
     count = math.ceil(mode['field_lines'][scan][parity])
     changes = [entry for entry in mode.get('line_overrides', [])
                if entry['scan'] == scan and entry['field'] == parity]
@@ -80,6 +148,21 @@ def _max_field_line_clocks(mode, scan, parity):
 
 
 def generate_source(data):
+    """Validate timing profile JSON and generate the shader include source.
+
+    Args:
+        data: Decoded timing-profile document containing ``profiles`` and modes.
+
+    Returns:
+        Complete GLSL include text ending with newline-separated declarations.
+
+    Raises:
+        ValueError: For missing profiles, duplicate or out-of-range IDs, invalid
+            clock values, unsupported field combinations, or invalid sample modes.
+
+    Side effects:
+        None; generated text is returned rather than written.
+    """
     profiles = data['profiles']
     if not isinstance(profiles, list) or not profiles:
         raise ValueError('At least one timing profile is required')
@@ -640,6 +723,16 @@ def generate_source(data):
 
 
 def generate_timing_profiles(root, output_dir=None):
+    """Read timing profiles and write ``timing-profiles.inc``.
+
+    Args:
+        root: Repository root containing ``presetdata/timing-profiles.json``.
+        output_dir: Destination directory; defaults to ``root/out/shaders``.
+
+    Side effects:
+        Creates the destination and writes the generated shader include.
+        Raises no source-validation exceptions when the timing document is valid.
+    """
     root = Path(root)
     data = json.loads((root / 'presetdata' / 'timing-profiles.json').read_text(encoding='utf-8'))
     content = generate_source(data)

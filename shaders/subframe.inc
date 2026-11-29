@@ -20,6 +20,11 @@
 // reuse the repo's common 4-bit temporal packing without depending on the full
 // timing-contract API.
 
+// frame_count is the host frame number; current_subframe is a zero-based index
+// into total_subframes. Returns the packed temporal index: with multiple
+// subframes, the frame is shifted four bits and the subframe is quantized to
+// 0..15 (saturated); for total_subframes <= 1, frame_count is returned unchanged.
+// uint arithmetic intentionally wraps on overflow.
 uint temporal_frame_index(
     uint frame_count,
     uint current_subframe,

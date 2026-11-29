@@ -146,6 +146,8 @@ struct SysComponentYCState
     float iq_phase;
 };
 
+// Derive field length, carrier phase/rates and encoder imbalance from the
+// selected timing profile and uniforms for reuse across the fragment stage.
 SysComponentYCState compute_sys_component_yc_state(int timingProfileMode)
 {
     SysComponentYCState state;
@@ -207,6 +209,10 @@ SysComponentYCState compute_sys_component_yc_state(int timingProfileMode)
     return state;
 }
 
+// Encode component Y and color differences into Y/C at sample_index and line
+// sample_y. fsc/fs are Hz, initial phase is in cycles, imbalance phase and
+// dphase are radians and degrees respectively; PAL alternates V by line.
+// Differential gain/phase apply only to composite, not S-video.
 vec2 modulate_sys_component_yc(
     vec3 component,
     float sample_index,

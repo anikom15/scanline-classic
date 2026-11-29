@@ -1,3 +1,20 @@
+// Filename: texture.inc
+//
+// Copyright (C) 2026 W. M. Martinez
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
 // Texture sampling helpers (shared)
 
 #ifndef TEXTURE_INC
@@ -5,6 +22,8 @@
 
 #define clamp01(uv) clamp((uv), 0.0, 1.0 - EPS)
 
+// x is the tap offset and B/C are the Mitchell-Netravali shape parameters.
+// Returns the unnormalized kernel weight; support is limited to |x| < 2.
 float bicubic(const float x, const float B, const float C)
 {
     float dx = abs(x);
@@ -26,6 +45,8 @@ float bicubic(const float x, const float B, const float C)
         return 0.0;
 }
 
+// Evaluates four unnormalized horizontal weights at offsets x-2, x-1, x, x+1.
+// B and C are passed through to bicubic; the caller is responsible for normalizing.
 vec4 bicubic4(const float x, const float B, const float C)
 {
     return vec4(
@@ -36,6 +57,8 @@ vec4 bicubic4(const float x, const float B, const float C)
     );
 }
 
+// f is the fractional distance in [0,1]; B/C select the Mitchell-Netravali kernel.
+// Returns four raw weights in the tap order documented below (not normalized).
 // Branchless bicubic tap weights for fractional offset f in [0,1].
 // The piecewise region each tap falls in is statically known:
 //   tap 0 (.r): outer  dx = 1+f
@@ -69,12 +92,17 @@ vec4 bicubic_weights(float f, float B, float C)
     return vec4(w0, w1, w2, w3);
 }
 
+// Clamps normalized uv to [0, 1-EPS] before sampling source, avoiding an exact
+// upper-edge coordinate. Returns RGB only; filtering/addressing otherwise follow
+// the sampler state.
 vec3 sample_clamped(sampler2D source, vec2 uv)
 {
     return texture(source, clamp01(uv)).rgb;
 }
 
-// Bicubic texture sampling (4x4 Mitchell-Netravali), clamp-to-zero
+// Samples a 4x4 Mitchell-Netravali neighborhood around normalized uv using
+// texel-size stepxy and shape parameters B/C. Axis weights are normalized before
+// accumulation; returns RGB, with out-of-range behavior determined by sampler state.
 vec3 sample_bicubic(sampler2D source, vec2 uv, vec2 stepxy, float B, float C)
 {
     vec2 pos = uv + stepxy / 2.0;
@@ -121,10 +149,12 @@ vec3 sample_bicubic(sampler2D source, vec2 uv, vec2 stepxy, float B, float C)
     return col;
 }
 
-// Fast bicubic: merges each adjacent tap pair into one hardware bilinear fetch,
+// Fast 4x4 Mitchell-Netravali sampling: merges each adjacent tap pair into one hardware bilinear fetch,
 // reducing 16 point samples to 4 bilinear samples with identical kernel shape.
 // REQUIRES the source sampler to use linear (bilinear) filtering.
-// Set filter_linearN = true for this pass in the .slangp preset.
+// uv is normalized, stepxy is one texel, and B/C are kernel shape parameters.
+// Returns RGB; edge addressing follows sampler state. Set filter_linearN = true
+// for this pass in the .slangp preset.
 vec3 sample_bicubic_fast(sampler2D source, vec2 uv, vec2 stepxy, float B, float C)
 {
     vec2 pos = uv + stepxy / 2.0;

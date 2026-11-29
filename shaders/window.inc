@@ -1,8 +1,24 @@
-/* Filename: window.inc
-
-   Shared windowed-sinc utilities for IQ modulation/demodulation.
-   Contains Blackman-Harris 4-term window and windowed-sinc coefficient helpers.
-*/
+/*
+ * Filename: window.inc
+ *
+ * Copyright (C) 2026 W. M. Martinez
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ * Shared windowed-sinc utilities for IQ modulation/demodulation.
+ * Contains Blackman-Harris 4-term window and windowed-sinc coefficient helpers.
+ */
 
 // Standard sinc function (normalized to cycles/sample)
 // Safe for n = 0 due to limit definition
@@ -99,6 +115,9 @@ float display_transition_width_hz(float cutoff_hz, float stopband_hz)
     return max(stopband_hz - cutoff_hz, DISPLAY_MIN_TRANSITION_WIDTH_HZ);
 }
 
+// Estimate an odd Kaiser tap count from frequencies in Hz and attenuation in
+// dB. The estimate is capped before rounding up and forcing odd, so the final
+// count can exceed max_taps if that limit is even.
 float display_kaiser_taps(float cutoff_hz, float stopband_hz, float sample_rate,
                           float attenuation_db, float max_taps)
 {
@@ -108,6 +127,8 @@ float display_kaiser_taps(float cutoff_hz, float stopband_hz, float sample_rate,
     return float(int(ceil(taps)) | 1);
 }
 
+// Sum the centered windowed-sinc taps for DC normalization; cutoff is in
+// cycles/sample and beta controls the Kaiser window.
 float kaiser_sinc_gain(float cutoff, float taps, float beta)
 {
     float sum = 0.0;

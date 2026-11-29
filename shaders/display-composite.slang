@@ -169,6 +169,9 @@ layout(location = 12) flat in ivec2 vRasterExceptions;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 
+// Split the packed composite sample at index into (notched luma, bandpassed
+// chroma), using storage_width as the packed stride. Disabled filtering or
+// debug bypasses preserve the appropriate original composite component.
 vec2 filter_notch_bandpass(float index, float composite, float storage_width)
 {
 #ifdef OPTION_DEBUG

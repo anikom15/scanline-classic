@@ -289,6 +289,9 @@ layout(location = 14) flat in double InputFrameWidth;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 2) uniform sampler2D Source;
 
+// Fetch a packed 1D sample from Source; floor and clamp the index to the
+// inclusive data limit, then clamp the resulting texel to the source texture.
+// input_frame_width is the integral packed stride.
 vec4 fetch_input_sample(float sample_index, float input_frame_width, float input_data_limit)
 {
     // The packed stride is integral-valued by contract.

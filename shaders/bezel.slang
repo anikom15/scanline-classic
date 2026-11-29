@@ -437,7 +437,7 @@ vec3 process_glow_color(vec3 color, float compression, float temperature, float 
  * @param coord Base texture coordinate
  * @param radius Glow radius in texture space
  * @param distance_factor Normalized distance from viewport (0=near, 1=far)
- * @return Estimated LOD level (0-5)
+ * @return Nonnegative estimated LOD; not capped to available mip levels
  */
 float compute_manual_lod(vec2 coord, float radius, float distance_factor)
 {
@@ -458,6 +458,8 @@ float glow_falloff(float radial_dist)
     return 1.0 - x;
 }
 
+// Reduce base diffusion steps in distance bands, rounded to the nearest
+// integer and clamped to at least one.
 int adaptive_glow_steps(int base_steps, float radial_dist)
 {
     int clamped_base = max(1, base_steps);
@@ -672,6 +674,8 @@ vec3 calculate_glow_mipmapped(vec2 coord, float radius, float diffusion_steps, f
     return max(glow, vec3(0.0));
 }
 
+// Encode and dither linear RGB as HDR PQ or SDR gamma according to config,
+// clamp it to [0,1], and write opaque FragColor. frame seeds the dither.
 void write_output_color(vec3 linear, uint frame)
 {
     const int WORKING_BITS = 16;

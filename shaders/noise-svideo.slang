@@ -477,6 +477,8 @@ float compute_mag_delta_v_block_span(int lod_i, NoiseSVideoState state)
     return max(state.data_length / level_data_length, 1.0);
 }
 
+// Average absolute MagDeltaV over a clipped window in original sample units,
+// weighting each decimated LOD block by overlap. At most four blocks are read.
 vec2 sample_mag_delta_v_sliding_average_level(
     float sample_index,
     float window_sample_count,

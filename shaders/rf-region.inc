@@ -1,3 +1,23 @@
+// Filename: rf-region.inc
+//
+// Copyright (C) 2026 W. M. Martinez
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+// original_fps selects 525/625 timing; region_select_625 is the 625-line menu value.
+// Returns (upper bandwidth in MHz, rolloff) for that region; invalid timing or
+// region selection returns a pair of NaNs. 525-line timing uses fixed defaults.
 vec2 rf_region_upper_parameters(float original_fps, float region_select_625)
 {
     float invalid = uintBitsToFloat(0x7fc00000u);
@@ -19,6 +39,10 @@ vec2 rf_region_upper_parameters(float original_fps, float region_select_625)
     return vec2(6.0, 0.57);
 }
 
+// Reads explicit upper bandwidth/rolloff from global settings when region mode is
+// enabled; otherwise derives them from the refresh rate and selected 625-line region.
+// Returns the same (MHz, rolloff) pair as rf_region_upper_parameters; invalid
+// automatic region settings propagate as NaNs.
 vec2 iq_rf_upper_parameters(float original_fps)
 {
     if (global.IQ_RF_REGION_MODE > 0.5)

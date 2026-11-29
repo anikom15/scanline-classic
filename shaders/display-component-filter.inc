@@ -132,6 +132,10 @@ struct PolyphaseFilter {
 const int MAX_TAPS = DISPLAY_COMPONENT_FILTER_MAX_TAPS;
 const float KAISER_ATTEN_DB = 40.0;
 
+// cutoff_mhz/stopband_mhz are in MHz and fs_out is in samples/second. Returns
+// normalized cutoff (cycles/sample, capped below Nyquist), beta, odd tap count,
+// and an EPS-floored DC gain. A too-narrow transition is widened by the shared
+// minimum-transition rule; cutoff is not raised to match that widened stopband.
 KaiserFilter design_kaiser_filter(float cutoff_mhz, float stopband_mhz, float fs_out)
 {
     KaiserFilter filt;
@@ -306,6 +310,8 @@ layout(location = 25) flat in ivec2 vRasterExceptions;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 
+// Convert the row's wrapped integer-clock carry into output samples. Debug
+// deskew bypass suppresses the shift.
 float compute_row_shift_output_samples(int output_y_i)
 {
     int carry_clocks = int(LineCarryClocksOut);

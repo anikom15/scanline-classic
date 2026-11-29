@@ -151,6 +151,10 @@ layout(location = 6) flat out float OutputFrameWidth;
 layout(location = 7) flat out float OutputFrameHeight;
 layout(location = 8) flat out vec2 ActiveCenterOffset;
 
+// width/height are output dimensions; source_width/source_height and the active
+// left/top offsets use source-pixel units. clock_factor converts active source
+// pixels to stored horizontal samples; interlaced inputs double vertical units.
+// Returns the active image center relative to output center in normalized coords.
 vec2 active_center_offset(
     float width, float height, float source_width, float source_height,
     float clock_factor, float top, float left, bool interlaced)

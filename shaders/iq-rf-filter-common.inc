@@ -1,3 +1,20 @@
+// Filename: iq-rf-filter-common.inc
+//
+// Copyright (C) 2026 W. M. Martinez
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
 // Complex RF-envelope channel filters, sampled at DSP_SD_IQ_WORKING_FS.
 #define IQ_FILTER_DOMAIN
 #include "cv-iq-common.inc"
@@ -15,17 +32,27 @@ const bool IQ_RF_TRANSMITTER = true;
 const bool IQ_RF_TRANSMITTER = false;
 #endif
 
+// rolloff_mhz is the transition width in MHz. Returns the smallest odd tap count
+// from the configured Hamming transition estimate; callers must provide a
+// positive rolloff to avoid division by zero.
 float iq_rf_taps(float rolloff_mhz)
 {
     return float(int(ceil(IQ_RF_HAMMING_TRANSITION *
         (DSP_SD_IQ_WORKING_FS / 1.0e6) / rolloff_mhz)) | 1);
 }
 
+// percent is the user shelf amount in percent. Returns its 0.02-scaled gain only
+// in transmitter builds and for non-VSB modulation; otherwise returns zero.
 float iq_rf_tracking(bool vsb, float percent)
 {
     return IQ_RF_TRANSMITTER && !vsb ? percent * 0.02 : 0.0;
 }
 
+// offset is a tap displacement in samples; upper and vestige are normalized
+// frequency limits, and their tap counts set each window's support. vsb selects
+// the single-sideband form; tracking adds the transmitter-only shelf correction.
+// Returns (real, imaginary) kernel weight, with an explicit finite center-tap
+// value at offset zero. This helper has no state side effects.
 vec2 iq_rf_kernel(float offset, float upper, float vestige, float upper_taps,
                   float vestige_taps, bool vsb, float tracking)
 {

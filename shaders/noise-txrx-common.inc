@@ -142,6 +142,10 @@ layout(location = 1) flat out NoiseTxRxState vNoiseState;
 layout(location = 8) flat out vec4 vRasterPattern;
 layout(location = 9) flat out ivec2 vRasterExceptions;
 
+// timingProfileMode is the selected timing-profile ID consumed by this file's
+// profile macros. Returns frame width, data length, packed storage width,
+// texture-fit status, and maximum LOD for the compile-time signal domain.
+// Texture-fit status must be checked before sampling; no external state is changed.
 NoiseTxRxState compute_noise_state(int timingProfileMode)
 {
     NoiseTxRxState state;
@@ -211,12 +215,18 @@ layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 const int XTALK_SAMPLE_COUNT = OPTION_XTALK_SAMPLE_COUNT;
 
+// sample_index is a packed sample coordinate; state must describe the same
+// frame layout. Negative indices are clamped to zero before the fetch.
 vec4 sample_noise_signal(int sample_index, NoiseTxRxState state)
 {
     return fetch_input_sample(Source, config.SourceSize.xy, float(max(sample_index, 0)),
         state.storage_width, ceil(state.data_length) - 1.0);
 }
 
+// Select a dyadic span for this sample and LOD. Stochastic modes hash the
+// frame and zero-based subframe; mode > 1.5 biases toward shorter spans.
+// Returns a span in [2^(lod_i-1) + 1, 2^lod_i] for stochastic modes, or
+// exactly 2^lod_i when stochastic sampling is disabled or lod_i is zero.
 int stochastic_delta_v_span(int sample_index, int lod_i)
 {
     int span = 1 << lod_i;
@@ -239,6 +249,10 @@ int stochastic_delta_v_span(int sample_index, int lod_i)
     return half_span + 1 + min(int(u * float(half_span)), half_span - 1);
 }
 
+// sample_index is within the field, lod_i selects the dyadic difference scale,
+// and line_start anchors the span grid to the current raster line. state must
+// match the sampled frame. Returns the interpolated vec4 delta; look-behind
+// fetches before field start clamp to sample zero.
 vec4 sample_delta_v_level(int sample_index, int lod_i, int line_start, NoiseTxRxState state)
 {
     int span = stochastic_delta_v_span(sample_index, lod_i);

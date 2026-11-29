@@ -23,7 +23,9 @@ System DSP domain.
 
 ### Current Shaders
 
-None as of yet
+`sys-bandlimit.slang` - pixel-clock input to System DSP output. This boundary
+pass uses the pixel-clock reference rate for its filter cap and validates both
+the pixel-domain source and System DSP destination allocations.
 
 ## System DSP domain
 
@@ -122,10 +124,10 @@ twice the peak frequency.
 The composite prefilter also operates at the working rate, before chroma
 demodulation and display-rate conversion. Its notch and bandpass widths are
 full widths around the subcarrier; their attenuation settings describe the
-Gaussian prototype at half that width. Zero attenuation bypasses the
-corresponding filter. With the subcarrier disabled, the output is unfiltered
-luma and zero chroma. Comb modes currently fall back to notch/bandpass
-separation.
+Gaussian prototype at half that width. The simple comb mode uses fixed weights.
+Adaptive comb mode blends luma toward the notch result according to sample
+correlation while taking chroma from the comb pair. Notch/bandpass results are
+also computed for notch mode and the adaptive luma fallback.
 
 ## Out of Scope Shaders
 

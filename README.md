@@ -10,18 +10,16 @@ without any warranty.
 Full, up-to-date source code is available at
 https://github.com/anikom15/scanline-classic
 
-A general purpose RetroArch shader with an emphasis on realism while
-maintaining a high degree of flexibility and aesthetic quality. 
+A general-purpose RetroArch Slang shader suite with an emphasis on realism
+while maintaining a high degree of flexibility and aesthetic quality.
 
 Version 10.1
-
-README Edition 11
 
 ## Quick Start
 
 ### Users
 
-1. Install Scanline Classic presets to your RetroArch slang shader path (typically `shaders/shaders_slang/bezel/scanline-classic`).
+1. Copy the contents of the latest EXTRAS release or built `out/` directory, including `presets/` and `shaders/`, to your RetroArch Slang shader path (typically `shaders/shaders_slang/bezel/scanline-classic`).
 2. In RetroArch, load a preset, then run **Quick Menu > Shaders > Apply Changes**.
 3. Recommended RetroArch scaling defaults: **Aspect Ratio = Full**, **Integer Scale = Off**.
 
@@ -48,65 +46,43 @@ This lets you turn on global compile-time options such as disabling bezel render
 - RetroArch with Slang shader support.
 - Python 3 for local builds (`python build.py`).
 
-## User Performance Requirements
+## Performance Guidance (Estimated)
 
-Use this quick guide when choosing a preset/resolution target.
-
-| Requirement Tier | GPU Target | Target Resolution |
+| Guidance Tier | GPU Target | Target Resolution |
 | --- | --- | --- |
 | Minimum | NVIDIA GeForce GTX 1050 (or equivalent) | 1280x800 |
 | Recommended | NVIDIA GeForce RTX 3060 | 3840x2160 (4K) |
 
-These are practical baseline targets for full Scanline Classic pipelines (e.g. composite, RF, glow). Lighter presets (fewer signal-processing stages, reduced effects, or no bezel) generally run faster.
-
-## Baseline Performance (Estimated, Developer Notes)
-
-Performance depends on the selected preset, output resolution, driver stack, RetroArch settings, and emulator/core load. As a baseline reference:
-
-- **Minimum practical target:** NVIDIA GeForce GTX 1050 (or equivalent) at **1280x800**
-- **Recommended target:** NVIDIA GeForce RTX 3060 at **3840x2160 (4K)**
-
-These estimates are anchored to the `professional/famicom-av.slangp` chain (16 shader passes including Rcomposite simulation, CRT, mask, and bezel), which has been verified to run full speed at 4K on an RTX 4060 Ti.
-
-Rough scaling expectation:
-
-- 4K renders about **8.1x** as many pixels as 1280x800.
-- The `famicom-av` preset is one of the heavier pipelines due to its multi-stage analog encode/decode path before CRT/output passes (RF pipelines are heavier, however).
-- Given the 4060 Ti 4K full-speed reference, a GTX 1050 at 1280x800 is a realistic minimum baseline for similar presets, while an RTX 3060 is a realistic 4K target with useful headroom.
-
-For lighter presets (fewer signal-processing passes, no bezel, or reduced effects), expected performance is typically better than this baseline.
+These are rough targets, not minimum compatibility guarantees or results from a
+standardized benchmark. Performance varies with the preset, output resolution,
+driver, RetroArch settings, and emulator/core load. RF and multi-stage analog
+pipelines, glow, and bezel effects generally cost more than lighter pipelines.
+4K renders about **8.1x** as many pixels as 1280x800; test the presets and effects
+you plan to use on your own hardware.
 
 ## Preset Overview
 
-Scanline Classic provides a wide range of presets tailored for both consumer and professional video systems. Presets are organized by system and signal type, and are found in the `presets` folder of your install location. Below is an overview of the available presets:
-
-### Consumer Presets
-
-- **sfc.slangp**: Super Famicom (Japan) base preset
-- **snes.slangp**: Super Nintendo (North America) base preset
-
-### Professional Presets
-
-- **sfc-composite.slangp**: Super Famicom (Japan) with composite video signal simulation
-- **sfc-rf.slangp**: Super Famicom (Japan) with RF signal simulation
-- **sfc.slangp**: Super Famicom (Japan) with RGB signal simulation
-- **sfc-svideo.slangp**: Super Famicom (Japan) with S-Video signal simulation
-- **snes-composite.slangp**: Super Nintendo (North America) with composite video
-- **snes-svideo.slangp**: Super Nintendo (North America) with S-Video
-- **snes-rf.slangp**: Super Nintendo (North America) with RF
+Scanline Classic's build inputs currently cover arcade, computer, consumer,
+HDTV, and professional systems. The build writes presets to
+`out/presets/<type>/<filename>.slangp`; `<type>` and `<filename>` come from each
+input definition in `presetdata/input/`. Examples include
+`consumer/md-rgb.slangp`, `consumer/sfc_snes.slangp`,
+`professional/famicom-c1.slangp`, `professional/sfc_snes-composite.slangp`,
+and `hdtv/psx-rgb.slangp`. The input directory is
+the authoritative inventory of current presets.
 
 Region selection replaces region-only display variants: the same system and signal-path preset adapts its display and RF behavior to the selected region. Separate presets remain for systems and signal paths with genuinely different hardware behavior.
 
 Each preset is designed to closely match the characteristics of the original hardware and signal path, including colorimetry, geometry, and signal artifacts. Use these as starting points for your own customizations or as reference-quality emulation targets.
 
-For more details on each preset and its intended use, see the corresponding `.json` file in `presetdata/input/consumer/` or `presetdata/input/professional/`
-in the source code distribution.
+For each preset's intended use, see its corresponding JSON definition under
+`presetdata/input/` in the source distribution.
 
 ## RetroArch Usage Guidance
 
 For best results with Scanline Classic presets in RetroArch:
 
-- Set **Aspect Ratio** to **16:9** in Video > Scaling. This ensures correct geometry for most presets and modern displays.
+- Set **Aspect Ratio** to **Full** in Video > Scaling so the shader pipeline can control the final presentation geometry.
 - Set **Integer Scale** to **Off**. This allows the shader's geometry and curvature controls to work as intended and avoids unwanted cropping or pillarboxing.
 - After loading a preset, go to **Quick Menu > Shaders > Apply Changes** to activate it.
 - To save your configuration for future sessions, use **Quick Menu > Shaders > Save > Save Game Preset** (for per-game) or **Save Core Preset** (for all games on the current core).
@@ -219,11 +195,18 @@ See the `shaders/` directory for the complete and current pass set.
 
 ### Parameters
 
-For details about all the parameters available in the shader, see `doc/PARAMETERS.md`
+For a quick reference to common preset and shader parameters, see
+[doc/PARAMETERS.md](doc/PARAMETERS.md).
 
-### SDR, WCG, and HDR Shaders
+### SDR, WCG, and HDR Output
 
-**SDR (Standard Dynamic Range) shaders** (e.g., `*-sdr.slang`) are designed for typical displays with standard color gamuts and brightness. **WCG (Wide Color Gamut) shaders** (e.g., `*-wcg.slang`) are optimized for displays that support a wider color space and higher dynamic range, providing richer and more accurate color reproduction. **HDR (High Dynamic Range) shaders** (e.g., `*-hdr.slang`) target HDR-capable displays and are currently in beta; expect occasional changes and verify results on your own display. Use the WCG or HDR variants if your display supports BT.2020, otherwise use the SDR versions for best compatibility.
+The project does not ship separate `*-sdr.slang`, `*-wcg.slang`, or
+`*-hdr.slang` pipeline variants. Output behavior is controlled by global
+options in `config/options.cfg`, including output gamut, tone mapping, color
+bit depth, and HDR viewing environment. Configure these for the display and
+output path in use; see [doc/PARAMETERS.md](doc/PARAMETERS.md) and
+`config/options.skel.cfg` for the available controls. The HDR test shader is a
+test utility, not a production HDR preset.
 
 ## Bugs
 
@@ -237,3 +220,12 @@ Design and Programming
 Original Mitchell-Netravali Shader Authors
 * [Team XBMC](http://www.xbmc.org)
 * [Stefanos A.](http://www.opentk.com)
+
+## License
+
+Unless a file states otherwise, Scanline Classic source code is licensed under
+the GNU General Public License, version 3 or (at your option) any later
+version. See [COPYING](COPYING) for the full license text. The
+[HDR test shader](./shaders/tools/hdr-test.slang) and vendored
+[PresetGen](./external/presetgen/README.md) retain their separate Apache 2.0
+notices.

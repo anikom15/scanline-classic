@@ -113,6 +113,8 @@ layout(location = 12) flat out vec2 SyncDimensions;
 layout(location = 13) flat out vec4 vRasterPattern;
 layout(location = 14) flat out ivec2 vRasterExceptions;
 
+// Derive field, packed-storage and active-area timing from the selected profile.
+// texture_fits also flags active video that cannot fit a non-centered profile.
 SyncState compute_sync_state()
 {
     SyncState state;

@@ -4,6 +4,8 @@ Use this checklist for both human edits and Copilot-generated edits.
 
 ## Scope and file type
 - [ ] `.slang` files are full shaders and must define exactly one vertex stage and one fragment stage.
+- [ ] Keep `#version 450` as the first line of full shader files.
+- [ ] Include the full GPLv3 copyright and license boilerplate in substantial source files; an SPDX identifier alone is not a substitute.
 - [ ] `.inc` files are include-only and must not contain `#pragma stage vertex` or `#pragma stage fragment`.
 
 ## Required section flow in `.slang`
@@ -26,6 +28,8 @@ Use this checklist for both human edits and Copilot-generated edits.
 
 ## Formatting and style
 - [ ] K&R brace style for control-flow blocks (`if/else/for/while/switch/do`).
+- [ ] Document nontrivial script functions and shader helpers with concise docstrings/comments that explain purpose, meaningful parameters, return values, required invariants, and any non-obvious side effects.
+- [ ] Keep documentation accurate to the implementation; avoid boilerplate for trivial conversions and self-explanatory functions.
 - [ ] No trailing whitespace.
 - [ ] No mixed tabs/spaces in the same indentation run.
 - [ ] No excessive blank-line runs.

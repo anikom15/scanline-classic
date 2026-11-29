@@ -220,6 +220,8 @@ layout(location = 8) flat in ivec2 vRasterExceptions;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 2) uniform sampler2D Source;
 
+// Sample the output-positioned row after compensating clock carry and raster
+// exceptions. frame_width is in samples; out-of-frame horizontal positions are black.
 vec3 sample_deskewed(float output_x, float output_y, double frame_width)
 {
     // Compute the wrapped carry in integer arithmetic to avoid float32

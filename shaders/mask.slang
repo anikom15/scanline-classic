@@ -270,6 +270,8 @@ vec3 integrate_shadow_mask_numerical(
     return v_weights.x * row0 + v_weights.y * row2;
 }
 
+// Evaluate the unintegrated RGB mask at pattern-space coordinates. sigma gives
+// positive horizontal/vertical widths; mask_type selects grille, slot or dot.
 vec3 compute_mask_point_sample(float x_units, float y_units, vec2 sigma, float mask_type)
 {
     if (mask_type < 0.5) {

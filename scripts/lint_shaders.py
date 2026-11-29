@@ -1,3 +1,19 @@
+#
+# Copyright (C) 2025-2026 W. M. Martinez
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 """
 Shader formatting linter for Scanline Classic.
 
@@ -73,6 +89,15 @@ COPYRIGHT_START_PATTERN = re.compile(r"^\s*//\s*Copyright\b")
 
 
 def load_valid_options_from_skeleton(path: Path) -> set[str]:
+    """Load recognized ``#define OPTION_*`` names from an options skeleton.
+
+    Args:
+        path: Skeleton file to read.
+
+    Returns:
+        An empty set if the path is missing or unreadable; otherwise the set of
+        option names declared by the skeleton.
+    """
     if not path.exists() or not path.is_file():
         return set()
 
@@ -89,6 +114,7 @@ VALID_OPTIONS = load_valid_options_from_skeleton(OPTIONS_SKELETON_PATH)
 
 @dataclass(frozen=True)
 class LintIssue:
+    """One lint finding with a source path, 1-based line, and message."""
     path: Path
     line: int
     message: str
@@ -96,6 +122,7 @@ class LintIssue:
 
 @dataclass(frozen=True)
 class BlockMember:
+    """Parsed uniform-block member layout and preprocessor context."""
     line: int
     type_name: str
     name: str
@@ -106,6 +133,7 @@ class BlockMember:
 
 @dataclass(frozen=True)
 class UniformBlock:
+    """Parsed uniform-block boundaries, instance name, and member list."""
     start_line: int
     end_line: int
     block_name: str
@@ -115,6 +143,7 @@ class UniformBlock:
 
 @dataclass(frozen=True)
 class UniversalSymbol:
+    """Universal declaration found before the vertex-stage marker."""
     name: str
     line: int
     kind: str
@@ -122,12 +151,22 @@ class UniversalSymbol:
 
 
 def iter_shader_files(root: Path) -> list[Path]:
+    """Return sorted shader/include files below ``root``."""
     return sorted(
         path for path in root.rglob("*") if path.is_file() and path.suffix.lower() in SHADER_EXTENSIONS
     )
 
 
 def strip_comments_lines(lines: list[str]) -> list[str]:
+    """Remove line and block comments while preserving line count and text positions.
+
+    Args:
+        lines: Source lines to clean.
+
+    Returns:
+        One cleaned string per input line; block-comment state is carried across
+        lines.
+    """
     stripped_lines: list[str] = []
     in_block_comment = False
 
@@ -161,10 +200,20 @@ def strip_comments_lines(lines: list[str]) -> list[str]:
 
 
 def has_word(text: str, word: str) -> bool:
+    """Return whether ``word`` appears as a whole word in ``text``."""
     return re.search(rf"\b{re.escape(word)}\b", text) is not None
 
 
 def collect_universal_symbols(lines: list[str], universal_end_idx: int) -> list[UniversalSymbol]:
+    """Collect top-level function and variable declarations before a stage boundary.
+
+    Args:
+        lines: Shader source lines.
+        universal_end_idx: Exclusive index of the universal declaration region.
+
+    Returns:
+        Deduplicated universal functions and variables in source order.
+    """
     if universal_end_idx <= 0:
         return []
 
@@ -247,6 +296,12 @@ def collect_universal_symbols(lines: list[str], universal_end_idx: int) -> list[
 
 
 def resolve_shader_include_path(parent_file: Path, include_target: str) -> Path | None:
+    """Resolve an include relative to its parent or the default shader root.
+
+    Returns:
+        The existing shader/include file, or ``None`` if no supported candidate
+        is a file.
+    """
     include_path = Path(include_target)
     candidates = [
         (parent_file.parent / include_path).resolve(),
@@ -265,6 +320,21 @@ def collect_effective_stage_markers(
     lines: list[str],
     visited_stack: set[Path] | None = None,
 ) -> list[tuple[Path, int, str]]:
+    """Collect vertex/fragment stage markers through direct includes.
+
+    Args:
+        path: Shader or include file whose lines are currently being scanned.
+        lines: Source lines for ``path``.
+        visited_stack: Active include chain used to suppress recursive cycles.
+            It is copied when absent and mutated temporarily by this call.
+
+    Returns:
+        Tuples of ``(declaring_path, 1-based_line, stage_name)``. Include targets
+        are traversed recursively, but a file already in the active chain is skipped.
+
+    Side effects:
+        Reads included shader files from disk when resolving direct includes.
+    """
     stack = visited_stack or set()
     if path in stack:
         return []
@@ -294,6 +364,25 @@ def collect_effective_stage_markers(
 
 
 def check_shader_stage_flow(path: Path, lines: list[str], issues: list[LintIssue]) -> None:
+    """Check stage structure and append findings to ``issues``.
+
+    Args:
+        path: File being linted; .inc and .slang behavior differs.
+        lines: Current source lines.
+        issues: Mutable result list receiving new ``LintIssue`` objects.
+
+    Returns:
+        ``None``.
+
+    Invariants:
+        Include-expanded .slang files must expose exactly one vertex and one
+        fragment marker. Wrapper shaders with no local stage markers are allowed
+        when includes supply the flow.
+
+    Side effects:
+        Reads direct includes while resolving effective stage markers and mutates
+        ``issues`` only; it does not modify source files.
+    """
     stage_markers: list[tuple[int, str]] = []
     for idx, line in enumerate(lines):
         stage_match = STAGE_PATTERN.match(line)
@@ -438,6 +527,7 @@ def check_shader_stage_flow(path: Path, lines: list[str], issues: list[LintIssue
 
 
 def find_next_significant(lines: list[str], start_index: int) -> tuple[int, str] | None:
+    """Find the next nonblank, non-comment source line and return its index/text."""
     for idx in range(start_index, len(lines)):
         stripped = lines[idx].strip()
         if not stripped:
@@ -453,17 +543,20 @@ def find_next_significant(lines: list[str], start_index: int) -> tuple[int, str]
 
 
 def leading_indent_segment(line: str) -> str:
+    """Return a line's leading spaces or tabs, or an empty string."""
     match = re.match(r"^[ \t]+", line)
     return match.group(0) if match else ""
 
 
 def align_up(value: int, alignment: int) -> int:
+    """Round an integer up to the next multiple of ``alignment``."""
     if alignment <= 0:
         return value
     return ((value + alignment - 1) // alignment) * alignment
 
 
 def base_scalar_size(type_name: str) -> int | None:
+    """Return std430 scalar alignment/size for a supported GLSL scalar type."""
     if type_name in {"bool", "int", "uint", "float"}:
         return 4
     if type_name in {"double", "int64_t", "uint64_t", "int64", "uint64"}:
@@ -472,6 +565,10 @@ def base_scalar_size(type_name: str) -> int | None:
 
 
 def std430_type_layout(type_name: str) -> tuple[int, int] | None:
+    """Return ``(base_alignment, base_size)`` under std430 rules.
+
+    Returns ``None`` for unsupported or user-defined types.
+    """
     scalar = base_scalar_size(type_name)
     if scalar is not None:
         return scalar, scalar
@@ -500,6 +597,10 @@ def std430_type_layout(type_name: str) -> tuple[int, int] | None:
 
 
 def member_layout(type_name: str, array_count: int) -> tuple[int, int] | None:
+    """Return std430 ``(alignment, total_size)`` for a scalar/vector/matrix member.
+
+    ``array_count`` greater than one includes std430 array stride padding.
+    """
     base = std430_type_layout(type_name)
     if base is None:
         return None
@@ -511,6 +612,16 @@ def member_layout(type_name: str, array_count: int) -> tuple[int, int] | None:
 
 
 def block_size_bytes(members: list[BlockMember], include_conditional: bool) -> int | None:
+    """Calculate block size with final std430 alignment padding.
+
+    Args:
+        members: Parsed block members.
+        include_conditional: Whether members inside preprocessor conditionals are
+            included in the worst-case/maximum layout.
+
+    Returns:
+        Rounded byte size, or ``None`` for an unsupported member type.
+    """
     offset = 0
     max_align = 1
     for member in members:
@@ -527,6 +638,7 @@ def block_size_bytes(members: list[BlockMember], include_conditional: bool) -> i
 
 
 def strip_inline_comments(line: str) -> str:
+    """Remove block and line comments from one source line."""
     no_block = COMMENT_BLOCK_PATTERN.sub("", line)
     if "//" in no_block:
         no_block = no_block.split("//", 1)[0]
@@ -534,6 +646,20 @@ def strip_inline_comments(line: str) -> str:
 
 
 def parse_uniform_block(lines: list[str], start_idx: int) -> UniformBlock | None:
+    """Parse a uniform block starting at a layout line.
+
+    Args:
+        lines: Full shader source lines.
+        start_idx: Index of the push/UBO ``layout`` declaration.
+
+    Returns:
+        The parsed block and member metadata, or ``None`` if the block is malformed.
+        Preprocessor conditionals are represented on each member.
+
+    Raises:
+        No validation exception is raised for malformed text; unsupported layout
+        forms simply produce ``None`` or exclude unmatched members.
+    """
     start_line = start_idx + 1
     header_line = lines[start_idx]
     block_name_match = re.search(r"uniform\s+(\w+)\b", header_line)
@@ -625,6 +751,12 @@ def parse_uniform_block(lines: list[str], start_idx: int) -> UniformBlock | None
 
 
 def pick_members_to_fill_gap(members: list[tuple[str, int]], gap: int) -> tuple[int, list[tuple[str, int]]]:
+    """Choose a subset using an integer-size knapsack to approach ``gap``.
+
+    Returns:
+        ``(best_total, selected_members)``. The algorithm is deterministic and
+        selects members without exceeding ``gap``.
+    """
     if gap <= 0 or not members:
         return 0, []
 
@@ -747,6 +879,7 @@ def rough_complexity_score(member_name: str, fragment_text: str) -> tuple[int, s
 
 
 def stage_base_priority(usage: str) -> int:
+    """Return the fixed stage-placement priority for a usage class."""
     if usage == "fragment":
         return 700
     if usage == "both":
@@ -763,8 +896,15 @@ def choose_candidates_by_priority_budget(
 ) -> tuple[list[tuple[str, int, str, bool, str]], list[tuple[str, int, str, bool, str]]]:
     """Choose a size-constrained candidate set by utility (rough O-analysis).
 
-    Returns (selected, deferred) with each tuple shaped as
-    (name, size, usage, option_debug_conditional, complexity_label).
+    Args:
+        candidates: ``(name, size, usage, option_debug)`` entries.
+        budget: Maximum total bytes that may be selected.
+        fragment_text: Fragment-stage source used for complexity scoring.
+
+    Returns:
+        ``(selected, deferred)`` enriched tuples containing the complexity label.
+        Selection favors fragment/both stage usage and lower complexity profiles
+        while always de-prioritizing OPTION_DEBUG members.
     """
     if budget <= 0 or not candidates:
         return [], [(*c, "O(0)") for c in candidates]
@@ -854,7 +994,18 @@ def choose_demotions_for_required_space(
     required_bytes: int,
     fragment_text: str,
 ) -> list[tuple[str, int, str, bool]]:
-    """Pick low-utility push members to demote until required space is met."""
+    """Select low-utility push members whose combined size meets a byte deficit.
+
+    Args:
+        candidates: ``(name, size, usage, option_debug)`` push-member records.
+        required_bytes: Positive minimum number of bytes to free.
+        fragment_text: Fragment source used to estimate each member's cost.
+
+    Returns:
+        Candidates ordered for demotion, stopping once their sizes cover the
+        deficit. Returns an empty list for a nonpositive deficit or when the
+        candidate set cannot free enough space; selection is all-or-nothing.
+    """
     if required_bytes <= 0 or not candidates:
         return []
 
@@ -881,7 +1032,24 @@ def choose_demotions_for_required_space(
 
 
 def auto_fix_header_optional_section_order(path: Path, lines: list[str]) -> tuple[list[str], bool]:
-    """Auto-fix optional header section order after copyright block for .slang."""
+    """Return lines with optional header directives reordered for a .slang file.
+
+    Args:
+        path: Candidate file; non-.slang files and missing headers are untouched.
+        lines: Source lines to inspect. The input list is not mutated.
+
+    Returns:
+        ``(updated_lines, changed)``. ``changed`` is false when no recognized
+        directive block or reordering was needed.
+
+    Invariants:
+        Reordering is limited to name, format, include, include_optional, and
+        parameter directives after the copyright block.
+
+    Side effects:
+        None. This pure helper returns a copied list only; ``lint_one_file`` is
+        responsible for writing autofixes to disk.
+    """
     if path.suffix.lower() != ".slang" or not lines:
         return lines, False
 
@@ -961,7 +1129,19 @@ def auto_fix_header_optional_section_order(path: Path, lines: list[str]) -> tupl
 
 
 def preprocessor_depths(lines: list[str]) -> list[int]:
-    """Return active preprocessor conditional depth for each source line."""
+    """Return active preprocessor conditional depth for each source line.
+
+    Args:
+        lines: Source lines to scan.
+
+    Returns:
+        A depth list with the same length as ``lines``. A line under ``#if``/
+        ``#ifdef``/``#ifndef`` is reported before the depth increment takes effect;
+        ``#endif`` decrements before its depth is recorded.
+
+    Invariants:
+        Depth never drops below zero.
+    """
     depths: list[int] = []
     depth = 0
     for line in lines:
@@ -978,7 +1158,15 @@ def preprocessor_depths(lines: list[str]) -> list[int]:
 
 
 def lift_insertion_out_of_preprocessor_block(lines: list[str], insert_at: int) -> int:
-    """Shift insertion index upward to avoid writing inside #if/#ifdef blocks."""
+    """Shift an insertion index upward to avoid an active preprocessor block.
+
+    Args:
+        lines: Source lines used to calculate preprocessor depths.
+        insert_at: Desired zero-based insertion position.
+
+    Returns:
+        A clamped index, moved upward until it is at depth zero or index zero.
+    """
     if not lines:
         return 0
 
@@ -1001,7 +1189,25 @@ def apply_push_ubo_member_moves(
 ) -> tuple[list[str], bool]:
     """Move declaration lines between push/UBO blocks and rewrite define mappings.
 
-    Only intended for member names that are declaration-backed and define-backed.
+    Args:
+        lines: Shader source lines to rewrite; the input list is not mutated.
+        push_block: Parsed push-constant block.
+        ubo_block: Parsed UBO block.
+        promote_to_push: UBO member names to move into the push block.
+        demote_to_ubo: Push member names to move into the UBO.
+
+    Returns:
+        ``(rewritten_lines, changed)``. Unknown member names are ignored.
+
+    Invariants:
+        Only declaration-backed members present in the supplied parsed blocks are
+        moved. Relevant config/global semantic defines are rewritten to keep
+        references routed to the destination block.
+
+    Side effects:
+        None. The function returns a new line list and does not write ``path``.
+        Direct ``config.<member>``/``global.<member>`` references are rewritten
+        consistently for moved members.
     """
     if not promote_to_push and not demote_to_ubo:
         return lines, False
@@ -1131,7 +1337,25 @@ def apply_push_ubo_member_moves(
 
 
 def structural_autofix_push_ubo(lines: list[str]) -> tuple[list[str], bool]:
-    """Autofix push/UBO placement for strict structural performance rules."""
+    """Suggest and apply bounded push/UBO placement changes within one pass.
+
+    Args:
+        lines: Shader source lines. The input list is not mutated.
+
+    Returns:
+        ``(rewritten_lines, changed)``. No change is made unless both blocks parse,
+        stage text is available, and the computed layout permits a supported move
+        or swap.
+
+    Invariants:
+        Push-constant layout is calculated with a 128-byte limit. Candidate moves
+        exclude MVP and conditional members, and priority favors fragment-stage,
+        non-debug members over vertex/debug members.
+
+    Side effects:
+        None; this pure helper delegates declarations and semantic defines to
+        ``apply_push_ubo_member_moves`` and returns rewritten lines.
+    """
     push_idx = next((idx for idx, line in enumerate(lines) if PUSH_LAYOUT_PATTERN.search(line)), None)
     ubo_idx = next((idx for idx, line in enumerate(lines) if UBO_LAYOUT_PATTERN.search(line)), None)
     if push_idx is None or ubo_idx is None:
@@ -1153,6 +1377,7 @@ def structural_autofix_push_ubo(lines: list[str]) -> tuple[list[str], bool]:
         return lines, False
 
     def _promotable_ubo_members() -> list[tuple[str, int, str, bool]]:
+        """List eligible UBO members that may fit in the push block."""
         out: list[tuple[str, int, str, bool]] = []
         seen: set[str] = set()
         for member in ubo_block.members:
@@ -1171,6 +1396,7 @@ def structural_autofix_push_ubo(lines: list[str]) -> tuple[list[str], bool]:
         return out
 
     def _demotable_push_members() -> list[tuple[str, int, str, bool]]:
+        """List eligible push-block members that may move to the UBO."""
         out: list[tuple[str, int, str, bool]] = []
         seen: set[str] = set()
         for member in push_block.members:
@@ -1255,6 +1481,28 @@ def check_block_order_and_push_budget(
     issues: list[LintIssue],
     strict_structure: bool,
 ) -> None:
+    """Check section order and push/UBO layout budget.
+
+    Args:
+        path: File being checked.
+        lines: Source lines used for layout parsing.
+        issues: Mutable lint-result list receiving findings.
+        strict_structure: Enables section-order and push/UBO optimization checks;
+            push-byte reporting also applies outside strict mode.
+
+    Returns:
+        ``None``.
+
+    Raises:
+        None intentionally; unsupported member types produce a lint finding.
+
+    Invariants:
+        Push-block size uses worst-case conditional layout for the 128-byte limit
+        and also reports a minimum layout with conditionals excluded.
+
+    Side effects:
+        Reads no files and writes no files; appends ``LintIssue`` objects only.
+    """
     section_positions: dict[str, int] = {}
 
     pragma_lines = [idx + 1 for idx, line in enumerate(lines) if PRAGMA_PARAMETER_PATTERN.search(line)]
@@ -1479,6 +1727,7 @@ def check_block_order_and_push_budget(
     debug_map = {n: dbg for n, _, _, dbg in staged_candidates}
 
     def _fmt_candidate(name: str, size: int) -> str:
+        """Format a candidate name with byte, stage, and debug annotations."""
         u = usage_map.get(name, "none")
         dbg = debug_map.get(name, False)
         if dbg and u != "none":
@@ -1514,6 +1763,19 @@ def check_block_order_and_push_budget(
 
 
 def check_control_kr_braces(path: Path, lines: list[str], issues: list[LintIssue]) -> None:
+    """Check K&R spacing and placement for control-flow braces.
+
+    Args:
+        path: Shader/include file being checked.
+        lines: Source lines to scan.
+        issues: Mutable lint-result list receiving findings.
+
+    Returns:
+        ``None``.
+
+    Side effects:
+        Appends one or two findings for a malformed brace and does not modify lines.
+    """
     for idx, line in enumerate(lines):
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
@@ -1560,6 +1822,19 @@ def check_control_kr_braces(path: Path, lines: list[str], issues: list[LintIssue
 
 
 def check_options_include_requirement(path: Path, lines: list[str], issues: list[LintIssue]) -> None:
+    """Require and order the options include before OPTION checks.
+
+    Args:
+        path: File being checked; behavior is restricted to .slang files.
+        lines: Source lines containing preprocessor checks/includes.
+        issues: Mutable lint-result list receiving findings.
+
+    Returns:
+        ``None``.
+
+    Side effects:
+        Appends missing/include-order findings and reads no files.
+    """
     if path.suffix.lower() != ".slang":
         return
 
@@ -1616,6 +1891,23 @@ def check_options_include_requirement(path: Path, lines: list[str], issues: list
 
 
 def check_header_section_order(path: Path, lines: list[str], issues: list[LintIssue]) -> None:
+    """Validate filename, copyright, and optional-header ordering.
+
+    Args:
+        path: Shader file being checked.
+        lines: Source lines to validate.
+        issues: Mutable lint-result list receiving findings.
+
+    Returns:
+        ``None``.
+
+    Invariants:
+        .slang strict headers require the filename comment immediately after
+        ``#version``, the separator/copyright sequence, and directive ordering.
+
+    Side effects:
+        Appends findings only and does not modify source.
+    """
     if path.suffix.lower() != ".slang" or not lines:
         return
 
@@ -1769,7 +2061,11 @@ def collect_include_exports(include_path: Path) -> set[str]:
     constants used inside functions defined in the same file and are not
     expected to appear by name in the host shader.
     Does not recurse into transitive includes to keep the check focused.
-    Returns an empty set if the file cannot be read.
+    Args:
+        include_path: Include file to inspect.
+
+    Returns:
+        Exported parameter identifiers, or an empty set if the file cannot be read.
     """
     try:
         raw_lines = include_path.read_text(encoding="utf-8").splitlines()
@@ -1785,6 +2081,18 @@ def collect_include_exports(include_path: Path) -> set[str]:
 
 
 def include_has_main_function(include_path: Path) -> bool:
+    """Return whether an include file contains a main function outside comments.
+
+    Args:
+        include_path: Include file to inspect.
+
+    Returns:
+        True if comment-stripped text matches the shader ``main`` pattern; false
+        on read failure or no match.
+
+    Side effects:
+        Reads the include file once and mutates no source.
+    """
     try:
         lines = include_path.read_text(encoding="utf-8").splitlines()
     except OSError:
@@ -1801,6 +2109,18 @@ def check_unused_includes(path: Path, lines: list[str], issues: list[LintIssue])
 
     A comment containing 'lint: allow-unused-include' on the line immediately
     preceding the include suppresses the diagnostic for that include.
+
+    Args:
+        path: Shader file being checked.
+        lines: Source lines for direct-include and usage analysis.
+        issues: Mutable lint-result list receiving findings.
+
+    Returns:
+        ``None``.
+
+    Side effects:
+        Reads directly included files to inspect exports and main functions.
+        Appends findings only; it does not modify source.
     """
     if path.suffix.lower() != ".slang":
         return
@@ -1861,6 +2181,23 @@ def lint_one_file(
     fix_structure: bool,
     dry_run: bool,
 ) -> tuple[list[LintIssue], bool]:
+    """Lint and optionally fix one shader/include file.
+
+    Args:
+        fix: Apply whitespace, tab, blank-line, and trailing-newline fixes.
+        strict_structure: Enable structural checks.
+        fix_structure: Apply supported strict structural header/block autofixes.
+        dry_run: Report potential structural/formatting changes without writing.
+
+    Returns:
+        ``(issues, changed)``; ``changed`` means an autofix would apply or did
+        apply. In dry-run mode, changed files are marked without being written.
+
+    Side effects:
+        Reads ``path`` once. When ``fix`` or ``fix_structure`` requests a real
+        write and ``dry_run`` is false, rewrites the file in UTF-8 with LF newlines.
+        It does not edit shader files in dry-run mode.
+    """
     raw = path.read_text(encoding="utf-8")
     lines = raw.splitlines()
     issues: list[LintIssue] = []
@@ -1949,6 +2286,7 @@ def lint_one_file(
 
 
 def parse_args() -> argparse.Namespace:
+    """Parse linter command-line arguments and return the namespace."""
     parser = argparse.ArgumentParser(description="Lint shader formatting in shaders/ (*.slang, *.inc)")
     parser.add_argument(
         "--root",
@@ -1989,6 +2327,16 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    """Lint discovered shader files and return a process exit status.
+
+    Returns:
+        Zero when lint passes, one when findings are reported, or two when the
+        resolved shader root is invalid.
+
+    Side effects:
+        Discovers and reads shader files; optional fix modes can rewrite them.
+        Prints findings and summary text to stdout/stderr as implemented.
+    """
     args = parse_args()
     root = args.root.resolve()
 
@@ -2028,6 +2376,7 @@ def main() -> int:
     fix_mode_active = args.fix or args.fix_structure
 
     def _print_dry_run_changed_list() -> None:
+        """Print paths that a dry-run fix mode would modify."""
         if not args.dry_run or not fix_mode_active or not changed_paths:
             return
         print("Files that would be modified:")

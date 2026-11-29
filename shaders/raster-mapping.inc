@@ -1,6 +1,27 @@
+// Filename: raster-mapping.inc
+//
+// Copyright (C) 2026 W. M. Martinez
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
 // Selected line pattern: odd clocks, even clocks, nominal clocks, field lines.
 // The exception span indexes one-based line numbers and clock deltas.
 
+// line is a zero-based raster boundary. pattern stores odd-line clocks, even-line
+// clocks, nominal clocks, and field line count; exception_span indexes entries
+// (one-based line, signed clock delta). Returns cumulative clocks before line,
+// including every exception whose line number is at or before that boundary.
 float raster_clock_start(float line, vec4 pattern, ivec2 exception_span)
 {
     float pairs = floor(line * 0.5);
@@ -14,6 +35,10 @@ float raster_clock_start(float line, vec4 pattern, ivec2 exception_span)
     return clocks;
 }
 
+// line is zero-based, width is the packed frame width, and exception_span uses
+// raster_clock_start's encoding (-1 means no exceptions). Returns (sample start,
+// sample count); invalid negative spans return NaNs. Ceil-rounded boundaries keep
+// adjacent line ranges contiguous in the packed texture.
 vec2 raster_line_range(vec4 pattern, ivec2 exception_span, float line, double width)
 {
     if (exception_span.x == -1) {
@@ -30,6 +55,10 @@ vec2 raster_line_range(vec4 pattern, ivec2 exception_span, float line, double wi
     return vec2(start, end - start);
 }
 
+// sample_index is a packed frame sample coordinate; width and exception metadata
+// must match the layout used to pack that frame. Returns (offset within line,
+// zero-based line). Invalid negative spans return NaNs; optimized cases avoid a
+// search, while the general case binary-searches the cumulative line starts.
 vec2 raster_position(vec4 pattern, ivec2 exception_span, float sample_index, double width)
 {
     if (exception_span.x == -1) {

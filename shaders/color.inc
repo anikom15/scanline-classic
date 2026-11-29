@@ -146,6 +146,9 @@ mat3 YCbCr_TO_RGB = mat3(
     1.5748, -0.4681,   0.0);
 
 
+// colorspace is the integer-valued menu selection: 1=sRGB, 2=BT.2020,
+// 3=DCI-P3, 4=Adobe RGB. Unknown values also fall back to Adobe RGB.
+// Returns the corresponding XYZ-to-RGB matrix.
 mat3 colorspace_rgb(const float colorspace)
 {
     if (colorspace == 1.0)
@@ -158,6 +161,8 @@ mat3 colorspace_rgb(const float colorspace)
         return XYZ_TO_AdobeRGB;
 }
 
+// xyY contains CIE chromaticity x/y and luminance Y. Returns tristimulus XYZ;
+// y must be nonzero because this conversion divides by it.
 vec3 xyY_to_XYZ(const vec3 xyY)
 {
     float x = xyY.x;
@@ -168,6 +173,8 @@ vec3 xyY_to_XYZ(const vec3 xyY)
     return vec3(Y * x / y, Y, Y * z / y);
 }
 
+// YrYgYb contains the per-primary luminance contributions. Colorimetry supplies
+// each primary's xy coordinates; the returned XYZ is their summed contribution.
 vec3 YrYgYb_to_XYZ(const vec3 YrYgYb, const Colorimetry colorimetry)
 {
     vec3 red_XYZ = xyY_to_XYZ(vec3(colorimetry.red_xy.x, colorimetry.red_xy.y, YrYgYb.r));
@@ -195,6 +202,8 @@ vec3 XYZ_to_CIE_LUV(vec3 XYZ) {
     return vec3(L, U, V);
 }
 
+// Convert D65 CIE L*u*v* to XYZ. L and the derived v must be nonzero;
+// this inverse does not special-case black or guard either division.
 vec3 CIE_LUV_to_XYZ(vec3 LUV) {
     const float Yn = 1.0;
     const float Un = (4.0 * 0.95047) / (0.95047 + 15.0 * Yn + 3.0 * 1.08883);
@@ -238,11 +247,15 @@ const mat3 IPT_IPT_TO_LMS = mat3(
     0.0975689, -0.11388, 0.0326151,
     0.205226,  0.133217, -0.67689);
 
+// Raises each channel magnitude to p while preserving its sign; this is required
+// by IPT transforms because matrix conversion can produce negative LMS components.
 vec3 ipt_signed_pow(vec3 v, float p)
 {
     return sign(v) * pow(abs(v), vec3(p));
 }
 
+// XYZ and IPT are tristimulus/perceptual coordinates respectively. Uses the fixed
+// IPT matrices and gamma 0.43; negative intermediate channels retain their sign.
 vec3 XYZ_to_IPT(vec3 XYZ)
 {
     vec3 lms = IPT_XYZ_TO_LMS * XYZ;
@@ -250,6 +263,8 @@ vec3 XYZ_to_IPT(vec3 XYZ)
     return IPT_LMS_TO_IPT * lms_p;
 }
 
+// Inverse of XYZ_to_IPT using reciprocal gamma and the inverse fixed matrices.
+// Input range is not clamped, so signed IPT coordinates are preserved.
 vec3 IPT_to_XYZ(vec3 IPT)
 {
     vec3 lms_p = IPT_IPT_TO_LMS * IPT;
@@ -267,6 +282,9 @@ mat3 Parker9300Correction = mat3(
     -0.1977,  0.8960, 0.2231,
     -0.3491,  0.1226, 1.2135);
 
+// Each primary and white point is supplied in XYZ. Returns a column-oriented
+// RGB-to-XYZ matrix scaled so equal RGB components reproduce white_XYZ; primary
+// vectors must be linearly independent for the matrix inverse to exist.
 mat3 get_RGB_to_XYZ(const vec3 red_XYZ, const vec3 green_XYZ, const vec3 blue_XYZ, const vec3 white_XYZ)
 {
     mat3 primary_XYZ = mat3(red_XYZ, green_XYZ, blue_XYZ);

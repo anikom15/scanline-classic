@@ -16,11 +16,15 @@
 //
 // Shared Gaussian carrier-bandpass helpers.
 
+// t and sigma are in samples; omega is radians/sample. Returns the unnormalized
+// Gaussian window multiplied by the in-phase carrier.
 float gaussian_carrier_kernel(float t, float sigma, float omega)
 {
     return gaussian(t, sigma) * cos(omega * t);
 }
 
+// Sum the centered Gaussian's in-phase carrier gain; omega is radians/sample
+// and taps is the sample count. Floor the result at EPS for normalization.
 float gaussian_inphase_bandpass_gain(float sigma, float omega, float taps)
 {
     float gain = 0.0;
@@ -33,6 +37,8 @@ float gaussian_inphase_bandpass_gain(float sigma, float omega, float taps)
     return max(gain, EPS);
 }
 
+// Return the complex response used for carrier gain normalization, including
+// the double-frequency image, for a centered taps-wide Gaussian window.
 vec2 gaussian_carrier_response(float sigma, float omega, float taps)
 {
     float gain = 0.0;
@@ -47,12 +53,17 @@ vec2 gaussian_carrier_response(float sigma, float omega, float taps)
     return vec2(gain + image.x, image.y);
 }
 
+// sigma is in samples, omega is radians/sample, and taps is the centered window
+// length. Returns half the complex response magnitude, floored at EPS for safe
+// coefficient normalization.
 float gaussian_carrier_bandpass_gain(float sigma, float omega, float taps)
 {
     vec2 response = gaussian_carrier_response(sigma, omega, taps);
     return max(length(response) * 0.5, EPS);
 }
 
+// Estimate the carrier component after removing weighted DC. The inputs are
+// weighted signal/carrier sums; return zero when the fit is degenerate.
 float gaussian_dc_orthogonal_notch(
     float carrier_accum,
     float dc_accum,

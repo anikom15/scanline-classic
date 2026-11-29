@@ -17,6 +17,8 @@
 //
 // Shared line-comb sampling and phase helpers.
 
+// Linearly sample one channel at line-relative x. line_range is (start, length)
+// in packed samples; clamp to the line so interpolation cannot cross its edge.
 float fetch_comb_line_sample(
     sampler2D source,
     vec2 source_size,
@@ -37,12 +39,16 @@ float fetch_comb_line_sample(
     return mix(a, b, fract(sample_x));
 }
 
+// ref and cmp are nonnegative sample magnitudes. Returns normalized similarity
+// (1 for a match, approaching 0 as they diverge); EPS protects the zero pair.
 float comb_point_correlation(float ref, float cmp)
 {
     float diff = abs(ref - cmp);
     return 1.0 - diff / max(ref + cmp, EPS);
 }
 
+// Return the per-line carrier phase advance in [-PI, PI], or zero for
+// disabled carrier/invalid horizontal frequency. Both frequencies are in Hz.
 float comb_system_phase_shift(float subcarrier_frequency, float horizontal_frequency)
 {
     if (subcarrier_frequency <= 0.0 || horizontal_frequency <= EPS) {
@@ -53,6 +59,8 @@ float comb_system_phase_shift(float subcarrier_frequency, float horizontal_frequ
     return phase > PI ? phase - 2.0 * PI : phase;
 }
 
+// Return the shortest sample offset for the requested phase difference, using
+// radians/sample; a near-zero phase increment produces zero rather than division.
 float comb_phase_offset(float target_phase, float system_phase_shift, float phase_inc_per_sample)
 {
     if (abs(phase_inc_per_sample) <= EPS) {

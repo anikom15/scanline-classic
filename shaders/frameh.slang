@@ -138,6 +138,9 @@ layout(location = 14) flat out int vTimingProfileMode;
 layout(location = 15) flat out vec4 vRasterPattern;
 layout(location = 16) flat out ivec2 vRasterExceptions;
 
+// Uses the selected profile, source dimensions, and current field to derive
+// placement. Returns (left blanking in stored clocks, top blanking in lines,
+// active field height in lines, left-blank-tracks-line flag as 0/1).
 vec4 compute_active_placement()
 {
     float field_parity = IsInterlaced > 0.5 ? Field : 0.0;
@@ -286,6 +289,8 @@ float current_field_parity()
     return (IsInterlaced > 0.5) ? Field : 0.0;
 }
 
+// Map output clock/line coordinates to source texel coordinates. Return false
+// and (-1,-1) outside active video; interlaced lines select the current field.
 bool sample_maps_to_active_time(
     float output_x,
     float output_y,
@@ -335,6 +340,7 @@ bool sample_maps_to_active_time(
     return true;
 }
 
+// Fetch source texel coordinates, returning BLANKING_COLOR outside the image.
 vec3 fetch_source_sample(float source_x, float source_y)
 {
     if (source_x < 0.0 || source_x >= config.SourceSize.x ||

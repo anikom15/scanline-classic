@@ -142,6 +142,9 @@ float contract_pixel_packed_width(float data_length)
     return exp2(ceil(log2(sqrt(max(ceil(data_length), 1.0)))));
 }
 
+// texture_size is the allocated 2D extent; data_length is the number of packed
+// samples and width is the positive chosen row width. Returns whether the
+// allocation can hold ceil(ceil(data_length) / width) rows at that width.
 bool contract_pixel_texture_fits(vec2 texture_size, float data_length, float width)
 {
     return texture_size.x >= width && texture_size.y >= ceil(ceil(data_length) / width);
@@ -391,17 +394,24 @@ bool timing_valid_parts(vec3 parts, float max_whole)
         && parts.z >= 0.0 && parts.z <= 99999.0 && parts.z == floor(parts.z);
 }
 
+// parts encodes whole units, six fractional digits, and five more fractional
+// digits in x/y/z (validated separately by timing_valid_parts). Converts this
+// decimal representation to an integer tick count without float accumulation.
 double timing_decimal_ticks(vec3 parts)
 {
     return double(parts.x) * 100000000000.0lf
         + double(parts.y) * 100000.0lf + double(parts.z);
 }
 
+// Adds residues a and b modulo positive modulus without forming a+b, which may
+// exceed the exact integer range of double. Requires 0 <= a,b < modulus.
 double timing_add_mod(double a, double b, double modulus)
 {
     return a >= modulus - b ? a - (modulus - b) : a + b;
 }
 
+// Return a nonnegative remainder below a positive modulus, correcting
+// floating-point rounding at either boundary.
 double timing_remainder(double value, double modulus)
 {
     double remainder = value - floor(value / modulus) * modulus;
@@ -412,6 +422,7 @@ double timing_remainder(double value, double modulus)
     return remainder;
 }
 
+// Euclidean GCD for nonnegative integer-valued doubles; bounded to 80 steps.
 double timing_gcd(double a, double b)
 {
     for (int i = 0; i < 80 && b > 0.0lf; ++i) {
