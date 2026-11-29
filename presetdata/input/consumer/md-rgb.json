@@ -12,7 +12,6 @@
     "sys/md/base.json",
     "disp/tv.json",
     "disp/consumer-color.json",
-    "disp/deflicker-pal.json",
     "disp/tvl-a-340.json"
   ],
   "parameter_overrides" : {
