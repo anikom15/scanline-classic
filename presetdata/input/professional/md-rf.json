@@ -1,0 +1,19 @@
+{
+  "filename" : "md-rf",
+  "type" : "professional",
+  "title" : "Mega Drive RF shader set",
+  "description" : "A/V was included for all NTSC consoles.",
+  "pipelines" : [
+    "sys/rgb-yc-composite-iq.json",
+    "disp/crt-composite-sd.json",
+    "misc/post.json"
+  ],
+  "parameter_sets" : [
+    "sys/md/base.json",
+    "sys/cxa1145.json",
+    "disp/trinitron.json",
+    "disp/tvl-m-450.json"
+  ],
+  "parameter_overrides" : {
+  }
+}

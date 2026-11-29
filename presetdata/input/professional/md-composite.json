@@ -1,7 +1,7 @@
 {
   "filename" : "md",
   "type" : "professional",
-  "title" : "Mega Drive composite shader set (NTSC-J)",
+  "title" : "Mega Drive composite shader set",
   "description" : "A/V was included for all NTSC consoles.",
   "pipelines" : [
     "sys/rgb-yc-composite.json",

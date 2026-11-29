@@ -6,7 +6,7 @@
         "bandlimit" : "sys-bandlimit",
         "mod" : "sys-yc",
         "filter" : "sys-yc-filter",
-        "amp" : "sys-yc-amp",
+        "amp" : "sys-cv-amp",
         "noise-txrx" : "noise-txrx-dsp"
     },
     "options" : {
