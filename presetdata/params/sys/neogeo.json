@@ -7,18 +7,14 @@
 
         "SYS_FILTER_DECIMATION" : 2.0,
 
-        "LUMA_LOWPASS_CUTOFF" : 4.4,
-        "LUMA_LOWPASS_ATTEN" : 3.0,
-        "LUMA_NOTCH_ENABLE" : 1.0,
-        "CHROMA_BANDPASS_WIDTH" : 1.6,
-
         "COLOR_FILTER_MODE" : 0.0,
 
-        "PIXEL_CLOCK_MODE" : 0.0,
-        "PIXEL_CLOCK_WHOLE" : 24.0,
-        "PIXEL_CLOCK_FRAC6" : 167829.0,
-        "PIXEL_CLOCK_FRAC11" : 0.0,
-        "H_FREQ_MODE" : 1.0,
-        "H_FREQ" : 1536.0
+        "SYS_BANDWIDTH_Y" : 2.9,
+        "SYS_BANDWIDTH_C" : 2.5,
+
+        "SYS_YC_TRAP" : 1.0,
+        "SYS_YC_TRAP_WIDTH" : 1.0,
+        "SYS_YC_FILTER_TRACKING_E" : -64.0,
+        "SYS_YC_TRAP_E" : 35.0
     }
 }

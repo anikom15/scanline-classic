@@ -38,13 +38,17 @@ checks both the pixel-domain source and working-domain destination.
 
 `sys-bandlimit.slang` - Gaussian or BW polyphase lowpass
 `sys-component.slang` - Gaussian or BW lowpass
-`sys-yc-filter.slang` - Gaussian or BW lowpass and bandpass
+`sys-yc-chroma-filter.slang` - Gaussian or BW chroma bandpass and Y trap
+`sys-yc-luma-filter.slang` - Gaussian or BW lowpass on Y
 `display-composite.slang` - Gaussian notch/bandpass and line-comb separation
 `display-svideo-demod.slang` - PAL simple, delay-line, or adaptive chroma decoding
 `sharpen.slang` - dual Gaussian luma bandpass enhancement
 `cv-iq.slang` / `iq-cv.slang` - half-rate analytic conversion and reconstruction
 `cv-rf-iq.slang` / `iq-rf-cv.slang` - half-rate RF-envelope conversion and coherent demodulation
 `iq-tx-filter.slang` / `iq-rx-filter.slang` - complex RF-envelope channel filters
+
+The chroma-filter tap cap also covers the trap filter's 0.3 MHz minimum
+prototype width.
 
 The system lowpass designs share Gaussian gain and Butterworth cutoff and
 prewarped-coefficient calculations in `lowpass.inc`, while retaining their separate guards,

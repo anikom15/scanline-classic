@@ -9,7 +9,7 @@
     "misc/post.json"
   ],
   "parameter_sets" : [
-    "sys/md/base.json",
+    "sys/md/wmega.json",
     "sys/cxa1145.json",
     "misc/svideo.json",
     "disp/trinitron.json",

@@ -184,6 +184,8 @@ Represents controls available either through the service menu, from the back of 
 
   * BANDPASS_ATTEN_DB - Chroma bandpass prototype attenuation at half-width (dB); zero bypasses the bandpass
 
+  * DISPLAY_BANDPASS_WIDTH - Display chroma bandpass width (MHz): Controls the display decoder bandpass; its design attenuation is fixed at 3 dB
+
   * COMB_FILTER_LUMA_ADAPT - Comb filter luma correlation factor: Affects the threshold for determining whether to engage the comb filter on luma when the adaptive comb filter is used; higher values require a stronger correlation between lines
 
   * COMB_FILTER_2D - Comb filter type (1D, 2D): When 2D is used, the comb filter will analyze the output result against the input for luma restoration; recommended to leave this on 2D
@@ -373,9 +375,9 @@ These settings are identical in purpose to Display RGB, but apply at the system 
 
   * SYS_GAIN_Y, SYS_GAIN_U, SYS_GAIN_V - Gain Y/U/V (dB): Sets the gain for the given component channel
 
-  * SYS_BANDWIDTH_Y, SYS_BANDWIDTH_U, SYS_BANDWIDTH_V - Bandwidth Y/U/V (MHz): Controls frequency response of the Y/C components
+  * SYS_BANDWIDTH_Y, SYS_BANDWIDTH_C - Bandwidth Y/C (MHz): Controls frequency response of the Y/C components; lowpass filters use a fixed 3 dB cutoff attenuation
 
-  * SYS_CUTOFF_ATTEN_Y, SYS_CUTOFF_ATTEN_U, SYS_CUTOFF_ATTEN_V - Cutoff attenuation Y/U/V (dB): Controls filter roll-off strength of the Y/C components
+  * SYS_YC_TRAP_WIDTH - Y/C trap prototype width (MHz): Zero matches the bandpass prototype width; positive widths below 0.3 MHz use 0.3 MHz. Matching SYS_BANDWIDTH_C makes the trap and bandpass prototypes match
 
 ### Encoder
 

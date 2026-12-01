@@ -71,8 +71,6 @@ layout(push_constant) uniform Push
     float SYS_YC_FILTER_TYPE;
     float SYS_BANDWIDTH_Y;
     float SYS_BANDWIDTH_C;
-    float SYS_CUTOFF_ATTEN_Y;
-    float SYS_CUTOFF_ATTEN_C;
     float PIXEL_CLOCK_FRAC11;
     float PIXEL_CLOCK_FRAC6;
     float SC_FREQ_FRAC11;
@@ -92,9 +90,6 @@ layout(push_constant) uniform Push
 #define SYS_YC_FILTER_TYPE config.SYS_YC_FILTER_TYPE
 #define SYS_BANDWIDTH_Y config.SYS_BANDWIDTH_Y
 #define SYS_BANDWIDTH_C config.SYS_BANDWIDTH_C
-#define SYS_CUTOFF_ATTEN_Y config.SYS_CUTOFF_ATTEN_Y
-#define SYS_CUTOFF_ATTEN_C config.SYS_CUTOFF_ATTEN_C
-
 layout(std140, set = 0, binding = 0) uniform UBO
 {
     float FIELD_ODD;
@@ -130,6 +125,7 @@ layout(location = 7) flat out float StorageWidth;
 layout(location = 8) flat out float TextureFits;
 
 const float MAX_TAPS = float(SYS_COMPONENT_MAX_TAPS);
+const float SYS_COMPONENT_FILTER_ATTENUATION_DB = 3.0;
 
 void main()
 {
@@ -178,9 +174,9 @@ void main()
         // Normalize the analog Gaussian design into working-sample units before
         // evaluating the discrete kernel on the current DSP sample grid.
         vec3 sigma_seconds = vec3(
-            gaussian_sigma(SYS_BANDWIDTH_Y * 1.0e6, SYS_CUTOFF_ATTEN_Y),
-            gaussian_sigma(SYS_BANDWIDTH_C * 1.0e6, SYS_CUTOFF_ATTEN_C),
-            gaussian_sigma(SYS_BANDWIDTH_C * 1.0e6, SYS_CUTOFF_ATTEN_C));
+            gaussian_sigma(SYS_BANDWIDTH_Y * 1.0e6, SYS_COMPONENT_FILTER_ATTENUATION_DB),
+            gaussian_sigma(SYS_BANDWIDTH_C * 1.0e6, SYS_COMPONENT_FILTER_ATTENUATION_DB),
+            gaussian_sigma(SYS_BANDWIDTH_C * 1.0e6, SYS_COMPONENT_FILTER_ATTENUATION_DB));
 
         float sigma_max_seconds = max(sigma_seconds.x, max(sigma_seconds.y, sigma_seconds.z));
         float t_support_seconds = gaussian_decay_time(sigma_max_seconds, FILTER_THRESHOLD_ANALOG);
@@ -193,22 +189,14 @@ void main()
         // First-order Butterworth filter
         vec2 gaussian_cutoff_freq = 1e6 * vec2(SYS_BANDWIDTH_Y, SYS_BANDWIDTH_C);
         vec2 sigma_seconds = vec2(
-            gaussian_sigma(gaussian_cutoff_freq.x, SYS_CUTOFF_ATTEN_Y),
-            gaussian_sigma(gaussian_cutoff_freq.y, SYS_CUTOFF_ATTEN_C));
+            gaussian_sigma(gaussian_cutoff_freq.x, SYS_COMPONENT_FILTER_ATTENUATION_DB),
+            gaussian_sigma(gaussian_cutoff_freq.y, SYS_COMPONENT_FILTER_ATTENUATION_DB));
         vec2 butterworth_cutoff_freq = vec2(
-            butterworth_matched_cutoff(gaussian_cutoff_freq.x, SYS_CUTOFF_ATTEN_Y, sigma_seconds.x, EPS),
-            butterworth_matched_cutoff(gaussian_cutoff_freq.y, SYS_CUTOFF_ATTEN_C, sigma_seconds.y, EPS));
+            butterworth_matched_cutoff(gaussian_cutoff_freq.x, SYS_COMPONENT_FILTER_ATTENUATION_DB, sigma_seconds.x, EPS),
+            butterworth_matched_cutoff(gaussian_cutoff_freq.y, SYS_COMPONENT_FILTER_ATTENUATION_DB, sigma_seconds.y, EPS));
 
         vec2 K = tan(PI * butterworth_cutoff_freq / fs_current);
         vec2 alpha = butterworth_alpha_from_prewarp(K);
-
-        if (SYS_CUTOFF_ATTEN_Y == 0.0) {
-            alpha.x = EPS; // No filtering (DC gain = 1)
-        }
-
-        if (SYS_CUTOFF_ATTEN_C == 0.0) {
-            alpha.y = EPS; // No filtering (DC gain = 1)
-        }
 
         sigma = vec3(alpha.x, alpha.y, alpha.y);
         Taps = min(ceil(log(FILTER_THRESHOLD_ANALOG) / log(max(max(alpha.x, alpha.y), EPS))), MAX_TAPS);

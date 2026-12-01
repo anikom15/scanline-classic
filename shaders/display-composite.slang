@@ -64,7 +64,6 @@ layout(push_constant) uniform Push
     float H_FREQ_MODE;
     float H_FREQ;
     float DISPLAY_BANDPASS_WIDTH;
-    float DISPLAY_BANDPASS_ATTEN_DB;
     float COLOR_FILTER_MODE;
     float COMB_FILTER_LUMA_ADAPT;
 
@@ -88,6 +87,8 @@ layout(std140, set = 0, binding = 0) uniform UBO
     mat4 MVP;
     float SC_FREQ_FRAC6;
 } global;
+
+const float DISPLAY_COMPOSITE_FILTER_ATTENUATION_DB = 3.0;
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
@@ -143,8 +144,8 @@ void main()
 
     vec2 bandwidth = 0.5e6 * vec2(config.DISPLAY_BANDPASS_WIDTH, config.DISPLAY_BANDPASS_WIDTH);
     FilterSigma = fs * vec2(
-        gaussian_sigma(bandwidth.x, config.DISPLAY_BANDPASS_ATTEN_DB),
-        gaussian_sigma(bandwidth.y, config.DISPLAY_BANDPASS_ATTEN_DB));
+        gaussian_sigma(bandwidth.x, DISPLAY_COMPOSITE_FILTER_ATTENUATION_DB),
+        gaussian_sigma(bandwidth.y, DISPLAY_COMPOSITE_FILTER_ATTENUATION_DB));
     float support = gaussian_decay_time(max(FilterSigma.x, FilterSigma.y), FILTER_THRESHOLD_ANALOG);
     Taps = min(2.0 * ceil(support) + 1.0, float(DISPLAY_COMPOSITE_MAX_TAPS));
 
@@ -170,8 +171,8 @@ layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 
 // Split the packed composite sample at index into (notched luma, bandpassed
-// chroma), using storage_width as the packed stride. Disabled filtering or
-// debug bypasses preserve the appropriate original composite component.
+// chroma), using storage_width as the packed stride. Debug bypasses preserve
+// the appropriate original composite component.
 vec2 filter_notch_bandpass(float index, float composite, float storage_width)
 {
 #ifdef OPTION_DEBUG
@@ -202,13 +203,11 @@ vec2 filter_notch_bandpass(float index, float composite, float storage_width)
     vec2 band = accum / FilterGain;
     float notch_component = gaussian_dc_orthogonal_notch(
         accum.x, dc_accum, weight, carrier_cos, carrier_square);
-    float y = config.DISPLAY_BANDPASS_ATTEN_DB > 0.0
+    float y = composite - notch_component;
 #ifdef OPTION_DEBUG
-        && config.DISPLAY_NOTCH_BYPASS < 0.5
+    y = config.DISPLAY_NOTCH_BYPASS < 0.5 ? y : composite;
 #endif
-        ? composite - notch_component : composite;
-    float c = config.DISPLAY_BANDPASS_ATTEN_DB > 0.0
-        ? band.y : composite;
+    float c = band.y;
     return vec2(y, c);
 }
 

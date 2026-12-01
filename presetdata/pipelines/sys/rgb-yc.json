@@ -5,7 +5,8 @@
         "noise-dac" : "noise-dac",
         "bandlimit" : "sys-bandlimit",
         "mod" : "sys-yc",
-        "filter" : "sys-yc-filter",
+        "filter-c" : "sys-yc-chroma-filter",
+        "filter-y" : "sys-yc-luma-filter",
         "amp" : "sys-yc-amp",
         "noise-txrx" : "noise-txrx-dsp"
     },

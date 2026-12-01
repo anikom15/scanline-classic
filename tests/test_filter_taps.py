@@ -17,6 +17,7 @@
 import contextlib
 import cmath
 import io
+import json
 import math
 import re
 import shutil
@@ -570,11 +571,34 @@ int main() {
         subprocess.run([str(executable)], check=True)
 
     def test_sys_yc_filter_supports_svideo_output_mode(self):
-        shader = (ROOT / 'shaders' / 'sys-yc-filter.slang').read_text(encoding='utf-8')
+        shader = (ROOT / 'shaders' / 'sys-yc-luma-filter.slang').read_text(encoding='utf-8')
         self.assertIn('#include "menus/parameters/sys-encode.inc"', shader)
         self.assertRegex(shader, r'float\s+SVIDEO\s*;')
         self.assertIn('vec2 cv = vec2(yc.r + yc.g, 0.0);', shader)
         self.assertIn('yc = mix(cv, yc, SVIDEO);', shader)
+
+    def test_sys_yc_luma_filter_uses_fixed_3_db_shared_component_design(self):
+        shader = (ROOT / 'shaders' / 'sys-yc-luma-filter.slang').read_text(encoding='utf-8')
+        menu = (ROOT / 'shaders' / 'menus' / 'parameters' / 'sys-component.inc').read_text(encoding='utf-8')
+        self.assertIn('#include "menus/parameters/sys-component.inc"', shader)
+        self.assertNotIn('menus/parameters/sys-yc-luma-filter.inc', shader)
+        self.assertIn('config.SYS_BANDWIDTH_Y', shader)
+        self.assertIn('const float SYS_COMPONENT_FILTER_ATTENUATION_DB = 3.0;', shader)
+        self.assertNotIn('CUTOFF_ATTEN', shader)
+        self.assertNotIn('CUTOFF_ATTEN', menu)
+        self.assertIn('gaussian_sigma(bandwidth, attenuation)', shader)
+        self.assertIn('butterworth_matched_cutoff(bandwidth, attenuation, sigma_seconds, EPS)', shader)
+        self.assertIn('vec2 yc = vec2(accum / FilterGain, original.y);', shader)
+        self.assertIn('yc = mix(cv, yc, SVIDEO);', shader)
+
+    def test_sys_yc_pipelines_use_split_filters(self):
+        for filename in ('rgb-yc.json', 'rgb-yc-composite.json', 'rgb-yc-composite-iq.json'):
+            pipeline = json.loads(
+                (ROOT / 'presetdata' / 'pipelines' / 'sys' / filename).read_text(encoding='utf-8'))
+            shaders = pipeline['shaders']
+            self.assertEqual(shaders['filter-c'], 'sys-yc-chroma-filter')
+            self.assertEqual(shaders['filter-y'], 'sys-yc-luma-filter')
+            self.assertLess(list(shaders).index('filter-c'), list(shaders).index('filter-y'))
 
     def test_display_composite_uses_carrier_amplitude_scale(self):
         shader = (ROOT / 'shaders' / 'display-composite.slang').read_text(encoding='utf-8')
@@ -583,24 +607,131 @@ int main() {
         self.assertIn('#include "bandpass.inc"', shader)
 
     def test_sys_yc_filter_supports_notch_trap(self):
-        shader = (ROOT / 'shaders' / 'sys-yc-filter.slang').read_text(encoding='utf-8')
-        menu = (ROOT / 'shaders' / 'menus' / 'parameters' / 'sys-yc-filter.inc').read_text(encoding='utf-8')
+        shader = (ROOT / 'shaders' / 'sys-yc-chroma-filter.slang').read_text(encoding='utf-8')
+        menu = (ROOT / 'shaders' / 'menus' / 'parameters' / 'sys-yc-chroma-filter.inc').read_text(encoding='utf-8')
         self.assertIn('#pragma parameter SYS_YC_TRAP', menu)
         self.assertRegex(shader, r'float\s+SYS_YC_TRAP\s*;')
         self.assertIn('config.SYS_YC_TRAP > 0.5', shader)
         self.assertIn('yc.x -= luma_band;', shader)
-        self.assertIn('luma_band_accum += h.y * carrier * y;', shader)
-        self.assertIn('luma_band_gain += h.y * carrier * carrier;', shader)
+        self.assertIn('luma_band_accum += h * carrier * y;', shader)
+        self.assertIn('luma_band_gain += h * carrier * carrier;', shader)
         self.assertIn('gaussian_dc_orthogonal_notch(', shader)
         self.assertIn('#include "bandpass.inc"', shader)
-        self.assertIn('config.SYS_CUTOFF_ATTEN_C > 0.0', shader)
-        self.assertIn('gaussian_carrier_kernel(t, FilterParam.y, ChromaFrequency)', shader)
-        self.assertIn('FilterGain = vec2(max(gain.x, EPS), max(length(carrier_response) * 0.5, EPS));', shader)
+        self.assertIn('const float SYS_COMPONENT_FILTER_ATTENUATION_DB = 3.0;', shader)
+        self.assertNotIn('CUTOFF_ATTEN', shader)
+        self.assertIn('gaussian_carrier_kernel(t, FilterParam, ChromaFrequency)', shader)
+        self.assertIn('FilterGain = max(length(carrier_response) * 0.5, EPS);', shader)
         self.assertIn('flat out float ChromaDelay;', shader)
         self.assertIn('chroma = mix(c0, c1, fract(chroma_index));', shader)
 
+    def test_sys_yc_trap_width_matches_bandpass_and_enforces_minimum(self):
+        shader = (ROOT / 'shaders' / 'sys-yc-chroma-filter.slang').read_text(encoding='utf-8')
+        menu = (ROOT / 'shaders' / 'menus' / 'parameters' / 'sys-yc-chroma-filter.inc').read_text(encoding='utf-8')
+        self.assertIn(
+            '#pragma parameter SYS_YC_TRAP_WIDTH "Y/C trap prototype width (MHz)" 0.0 0.0 3.4 0.1',
+            menu)
+        self.assertRegex(shader, r'float\s+SYS_YC_TRAP_WIDTH\s*;')
+        self.assertRegex(
+            shader,
+            r'sys_yc_trap_prototype_bandwidth\(\s*config\.SYS_YC_TRAP_WIDTH,\s*config\.SYS_BANDWIDTH_C\)')
+        self.assertIn('TrapFilterParam = trap_sigma_seconds * fs;', shader)
+        self.assertIn('TrapTaps = sys_yc_filter_gaussian_taps(trap_sigma_seconds, fs);', shader)
+
+        compiler = shutil.which('g++')
+        if compiler is None:
+            self.skipTest('g++ is required to exercise shader functions')
+        helper = shader_function(shader, 'float sys_yc_trap_prototype_bandwidth(')
+        source = self.root / 'yc_trap_width.cpp'
+        executable = self.root / 'yc_trap_width'
+        source.write_text(r'''
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+using std::abs;
+using std::max;
+const float SYS_YC_TRAP_MIN_WIDTH_MHZ = 0.3f;
+''' + helper + r'''
+int main() {
+    if (abs(sys_yc_trap_prototype_bandwidth(0.0f, 1.3f) - 1.3f) > 1e-6f)
+        throw std::runtime_error("zero trap width must use the bandpass prototype width");
+    if (abs(sys_yc_trap_prototype_bandwidth(0.1f, 1.3f) - 0.3f) > 1e-6f ||
+        abs(sys_yc_trap_prototype_bandwidth(0.2f, 1.3f) - 0.3f) > 1e-6f)
+        throw std::runtime_error("positive trap widths below 0.3 MHz must clamp to 0.3 MHz");
+    if (abs(sys_yc_trap_prototype_bandwidth(1.3f, 1.3f) - 1.3f) > 1e-6f)
+        throw std::runtime_error("matching prototype widths must remain equal");
+}
+''', encoding='utf-8')
+        subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
+        subprocess.run([str(executable)], check=True)
+
+        designs = self.results()['sys-yc-chroma-filter.slang']
+        expected_gaussian = _gaussian_taps(_sigma(0.3e6, 3.0), 32.0e6, 0.01)
+        expected_butterworth = _butterworth_taps(
+            0.3e6, 3.0, 32.0e6, 0.01, 1.19209289551e-7,
+            guarded_sigma=True, clamp_cutoff=True)
+        self.assertGreaterEqual(designs['Gaussian'], expected_gaussian)
+        self.assertGreaterEqual(designs['Butterworth'], expected_butterworth)
+
+    def test_sys_yc_filter_uses_independent_signed_filter_errors(self):
+        shader = (ROOT / 'shaders' / 'sys-yc-chroma-filter.slang').read_text(encoding='utf-8')
+        menu = (ROOT / 'shaders' / 'menus' / 'parameters' / 'sys-yc-chroma-filter.inc').read_text(encoding='utf-8')
+        self.assertIn('#pragma parameter SYS_YC_FILTER_TRACKING_E', menu)
+        self.assertIn('#pragma parameter SYS_YC_TRAP_E', menu)
+        self.assertIn('0.0 -100.0 100.0 1.0', menu)
+        self.assertRegex(shader, r'float\s+SYS_YC_FILTER_TRACKING_E\s*;')
+        self.assertRegex(shader, r'float\s+SYS_YC_TRAP_E\s*;')
+        self.assertIn('carrier_hz, config.SYS_YC_FILTER_TRACKING_E, config.SYS_YC_TRAP_E)', shader)
+        self.assertIn('ChromaFrequency = 2.0 * PI * carrier_frequencies.x', shader)
+        self.assertIn('TrapFrequency = 2.0 * PI * carrier_frequencies.y', shader)
+        self.assertIn('float carrier = cos(TrapFrequency * t);', shader)
+        compiler = shutil.which('g++')
+        if compiler is None:
+            self.skipTest('g++ is required to exercise shader functions')
+        helper = shader_function(shader, 'vec2 sys_yc_filter_carrier_frequencies(')
+        source = self.root / 'yc_tracking.cpp'
+        executable = self.root / 'yc_tracking'
+        source.write_text(r'''
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+using std::abs;
+using std::ceil;
+struct vec2 {
+    float x, y;
+    vec2(float x_value, float y_value) : x(x_value), y(y_value) {}
+};
+float clamp(float value, float low, float high) {
+    return std::max(low, std::min(value, high));
+}
+''' + helper + r'''
+int main() {
+    float carrier = 4.4e6f;
+    vec2 zero = sys_yc_filter_carrier_frequencies(carrier, 0.0f, 0.0f);
+    if (abs(zero.x - carrier) > 1.0f || abs(zero.y - carrier) > 1.0f)
+        throw std::runtime_error("zero error must use the exact carrier for both filters");
+    vec2 bandpass_only = sys_yc_filter_carrier_frequencies(carrier, 100.0f, 0.0f);
+    if (abs(bandpass_only.x - 5.0e6f) > 1.0f || abs(bandpass_only.y - carrier) > 1.0f)
+        throw std::runtime_error("bandpass error must not affect the trap");
+    vec2 trap_only = sys_yc_filter_carrier_frequencies(carrier, 0.0f, 100.0f);
+    if (abs(trap_only.x - carrier) > 1.0f || abs(trap_only.y - 5.0e6f) > 1.0f)
+        throw std::runtime_error("trap error must not affect the bandpass");
+    vec2 positive = sys_yc_filter_carrier_frequencies(carrier, 50.0f, 50.0f);
+    if (abs(positive.x - 4.7e6f) > 1.0f || abs(positive.y - 4.7e6f) > 1.0f)
+        throw std::runtime_error("positive errors must shift both centers positively");
+    vec2 negative = sys_yc_filter_carrier_frequencies(carrier, -100.0f, 100.0f);
+    if (abs(negative.x - 3.8e6f) > 1.0f || abs(negative.y - 5.0e6f) > 1.0f)
+        throw std::runtime_error("each error sign must independently control its center");
+    vec2 clamped = sys_yc_filter_carrier_frequencies(carrier, 150.0f, -150.0f);
+    vec2 endpoints = sys_yc_filter_carrier_frequencies(carrier, 100.0f, -100.0f);
+    if (abs(clamped.x - endpoints.x) > 1.0f || abs(clamped.y - endpoints.y) > 1.0f)
+        throw std::runtime_error("filter errors must be clamped to their parameter ranges");
+}
+''', encoding='utf-8')
+        subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
+        subprocess.run([str(executable)], check=True)
+
     def test_individual_debug_bypass_controls_exist(self):
-        sys_shader = (ROOT / 'shaders' / 'sys-yc-filter.slang').read_text(encoding='utf-8')
+        sys_shader = (ROOT / 'shaders' / 'sys-yc-chroma-filter.slang').read_text(encoding='utf-8')
         display_shader = (ROOT / 'shaders' / 'display-composite.slang').read_text(encoding='utf-8')
         self.assertIn('SYS_YC_NOTCH_BYPASS "Bypass Y notch filter"', sys_shader)
         self.assertIn('SYS_YC_BANDPASS_BYPASS "Bypass Y/C bandpass filtering"', sys_shader)
@@ -646,14 +777,24 @@ int main() {
         self.assertLess(self.results()['sys-bandlimit.slang']['Gaussian'], wider)
 
     def test_shader_threshold_selection_and_invalid_threshold(self):
-        shader = self.root / 'shaders' / 'sys-yc-filter.slang'
-        original = self.results()['sys-yc-filter.slang']
-        text = shader.read_text(encoding='utf-8')
-        shader.write_text(text.replace('FILTER_THRESHOLD_ANALOG', 'FILTER_THRESHOLD_DIGITAL'),
-                          encoding='utf-8')
-        changed = self.results()['sys-yc-filter.slang']
-        self.assertGreater(changed['Gaussian'], original['Gaussian'])
-        self.assertGreater(changed['Butterworth'], original['Butterworth'])
+        common = self.root / 'shaders' / 'common.inc'
+        common_text = common.read_text(encoding='utf-8')
+        changed_common = common_text.replace(
+            'FILTER_THRESHOLD_DIGITAL = 1.0 / 256.0',
+            'FILTER_THRESHOLD_DIGITAL = 0.000001')
+        self.assertNotEqual(changed_common, common_text)
+        common.write_text(changed_common, encoding='utf-8')
+        for filename in ('sys-yc-chroma-filter.slang', 'sys-yc-luma-filter.slang'):
+            shader = self.root / 'shaders' / filename
+            original = self.results()[filename]
+            text = shader.read_text(encoding='utf-8')
+            shader.write_text(text.replace('FILTER_THRESHOLD_ANALOG', 'FILTER_THRESHOLD_DIGITAL'),
+                              encoding='utf-8')
+            changed = self.results()[filename]
+            self.assertGreater(changed['Gaussian'], original['Gaussian'])
+            self.assertGreater(changed['Butterworth'], original['Butterworth'])
+            shader.write_text(text, encoding='utf-8')
+        common.write_text(common_text, encoding='utf-8')
         shader.write_text(text.replace('FILTER_THRESHOLD_ANALOG', '0.001'), encoding='utf-8')
         with self.assertRaisesRegex(ValueError, 'Invalid truncation threshold'):
             self.results()
@@ -698,9 +839,13 @@ int main() {
 
     def test_composite_cap_tracks_width_and_working_rate(self):
         baseline = self.results()['display-composite.slang']['Gaussian']
-        self.assertEqual(baseline, _gaussian_taps(_sigma(0.15e6, 20.0), 32.0e6, 0.01))
         menu = self.root / 'shaders' / 'menus' / 'parameters' / 'display-composite.inc'
         text = menu.read_text(encoding='utf-8')
+        shader = (self.root / 'shaders' / 'display-composite.slang').read_text(encoding='utf-8')
+        self.assertNotIn('DISPLAY_BANDPASS_ATTEN_DB', text)
+        self.assertNotIn('DISPLAY_BANDPASS_ATTEN_DB', shader)
+        self.assertIn('const float DISPLAY_COMPOSITE_FILTER_ATTENUATION_DB = 3.0;', shader)
+        self.assertEqual(baseline, _gaussian_taps(_sigma(0.15e6, 3.0), 32.0e6, 0.01))
         menu.write_text(text.replace('1.3 0.3 3.0 0.01', '1.3 0.2 3.0 0.01'),
                         encoding='utf-8')
         self.assertGreater(self.results()['display-composite.slang']['Gaussian'], baseline)

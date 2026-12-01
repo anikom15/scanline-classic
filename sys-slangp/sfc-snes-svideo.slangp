@@ -46,9 +46,6 @@ SYS_BANDWIDTH_B = 4.8
 # sys-component parameters
 SYS_BANDWIDTH_U = 2.6
 SYS_BANDWIDTH_V = 2.6
-SYS_CUTOFF_ATTEN_Y = 0.0
-SYS_CUTOFF_ATTEN_U = 3.0
-SYS_CUTOFF_ATTEN_V = 3.0
 
 # svideo parameters
 V_FREQ = 60.0988

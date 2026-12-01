@@ -6,6 +6,12 @@
 
         "COLOR_FILTER_MODE" : 0.0,
 
-        "SYS_YC_TRAP" : 1.0
+        "SYS_BANDWIDTH_Y" : 2.5,
+        "SYS_BANDWIDTH_C" : 1.7,
+
+        "SYS_YC_TRAP" : 1.0,
+        "SYS_YC_TRAP_WIDTH" : 1.9,
+        "SYS_YC_FILTER_TRACKING_E" : 10.0,
+        "SYS_YC_TRAP_E" : 35.0
     }
 }

@@ -4,6 +4,8 @@
         "ENCODER_SETUP" : 1.0,
         "SYS_FILTER_DECIMATION" : 2.0,
 
-        "COLOR_FILTER_MODE" : 0.0
+        "COLOR_FILTER_MODE" : 0.0,
+
+        "SYS_BANDWIDTH_C" : 2.0
     }
 }
