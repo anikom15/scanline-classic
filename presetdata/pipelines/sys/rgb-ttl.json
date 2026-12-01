@@ -1,7 +1,8 @@
 {
     "shaders" : {
         "frame" : "frameh",
-        "noise" : "noise-dac"
+        "noise" : "noise-dac",
+        "noise-trace" : "noise-trace"
     },
     "options" : {
         "frame" : {

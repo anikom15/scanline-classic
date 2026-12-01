@@ -463,6 +463,92 @@ int main() {
                                 '-o', str(executable)], check=True)
                 subprocess.run([str(executable)], check=True)
 
+    def test_trace_crosstalk_sources_and_carrier(self):
+        compiler = shutil.which('g++')
+        if compiler is None:
+            self.skipTest('g++ is required to exercise shader functions')
+
+        noise = (ROOT / 'shaders' / 'noise-txrx-common.inc').read_text(encoding='utf-8')
+        dsp = (ROOT / 'shaders' / 'dsp.inc').read_text(encoding='utf-8')
+        color = (ROOT / 'shaders' / 'color.inc').read_text(encoding='utf-8')
+        functions = '\n'.join((
+            shader_function(dsp, 'float carrier_phase('),
+            shader_function(color, 'vec3 rgb_to_luma_chroma('),
+            shader_function(noise, 'float trace_subcarrier('),
+            shader_function(noise, 'vec3 trace_crosstalk_drive('),
+            shader_function(noise, 'vec4 apply_trace_noise('),
+            shader_function(noise, 'vec4 sample_noise_signal('),
+        ))
+        harness = r'''
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+using std::ceil; using std::cos; using std::floor; using std::max;
+const float PI = 3.14159265359f, EPS = 1.19209289551e-7f;
+float fract(float x) { return x - floor(x); }
+struct vec2 { float x=0, y=0; };
+struct vec3 { float r,g,b; vec3(float x, float y, float z): r(x),g(y),b(z) {} };
+vec3 operator+(vec3 a, vec3 b) { return {a.r+b.r,a.g+b.g,a.b+b.b}; }
+vec3 operator*(float s, vec3 v) { return {s*v.r,s*v.g,s*v.b}; }
+struct vec4 {
+    union { struct { float r,g,b,a; }; };
+    vec3 rgb;
+    vec4(float x, float y, float z, float w): r(x),g(y),b(z),a(w),rgb(x,y,z) {}
+    vec4(vec3 v, float w): r(v.r),g(v.g),b(v.b),a(w),rgb(v) {}
+};
+float dot(vec3 a, vec3 b) { return a.r*b.r + a.g*b.g + a.b*b.b; }
+const vec3 RGB_TO_Y_601(0.299f, 0.587f, 0.114f);
+struct NoiseTxRxState {
+    float storage_width, data_length, fs, fsc, initial_subcarrier_phase_frac;
+};
+struct { struct { vec2 xy; } SourceSize; } config;
+struct { float TRACE_LAYOUT; } global;
+int Source;
+vec4 fetch_input_sample(int, vec2, float index, float, float) {
+    return index == 0 ? vec4(1,0,0,100) : vec4(0,0.299f/0.587f,0,-100);
+}
+#define TRACE_NOISE
+'''
+        checks = r'''
+void near(float actual, float expected) {
+    if (std::abs(actual-expected) > 0.00002f) throw std::runtime_error("trace mismatch");
+}
+int main() {
+    NoiseTxRxState state{10, 10, 12, 1, 0};
+    for (int channel=0; channel<4; ++channel) {
+        vec4 v(channel==0,channel==1,channel==2,channel==3);
+        vec3 result = trace_crosstalk_drive(v);
+        const float expected[4][3] = {{0,1,0.5f},{1,0,1},{0.5f,1,0},{1.0f/3,0.5f,1}};
+        near(result.r,expected[channel][0]);
+        near(result.g,expected[channel][1]);
+        near(result.b,expected[channel][2]);
+    }
+    vec4 result = apply_trace_noise(vec4(1,2,3,-0.4f),vec4(1,0,0,0),0.25f,0.5f,1);
+    near(result.r,1.25f); near(result.g,2.5f); near(result.b,3.25f); near(result.a,-0.4f);
+    global.TRACE_LAYOUT = 0;
+    near(sample_noise_signal(0,state).a,0);
+    global.TRACE_LAYOUT = 1;
+    near(sample_noise_signal(0,state).a,0.299f);
+    near(sample_noise_signal(1,state).a,0.299f);
+    near(sample_noise_signal(-1,state).a,0.299f);
+    global.TRACE_LAYOUT = 2;
+    near(sample_noise_signal(0,state).a,1.0f + 1.0f/3 + 1.0f/5);
+    state.initial_subcarrier_phase_frac = 0.125f;
+    float expected = cos(2*PI*(1.0f/12 + 0.125f))
+        + cos(2*PI*(3.0f/12 + 0.125f))/3
+        + cos(2*PI*(5.0f/12 + 0.125f))/5;
+    near(sample_noise_signal(1,state).a,expected);
+    state.fsc = 0;
+    near(sample_noise_signal(1,state).a,0);
+}
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / 'trace.cpp'
+            executable = Path(temp) / 'trace-test'
+            source.write_text(harness + functions + checks, encoding='utf-8')
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
+            subprocess.run([str(executable)], check=True)
+
     def test_direct_causal_noise_stages(self):
         compiler = shutil.which('g++')
         if compiler is None:

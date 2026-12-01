@@ -3,6 +3,7 @@
         "frame" : "frameh",
         "sync" : "sys-sync",
         "noise-dac" : "noise-dac",
+        "noise-trace" : "noise-trace",
         "amp" : "sys-rgb-amp",
         "noise-txrx" : "noise-txrx-pixel",
         "bandlimit" : "sys-bandlimit-vga"

@@ -55,6 +55,16 @@ converting the frame count to a float. Hosts without subframes use one tick
 per frame (zero/unset subframe uniforms are treated as one subframe).
 The sampling behavior applies to both pixel- and DSP-domain Tx/Rx passes.
 
+The pixel-domain `noise-trace` pass uses the same causal sampling for feedback
+and PCB trace crosstalk. Adjacent RGB traces couple at full strength and the
+outer R/B pair at half strength; sync in alpha is passed through unchanged.
+`TRACE_LAYOUT` selects RGB, RGBY, or RGBX. RGBY adds unfiltered Rec. 601 luma
+as a source; RGBX adds the subcarrier with the YC encoder's distorted-carrier
+harmonics up to the pixel-domain Nyquist frequency. The fourth trace couples
+to B, G, and R at 1, 1/2, and 1/3 strength, respectively.
+`TRACE_NOISE_SAMPLING` provides the same debug sampling choices independently
+of the Tx/Rx pass.
+
 To migrate DSP-domain shaders to packed storage later, derive the packed
 width from their own sample count at the working or output sample rate, use
 that width for sample-index/texture-coordinate conversion, and retain the

@@ -31,7 +31,9 @@
 #include "contract.inc"
 #include "dsp.inc"
 
-#include "menus/parameters/noise-txrx.inc"
+#ifdef TRACE_NOISE
+#include "color.inc"
+#endif
 #pragma include_optional "../config/options.cfg"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
@@ -51,12 +53,21 @@
 #endif
 
 #ifdef OPTION_DEBUG
+#ifdef TRACE_NOISE
+#pragma parameter DEBUG_TRACE_NOISE_HEADER " —— Debug Trace Noise —— " 0.0 0.0 0.0 0.0
+#pragma parameter TRACE_NOISE_BYPASS "Bypass trace noise" 0.0 0.0 1.0 1.0
+#pragma parameter TRACE_NOISE_VIEW_MAG_DELTAV "View trace signed DeltaV" 0.0 0.0 1.0 1.0
+#pragma parameter TRACE_NOISE_MAG_DELTAV_MIP_LOD "Trace DeltaV stage LOD" 0.0 0.0 20.0 1.0
+#pragma parameter TRACE_NOISE_GAIN "Trace noise gain" 1.0 1.0 10.0 0.1
+#pragma parameter TRACE_NOISE_SAMPLING "Trace DeltaV sampling (0: fixed, 1: uniform, 2: triangular)" 2.0 0.0 2.0 1.0
+#else
 #pragma parameter DEBUG_RGB_NOISE_HEADER " —— Debug Tx/Rx Noise —— " 0.0 0.0 0.0 0.0
 #pragma parameter TXRX_NOISE_BYPASS "Bypass Tx/Rx noise" 0.0 0.0 1.0 1.0
 #pragma parameter TXRX_NOISE_VIEW_MAG_DELTAV "View signed DeltaV" 0.0 0.0 1.0 1.0
 #pragma parameter TXRX_NOISE_MAG_DELTAV_MIP_LOD "DeltaV stage LOD" 0.0 0.0 20.0 1.0
 #pragma parameter TXRX_NOISE_GAIN "Tx/Rx Noise Gain" 1.0 1.0 10.0 0.1
 #pragma parameter TXRX_NOISE_SAMPLING "DeltaV sampling (0: fixed, 1: uniform, 2: triangular)" 2.0 0.0 2.0 1.0
+#endif
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push
@@ -74,15 +85,28 @@ layout(push_constant) uniform Push
     float H_FREQ_MODE;
     float H_FREQ;
 
+#ifdef TRACE_NOISE
+    float TRACE_NOISE_FEEDBACK_DB;
+    float TRACE_NOISE_XTALK_DB;
+#else
     float TXRX_NOISE_FEEDBACK_DB;
     float TXRX_NOISE_XTALK_DB;
+#endif
 
 #ifdef OPTION_DEBUG
+#ifdef TRACE_NOISE
+    float TRACE_NOISE_BYPASS;
+    float TRACE_NOISE_VIEW_MAG_DELTAV;
+    float TRACE_NOISE_MAG_DELTAV_MIP_LOD;
+    float TRACE_NOISE_GAIN;
+    float TRACE_NOISE_SAMPLING;
+#else
     float TXRX_NOISE_BYPASS;
     float TXRX_NOISE_VIEW_MAG_DELTAV;
     float TXRX_NOISE_MAG_DELTAV_MIP_LOD;
     float TXRX_NOISE_GAIN;
     float TXRX_NOISE_SAMPLING;
+#endif
 #endif  // OPTION_DEBUG
     float PIXEL_CLOCK_FRAC11;
     float PIXEL_CLOCK_FRAC6;
@@ -99,8 +123,13 @@ layout(push_constant) uniform Push
 #define H_FREQ timing_profile_h_freq(TIMING_PROFILE_MODE, config.H_FREQ)
 #define DSP_WORKING_FS (DSP_SD_WORKING_FS / 1.0e6)
 
+#ifdef TRACE_NOISE
+#define TXRX_NOISE_FEEDBACK_DB config.TRACE_NOISE_FEEDBACK_DB
+#define TXRX_NOISE_XTALK_DB config.TRACE_NOISE_XTALK_DB
+#else
 #define TXRX_NOISE_FEEDBACK_DB config.TXRX_NOISE_FEEDBACK_DB
 #define TXRX_NOISE_XTALK_DB config.TXRX_NOISE_XTALK_DB
+#endif
 
 layout(std140, set = 0, binding = 0) uniform UBO
 {
@@ -113,14 +142,27 @@ layout(std140, set = 0, binding = 0) uniform UBO
     float SC_FREQ_FRAC6;
     uint CurrentSubFrame;
     uint TotalSubFrames;
+#ifdef TRACE_NOISE
+    float TRACE_LAYOUT;
+    float PHASE_ZERO;
+    float SHORTEN_ODD_FIELD_TIME;
+#endif
 } global;
 
 #ifdef OPTION_DEBUG
+#ifdef TRACE_NOISE
+#define TXRX_NOISE_BYPASS config.TRACE_NOISE_BYPASS
+#define TXRX_NOISE_VIEW_MAG_DELTAV config.TRACE_NOISE_VIEW_MAG_DELTAV
+#define TXRX_NOISE_MAG_DELTAV_MIP_LOD config.TRACE_NOISE_MAG_DELTAV_MIP_LOD
+#define TXRX_NOISE_GAIN config.TRACE_NOISE_GAIN
+#define TXRX_NOISE_SAMPLING config.TRACE_NOISE_SAMPLING
+#else
 #define TXRX_NOISE_BYPASS config.TXRX_NOISE_BYPASS
 #define TXRX_NOISE_VIEW_MAG_DELTAV config.TXRX_NOISE_VIEW_MAG_DELTAV
 #define TXRX_NOISE_MAG_DELTAV_MIP_LOD config.TXRX_NOISE_MAG_DELTAV_MIP_LOD
 #define TXRX_NOISE_GAIN config.TXRX_NOISE_GAIN
 #define TXRX_NOISE_SAMPLING config.TXRX_NOISE_SAMPLING
+#endif
 #else
 #define TXRX_NOISE_GAIN 1.0
 #define TXRX_NOISE_SAMPLING 2.0
@@ -132,6 +174,11 @@ struct NoiseTxRxState {
     float storage_width; // Base signal stride; differs from frame_width when packed.
     float texture_fits; // Input and output capacity check.
     float max_lod; // Limited by quality, available levels and field length.
+#ifdef TRACE_NOISE
+    float fs;
+    float fsc;
+    float initial_subcarrier_phase_frac;
+#endif
 };
 
 #pragma stage vertex
@@ -139,8 +186,8 @@ layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
 layout(location = 1) flat out NoiseTxRxState vNoiseState;
-layout(location = 8) flat out vec4 vRasterPattern;
-layout(location = 9) flat out ivec2 vRasterExceptions;
+layout(location = 11) flat out vec4 vRasterPattern;
+layout(location = 12) flat out ivec2 vRasterExceptions;
 
 // timingProfileMode is the selected timing-profile ID consumed by this file's
 // profile macros. Returns frame width, data length, packed storage width,
@@ -193,6 +240,21 @@ NoiseTxRxState compute_noise_state(int timingProfileMode)
     state.texture_fits = contract_pixel_texture_fits(config.OutputSize.xy, state.data_length, state.storage_width) &&
         contract_pixel_texture_fits(config.SourceSize.xy, state.data_length, state.storage_width) ? 1.0 : 0.0;
     state.max_lod = float(dyadic_max_lod(int(ceil(state.data_length)), OPTION_XTALK_SAMPLE_COUNT));
+#ifdef TRACE_NOISE
+    state.fs = contract_fs_original(config.OriginalFPS, SC_FREQ_MODE, SC_FREQ, PIXEL_CLOCK_MODE, PIXEL_CLOCK);
+    state.fsc = contract_subcarrier_freq_hz(config.OriginalFPS, SC_FREQ_MODE, SC_FREQ);
+    state.initial_subcarrier_phase_frac = contract_initial_subcarrier_phase_frac(
+        config.OriginalSize.xy, config.OriginalFPS, global.FrameCount,
+        PIXEL_CLOCK_MODE, PIXEL_CLOCK, SC_FREQ_MODE, SC_FREQ, H_FREQ_MODE, H_FREQ, V_FREQ_MODE, V_FREQ,
+        timing_profile_field_adjustment(TIMING_PROFILE_MODE, global.SHORTEN_ODD_FIELD_TIME),
+        global.FIELD_ODD, vec3(config.PIXEL_CLOCK_WHOLE, config.PIXEL_CLOCK_FRAC6, config.PIXEL_CLOCK_FRAC11),
+        vec3(config.SC_FREQ_WHOLE, global.SC_FREQ_FRAC6, config.SC_FREQ_FRAC11),
+        timing_profile_pixel_ratio(TIMING_PROFILE_MODE),
+        global.PHASE_ZERO + timing_profile_initial_phase(TIMING_PROFILE_MODE, 0.0),
+        timing_profile_field_clock_numerators(TIMING_PROFILE_MODE),
+        timing_profile_field_clock_denominators(TIMING_PROFILE_MODE),
+        timing_profile_first_field_odd(TIMING_PROFILE_MODE, -1.0), vec3(-1.0));
+#endif
     return state;
 }
 
@@ -209,18 +271,60 @@ void main()
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 1) flat in NoiseTxRxState vNoiseState;
-layout(location = 8) flat in vec4 vRasterPattern;
-layout(location = 9) flat in ivec2 vRasterExceptions;
+layout(location = 11) flat in vec4 vRasterPattern;
+layout(location = 12) flat in ivec2 vRasterExceptions;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 const int XTALK_SAMPLE_COUNT = OPTION_XTALK_SAMPLE_COUNT;
+
+#ifdef TRACE_NOISE
+// Match the distorted quadrature carrier used by the system YC encoder.
+float trace_subcarrier(float sample_index, NoiseTxRxState state)
+{
+    if (state.fsc <= 0.0)
+        return 0.0;
+    float carrier = cos(2.0 * PI * carrier_phase(sample_index, state.fsc, state.fs, state.initial_subcarrier_phase_frac));
+    for (int i = 1; i < 49; ++i) {
+        float n = float(2 * i + 1);
+        if (n * state.fsc > state.fs * 0.5)
+            break;
+        carrier += cos(2.0 * PI * carrier_phase(sample_index, n * state.fsc, state.fs, state.initial_subcarrier_phase_frac)) / n;
+    }
+    return carrier;
+}
+
+vec3 trace_crosstalk_drive(vec4 mag_delta)
+{
+    return vec3(
+        mag_delta.g + 0.5 * mag_delta.b + mag_delta.a / 3.0,
+        mag_delta.r + mag_delta.b + 0.5 * mag_delta.a,
+        0.5 * mag_delta.r + mag_delta.g + mag_delta.a
+    );
+}
+
+vec4 apply_trace_noise(vec4 signal, vec4 mag_delta, float feedback_gain, float crosstalk_gain, float gain)
+{
+    vec3 noise = feedback_gain * mag_delta.rgb + crosstalk_gain * trace_crosstalk_drive(mag_delta);
+    return vec4(signal.rgb + gain * noise, signal.a);
+}
+#endif
 
 // sample_index is a packed sample coordinate; state must describe the same
 // frame layout. Negative indices are clamped to zero before the fetch.
 vec4 sample_noise_signal(int sample_index, NoiseTxRxState state)
 {
-    return fetch_input_sample(Source, config.SourceSize.xy, float(max(sample_index, 0)),
+    int clamped_index = max(sample_index, 0);
+    vec4 signal = fetch_input_sample(Source, config.SourceSize.xy, float(clamped_index),
         state.storage_width, ceil(state.data_length) - 1.0);
+#ifdef TRACE_NOISE
+    if (global.TRACE_LAYOUT > 1.5)
+        signal.a = trace_subcarrier(float(clamped_index), state);
+    else if (global.TRACE_LAYOUT > 0.5)
+        signal.a = rgb_to_luma_chroma(signal.rgb).r;
+    else
+        signal.a = 0.0;
+#endif
+    return signal;
 }
 
 // Select a dyadic span for this sample and LOD. Stochastic modes hash the
@@ -297,6 +401,13 @@ void main()
         return;
     }
 #endif
+#ifdef TRACE_NOISE
+    if (global.TRACE_LAYOUT > 1.5 && vNoiseState.fsc > 0.0 &&
+        (isnan(vNoiseState.initial_subcarrier_phase_frac) || isinf(vNoiseState.initial_subcarrier_phase_frac))) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+#endif
     vec2 raster = raster_position(vRasterPattern, vRasterExceptions, sample_index, vNoiseState.frame_width);
     if (isnan(raster.x) || isinf(raster.x)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
@@ -326,9 +437,11 @@ void main()
     }
 
     float feedback_gain = db_to_linear(TXRX_NOISE_FEEDBACK_DB);
-    vec4 feedback = feedback_gain * mag_delta;
-
     float crosstalk_gain = db_to_linear(TXRX_NOISE_XTALK_DB);
+#ifdef TRACE_NOISE
+    FragColor = apply_trace_noise(sample_signal, mag_delta, feedback_gain, crosstalk_gain, TXRX_NOISE_GAIN);
+#else
+    vec4 feedback = feedback_gain * mag_delta;
     vec4 crosstalk_drive = vec4(
         dot(mag_delta.gba, vec3(1.0)),
         dot(mag_delta.rba, vec3(1.0)),
@@ -340,4 +453,5 @@ void main()
     vec4 out_signal = sample_signal + TXRX_NOISE_GAIN * (feedback + crosstalk);
 
     FragColor = out_signal;
+#endif
 }

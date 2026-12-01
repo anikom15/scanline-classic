@@ -10,7 +10,6 @@
   ],
   "parameter_sets" : [
     "sys/sfc/base.json",
-    "sys/sfc/legacy.json",
     "disp/arcade-tvstyle.json",
     "disp/tvl-a-450.json"
   ],

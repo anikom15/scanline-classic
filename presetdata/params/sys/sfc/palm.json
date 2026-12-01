@@ -1,7 +1,0 @@
-{
-    "parameters" : {
-        "PIXEL_CLOCK_WHOLE" : 6.0,
-        "PIXEL_CLOCK_FRAC6" : 0.0,
-        "PIXEL_CLOCK_FRAC11" : 0.0
-    }
-}

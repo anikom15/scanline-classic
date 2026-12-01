@@ -3,6 +3,7 @@
         "frame" : "frameh",
         "sync": "sys-sync",
         "noise-dac" : "noise-dac",
+        "noise-trace" : "noise-trace",
         "bandlimit" : "sys-bandlimit",
         "component" : "sys-component",
         "mod" : "sys-component-yc",

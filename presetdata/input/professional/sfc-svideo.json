@@ -10,6 +10,7 @@
     ],
     "parameter_sets" : [
         "sys/sfc/base.json",
+        "sys/ba6592.json",
         "misc/svideo.json",
         "disp/trinitron.json",
         "disp/tvl-m-600.json"
