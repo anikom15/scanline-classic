@@ -764,13 +764,13 @@ int main() {
         self.assertLess(self.results()['display-rgb-filter.slang']['Kaiser'],
                         original['display-rgb-filter.slang']['Kaiser'])
 
-    def test_system_filter_uses_fixed_input_nyquist(self):
+    def test_system_filter_uses_lower_input_or_output_nyquist(self):
         menu = self.root / 'shaders' / 'menus' / 'parameters' / 'sys-rgb.inc'
         shader = self.root / 'shaders' / 'sys-bandlimit.inc'
         self.assertNotIn('SYS_FILTER_DECIMATION', menu.read_text(encoding='utf-8'))
         shader_text = shader.read_text(encoding='utf-8')
         self.assertNotIn('SYS_FILTER_DECIMATION', shader_text)
-        self.assertIn('float cutoff_freq = 0.5 * PixelClock;', shader_text)
+        self.assertIn('float cutoff_freq = 0.5 * min(PixelClock, fs_out);', shader_text)
         self.assertEqual(_butterworth_taps(
             0.5 * 64.0e6, 3.0, 64.0e6, 0.01, 1.19209289551e-7,
             guarded_sigma=False, clamp_cutoff=False, bypass_zero=False), 1)

@@ -217,7 +217,7 @@ void main()
     // Gaussian design into pixel clocks, while still compensating for
     // the source ZOH sinc rolloff in the target frequency response.
 
-    float cutoff_freq = 0.5 * PixelClock;
+    float cutoff_freq = 0.5 * min(PixelClock, fs_out);
 
     float zoh_ratio = clamp(cutoff_freq / max(PixelClock, EPS), 0.0, 0.5);
     float zoh_mag = (zoh_ratio < EPS)
