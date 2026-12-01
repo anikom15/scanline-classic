@@ -1165,6 +1165,8 @@ class TimingProfilePresetTests(unittest.TestCase):
                         for key, value in [line.split('=', 1)]
                     }
                     self.assertEqual(float(values['TXRX_NOISE_XTALK_DB']), -62.0)
+                    self.assertEqual(float(values['RF_TXRX_NOISE_FEEDBACK_DB']), -50.0)
+                    self.assertEqual(float(values['RF_TXRX_NOISE_XTALK_DB']), -62.0)
                     self.assertNotIn('TXRX_NOISE_CROSSTALK_DB', values)
 
     def test_megadrive_presets_use_profile_without_legacy_horizontal_timing(self):

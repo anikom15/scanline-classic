@@ -558,10 +558,133 @@ int main() {
 
         self.assertIn('pow(float(i+1), TXRX_NOISE_EXP)', trace_branch)
         self.assertNotRegex(trace_branch, r'\bTRACE_NOISE_EXP\b')
-        self.assertIn('mag_delta += delta_sample;', trace_branch)
         self.assertIn(
-            'apply_trace_noise(sample_signal, mag_delta, feedback_gain, crosstalk_gain, 1.0)',
+            'mag_delta += abs(delta_sample) / pow(float(i+1), TXRX_NOISE_EXP);',
+            trace_branch)
+        self.assertIn(
+            'apply_trace_noise(sample_signal, noise_delta, feedback_gain, crosstalk_gain, 1.0)',
             fragment)
+
+    def test_trace_spans_use_selected_distribution_mean(self):
+        compiler = shutil.which('g++')
+        if compiler is None:
+            self.skipTest('g++ is required to exercise shader functions')
+
+        noise = (ROOT / 'shaders' / 'noise-txrx-common.inc').read_text(encoding='utf-8')
+        self.assertIn('#ifndef TRACE_NOISE\n// Select a dyadic span', noise)
+        self.assertIn('#else\n// Return the exact mean span for the selected discrete distribution.', noise)
+        self.assertIn(
+            '#ifdef TRACE_NOISE\n    float span = trace_mean_delta_v_span(lod_i);'
+            '\n    float offset = mod(float(sample_index - line_start), span);',
+            noise)
+        self.assertIn('#define TXRX_NOISE_SAMPLING 2.0', noise)
+
+        function = shader_function(noise, 'float trace_mean_delta_v_span(')
+        harness = r'''
+#include <cmath>
+#include <stdexcept>
+float TXRX_NOISE_SAMPLING;
+'''
+        checks = r'''
+void near(float actual, double expected) {
+    if (std::abs(double(actual) - expected) > 0.1)
+        throw std::runtime_error("trace span is not the selected distribution mean");
+}
+int main() {
+    for (int lod=0; lod<=20; ++lod) {
+        int span = 1 << lod;
+        int half_span = span >> 1;
+        TXRX_NOISE_SAMPLING = 0.0f;
+        near(trace_mean_delta_v_span(lod), span);
+        if (lod == 0) continue;
+
+        TXRX_NOISE_SAMPLING = 1.0f;
+        near(trace_mean_delta_v_span(lod), (3.0 * half_span + 1.0) / 2.0);
+
+        TXRX_NOISE_SAMPLING = 2.0f;
+        double expected = 0.0;
+        for (int j=0; j<half_span; ++j) {
+            double probability = (2.0 * half_span - 1.0 - 2.0 * j) /
+                (double(half_span) * half_span);
+            expected += (half_span + 1 + j) * probability;
+        }
+        near(trace_mean_delta_v_span(lod), expected);
+    }
+}
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / 'trace-span-mean.cpp'
+            executable = Path(temp) / 'trace-span-mean-test'
+            source.write_text(harness + function + checks, encoding='utf-8')
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
+            subprocess.run([str(executable)], check=True)
+
+    def test_txrx_noise_polarity_is_limited_to_iq_path(self):
+        compiler = shutil.which('g++')
+        if compiler is None:
+            self.skipTest('g++ is required to exercise shader functions')
+
+        common = (ROOT / 'shaders' / 'common.inc').read_text(encoding='utf-8')
+        noise = (ROOT / 'shaders' / 'noise-txrx-common.inc').read_text(encoding='utf-8')
+        parameters = (ROOT / 'shaders' / 'menus' / 'parameters' / 'noise-txrx.inc').read_text(encoding='utf-8')
+        fragment = noise.split('#pragma stage fragment', 1)[1]
+        iq_wrapper = (ROOT / 'shaders' / 'noise-txrx-iq.slang').read_text(encoding='utf-8')
+        self.assertIn('#define SEND_IQ_DOMAIN', iq_wrapper)
+        self.assertIn(
+            '#ifdef SEND_IQ_DOMAIN\n#pragma parameter RF_TXRX_NOISE_FEEDBACK_DB',
+            parameters)
+        self.assertIn('RF_TXRX_NOISE_FEEDBACK_DB "RF feedback (dB)" -38.0 -98.0 0.0 1.0', parameters)
+        self.assertIn('RF_TXRX_NOISE_XTALK_DB "RF crosstalk (dB)" -50.0 -98.0 0.0 1.0', parameters)
+        self.assertIn('config.RF_TXRX_NOISE_FEEDBACK_DB', noise)
+        self.assertIn('config.RF_TXRX_NOISE_XTALK_DB', noise)
+        for variant in ('noise-txrx-pixel.slang', 'noise-txrx-dsp.slang'):
+            source = (ROOT / 'shaders' / variant).read_text(encoding='utf-8')
+            self.assertNotIn('#define SEND_IQ_DOMAIN', source)
+        self.assertIn(
+            '#ifdef SEND_IQ_DOMAIN\n    vec4 noise_delta = mag_delta * txrx_noise_polarity(sample_index_i);'
+            '\n#else\n    vec4 noise_delta = mag_delta;\n#endif',
+            fragment)
+        self.assertIn(
+            'apply_trace_noise(sample_signal, noise_delta, feedback_gain, crosstalk_gain, 1.0)',
+            fragment)
+        self.assertIn('feedback_gain * noise_delta', fragment)
+
+        functions = '\n'.join((
+            shader_function(common, 'uint hash_u32('),
+            shader_function(noise, 'float txrx_noise_polarity('),
+        ))
+        harness = r'''
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+using uint = unsigned int;
+uint max(uint a, uint b) { return std::max(a,b); }
+uint clamp(uint x, uint a, uint b) { return std::clamp(x,a,b); }
+struct { uint FrameCount, CurrentSubFrame, TotalSubFrames; } global;
+'''
+        checks = r'''
+int main() {
+    global = {1234u, 1u, 1u};
+    double sum = 0.0;
+    constexpr int sample_count = 131072;
+    for (int i=0; i<sample_count; ++i) {
+        float polarity = txrx_noise_polarity(i);
+        if (polarity != -1.0f && polarity != 1.0f)
+            throw std::runtime_error("noise polarity is not signed unit magnitude");
+        sum += polarity;
+        if (polarity != txrx_noise_polarity(i))
+            throw std::runtime_error("noise polarity is not reproducible");
+    }
+    if (std::abs(sum / sample_count) > 0.01)
+        throw std::runtime_error("rectified noise retains a DC offset");
+}
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / 'noise-polarity.cpp'
+            executable = Path(temp) / 'noise-polarity-test'
+            source.write_text(harness + functions + checks, encoding='utf-8')
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
+            subprocess.run([str(executable)], check=True)
 
     def test_direct_causal_noise_stages(self):
         compiler = shutil.which('g++')
@@ -854,6 +977,7 @@ int main() {
         code = '\n'.join((shader_function(dsp, 'int dyadic_max_lod('), fetch,
                           shader_function(consumer, 'vec4 sample_noise_signal('),
                           shader_function(common, 'uint hash_u32('),
+                          shader_function(consumer, 'float txrx_noise_polarity('),
                           shader_function(consumer, 'int stochastic_delta_v_span('),
                           shader_function(consumer, 'vec4 sample_delta_v_level('), main))
         with tempfile.TemporaryDirectory() as temp:

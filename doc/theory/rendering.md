@@ -33,12 +33,18 @@ the two most recent stage anchors before their magnitudes are summed with
 weight `1 / (LOD + 1)`. This adds up to one span of delay and never reads a future
 sample. The quality setting counts the base span plus up to 20 larger spans
 (11 stages by default), stopping at the first nominal span covering the field.
-No delta pyramid or raster resampling is required.
+No delta pyramid or raster resampling is required. On the RF IQ-domain variant,
+rectified DeltaV magnitudes receive a deterministic frame/subframe-seeded
+random polarity before feedback and crosstalk are added. This keeps the RF
+noise zero-mean in expectation instead of lifting signal DC; the pixel-, DSP-,
+and trace-domain variants retain their existing nonnegative magnitudes. RF
+feedback and crosstalk use separate `RF_TXRX_NOISE_*_DB` parameters; the
+pixel- and DSP-domain variants continue to use `TXRX_NOISE_*_DB`.
 
-Both normal and debug builds default to lower-biased triangular stochastic
-spans. With `OPTION_DEBUG`, `TXRX_NOISE_SAMPLING` selects fixed spans (0),
-uniform stochastic spans (1), or lower-biased triangular stochastic spans
-(2, default).
+Pixel- and DSP-domain Tx/Rx builds default to lower-biased triangular
+stochastic spans. With `OPTION_DEBUG`, `TXRX_NOISE_SAMPLING` selects fixed
+spans (0), uniform stochastic spans (1), or lower-biased triangular stochastic
+spans (2, default).
 For LOD `k > 0`, each output sample independently selects an integer span in
 `(2^(k-1), 2^k]`; LOD 0 remains one sample. The triangular distribution is
 formed by taking the minimum of two uniforms before quantizing to integer
@@ -55,15 +61,18 @@ converting the frame count to a float. Hosts without subframes use one tick
 per frame (zero/unset subframe uniforms are treated as one subframe).
 The sampling behavior applies to both pixel- and DSP-domain Tx/Rx passes.
 
-The pixel-domain `noise-trace` pass uses the same causal sampling for feedback
-and PCB trace crosstalk. Adjacent RGB traces couple at full strength and the
+The pixel-domain `noise-trace` pass uses the same causal stages for feedback
+and PCB trace crosstalk, but disables stochastic span selection. Its
+`TRACE_NOISE_SAMPLING` setting chooses the fixed, uniform, or lower-biased
+triangular distribution; the pass uses that distribution's exact mean span
+deterministically. Adjacent RGB traces couple at full strength and the
 outer R/B pair at half strength; sync in alpha is passed through unchanged.
 `TRACE_LAYOUT` selects RGB, RGBY, or RGBX. RGBY adds unfiltered Rec. 601 luma
 as a source; RGBX adds the subcarrier with the YC encoder's distorted-carrier
 harmonics up to the pixel-domain Nyquist frequency. The fourth trace couples
 to B, G, and R at 1, 1/2, and 1/3 strength, respectively.
-`TRACE_NOISE_SAMPLING` provides the same debug sampling choices independently
-of the Tx/Rx pass.
+`TRACE_NOISE_SAMPLING` selects the span distribution independently of the
+Tx/Rx pass.
 
 To migrate DSP-domain shaders to packed storage later, derive the packed
 width from their own sample count at the working or output sample rate, use

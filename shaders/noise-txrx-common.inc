@@ -58,15 +58,15 @@
 #pragma parameter TRACE_NOISE_BYPASS "Bypass trace noise" 0.0 0.0 1.0 1.0
 #pragma parameter TRACE_NOISE_VIEW_MAG_DELTAV "View trace signed DeltaV" 0.0 0.0 1.0 1.0
 #pragma parameter TRACE_NOISE_MAG_DELTAV_MIP_LOD "Trace DeltaV stage LOD" 0.0 0.0 20.0 1.0
-#pragma parameter TRACE_NOISE_EXP "Trace noise exponent" 2.0 1.0 10.0 0.1
-#pragma parameter TRACE_NOISE_SAMPLING "Trace DeltaV sampling (0: fixed, 1: uniform, 2: triangular)" 2.0 0.0 2.0 1.0
+#pragma parameter TRACE_NOISE_EXP "Trace noise exponent" 1.0 1.0 10.0 0.1
+#pragma parameter TRACE_NOISE_SAMPLING "Trace DeltaV shaping (fixed, uniform, triangular)" 0.0 0.0 2.0 1.0
 #else
 #pragma parameter DEBUG_RGB_NOISE_HEADER " —— Debug Tx/Rx Noise —— " 0.0 0.0 0.0 0.0
 #pragma parameter TXRX_NOISE_BYPASS "Bypass Tx/Rx noise" 0.0 0.0 1.0 1.0
 #pragma parameter TXRX_NOISE_VIEW_MAG_DELTAV "View signed DeltaV" 0.0 0.0 1.0 1.0
 #pragma parameter TXRX_NOISE_MAG_DELTAV_MIP_LOD "DeltaV stage LOD" 0.0 0.0 20.0 1.0
 #pragma parameter TXRX_NOISE_GAIN "Tx/Rx Noise Gain" 1.0 1.0 10.0 0.1
-#pragma parameter TXRX_NOISE_SAMPLING "DeltaV sampling (0: fixed, 1: uniform, 2: triangular)" 2.0 0.0 2.0 1.0
+#pragma parameter TXRX_NOISE_SAMPLING "DeltaV sampling (fixed, uniform, triangular)" 2.0 0.0 2.0 1.0
 #endif
 #endif  // OPTION_DEBUG
 
@@ -88,6 +88,9 @@ layout(push_constant) uniform Push
 #ifdef TRACE_NOISE
     float TRACE_NOISE_FEEDBACK_DB;
     float TRACE_NOISE_XTALK_DB;
+#elif defined(SEND_IQ_DOMAIN)
+    float RF_TXRX_NOISE_FEEDBACK_DB;
+    float RF_TXRX_NOISE_XTALK_DB;
 #else
     float TXRX_NOISE_FEEDBACK_DB;
     float TXRX_NOISE_XTALK_DB;
@@ -126,6 +129,9 @@ layout(push_constant) uniform Push
 #ifdef TRACE_NOISE
 #define TXRX_NOISE_FEEDBACK_DB config.TRACE_NOISE_FEEDBACK_DB
 #define TXRX_NOISE_XTALK_DB config.TRACE_NOISE_XTALK_DB
+#elif defined(SEND_IQ_DOMAIN)
+#define TXRX_NOISE_FEEDBACK_DB config.RF_TXRX_NOISE_FEEDBACK_DB
+#define TXRX_NOISE_XTALK_DB config.RF_TXRX_NOISE_XTALK_DB
 #else
 #define TXRX_NOISE_FEEDBACK_DB config.TXRX_NOISE_FEEDBACK_DB
 #define TXRX_NOISE_XTALK_DB config.TXRX_NOISE_XTALK_DB
@@ -165,7 +171,8 @@ layout(std140, set = 0, binding = 0) uniform UBO
 #endif
 #else
 #ifdef TRACE_NOISE
-#define TXRX_NOISE_EXP 2.0
+#define TXRX_NOISE_EXP 1.0
+#define TXRX_NOISE_SAMPLING 0.0
 #else
 #define TXRX_NOISE_GAIN 1.0
 #define TXRX_NOISE_SAMPLING 2.0
@@ -331,6 +338,25 @@ vec4 sample_noise_signal(int sample_index, NoiseTxRxState state)
     return signal;
 }
 
+#ifdef TRACE_NOISE
+vec4 sample_noise_signal(float sample_index, NoiseTxRxState state)
+{
+    float data_limit = max(ceil(state.data_length) - 1.0, 0.0);
+    float clamped_index = clamp(sample_index, 0.0, data_limit);
+    float index0 = floor(clamped_index);
+    float index1 = min(index0 + 1.0, data_limit);
+    float fraction = clamped_index - index0;
+    vec4 signal = mix(
+        sample_noise_signal(int(index0), state),
+        sample_noise_signal(int(index1), state),
+        fraction);
+    if (global.TRACE_LAYOUT > 1.5)
+        signal.a = trace_subcarrier(clamped_index, state);
+    return signal;
+}
+#endif
+
+#ifndef TRACE_NOISE
 // Select a dyadic span for this sample and LOD. Stochastic modes hash the
 // frame and zero-based subframe; mode > 1.5 biases toward shorter spans.
 // Returns a span in [2^(lod_i-1) + 1, 2^lod_i] for stochastic modes, or
@@ -356,6 +382,35 @@ int stochastic_delta_v_span(int sample_index, int lod_i)
     int half_span = span >> 1;
     return half_span + 1 + min(int(u * float(half_span)), half_span - 1);
 }
+#else
+// Return the exact mean span for the selected discrete distribution.
+float trace_mean_delta_v_span(int lod_i)
+{
+    float span = float(1 << lod_i);
+    if (TXRX_NOISE_SAMPLING < 0.5 || lod_i == 0)
+        return span;
+
+    float half_span = span * 0.5;
+    if (TXRX_NOISE_SAMPLING < 1.5)
+        return (3.0 * half_span + 1.0) * 0.5;
+
+    return half_span + 1.0 +
+        ((half_span - 1.0) * (2.0 * half_span - 1.0)) / (6.0 * half_span);
+}
+#endif
+
+#ifdef SEND_IQ_DOMAIN
+// Rectified DeltaV magnitudes form a nonnegative envelope; random polarity
+// keeps that envelope from introducing a positive DC offset on the RF path.
+float txrx_noise_polarity(int sample_index)
+{
+    uint total = max(global.TotalSubFrames, 1u);
+    uint subframe = clamp(global.CurrentSubFrame, 1u, total) - 1u;
+    uint tick = global.FrameCount * total + subframe;
+    uint seed = hash_u32(uint(sample_index) ^ hash_u32(tick ^ 0xD3ADB33Fu));
+    return (seed & 1u) == 0u ? -1.0 : 1.0;
+}
+#endif
 
 // sample_index is within the field, lod_i selects the dyadic difference scale,
 // and line_start anchors the span grid to the current raster line. state must
@@ -363,9 +418,15 @@ int stochastic_delta_v_span(int sample_index, int lod_i)
 // fetches before field start clamp to sample zero.
 vec4 sample_delta_v_level(int sample_index, int lod_i, int line_start, NoiseTxRxState state)
 {
+#ifdef TRACE_NOISE
+    float span = trace_mean_delta_v_span(lod_i);
+    float offset = mod(float(sample_index - line_start), span);
+    float anchor = float(sample_index) - offset;
+#else
     int span = stochastic_delta_v_span(sample_index, lod_i);
     int offset = (sample_index - line_start) % span;
     int anchor = sample_index - offset;
+#endif
     vec4 anchor_signal = sample_noise_signal(anchor, state);
     vec4 previous = sample_noise_signal(anchor - span, state);
     vec4 earlier = sample_noise_signal(anchor - 2 * span, state);
@@ -444,17 +505,22 @@ void main()
 #endif
     }
 
+#ifdef SEND_IQ_DOMAIN
+    vec4 noise_delta = mag_delta * txrx_noise_polarity(sample_index_i);
+#else
+    vec4 noise_delta = mag_delta;
+#endif
     float feedback_gain = db_to_linear(TXRX_NOISE_FEEDBACK_DB);
     float crosstalk_gain = db_to_linear(TXRX_NOISE_XTALK_DB);
 #ifdef TRACE_NOISE
-    FragColor = apply_trace_noise(sample_signal, mag_delta, feedback_gain, crosstalk_gain, 1.0);
+    FragColor = apply_trace_noise(sample_signal, noise_delta, feedback_gain, crosstalk_gain, 1.0);
 #else
-    vec4 feedback = feedback_gain * mag_delta;
+    vec4 feedback = feedback_gain * noise_delta;
     vec4 crosstalk_drive = vec4(
-        dot(mag_delta.gba, vec3(1.0)),
-        dot(mag_delta.rba, vec3(1.0)),
-        dot(mag_delta.rga, vec3(1.0)),
-        dot(mag_delta.rgb, vec3(1.0))
+        dot(noise_delta.gba, vec3(1.0)),
+        dot(noise_delta.rba, vec3(1.0)),
+        dot(noise_delta.rga, vec3(1.0)),
+        dot(noise_delta.rgb, vec3(1.0))
     );
     vec4 crosstalk = crosstalk_gain * crosstalk_drive;
 
