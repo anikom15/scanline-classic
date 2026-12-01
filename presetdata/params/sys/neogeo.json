@@ -5,8 +5,6 @@
         "SYS_GAIN_G" : 0.6,
         "SYS_GAIN_B" : 0.6,
 
-        "SYS_FILTER_DECIMATION" : 2.0,
-
         "COLOR_FILTER_MODE" : 0.0,
 
         "SYS_BANDWIDTH_Y" : 2.9,

@@ -159,7 +159,7 @@ def _butterworth_taps(cutoff_hz, attenuation_db, sample_rate_hz, threshold, eps,
         A positive odd-or-any integer tap count, at least one.
 
     Raises:
-        ValueError: If the cutoff is outside the required Nyquist domain or the
+        ValueError: If the cutoff is outside the Nyquist domain or the
             calculated impulse coefficient does not decay.
     """
     if bypass_zero and attenuation_db <= 0.0:
@@ -172,8 +172,8 @@ def _butterworth_taps(cutoff_hz, attenuation_db, sample_rate_hz, threshold, eps,
     normalized_cutoff = cutoff_hz / sample_rate_hz
     if clamp_cutoff:
         normalized_cutoff = min(max(normalized_cutoff, 0.0), 0.25)
-    elif not 0.0 < normalized_cutoff < 0.5:
-        raise ValueError("Butterworth cutoff must be below Nyquist at the reference rate")
+    elif not 0.0 < normalized_cutoff <= 0.5:
+        raise ValueError("Butterworth cutoff must be within Nyquist at the reference rate")
     k = math.tan(math.pi * normalized_cutoff)
     alpha = max((1.0 - k) / (1.0 + k), eps)
     if alpha >= 1.0:
@@ -349,12 +349,11 @@ def calculate_filter_taps(root):
     composite_threshold = composite_calls[0][1]
 
     rgb_menu = menus / 'sys-rgb.inc'
-    decimation = _parameter(rgb_menu, 'SYS_FILTER_DECIMATION')[1]
     attenuation = _parameter(rgb_menu, 'SYS_FILTER_ATTEN')[1]
     compensation = _parameter(rgb_menu, 'COMPENSATE_SINC_ROLLOFF')[0]
-    if decimation < 1.0 or compensation < 0.0:
+    if compensation < 0.0:
         raise ValueError("Invalid system RGB filter parameter range")
-    cutoff = 0.5 * PIXEL_CLOCK_HZ / decimation
+    cutoff = 0.5 * PIXEL_CLOCK_HZ
     ratio = cutoff / PIXEL_CLOCK_HZ
     zoh_gain_db = 20.0 * math.log10(abs(math.sin(math.pi * ratio) / (math.pi * ratio)))
     attenuation += zoh_gain_db * compensation

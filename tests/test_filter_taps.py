@@ -764,17 +764,17 @@ int main() {
         self.assertLess(self.results()['display-rgb-filter.slang']['Kaiser'],
                         original['display-rgb-filter.slang']['Kaiser'])
 
-    def test_ui_range_changes_system_cap(self):
+    def test_system_filter_uses_fixed_input_nyquist(self):
         menu = self.root / 'shaders' / 'menus' / 'parameters' / 'sys-rgb.inc'
-        text = menu.read_text(encoding='utf-8')
-        pattern = r'(#pragma parameter SYS_FILTER_DECIMATION\s+"[^"]+"\s+)[^\n]+'
-        text, count = re.subn(pattern, r'\g<1>1.0 1.0 16.0 0.1', text)
-        self.assertEqual(count, 1)
-        menu.write_text(text, encoding='utf-8')
-        wider = self.results()['sys-bandlimit.slang']['Gaussian']
-        menu.write_text(text.replace('1.0 1.0 16.0 0.1', '1.0 1.0 8.0 0.1'),
-                        encoding='utf-8')
-        self.assertLess(self.results()['sys-bandlimit.slang']['Gaussian'], wider)
+        shader = self.root / 'shaders' / 'sys-bandlimit.inc'
+        self.assertNotIn('SYS_FILTER_DECIMATION', menu.read_text(encoding='utf-8'))
+        shader_text = shader.read_text(encoding='utf-8')
+        self.assertNotIn('SYS_FILTER_DECIMATION', shader_text)
+        self.assertIn('float cutoff_freq = 0.5 * PixelClock;', shader_text)
+        self.assertEqual(_butterworth_taps(
+            0.5 * 64.0e6, 3.0, 64.0e6, 0.01, 1.19209289551e-7,
+            guarded_sigma=False, clamp_cutoff=False, bypass_zero=False), 1)
+        self.assertIn('sys-bandlimit.slang', self.results())
 
     def test_shader_threshold_selection_and_invalid_threshold(self):
         common = self.root / 'shaders' / 'common.inc'

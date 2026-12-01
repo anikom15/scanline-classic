@@ -68,7 +68,6 @@ layout(push_constant) uniform Push
     float H_FREQ;
     float H_BLANK_FUZZ;
     float PHASE_ZERO;
-    float SYS_FILTER_DECIMATION;
     float SYS_FILTER_ATTEN;
     float COMPENSATE_SINC_ROLLOFF;
     float SYS_FILTER_TYPE;
@@ -96,7 +95,6 @@ const float SYS_RGB_BANDLIMIT_BYPASS = 0.0;
 #define H_FREQ timing_profile_h_freq(TIMING_PROFILE_MODE, config.H_FREQ)
 #define H_BLANK_FUZZ config.H_BLANK_FUZZ
 #define PHASE_ZERO (config.PHASE_ZERO + timing_profile_initial_phase(TIMING_PROFILE_MODE, 0.0))
-#define SYS_FILTER_DECIMATION config.SYS_FILTER_DECIMATION
 #define SYS_FILTER_ATTEN config.SYS_FILTER_ATTEN
 #define COMPENSATE_SINC_ROLLOFF config.COMPENSATE_SINC_ROLLOFF
 #ifdef VGA_RATE_DOMAIN
@@ -219,7 +217,7 @@ void main()
     // Gaussian design into pixel clocks, while still compensating for
     // the source ZOH sinc rolloff in the target frequency response.
 
-    float cutoff_freq = 0.5 * PixelClock / SYS_FILTER_DECIMATION;
+    float cutoff_freq = 0.5 * PixelClock;
 
     float zoh_ratio = clamp(cutoff_freq / max(PixelClock, EPS), 0.0, 0.5);
     float zoh_mag = (zoh_ratio < EPS)
