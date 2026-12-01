@@ -16,7 +16,9 @@
         "SYS_SYNC_TYPE" : 2.0,
 
         "DAC_NOISE_AWGN_DB" : -50.0,
-        "DAC_NOISE_JITTER_UI" : 2.0,
+
+        "TRACE_NOISE_FEEDBACK_DB": -50.0,
+        "TRACE_NOISE_XTALK_DB": -38.0,
 
         "TXRX_NOISE_FEEDBACK_DB": -50.0,
         "TXRX_NOISE_XTALK_DB": -62.0

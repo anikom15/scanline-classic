@@ -549,6 +549,20 @@ int main() {
             subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
+    def test_trace_noise_accumulates_exponent_scaled_deltas(self):
+        noise = (ROOT / 'shaders' / 'noise-txrx-common.inc').read_text(encoding='utf-8')
+        fragment = noise.split('#pragma stage fragment', 1)[1]
+        trace_branch = fragment.split(
+            'vec4 delta_sample = sample_delta_v_level(sample_index_i, i, line_start, vNoiseState);',
+            1)[1].split('#else', 1)[0]
+
+        self.assertIn('pow(float(i+1), TXRX_NOISE_EXP)', trace_branch)
+        self.assertNotRegex(trace_branch, r'\bTRACE_NOISE_EXP\b')
+        self.assertIn('mag_delta += delta_sample;', trace_branch)
+        self.assertIn(
+            'apply_trace_noise(sample_signal, mag_delta, feedback_gain, crosstalk_gain, 1.0)',
+            fragment)
+
     def test_direct_causal_noise_stages(self):
         compiler = shutil.which('g++')
         if compiler is None:

@@ -58,7 +58,7 @@
 #pragma parameter TRACE_NOISE_BYPASS "Bypass trace noise" 0.0 0.0 1.0 1.0
 #pragma parameter TRACE_NOISE_VIEW_MAG_DELTAV "View trace signed DeltaV" 0.0 0.0 1.0 1.0
 #pragma parameter TRACE_NOISE_MAG_DELTAV_MIP_LOD "Trace DeltaV stage LOD" 0.0 0.0 20.0 1.0
-#pragma parameter TRACE_NOISE_GAIN "Trace noise gain" 1.0 1.0 10.0 0.1
+#pragma parameter TRACE_NOISE_EXP "Trace noise exponent" 2.0 1.0 10.0 0.1
 #pragma parameter TRACE_NOISE_SAMPLING "Trace DeltaV sampling (0: fixed, 1: uniform, 2: triangular)" 2.0 0.0 2.0 1.0
 #else
 #pragma parameter DEBUG_RGB_NOISE_HEADER " —— Debug Tx/Rx Noise —— " 0.0 0.0 0.0 0.0
@@ -98,7 +98,7 @@ layout(push_constant) uniform Push
     float TRACE_NOISE_BYPASS;
     float TRACE_NOISE_VIEW_MAG_DELTAV;
     float TRACE_NOISE_MAG_DELTAV_MIP_LOD;
-    float TRACE_NOISE_GAIN;
+    float TRACE_NOISE_EXP;
     float TRACE_NOISE_SAMPLING;
 #else
     float TXRX_NOISE_BYPASS;
@@ -154,7 +154,7 @@ layout(std140, set = 0, binding = 0) uniform UBO
 #define TXRX_NOISE_BYPASS config.TRACE_NOISE_BYPASS
 #define TXRX_NOISE_VIEW_MAG_DELTAV config.TRACE_NOISE_VIEW_MAG_DELTAV
 #define TXRX_NOISE_MAG_DELTAV_MIP_LOD config.TRACE_NOISE_MAG_DELTAV_MIP_LOD
-#define TXRX_NOISE_GAIN config.TRACE_NOISE_GAIN
+#define TXRX_NOISE_EXP config.TRACE_NOISE_EXP
 #define TXRX_NOISE_SAMPLING config.TRACE_NOISE_SAMPLING
 #else
 #define TXRX_NOISE_BYPASS config.TXRX_NOISE_BYPASS
@@ -164,8 +164,12 @@ layout(std140, set = 0, binding = 0) uniform UBO
 #define TXRX_NOISE_SAMPLING config.TXRX_NOISE_SAMPLING
 #endif
 #else
+#ifdef TRACE_NOISE
+#define TXRX_NOISE_EXP 2.0
+#else
 #define TXRX_NOISE_GAIN 1.0
 #define TXRX_NOISE_SAMPLING 2.0
+#endif  // TRACE_NOISE
 #endif  // OPTION_DEBUG
 
 struct NoiseTxRxState {
@@ -433,13 +437,17 @@ void main()
             break;
 
         vec4 delta_sample = sample_delta_v_level(sample_index_i, i, line_start, vNoiseState);
+#ifdef TRACE_NOISE
+        mag_delta += abs(delta_sample) / pow(float(i+1), TXRX_NOISE_EXP);
+#else
         mag_delta += abs(delta_sample) / float(i+1);
+#endif
     }
 
     float feedback_gain = db_to_linear(TXRX_NOISE_FEEDBACK_DB);
     float crosstalk_gain = db_to_linear(TXRX_NOISE_XTALK_DB);
 #ifdef TRACE_NOISE
-    FragColor = apply_trace_noise(sample_signal, mag_delta, feedback_gain, crosstalk_gain, TXRX_NOISE_GAIN);
+    FragColor = apply_trace_noise(sample_signal, mag_delta, feedback_gain, crosstalk_gain, 1.0);
 #else
     vec4 feedback = feedback_gain * mag_delta;
     vec4 crosstalk_drive = vec4(
