@@ -1,0 +1,19 @@
+{
+  "filename" : "neogeo-composite",
+  "type" : "professional",
+  "title" : "Neo Geo AES Composite shader set",
+  "description" : "A/V was included in all consoles.",
+  "pipelines" : [
+    "sys/rgb-yc-composite.json",
+    "disp/crt-composite-sd.json",
+    "misc/post.json"
+  ],
+  "parameter_sets" : [
+    "sys/neogeo/base.json",
+    "sys/cxa1145.json",
+    "disp/trinitron.json",
+    "disp/tvl-m-450.json"
+  ],
+  "parameter_overrides" : {
+  }
+}

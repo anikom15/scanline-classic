@@ -12,7 +12,7 @@
     "sys/sfc/base.json",
     "sys/ba6592.json",
     "disp/trinitron.json",
-    "disp/tvl-m-600.json"
+    "disp/tvl-m-450.json"
   ],
   "parameter_overrides" : {
   }

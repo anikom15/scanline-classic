@@ -109,12 +109,17 @@ profile fixes timing values independently of the reported rate. PSX uses ID 2
 and the same 55 Hz NTSC/PAL boundary. Its NTSC field alternates 3,412 and
 3,413 clocks per line, starting with 3,412 on line 1; PAL lines are 3,405
 clocks. Interlace is inferred from source height, so cropping or overscan
-across the field-height threshold is ambiguous. Other systems have not yet
-been migrated to profiles.
-Each `pixel_clock_multiplier` is a positive `[numerator, denominator]` ratio
-to the subcarrier; reduced components are at most 2^24 and the ratio at most
-500. Phase calculation uses the exact reciprocal rather than a decimal
-approximation.
+across the field-height threshold is ambiguous. Neo Geo uses profile 5 and
+selects MVS at or below 59.392545 Hz, otherwise AES; a rounded 60 Hz report
+selects AES. The MVS RGB reference has no specified subcarrier, so the profile
+disables the system subcarrier. MVS and AES specify independent fixed pixel
+clocks of 24 MHz and 24.167829 MHz, respectively; AES has an independent NTSC
+subcarrier.
+Each mode specifies either `pixel_clock_hz` as a positive integer up to
+500,000,000 Hz, or `pixel_clock_multiplier` as a positive
+`[numerator, denominator]` ratio to the subcarrier. Reduced multiplier components
+are at most 2^24 and the ratio at most 500. Phase calculation uses exact clock
+and carrier values rather than a decimal approximation.
 
 Each timing mode supplies even and odd physical field line counts in
 `field_lines`. For SFC NTSC interlace these are 263 even and 262 odd.

@@ -82,6 +82,7 @@ layout(std140, set = 0, binding = 0) uniform UBO
     uint FrameCount;
     float FIELD_ODD;
     float TIMING_PROFILE;
+    float TIMING_MODE;
     float REGION_SELECT_525;
     float REGION_SELECT_625;
     mat4 MVP;
@@ -105,12 +106,13 @@ layout(location = 9) flat out float StorageWidth;
 layout(location = 10) flat out float TextureFits;
 layout(location = 11) flat out vec4 vRasterPattern;
 layout(location = 12) flat out ivec2 vRasterExceptions;
+layout(location = 13) flat out float ColorLock;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625);
+    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625, global.TIMING_MODE);
     timing_profile_raster_descriptor(TIMING_PROFILE_MODE, config.OriginalSize.y, global.FrameCount,
         global.FIELD_ODD, vRasterPattern, vRasterExceptions);
 
@@ -133,6 +135,8 @@ void main()
         contract_pixel_texture_fits(config.OutputSize.xy, DataLength, StorageWidth) ? 1.0 : 0.0;
     float system_carrier_hz = contract_subcarrier_freq_hz(
         config.OriginalFPS, timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625), timing_decimal_value(vec3(config.SC_FREQ_WHOLE, global.SC_FREQ_FRAC6, config.SC_FREQ_FRAC11)));
+    ColorLock = timingProfileMode < 0 ? uintBitsToFloat(0x7fc00000u)
+        : region_color_lock(system_carrier_hz, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625);
     float display_carrier_hz = compute_receiver_subcarrier_freq(
         region_display_carrier_mode(config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625),
         system_carrier_hz, config.OriginalFPS);
@@ -167,6 +171,7 @@ layout(location = 9) flat in float StorageWidth;
 layout(location = 10) flat in float TextureFits;
 layout(location = 11) flat in vec4 vRasterPattern;
 layout(location = 12) flat in ivec2 vRasterExceptions;
+layout(location = 13) flat in float ColorLock;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 
@@ -219,6 +224,10 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
+    if (isnan(ColorLock) || isinf(ColorLock)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
     float index = pixel.y * storage_width + pixel.x;
     if (pixel.x >= storage_width || index >= DataLength) {
         FragColor = vec4(0.0);
@@ -235,14 +244,14 @@ void main()
     }
 #endif  // OPTION_DEBUG
 
-    vec2 notch = ChromaFrequency > 0.0
+    vec2 notch = ColorLock > 0.5 && ChromaFrequency > 0.0
         ? filter_notch_bandpass(index, composite, storage_width) : vec2(composite, 0.0);
     vec2 yc = notch;
 
     bool use_comb = config.COLOR_FILTER_MODE >= 1.0;
     bool adaptive_comb = config.COLOR_FILTER_MODE >= 1.5;
 
-    if (use_comb && ChromaFrequency > 0.0 && HorizontalFrequency > 0.0) {
+    if (use_comb && ColorLock > 0.5 && ChromaFrequency > 0.0 && HorizontalFrequency > 0.0) {
         vec2 raster = raster_position(vRasterPattern, vRasterExceptions, index, FrameWidth);
         float previous_y = max(raster.y - 1.0, 0.0);
         vec2 previous_range = raster_line_range(vRasterPattern, vRasterExceptions, previous_y, FrameWidth);

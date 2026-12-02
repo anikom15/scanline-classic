@@ -581,6 +581,13 @@ float contract_initial_subcarrier_phase_frac(
         denominator = timing_decimal_ticks(pixel_clock_parts);
         if (denominator <= 0.0lf)
             return uintBitsToFloat(0x7fc00000u);
+    } else if (profile_pixel_ratio.x == 0.0lf) {
+        // A zero numerator tags an exact fixed pixel clock in Hz.
+        if (!(pixel_clock_mode < 0.5
+              && profile_pixel_ratio.y >= 1.0lf && profile_pixel_ratio.y <= 500000000.0lf
+              && profile_pixel_ratio.y == floor(profile_pixel_ratio.y)))
+            return uintBitsToFloat(0x7fc00000u);
+        denominator = profile_pixel_ratio.y * 100000.0lf;
     } else {
         if (!(pixel_clock_mode >= 0.5
               && profile_pixel_ratio.x > 0.0lf && profile_pixel_ratio.x <= 16777216.0lf
@@ -612,10 +619,12 @@ float contract_initial_subcarrier_phase_frac(
     else
         return uintBitsToFloat(0x7fc00000u);
 
-    if (carrier_ticks <= 0.0lf && !(legacy && pixel_clock_mode < 0.5 && receiver_override))
+    if (carrier_ticks <= 0.0lf && !(pixel_clock_mode < 0.5 && receiver_override))
         return uintBitsToFloat(0x7fc00000u);
     if (legacy)
         numerator = pixel_clock_mode >= 0.5 ? 100000000000.0lf : carrier_ticks;
+    else if (profile_pixel_ratio.x == 0.0lf)
+        numerator = carrier_ticks;
 
     if (receiver_override) {
         if (!timing_valid_parts(receiver_carrier_parts, 10.0))
@@ -623,7 +632,7 @@ float contract_initial_subcarrier_phase_frac(
         double receiver_ticks = timing_decimal_ticks(receiver_carrier_parts);
         if (receiver_ticks <= 0.0lf)
             return uintBitsToFloat(0x7fc00000u);
-        if (legacy && pixel_clock_mode < 0.5) {
+        if (pixel_clock_mode < 0.5) {
             numerator = receiver_ticks;
         } else if (receiver_ticks != carrier_ticks) {
             // Cancel across the products before multiplying to keep integers exact.

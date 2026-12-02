@@ -70,6 +70,7 @@ layout(std140, set = 0, binding = 0) uniform UBO
 {
     float FIELD_ODD;
     float TIMING_PROFILE;
+    float TIMING_MODE;
     float REGION_SELECT_525;
     float REGION_SELECT_625;
     mat4 MVP;
@@ -90,7 +91,7 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625);
+    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625, global.TIMING_MODE);
     PalMode = signal_pal(TIMING_PROFILE_MODE, config.OriginalFPS, DEBUG_PAL_VALUE);
 
     TimebaseConfig tb = compute_timebase(
@@ -252,6 +253,22 @@ bool phase_gate_high(const int color_phase, const int phase_index)
     return int(mod(float(color_phase + phase_index), 12.0)) < 6;
 }
 
+float famicom_monochrome_voltage(int color, int emphasis,
+    float voltage_low, float voltage_high, float voltage_low_emph, float voltage_high_emph)
+{
+    float voltage_sum = 0.0;
+    for (int phase = 0; phase < 12; ++phase) {
+        bool emph = color < 14 &&
+            ((((emphasis & 0x1) != 0) && phase_gate_high(0xC, phase)) ||
+             (((emphasis & 0x2) != 0) && phase_gate_high(0x4, phase)) ||
+             (((emphasis & 0x4) != 0) && phase_gate_high(0x8, phase)));
+        bool high = phase_gate_high(color, phase);
+        voltage_sum += emph ? (high ? voltage_high_emph : voltage_low_emph)
+                            : (high ? voltage_high : voltage_low);
+    }
+    return voltage_sum / 12.0;
+}
+
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 1) in float h_scale;
 layout(location = 2) in CarrierPhaseConfig carrier;
@@ -293,6 +310,13 @@ void main()
     float voltage_high = IRE_HIGH_TABLE[color_index][level_index] / 100.0;
     float voltage_low_emph = IRE_LOW_TABLE_EMPH[color_index][level_index] / 100.0;
     float voltage_high_emph = IRE_HIGH_TABLE_EMPH[color_index][level_index] / 100.0;
+
+    if (carrier.sc_freq_hz == 0.0) {
+        float voltage = famicom_monochrome_voltage(color, emphasis,
+            voltage_low, voltage_high, voltage_low_emph, voltage_high_emph);
+        FragColor = vec4(voltage, 0.0, 0.0, 1.0);
+        return;
+    }
 
     vec2 UV = vTexCoord * config.OutputSize.xy;
     float line = floor(UV.y);

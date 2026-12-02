@@ -9,9 +9,9 @@
     "misc/post.json"
   ],
   "parameter_sets" : [
-    "sys/neogeo.json",
+    "sys/neogeo/base.json",
     "disp/trinitron.json",
-    "disp/tvl-m-600.json"
+    "disp/tvl-m-450.json"
   ],
   "parameter_overrides" : {
   }

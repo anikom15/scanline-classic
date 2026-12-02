@@ -11,7 +11,7 @@
   "parameter_sets" : [
     "sys/sfc/base.json",
     "disp/arcade-tvstyle.json",
-    "disp/tvl-a-450.json"
+    "disp/tvl-a-340.json"
   ],
   "parameter_overrides" : {
   }

@@ -28,6 +28,7 @@ STANDARDS = {
     'pal': (2, 4_433_618.75),
     'palm': (3, 3_575_611),
     'paln': (6, 3_582_056.25),
+    'off': (5, 0),
 }
 RULE_INPUTS = {
     'fps': 'fps',
@@ -182,21 +183,32 @@ def generate_source(data):
         local_names = set()
         if not isinstance(profile['modes'], list) or not profile['modes']:
             raise ValueError(f'{name} must contain at least one mode')
+        if len(profile['modes']) > 8:
+            raise ValueError(f'{name} exceeds the TIMING_MODE menu limit of eight modes')
         for mode in profile['modes']:
             mode_name = mode['name']
             if not isinstance(mode_name, str) or not re.fullmatch(r'[a-z][a-z0-9_]*', mode_name) or mode_name in local_names:
                 raise ValueError(f'Invalid or duplicate mode name in {name}: {mode_name}')
             local_names.add(mode_name)
             standard = mode['standard']
-            if standard not in STANDARDS or mode['subcarrier_hz'] != STANDARDS[standard][1]:
+            if (standard not in STANDARDS or
+                    (standard == 'off' and 'subcarrier_hz' in mode) or
+                    (standard != 'off' and mode.get('subcarrier_hz') != STANDARDS[standard][1])):
                 raise ValueError(f'Invalid standard or subcarrier for {name}/{mode_name}')
-            parts = mode['pixel_clock_multiplier']
-            if (not isinstance(parts, list) or len(parts) != 2 or
-                    any(type(part) is not int or part <= 0 for part in parts)):
-                raise ValueError(f'Invalid clock multiplier for {name}/{mode_name}')
-            multiplier = Fraction(*parts)
-            if multiplier > 500 or multiplier.numerator > 2**24 or multiplier.denominator > 2**24:
-                raise ValueError(f'Clock multiplier exceeds shader limits for {name}/{mode_name}')
+            if ('pixel_clock_multiplier' in mode) == ('pixel_clock_hz' in mode):
+                raise ValueError(f'Exactly one pixel clock specification is required for {name}/{mode_name}')
+            if 'pixel_clock_hz' in mode:
+                clock = mode['pixel_clock_hz']
+                if type(clock) is not int or not 1 <= clock <= 500_000_000:
+                    raise ValueError(f'Invalid fixed pixel clock for {name}/{mode_name}')
+            else:
+                parts = mode['pixel_clock_multiplier']
+                if (standard == 'off' or not isinstance(parts, list) or len(parts) != 2 or
+                        any(type(part) is not int or part <= 0 for part in parts)):
+                    raise ValueError(f'Invalid clock multiplier for {name}/{mode_name}')
+                multiplier = Fraction(*parts)
+                if multiplier > 500 or multiplier.numerator > 2**24 or multiplier.denominator > 2**24:
+                    raise ValueError(f'Clock multiplier exceeds shader limits for {name}/{mode_name}')
             if type(mode['clocks_per_line']) is not int or mode['clocks_per_line'] <= 0:
                 raise ValueError(f'Invalid clocks_per_line for {name}/{mode_name}')
             pair = mode.get('line_clocks')
@@ -371,12 +383,14 @@ def generate_source(data):
         '    return 0.0;',
         '#endif',
         '}',
-        'int timing_profile_select(float profile_id, vec2 size, float fps, float region_525, float region_625)',
+        'int timing_profile_select(float profile_id, vec2 size, float fps, float region_525, float region_625, float timing_mode)',
         '{',
         '    if (profile_id == 0.0)',
-        '        return 0;',
+        '        return timing_mode == 0.0 ? 0 : -1;',
         '    if (!(size.x > 0.0 && size.y > 0.0 && fps > 0.0)',
         '        || isinf(size.x) || isinf(size.y) || isinf(fps))',
+        '        return -1;',
+        '    if (!(timing_mode >= 0.0 && timing_mode <= 8.0 && timing_mode == floor(timing_mode)))',
         '        return -1;',
         '    float effective_region_525 = timing_profile_resolve_region_525(region_525);',
         '    if (effective_region_525 < 0.0 || effective_region_525 > 2.0',
@@ -390,6 +404,12 @@ def generate_source(data):
     for profile in profiles:
         name = profile['name']
         lines += [f"    if (profile_id == {_glsl(profile['id'])}) {{",
+                  '        if (timing_mode > 0.0) {']
+        for index, mode in enumerate(profile['modes'], 1):
+            lines += [f"            if (timing_mode == {_glsl(index)})",
+                      f"                return {mode_indices[(name, mode['name'])]};"]
+        lines += ['            return -1;',
+                  '        }',
                   f"        int mode = {mode_indices[(name, profile['default'])]};"]
         for rule in sorted(profile['rules'], key=lambda item: item['priority'], reverse=True):
             conditions = []
@@ -465,7 +485,7 @@ def generate_source(data):
 
     properties = (
         ('sc_mode', lambda mode: _glsl(STANDARDS[mode['standard']][0])),
-        ('pixel_mode', lambda mode: '1.0'),
+        ('pixel_mode', lambda mode: '0.0' if 'pixel_clock_hz' in mode else '1.0'),
         ('h_mode', lambda mode: '3.0' if 'line_clocks' in mode else '1.0'),
         ('h_freq', lambda mode: _glsl(sum(mode['line_clocks'].values()) / 2)
          if 'line_clocks' in mode else _glsl(mode['clocks_per_line'])),
@@ -477,7 +497,7 @@ def generate_source(data):
         ('field_adjustment', lambda mode: '1.0' if mode['field_adjustment'] else '0.0'),
         ('first_field_odd', lambda mode: '1.0' if mode['first_field'] == 'odd' else '0.0'),
         ('initial_phase', lambda mode: _glsl(mode['initial_phase_degrees'])),
-        ('pal', lambda mode: '0.0' if mode['standard'] == 'ntsc' else '1.0'),
+        ('pal', lambda mode: '1.0' if mode['standard'] in ('pal', 'palm', 'paln') else '0.0'),
         ('centered_overscan', lambda mode: '1.0' if 'horizontal_front_porch_cycles' in mode['raster'] else '0.0'),
         ('active_left_tracks_line', lambda mode: '1.0'
          if 'horizontal_front_porch_cycles' in mode['raster'] and 'line_clocks' not in mode
@@ -509,14 +529,18 @@ def generate_source(data):
     lines += ['double timing_profile_rate_width(int mode, double width, float rate_mhz)', '{',
               '    if (mode == 0 || rate_mhz <= 0.0)', '        return width;']
     for index, mode in enumerate(modes, 1):
-        ratio = Fraction(*mode['pixel_clock_multiplier'])
-        carrier = _glsl(mode['subcarrier_hz'])
-        numerator = _glsl(ratio.numerator)
-        denominator = _glsl(ratio.denominator)
-        lines += [f'    if (mode == {index}) {{',
-                  f'        float rounded_clock = {carrier} * ({numerator} / {denominator});',
-                  f'        double exact_clock = {carrier}lf * {numerator}lf / {denominator}lf;',
-                  '        return width * double(rounded_clock) / exact_clock;', '    }']
+        lines += [f'    if (mode == {index}) {{']
+        if 'pixel_clock_hz' in mode:
+            lines += [f"        float rounded_clock = {_glsl(mode['pixel_clock_hz'] / 1e6)} * 1000000.0;",
+                      f"        double exact_clock = {_glsl(mode['pixel_clock_hz'])}lf;"]
+        else:
+            ratio = Fraction(*mode['pixel_clock_multiplier'])
+            carrier = _glsl(mode['subcarrier_hz'])
+            numerator = _glsl(ratio.numerator)
+            denominator = _glsl(ratio.denominator)
+            lines += [f'        float rounded_clock = {carrier} * ({numerator} / {denominator});',
+                      f'        double exact_clock = {carrier}lf * {numerator}lf / {denominator}lf;']
+        lines += ['        return width * double(rounded_clock) / exact_clock;', '    }']
     lines += ['    return double(uintBitsToFloat(0x7fc00000u));', '}', '']
     for prop in ('nominal_width', 'clock_factor'):
         lines += [f'float timing_profile_{prop}(int mode, float width, float legacy)', '{',
@@ -600,9 +624,12 @@ def generate_source(data):
     lines += ['float timing_profile_pixel_value(int mode, float legacy)', '{',
               '    if (mode == 0)', '        return legacy;']
     for index, mode in enumerate(modes, 1):
-        ratio = Fraction(*mode['pixel_clock_multiplier'])
-        lines += [f'    if (mode == {index})',
-                  f'        return {_glsl(ratio.numerator)} / {_glsl(ratio.denominator)};']
+        lines += [f'    if (mode == {index})']
+        if 'pixel_clock_hz' in mode:
+            lines += [f"        return {_glsl(mode['pixel_clock_hz'] / 1e6)};"]
+        else:
+            ratio = Fraction(*mode['pixel_clock_multiplier'])
+            lines += [f'        return {_glsl(ratio.numerator)} / {_glsl(ratio.denominator)};']
     lines += ['    return uintBitsToFloat(0x7fc00000u);', '}', '']
     lines += ['float timing_profile_storage_length(int mode, float height, uint frame_count, float field_odd,',
               '    double width, float legacy)', '{', '    if (mode == 0)', '        return ceil(legacy);']
@@ -715,9 +742,12 @@ def generate_source(data):
     lines += ['dvec2 timing_profile_pixel_ratio(int mode)', '{',
               '    if (mode == 0)', '        return dvec2(-1.0lf, 1.0lf);']
     for index, mode in enumerate(modes, 1):
-        ratio = Fraction(*mode['pixel_clock_multiplier'])
-        lines += [f'    if (mode == {index})',
-                  f'        return dvec2({ratio.numerator}.0lf, {ratio.denominator}.0lf);']
+        lines += [f'    if (mode == {index})']
+        if 'pixel_clock_hz' in mode:
+            lines += [f"        return dvec2(0.0lf, {_glsl(mode['pixel_clock_hz'])}lf);"]
+        else:
+            ratio = Fraction(*mode['pixel_clock_multiplier'])
+            lines += [f'        return dvec2({ratio.numerator}.0lf, {ratio.denominator}.0lf);']
     lines += ['    return dvec2(double(uintBitsToFloat(0x7fc00000u)));', '}', '']
     return '\n'.join(lines)
 

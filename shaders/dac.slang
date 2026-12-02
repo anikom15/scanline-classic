@@ -32,12 +32,15 @@
 #include "common.inc"
 #include "digital.inc"
 #include "subframe.inc"
+#include "contract.inc"
 
 #include "menus/parameters/digital-component.inc"
 #pragma include_optional "../config/options.cfg"
 #include "region-select.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-encode.inc"
+#include "menus/parameters/sys-timing.inc"
+#include "timing-profiles.inc"
 
 
 #ifdef OPTION_DEBUG
@@ -67,6 +70,10 @@ layout(push_constant) uniform Push
     float SYS_GAIN_U;
     float SYS_GAIN_V;
     float DEBUG_DITHER;
+    float SC_FREQ_MODE;
+    float SC_FREQ_WHOLE;
+    float SC_FREQ_FRAC6;
+    float SC_FREQ_FRAC11;
 
 #ifdef OPTION_DEBUG
     float DAC_BYPASS;
@@ -94,6 +101,9 @@ layout(push_constant) uniform Push
 layout(std140, set = 0, binding = 0) uniform UBO
 {
     mat4 MVP;
+    vec4 OriginalSize;
+    float TIMING_PROFILE;
+    float TIMING_MODE;
 } global;
 
 #pragma stage vertex
@@ -102,6 +112,7 @@ layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
 layout(location = 1) out vec3 gain;
 layout(location = 2) out vec3 bias;
+layout(location = 3) flat out float CarrierPresent;
 
 void main()
 {
@@ -121,18 +132,32 @@ void main()
     float bias_v = SYS_BIAS_V * 10e-3;
 
     bias = vec3(bias_y, bias_u, bias_v);
+    int mode = timing_profile_select(global.TIMING_PROFILE, global.OriginalSize.xy, config.OriginalFPS,
+        config.REGION_SELECT_525, config.REGION_SELECT_625, global.TIMING_MODE);
+    float sc_mode = timing_profile_sc_mode(mode, config.SC_FREQ_MODE, config.OriginalFPS,
+        config.REGION_SELECT_525, config.REGION_SELECT_625);
+    float sc_hz = contract_subcarrier_freq_hz(config.OriginalFPS, sc_mode,
+        timing_decimal_value(vec3(config.SC_FREQ_WHOLE, config.SC_FREQ_FRAC6, config.SC_FREQ_FRAC11)));
+    CarrierPresent = mode < 0 || isnan(sc_mode) || isinf(sc_mode) ||
+        (sc_mode != 5.0 && !(sc_hz > 0.0))
+        ? uintBitsToFloat(0x7fc00000u) : (sc_mode == 5.0 ? 0.0 : 1.0);
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 1) in vec3 gain;
 layout(location = 2) in vec3 bias;
+layout(location = 3) flat in float CarrierPresent;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 2) uniform sampler2D Source;
 
 void main()
 {
     vec3 color = texture(Source, vTexCoord).rgb;
+    if (VIDEO_MODE <= 1.5 && (isnan(CarrierPresent) || isinf(CarrierPresent))) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
 
 #ifdef OPTION_DEBUG
     if (DAC_BYPASS > 0.5) {
@@ -220,6 +245,8 @@ void main()
     // Apply bias and gain
     y = gain.x * (y + bias.x);
     c = gain.y * (c + bias.y);
+    if (CarrierPresent < 0.5)
+        c = 0.0;
 
     if (VIDEO_MODE < 0.5) {
         // Composite mode: sum chroma into luma

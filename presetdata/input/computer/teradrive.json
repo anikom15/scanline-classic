@@ -12,7 +12,7 @@
     "sys/md/base.json",
     "disp/vga.json",
     "disp/monitor-workstation.json",
-    "disp/tvl-m-600.json"
+    "disp/tvl-m-450.json"
   ],
   "parameter_overrides" : {
   }

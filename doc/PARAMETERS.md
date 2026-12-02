@@ -122,9 +122,10 @@ Represents controls available either through the service menu, from the back of 
 
   * OPTION_DEFAULT_REGION_525, OPTION_DEFAULT_REGION_625 - Compile-time defaults for the region selectors; runtime selector values override these defaults
 
-  If a PAL-M or PAL-N system timing is not defined, NTSC-M or PAL-G system
-  timing is used respectively, while the display still decodes PAL-M or PAL-N.
-  The resulting timing and subcarrier mismatch can distort or remove color.
+  If PAL-M or PAL-N system timing is unavailable, the system uses NTSC-M or
+  PAL-G timing respectively. Composite and S-Video displays follow the source
+  carrier when it is within 1 kHz of the selected region's nominal frequency;
+  otherwise they output monochrome. This approximates color-burst lock.
 
 ### Geometry
 
@@ -317,9 +318,14 @@ The following settings apply to the legacy RF pipeline:
 
 ### Timing
 
-  * TIMING_PROFILE - Timing reference (legacy, SFC, PSX, canonical SD): Selects the build-generated system timing profile. Profile 0 uses legacy controls; profiles 1 and 2 are SFC and PSX; profile 3 uses canonical BT.601 525/60 or 625/50 timing. Region selectors remap its carrier to PAL-M or PAL-N where selected. See [the timing profile reference](https://www.scanlineclassic.com/theory/timings.html).
+  * TIMING_PROFILE - Timing reference (legacy, SFC, PSX, canonical SD, Mega Drive, Neo Geo): Selects the build-generated system timing profile. Profile 0 uses legacy controls; profiles 1 and 2 are SFC and PSX; profile 3 uses canonical BT.601 525/60 or 625/50 timing; profile 4 is Mega Drive; profile 5 is Neo Geo. Neo Geo selects MVS at or below 59.392545 Hz and AES above it; a rounded 60 Hz report selects AES. Region selectors remap supported profiles to PAL-M or PAL-N where selected. See [the timing profile reference](https://www.scanlineclassic.com/theory/timings.html).
+
+  * TIMING_MODE - Timing mode (0 auto, 1–8 explicit): An explicit value selects the one-based mode order in the profile data, bypassing automatic size, refresh and region remapping. SFC and canonical: NTSC, PAL, PAL-M, PAL-N; PSX: NTSC, PAL; Mega Drive: NTSC 256, NTSC 320, PAL 256, PAL 320, PAL-M 256, PAL-M 320, PAL-N 256, PAL-N 320; Neo Geo: MVS, AES. Legacy profile 0 supports only auto. A value beyond the selected profile's mode count is invalid.
 
   * SC_FREQ_MODE - Subcarrier frequency mode (auto, NTSC, PAL, PAL-M, custom, off, PAL-N): Auto mode chooses from the core refresh rate; custom uses the SC_FREQ components. PAL-N is 3.58205625 MHz.
+
+  A source with no subcarrier uses luma-only composite and S-Video processing;
+  RGB, direct component, and RF transport remain independent of color lock.
 
   * SC_FREQ_WHOLE, SC_FREQ_FRAC6, SC_FREQ_FRAC11 - Custom subcarrier frequency in MHz.
 

@@ -117,6 +117,7 @@ layout(push_constant) uniform Push
 layout(std140, binding = 0) uniform UBO
 {
     float TIMING_PROFILE;
+    float TIMING_MODE;
     float REGION_SELECT_525;
     float REGION_SELECT_625;
     mat4 MVP;
@@ -143,12 +144,13 @@ layout(location = 9) flat out float TextureFits;
 layout(location = 10) flat out vec4 vRasterPattern;
 layout(location = 11) flat out float DecoderPal;
 layout(location = 12) flat out ivec2 vRasterExceptions;
+layout(location = 13) flat out float ColorLock;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625);
+    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625, global.TIMING_MODE);
     timing_profile_raster_descriptor(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount,
         FIELD_ODD, vRasterPattern, vRasterExceptions);
     float debug_pal = 0.0;
@@ -213,6 +215,8 @@ void main()
         config.OriginalFPS,
         SC_FREQ_MODE, SC_FREQ
     );
+    ColorLock = timingProfileMode < 0 ? uintBitsToFloat(0x7fc00000u)
+        : region_color_lock(Fsc, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625);
     Fsc = compute_receiver_subcarrier_freq(display_carrier_mode, Fsc, config.OriginalFPS);
 
     HorizontalFrequency = contract_h_frequency(
@@ -236,6 +240,7 @@ layout(location = 9) flat in float TextureFits;
 layout(location = 10) flat in vec4 vRasterPattern;
 layout(location = 11) flat in float DecoderPal;
 layout(location = 12) flat in ivec2 vRasterExceptions;
+layout(location = 13) flat in float ColorLock;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 
@@ -261,7 +266,8 @@ void main()
     }
 #endif  // OPTION_DEBUG
 
-    if (isnan(InitialSubcarrierPhaseFrac) || isinf(InitialSubcarrierPhaseFrac)) {
+    if (isnan(InitialSubcarrierPhaseFrac) || isinf(InitialSubcarrierPhaseFrac) ||
+        isnan(ColorLock) || isinf(ColorLock)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
@@ -282,6 +288,12 @@ void main()
     }
 
     vec2 yc = fetch_input_sample(Source, config.OutputSize.xy, sample_index, storage_width, ceil(DataLength) - 1.0).rg;
+
+    if (ColorLock < 0.5) {
+        float y = mix(yc.r, (yc.r - 0.075) / 0.925, DECODER_SETUP);
+        FragColor = vec4(y, 0.0, 0.0, 1.0);
+        return;
+    }
 
     // Demodulate chroma from real subcarrier
     float phase = 2.0 * PI * carrier_phase(

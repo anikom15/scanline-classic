@@ -54,8 +54,7 @@ float region_resolve_625(float region_override)
 }
 
 // original_fps selects the 525/625 family; region arguments use the menu encoding
-// accepted by region_resolve_525/625. Returns -1 to follow the system carrier,
-// otherwise the fixed display mode (3 for 525-line PAL-M, 6 for 625-line SECAM);
+// accepted by region_resolve_525/625. Returns -1 to follow the system carrier;
 // invalid timing or region selections return NaN.
 float region_display_carrier_mode(float original_fps, float region_525, float region_625)
 {
@@ -66,12 +65,35 @@ float region_display_carrier_mode(float original_fps, float region_525, float re
         float region = region_resolve_525(region_525);
         if (!(region >= 0.0 && region <= 2.0 && region == floor(region)))
             return invalid;
-        return region == 2.0 ? 3.0 : -1.0;
+        return -1.0;
     }
     float region = region_resolve_625(region_625);
     if (!(region >= 0.0 && region <= 5.0 && region == floor(region)))
         return invalid;
-    return region == 4.0 ? 6.0 : -1.0;
+    return -1.0;
+}
+
+// Color lock is approximated from the source frequency and the receiver's
+// nominal regional carrier, rather than a sampled color burst.
+float region_color_lock(float system_hz, float original_fps, float region_525, float region_625)
+{
+    float invalid = uintBitsToFloat(0x7fc00000u);
+    if (!(system_hz >= 0.0) || isinf(system_hz) ||
+        !(original_fps > 0.0) || isinf(original_fps))
+        return invalid;
+    float nominal_hz;
+    if (original_fps > 55.0) {
+        float region = region_resolve_525(region_525);
+        if (!(region >= 0.0 && region <= 2.0 && region == floor(region)))
+            return invalid;
+        nominal_hz = region == 2.0 ? 3575611.0 : 3579545.0;
+    } else {
+        float region = region_resolve_625(region_625);
+        if (!(region >= 0.0 && region <= 5.0 && region == floor(region)))
+            return invalid;
+        nominal_hz = region == 4.0 ? 3582056.25 : 4433618.75;
+    }
+    return system_hz > 0.0 && abs(system_hz - nominal_hz) <= 1000.0 ? 1.0 : 0.0;
 }
 
 // Returns system_pal unchanged except for 525-line region 2, which forces PAL.

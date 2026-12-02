@@ -142,6 +142,7 @@ layout(std140, set = 0, binding = 0) uniform UBO
     uint FrameCount;
     float FIELD_ODD;
     float TIMING_PROFILE;
+    float TIMING_MODE;
     float REGION_SELECT_525;
     float REGION_SELECT_625;
     mat4 MVP;
@@ -185,6 +186,9 @@ struct NoiseTxRxState {
     float storage_width; // Base signal stride; differs from frame_width when packed.
     float texture_fits; // Input and output capacity check.
     float max_lod; // Limited by quality, available levels and field length.
+#if !defined(TRACE_NOISE) && !defined(SEND_PIXEL_DOMAIN) && !defined(SEND_IQ_DOMAIN)
+    float carrier_present;
+#endif
 #ifdef TRACE_NOISE
     float fs;
     float fsc;
@@ -251,6 +255,13 @@ NoiseTxRxState compute_noise_state(int timingProfileMode)
     state.texture_fits = contract_pixel_texture_fits(config.OutputSize.xy, state.data_length, state.storage_width) &&
         contract_pixel_texture_fits(config.SourceSize.xy, state.data_length, state.storage_width) ? 1.0 : 0.0;
     state.max_lod = float(dyadic_max_lod(int(ceil(state.data_length)), OPTION_XTALK_SAMPLE_COUNT));
+#if !defined(TRACE_NOISE) && !defined(SEND_PIXEL_DOMAIN) && !defined(SEND_IQ_DOMAIN)
+    float sc_mode = SC_FREQ_MODE;
+    float sc_hz = contract_subcarrier_freq_hz(config.OriginalFPS, sc_mode, SC_FREQ);
+    state.carrier_present = timingProfileMode < 0 || isnan(sc_mode) || isinf(sc_mode) ||
+        (sc_mode != 5.0 && !(sc_hz > 0.0))
+        ? uintBitsToFloat(0x7fc00000u) : (sc_mode == 5.0 ? 0.0 : 1.0);
+#endif
 #ifdef TRACE_NOISE
     state.fs = contract_fs_original(config.OriginalFPS, SC_FREQ_MODE, SC_FREQ, PIXEL_CLOCK_MODE, PIXEL_CLOCK);
     state.fsc = contract_subcarrier_freq_hz(config.OriginalFPS, SC_FREQ_MODE, SC_FREQ);
@@ -273,7 +284,7 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625);
+    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625, global.TIMING_MODE);
     timing_profile_raster_descriptor(TIMING_PROFILE_MODE, config.OriginalSize.y, global.FrameCount,
         global.FIELD_ODD, vRasterPattern, vRasterExceptions);
     vNoiseState = compute_noise_state(timingProfileMode);
@@ -460,6 +471,14 @@ void main()
         storage_width,
         input_limit);
 
+#if !defined(TRACE_NOISE) && !defined(SEND_PIXEL_DOMAIN) && !defined(SEND_IQ_DOMAIN)
+    if (isnan(vNoiseState.carrier_present) || isinf(vNoiseState.carrier_present)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    if (vNoiseState.carrier_present < 0.5)
+        sample_signal.g = 0.0;
+#endif
 #ifdef OPTION_DEBUG
     if (TXRX_NOISE_BYPASS > 0.5) {
         FragColor = sample_signal;
@@ -526,6 +545,10 @@ void main()
 
     vec4 out_signal = sample_signal + TXRX_NOISE_GAIN * (feedback + crosstalk);
 
+#if !defined(SEND_PIXEL_DOMAIN) && !defined(SEND_IQ_DOMAIN)
+    if (vNoiseState.carrier_present < 0.5)
+        out_signal.g = 0.0;
+#endif
     FragColor = out_signal;
 #endif
 }

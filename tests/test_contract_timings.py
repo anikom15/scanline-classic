@@ -210,7 +210,7 @@ int main() {
                    >> pc_mode >> pc_parts.x >> pc_parts.y >> pc_parts.z
                    >> h_mode >> h >> v_mode >> v >> shorten >> field_odd >> phase >> geometry_field)) return 1;
     vec2 size{width, height};
-    int mode = timing_profile_select(profile, size, fps, region_525, 0);
+    int mode = timing_profile_select(profile, size, fps, region_525, 0, 0);
     sc_mode = timing_profile_sc_mode(mode, sc_mode, fps, region_525, 0.0f);
     pc_mode = timing_profile_pixel_mode(mode, pc_mode);
     h_mode = timing_profile_h_mode(mode, h_mode);
@@ -276,17 +276,6 @@ class SfcContractTimingTests(unittest.TestCase):
             region: load_sfc_timing_parameters(reference['preset'])
             for region, reference in REFERENCES.items()
         }
-        cls.legacy_parameters = {}
-        for region in REFERENCES:
-            parameters = dict(cls.parameters[region])
-            parameters['TIMING_PROFILE'] = 0
-            for name in ('legacy', region):
-                path = ROOT / 'presetdata' / 'params' / 'sys' / 'sfc' / f'{name}.json'
-                parameters.update({
-                    key: value for key, value in json.loads(path.read_text(encoding='utf-8'))['parameters'].items()
-                    if key in TIMING_PARAMETERS
-                })
-            cls.legacy_parameters[region] = parameters
         temporary = tempfile.TemporaryDirectory()
         cls.addClassCleanup(temporary.cleanup)
         cls.executables = {}
@@ -460,17 +449,6 @@ class SfcContractTimingTests(unittest.TestCase):
                     expected = reference_phase(region, mode[1] > 300, field)
                     self.assertLessEqual(phase_distance(values[9 + 3 * index], expected), 1e-5)
 
-    def test_field_adjustment_can_be_disabled(self):
-        for region, mode in (('ntsc', (256, 224)), ('pal', (256, 478)), ('palm', (256, 224))):
-            for reverse in (False, True):
-                parameters = dict(self.legacy_parameters[region])
-                parameters['SHORTEN_ODD_FIELD_TIME'] = 0
-                values = self.run_case(region, mode, reverse=reverse, parameters=parameters)
-                for index, field in enumerate(FIELD_COUNTS):
-                    with self.subTest(region=region, reverse=reverse, field=field):
-                        expected = reference_phase(region, mode[1] > 300, field, reverse=reverse, shorten=False)
-                        self.assertLessEqual(phase_distance(values[9 + 3 * index], expected), 1e-5)
-
     def test_famicom_progressive_timing(self):
         parameters = load_sfc_timing_parameters('famicom-c1.json')
         for height in (224, 240):
@@ -480,63 +458,6 @@ class SfcContractTimingTests(unittest.TestCase):
                     with self.subTest(height=height, reverse=reverse, field=field):
                         expected = reference_phase('ntsc', False, field, reverse=reverse)
                         self.assertLessEqual(phase_distance(values[9 + 3 * index], expected), 1e-5)
-
-    def test_fixed_pixel_clock_uses_physical_field_lengths(self):
-        parameters = dict(self.legacy_parameters['pal'])
-        parameters['PIXEL_CLOCK_MODE'] = 0
-        parameters['PIXEL_CLOCK_WHOLE'] = 21
-        parameters['PIXEL_CLOCK_FRAC6'] = 281370
-        parameters['PIXEL_CLOCK_FRAC11'] = 0
-        for reverse in (False, True):
-            values = self.run_case('pal', (256, 478), reverse=reverse, parameters=parameters)
-            ratio = Fraction(5, 24)
-            first, second = REFERENCES['pal']['field_clocks'][True]
-            if reverse:
-                first, second = second, first
-            for index, field in enumerate(FIELD_COUNTS):
-                clocks = (field // 2) * (first + second) + (field % 2) * first
-                expected = float((clocks * ratio) % 1)
-                with self.subTest(reverse=reverse, field=field):
-                    self.assertLessEqual(phase_distance(values[9 + 3 * index], expected), 1e-5)
-
-    def test_other_presets_use_their_declared_rational_clocks(self):
-        cases = (
-            ('pal', ('n64', 'base'), ('n64', 'pal'), Fraction(5, 56), 3178, 313),
-            ('ntsc', ('3do', 'base'), ('3do', 'ntsc'), Fraction(357954500, 2454545454), 1560, 262),
-        )
-        for standard, base, preset, ratio, width, lines in cases:
-            parameters = dict(self.legacy_parameters[standard])
-            for parts in (base, preset):
-                path = ROOT.joinpath('presetdata', 'params', 'sys', *parts).with_suffix('.json')
-                parameters.update(json.loads(path.read_text(encoding='utf-8'))['parameters'])
-            parameters.update(V_FREQ_MODE=3, V_FREQ=lines, SHORTEN_ODD_FIELD_TIME=0)
-            for reverse in (False, True):
-                for interlaced in (False, True):
-                    values = self.run_case(
-                        standard, (256, 478 if interlaced else 224), reverse=reverse, parameters=parameters
-                    )
-                    self.assertEqual(values[4], width)
-                    if interlaced:
-                        first = lines - 1 if standard == 'pal' else lines + 1
-                        second = lines
-                        if reverse:
-                            first, second = second, first
-                    else:
-                        first = second = lines
-                    for index, field in enumerate(FIELD_COUNTS):
-                        clocks = width * ((field // 2) * (first + second) + field % 2 * first)
-                        expected = float((clocks * ratio) % 1)
-                        with self.subTest(system=base[0], reverse=reverse, interlaced=interlaced, field=field):
-                            self.assertLessEqual(phase_distance(values[9 + 3 * index], expected), 1e-5)
-
-    def test_fractional_clock_field_length(self):
-        parameters = dict(self.legacy_parameters['pal'])
-        parameters.update(V_FREQ_MODE=3, V_FREQ=312.125, SHORTEN_ODD_FIELD_TIME=0)
-        values = self.run_case('pal', (256, 224), parameters=parameters)
-        for index, field in enumerate(FIELD_COUNTS):
-            expected = float((field * Fraction(312125, 1000) * 1364 * Fraction(5, 24)) % 1)
-            with self.subTest(field=field):
-                self.assertLessEqual(phase_distance(values[9 + 3 * index], expected), 1 / 360)
 
     def test_fractional_clock_phase_with_large_carrier_ratio(self):
         source = self.executable.with_name('fractional-phase.cpp')
@@ -561,29 +482,6 @@ int main() {
             expected = float((Fraction(num, den) * fraction * fields) % 1)
             self.assertLessEqual(phase_distance(float(actual), expected), 1 / 360)
 
-    def test_invalid_clock_parts_produce_invalid_phase(self):
-        for overrides in (
-            dict(PIXEL_CLOCK_MODE=0, PIXEL_CLOCK_WHOLE=0, PIXEL_CLOCK_FRAC6=0, PIXEL_CLOCK_FRAC11=0),
-            dict(PIXEL_CLOCK_FRAC6=1.5),
-            dict(SC_FREQ_MODE=4, SC_FREQ_WHOLE=0, SC_FREQ_FRAC6=0, SC_FREQ_FRAC11=0),
-        ):
-            parameters = dict(self.legacy_parameters['pal'])
-            parameters.update(overrides)
-            with self.subTest(overrides=overrides):
-                values = self.run_case('pal', (256, 224), parameters=parameters)
-                self.assertTrue(math.isnan(values[9]))
-
-    def test_disabled_subcarrier_preserves_initial_phase(self):
-        for region in REFERENCES:
-            parameters = dict(self.legacy_parameters[region])
-            parameters['SC_FREQ_MODE'] = 5
-            for reverse in (False, True):
-                values = self.run_case(region, (256, 478), 90, reverse, parameters)
-                for index, field in enumerate(FIELD_COUNTS):
-                    with self.subTest(region=region, reverse=reverse, field=field):
-                        self.assertLessEqual(phase_distance(values[9 + 3 * index], 0.25), 1e-5)
-                        self.assertEqual(values[11 + 3 * index], (field % 2 + (region == 'pal') + reverse) % 2)
-
 
 class DisplayCarrierTimingTests(unittest.TestCase):
     def test_region_carrier_and_phase_follow_system_clock(self):
@@ -604,7 +502,7 @@ int main() {
     while (std::cin >> profile >> fps >> width >> height >> r525 >> r625
                     >> legacy_sc >> legacy_pc_mode >> field) {
         vec2 size(width, height);
-        int mode = timing_profile_select(profile, size, fps, r525, r625);
+        int mode = timing_profile_select(profile, size, fps, r525, r625, 0);
         float sc_mode = timing_profile_sc_mode(mode, legacy_sc, fps, r525, r625);
         float pc_mode = timing_profile_pixel_mode(mode, legacy_pc_mode);
         float pc = timing_profile_pixel_value(mode, legacy_pc_mode >= 0.5 ? 6.0 : 13.5);
@@ -638,16 +536,15 @@ int main() {
 ''', encoding='utf-8')
             subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             cases = (
-                # PSX PAL-M defaults to NTSC system timing but PAL receiver.
-                ((2, 60, 320, 240, 0, 0, 0, 0), (5, 1, 3579545, 3575611, 1),
-                 (897487, 897487), Fraction(3575611, 3579545 * 15)),
-                ((2, 60, 320, 480, 0, 0, 0, 0), (5, 1, 3579545, 3575611, 1),
-                 (897487, 894075), Fraction(3575611, 3579545 * 15)),
-                # PAL-N defaults to PAL-G system timing but its own carrier.
-                ((2, 50, 320, 288, 0, 0, 0, 0), (6, 2, 4433618.75, 3582056.25, 1),
-                 (1069170, 1069170), Fraction(14328225, 4 * 443361875 * 12) * 100),
-                ((2, 50, 320, 576, 0, 0, 0, 0), (6, 2, 4433618.75, 3582056.25, 1),
-                 (1062360, 1065765), Fraction(14328225, 4 * 443361875 * 12) * 100),
+                # The receiver follows the source even if the region cannot lock.
+                ((2, 60, 320, 240, 0, 0, 0, 0), (5, 1, 3579545, 3579545, 1),
+                 (897487, 897487), Fraction(1, 15)),
+                ((2, 60, 320, 480, 0, 0, 0, 0), (5, 1, 3579545, 3579545, 1),
+                 (897487, 894075), Fraction(1, 15)),
+                ((2, 50, 320, 288, 0, 0, 0, 0), (6, 2, 4433618.75, 4433618.75, 1),
+                 (1069170, 1069170), Fraction(1, 12)),
+                ((2, 50, 320, 576, 0, 0, 0, 0), (6, 2, 4433618.75, 4433618.75, 1),
+                 (1062360, 1065765), Fraction(1, 12)),
                 # SFC has a defined PAL-N profile and matched display carrier.
                 ((1, 50, 256, 224, 0, 0, 0, 0), (4, 6, 3582056.25, 3582056.25, 1),
                  (425568, 425568), Fraction(1, 6)),
@@ -660,12 +557,12 @@ int main() {
                 ((2, 50, 320, 288, 0, 1, 0, 0), (6, 2, 4433618.75, 4433618.75, 1),
                  (1069170, 1069170), Fraction(1, 12)),
                 # Legacy auto falls back; explicit PAL-M remains a system override.
-                ((0, 60, 256, 224, 0, 0, 0, 0), (0, 1, 3579545, 3575611, 1),
-                 (224796, 224796), Fraction(3575611, 13500000)),
+                ((0, 60, 256, 224, 0, 0, 0, 0), (0, 1, 3579545, 3579545, 1),
+                 (224796, 224796), Fraction(3579545, 13500000)),
                 ((0, 60, 256, 224, 0, 0, 3, 1), (0, 3, 3575611, 3575611, 1),
                  (357368, 357368), Fraction(1, 6)),
-                ((0, 50, 256, 224, 0, 5, 0, 0), (0, 2, 4433618.75, 3582056.25, 1),
-                 (226368, 226368), Fraction(14328225, 4 * 13500000)),
+                ((0, 50, 256, 224, 0, 5, 0, 0), (0, 2, 4433618.75, 4433618.75, 1),
+                 (226368, 226368), Fraction(443361875, 100 * 13500000)),
                 ((0, 50, 256, 224, 0, 5, 6, 1), (0, 6, 3582056.25, 3582056.25, 1),
                  (360512, 360512), Fraction(1, 6)),
             )

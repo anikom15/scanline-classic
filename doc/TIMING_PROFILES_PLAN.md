@@ -15,8 +15,9 @@ same original-source inputs.
 
 - SFC NTSC, PAL, PAL-M and PAL-N use profile 1; PSX NTSC and PAL use profile 2.
   Generic SD systems use canonical 525/60 and 625/50 timing in profile 3,
-  including PAL-M/PAL-N carrier remaps. Other systems continue to use profile 0
-  and the legacy timing parameters.
+  including PAL-M/PAL-N carrier remaps. Mega Drive uses profile 4 and Neo Geo
+  uses profile 5. Other systems continue to use profile 0 and the legacy timing
+  parameters.
 - Build-time generation validates the catalog and writes
   `out/shaders/timing-profiles.inc`; generated shaders are not source files.
   The build also generates the filter tap include in the output tree.
@@ -62,11 +63,22 @@ field's storage height, while `field_clocks` determines carrier phase. Physical 
 `field_clocks` are positive integers or exact `[numerator, denominator]` pairs. After
 reduction, numerators must be less than 2^52 and denominators at most 2^20;
 these bounds keep the shader's integer intermediates exactly representable.
-`pixel_clock_multiplier` is an exact positive `[numerator, denominator]` ratio
-relative to the subcarrier. After reduction, each component must be at most
-2^24, and the ratio at most 500. The float clock path uses this ratio for
-frequency calculations; carrier phase uses its exact reciprocal. Legacy
+Each mode specifies either `pixel_clock_hz`, a fixed integer clock up to
+500,000,000 Hz, or `pixel_clock_multiplier`, an exact positive
+`[numerator, denominator]` ratio relative to the subcarrier. After reduction,
+each multiplier component must be at most 2^24, and the ratio at most 500.
+The float clock path uses the selected clock for frequency calculations;
+carrier phase uses the exact values. Legacy
 profile 0 retains its decimal timing parameters.
+Neo Geo profile 5 uses fixed clocks of 24 MHz (MVS) and 24.167829 MHz (AES).
+MVS has no system subcarrier; AES uses an independent 3.579545 MHz subcarrier.
+Selection uses the midpoint of their field rates, approximately 59.392545 Hz:
+MVS at or below it, AES above it. A rounded 60 Hz report selects AES.
+Both modes have 1,536 clocks per line and 264 lines per field. Their 320 by
+224 active picture begins at clock 230 and line 25, after 112 sync clocks,
+118 back-porch clocks, 8 sync lines, and 16 back-porch lines. Cropped sources
+are centered in the active picture; heights over 264 trigger the standard
+interlace inference and are not documented Neo Geo output modes.
 The `raster` section specifies the interlace detection threshold. Storage
 uses the current field's line count; `FIELD_ODD` reverses field ordering.
 Neither physical line count nor a nominal width alone determines field
@@ -143,6 +155,9 @@ different system.
 
 Rules can use frontend-reported refresh rate, original source width, height,
 and area. Rules select a timing mode before any derived timing is computed.
+`TIMING_MODE=0` uses these rules; values 1 through 8 select the corresponding
+one-based entry in the selected profile's JSON `modes` array before region
+remapping. Profile 0 only supports auto; invalid overrides are errors.
 `OriginalSize` describes the frontend input texture, not necessarily the active
 video area. The initial SFC implementation assumes the documented dimensions
 and nominal 50/60 Hz rates, including rates rounded to two decimal places; the
@@ -156,9 +171,11 @@ regional display and RF system. `OPTION_DEFAULT_REGION_525` and
 selectors can override them. SFC profile timing uses the 525 selector to
 distinguish PAL-M from NTSC and the 625 selector distinguishes PAL-N from PAL.
 If PAL-M or PAL-N system timing is unavailable,
-the system uses NTSC-M or PAL-G timing respectively, but the display still
-decodes the selected PAL region, including its chroma carrier. This mismatch
-can intentionally cause distortion or color loss.
+the system uses NTSC-M or PAL-G timing respectively. Composite and S-Video
+receivers follow the source carrier only when it is within 1 kHz of the
+selected region's nominal carrier; otherwise they output luma only. This is a
+frequency-based approximation of burst lock. A source without a subcarrier
+also produces luma only; RF I/Q remains a transport signal.
 
 The initial SFC selector uses a 55 Hz boundary, tolerant of both nominal and
 documented rates. NTSC and PAL-M have the same eight documented SFC output modes

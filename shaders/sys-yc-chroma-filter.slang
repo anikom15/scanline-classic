@@ -84,6 +84,7 @@ layout(std140, set = 0, binding = 0) uniform UBO
     uint FrameCount;
     float FIELD_ODD;
     float TIMING_PROFILE;
+    float TIMING_MODE;
     float REGION_SELECT_525;
     float REGION_SELECT_625;
     mat4 MVP;
@@ -108,6 +109,7 @@ layout(location = 10) flat out float StorageWidth;
 layout(location = 11) flat out float TextureFits;
 layout(location = 12) flat out float TrapFilterParam;
 layout(location = 13) flat out float TrapTaps;
+layout(location = 14) flat out float CarrierPresent;
 
 const float MAX_TAPS = float(SYS_YC_CHROMA_FILTER_MAX_TAPS);
 const float SYS_COMPONENT_FILTER_ATTENUATION_DB = 3.0;
@@ -149,7 +151,7 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625);
+    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625, global.TIMING_MODE);
 
     float fs = contract_working_sample_rate(
         config.OriginalFPS, timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625), timing_decimal_value(vec3(config.SC_FREQ_WHOLE, global.SC_FREQ_FRAC6, global.SC_FREQ_FRAC11)),
@@ -170,6 +172,8 @@ void main()
         contract_pixel_texture_fits(config.OutputSize.xy, DataLength, StorageWidth) ? 1.0 : 0.0;
     float carrier_hz = contract_subcarrier_freq_hz(
         config.OriginalFPS, timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625), timing_decimal_value(vec3(config.SC_FREQ_WHOLE, global.SC_FREQ_FRAC6, global.SC_FREQ_FRAC11)));
+    CarrierPresent = timingProfileMode < 0 || isnan(carrier_hz) || isinf(carrier_hz) || carrier_hz < 0.0
+        ? uintBitsToFloat(0x7fc00000u) : (carrier_hz == 0.0 ? 0.0 : 1.0);
     vec2 carrier_frequencies = sys_yc_filter_carrier_frequencies(
         carrier_hz, config.SYS_YC_FILTER_TRACKING_E, config.SYS_YC_TRAP_E);
     ChromaFrequency = 2.0 * PI * carrier_frequencies.x / max(fs, EPS);
@@ -241,6 +245,7 @@ layout(location = 10) flat in float StorageWidth;
 layout(location = 11) flat in float TextureFits;
 layout(location = 12) flat in float TrapFilterParam;
 layout(location = 13) flat in float TrapTaps;
+layout(location = 14) flat in float CarrierPresent;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 
@@ -248,6 +253,10 @@ void main()
 {
     float storage_width = StorageWidth;
     if (TextureFits < 0.5) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    if (isnan(CarrierPresent) || isinf(CarrierPresent)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
@@ -262,6 +271,13 @@ void main()
     float index = pixel.y * storage_width + pixel.x;
     if (pixel.x >= storage_width || index >= DataLength) {
         FragColor = vec4(0.0);
+        return;
+    }
+
+    if (CarrierPresent < 0.5) {
+        float y = fetch_input_sample(Source, config.SourceSize.xy, index,
+            storage_width, ceil(DataLength) - 1.0).r;
+        FragColor = vec4(y, 0.0, 0.0, 0.0);
         return;
     }
 

@@ -326,12 +326,140 @@ int main() {
     CARRIER_SHAPE=1;
     auto distorted=modulate_sys_component_yc({0.5f,0,0},0,0,1,8,0,leak,1,0,0,0,0);
     near(distorted.g,leak*(1+1.0f/3));
+    for (float shape : {0.0f,1.0f}) {
+        CARRIER_SHAPE=shape;
+        auto monochrome=modulate_sys_component_yc(input,0,0,0,8,0,leak,2,0.3f,0,0,1);
+        near(monochrome.g,0);
+        near(monochrome.r,0.5f);
+    }
 }
 '''
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / 'carrier-leakage.cpp'
             executable = Path(temp) / 'carrier-leakage'
             source.write_text(harness + functions + checks, encoding='utf-8')
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
+            subprocess.run([str(executable)], check=True)
+
+    def test_famicom_carrier_off_averages_waveform_and_emphasis(self):
+        compiler = shutil.which('g++')
+        if compiler is None:
+            self.skipTest('g++ is required to exercise shader functions')
+        shader = (ROOT / 'shaders' / 'famicom-special.slang').read_text(encoding='utf-8')
+        functions = '\n'.join((
+            shader_function(shader, 'bool phase_gate_high('),
+            shader_function(shader, 'float famicom_monochrome_voltage('),
+        ))
+        harness = r'''
+#include <cmath>
+#include <stdexcept>
+float mod(float a,float b) { return a-b*std::floor(a/b); }
+'''
+        checks = r'''
+int main() {
+    auto check=[](float actual,float expected) {
+        if (std::abs(actual-expected)>1e-6f) throw std::runtime_error("incorrect phase average");
+    };
+    check(famicom_monochrome_voltage(0,0,0,2,4,8),1);
+    check(famicom_monochrome_voltage(0,2,0,2,4,8),40.0f/12.0f);
+    check(famicom_monochrome_voltage(0,7,0,2,4,8),6);
+    check(famicom_monochrome_voltage(14,7,0,2,4,8),1);
+}
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / 'famicom-monochrome.cpp'
+            executable = Path(temp) / 'famicom-monochrome'
+            source.write_text(harness + functions + checks, encoding='utf-8')
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
+            subprocess.run([str(executable)], check=True)
+
+    def test_dac_carrier_off_preserves_luma_and_component(self):
+        compiler = shutil.which('g++')
+        if compiler is None:
+            self.skipTest('g++ is required to exercise shader functions')
+        shader = (ROOT / 'shaders' / 'dac.slang').read_text(encoding='utf-8')
+        fragment = shader.split('#pragma stage fragment', 1)[1]
+        main = shader_function(fragment, 'void main()').replace('void main()', 'void render()', 1)
+        main = main.replace('vTexCoord.xy', 'vTexCoord')
+        harness = r'''
+#include <cmath>
+#include <stdexcept>
+using std::isnan; using std::isinf;
+using uint = unsigned int;
+struct vec2 { float x,y; vec2(float a=0,float b=0): x(a),y(b) {} };
+vec2 operator*(vec2 a,vec2 b) { return {a.x*b.x,a.y*b.y}; }
+vec2 operator+(vec2 a,vec2 b) { return {a.x+b.x,a.y+b.y}; }
+struct vec3 { union { struct { float x,y,z; }; struct { float r,g,b; }; };
+    vec3(float a=0,float b=0,float c=0): x(a),y(b),z(c) {} };
+vec3 operator+(vec3 a,vec3 b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
+vec3 operator*(vec3 a,vec3 b) { return {a.x*b.x,a.y*b.y,a.z*b.z}; }
+struct vec4 { vec3 rgb; float a; vec4(float r=0,float g=0,float b=0,float d=0): rgb(r,g,b),a(d) {}
+    vec4(vec3 c,float d): rgb(c),a(d) {} };
+vec4 texture(int,vec2) { return vec4(0.4f,0.7f,0.3f,1); }
+template<class T> T quantize_6bit(T a) { return a; }
+template<class T> T quantize_8bit(T a) { return a; }
+template<class T> T quantize_10bit(T a) { return a; }
+template<class T> T quantize(T a,int) { return a; }
+template<class T> T apply_dither(T a,int,int,vec2,uint) { return a; }
+vec3 unlimit_ycbcr(vec3 a,int) { return a; }
+uint temporal_frame_index(uint,uint,uint) { return 0; }
+struct { struct { vec2 xy; } OutputSize; uint FrameCount,CurrentSubFrame,TotalSubFrames; } config;
+int Source; vec2 vTexCoord; vec3 gain(1,1,1),bias(0,0.2f,0.1f); vec4 FragColor;
+float CarrierPresent=0, VIDEO_MODE=0, DITHER=0, DAC_BITS=8, WORKING_BITS=8, ENCODER_SETUP=0;
+'''
+        checks = r'''
+int main() {
+    auto near=[](float a,float b) { if (std::abs(a-b)>1e-5f) throw std::runtime_error("DAC output mismatch"); };
+    render(); near(FragColor.rgb.r,0.4f); near(FragColor.rgb.g,0);
+    VIDEO_MODE=1; render(); near(FragColor.rgb.r,0.4f); near(FragColor.rgb.g,0);
+    VIDEO_MODE=2; render(); near(FragColor.rgb.r,0.4f); near(FragColor.rgb.g,0.9f);
+    VIDEO_MODE=1; CarrierPresent=1; render();
+    if (FragColor.rgb.g == 0) throw std::runtime_error("color carrier lost");
+}
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / 'dac-carrier.cpp'
+            executable = Path(temp) / 'dac-carrier'
+            source.write_text(harness + main + checks, encoding='utf-8')
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
+            subprocess.run([str(executable)], check=True)
+
+    def test_yc_amplifier_does_not_restore_carrier_off_chroma(self):
+        compiler = shutil.which('g++')
+        if compiler is None:
+            self.skipTest('g++ is required to exercise shader functions')
+        shader = (ROOT / 'shaders' / 'sys-yc-amp.slang').read_text(encoding='utf-8')
+        main = shader_function(shader.split('#pragma stage fragment', 1)[1], 'void main()')
+        main = main.replace('void main()', 'void render()', 1)
+        harness = r'''
+#include <cmath>
+#include <stdexcept>
+using std::isnan; using std::isinf;
+struct vec2 { union { struct { float x,y; }; struct { float r,g; }; };
+    vec2(float a=0,float b=0): x(a),y(b) {} };
+vec2 operator*(vec2 a,vec2 b) { return {a.x*b.x,a.y*b.y}; }
+vec2 operator+(vec2 a,vec2 b) { return {a.x+b.x,a.y+b.y}; }
+struct vec4 { vec2 rg; float b,a;
+    vec4(float r,float g,float blue,float alpha): rg(r,g),b(blue),a(alpha) {}
+    vec4(vec2 v,float blue,float alpha): rg(v),b(blue),a(alpha) {} };
+vec4 texture(int,vec2) { return vec4(0.5f,0,0,1); }
+int Source; vec2 vTexCoord,gain(2,2),bias(0.1f,0.2f); vec4 FragColor(0,0,0,0);
+float CarrierPresent=0;
+'''
+        checks = r'''
+int main() {
+    render();
+    if (std::abs(FragColor.rg.r-1.1f)>1e-5f || FragColor.rg.g!=0)
+        throw std::runtime_error("carrier-off YC output mismatch");
+    CarrierPresent=1; render();
+    if (std::abs(FragColor.rg.g-0.2f)>1e-5f)
+        throw std::runtime_error("carrier-on YC bias lost");
+}
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / 'yc-amp.cpp'
+            executable = Path(temp) / 'yc-amp'
+            source.write_text(harness + main + checks, encoding='utf-8')
             subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
@@ -895,9 +1023,9 @@ struct vec2 {
 };
 struct Size { float x,y; vec2 xy; };
 struct { Size OriginalSize,SourceSize; float H_FREQ_MODE; } config;
-struct { float OriginalFPS,FIELD_ODD,TIMING_PROFILE,REGION_SELECT_525,REGION_SELECT_625; uint FrameCount; int MVP; } global;
+struct { float OriginalFPS,FIELD_ODD,TIMING_PROFILE,TIMING_MODE,REGION_SELECT_525,REGION_SELECT_625; uint FrameCount; int MVP; } global;
 int Position,gl_Position,profile_mode,selection_count;
-int timing_profile_select(float, vec2, float, float, float) { ++selection_count; return profile_mode; }
+int timing_profile_select(float, vec2, float, float, float, float) { ++selection_count; return profile_mode; }
 vec2 TexCoord,vTexCoord,ActiveCenterOffset;
 float maskAR,OriginalFrameWidth,OriginalFrameHeight,OriginalFullFrameHeight;
 float IsInterlaced,OutputFrameWidth,OutputFrameHeight;

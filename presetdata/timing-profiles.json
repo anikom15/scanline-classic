@@ -626,6 +626,77 @@
         {"region_select": "625", "value": 4, "from": "pal_256", "to": "paln_256"},
         {"region_select": "625", "value": 4, "from": "pal_320", "to": "paln_320"}
       ]
+    },
+    {
+      "id": 5,
+      "name": "neogeo",
+      "primary": "mvs",
+      "default": "aes",
+      "reference": "https://www.scanlineclassic.com/theory/timings.html#neo-geo",
+      "modes": [
+        {
+          "name": "mvs",
+          "standard": "off",
+          "pixel_clock_hz": 24000000,
+          "clocks_per_line": 1536,
+          "raster": {
+            "interlace_height_threshold": 264,
+            "vertical_sync_lines": 8,
+            "vertical_back_porch_lines": 16,
+            "horizontal_sync_cycles": 112,
+            "horizontal_front_porch_cycles": 26,
+            "active_field_lines": 224,
+            "horizontal_modes": [{"width": 320, "clock_factor": 4}]
+          },
+          "field_lines": {
+            "progressive": {"even": 264, "odd": 264},
+            "interlaced": {"even": 264, "odd": 264}
+          },
+          "field_clocks": {
+            "progressive": {"even": 405504, "odd": 405504},
+            "interlaced": {"even": 405504, "odd": 405504}
+          },
+          "line_overrides": [],
+          "first_field": "even",
+          "field_adjustment": false,
+          "initial_phase_degrees": 0
+        },
+        {
+          "name": "aes",
+          "standard": "ntsc",
+          "subcarrier_hz": 3579545,
+          "pixel_clock_hz": 24167829,
+          "clocks_per_line": 1536,
+          "raster": {
+            "interlace_height_threshold": 264,
+            "vertical_sync_lines": 8,
+            "vertical_back_porch_lines": 16,
+            "horizontal_sync_cycles": 112,
+            "horizontal_front_porch_cycles": 26,
+            "active_field_lines": 224,
+            "horizontal_modes": [{"width": 320, "clock_factor": 4}]
+          },
+          "field_lines": {
+            "progressive": {"even": 264, "odd": 264},
+            "interlaced": {"even": 264, "odd": 264}
+          },
+          "field_clocks": {
+            "progressive": {"even": 405504, "odd": 405504},
+            "interlaced": {"even": 405504, "odd": 405504}
+          },
+          "line_overrides": [],
+          "first_field": "even",
+          "field_adjustment": false,
+          "initial_phase_degrees": 0
+        }
+      ],
+      "rules": [
+        {"priority": 1, "mode": "mvs", "max_fps": 59.39254483309659}
+      ],
+      "output_modes": [
+        {"size": [320, 224], "interlaced": false, "timing_modes": ["mvs", "aes"]}
+      ],
+      "remaps": []
     }
   ]
 }

@@ -19,7 +19,8 @@
 
 #pragma parameter TIMING_HEADER " —— System: Timing —— " 0.0 0.0 0.0 0.0
 
-#pragma parameter TIMING_PROFILE "System timing profile (see docs)" 0.0 0.0 4.0 1.0
+#pragma parameter TIMING_PROFILE "System timing profile (see docs)" 0.0 0.0 5.0 1.0
+#pragma parameter TIMING_MODE "System timing mode (auto, see docs)" 0.0 0.0 8.0 1.0
 #pragma parameter SC_FREQ_MODE "SC freq (auto, NTSC, PAL, PAL-M, custom, off, PAL-N)" 0.0 0.0 6.0 1.0
 #pragma parameter SC_FREQ_WHOLE "Custom subcarrier frequency, whole MHz" 3.0 0.0 10.0 1.0
 #pragma parameter SC_FREQ_FRAC6 "Custom subcarrier frequency, first 6 decimal digits" 579545.0 0.0 999999.0 1.0

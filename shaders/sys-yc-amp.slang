@@ -29,11 +29,15 @@
 #pragma format R16G16_SFLOAT
 
 #include "common.inc"
+#include "contract.inc"
 
 #include "menus/parameters/sys-yc-amp.inc"
 #include "menus/parameters/noise-txrx.inc"
 
 #pragma include_optional "../config/options.cfg"
+#include "menus/parameters/region-select.inc"
+#include "menus/parameters/sys-timing.inc"
+#include "timing-profiles.inc"
 
 #ifdef OPTION_DEBUG
 #pragma parameter DEBUG_SYS_YC_AMP_HEADER " —— Debug Sys YC Amp —— " 0.0 0.0 0.0 0.0
@@ -42,6 +46,16 @@
 
 layout(push_constant) uniform Push
 {
+    vec4 OriginalSize;
+    float OriginalFPS;
+    float TIMING_PROFILE;
+    float TIMING_MODE;
+    float REGION_SELECT_525;
+    float REGION_SELECT_625;
+    float SC_FREQ_MODE;
+    float SC_FREQ_WHOLE;
+    float SC_FREQ_FRAC6;
+    float SC_FREQ_FRAC11;
     float SYS_BIAS_Y;
     float SYS_BIAS_C;
     float SYS_GAIN_Y;
@@ -74,6 +88,7 @@ layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
 layout(location = 1) out vec2 gain;
 layout(location = 2) out vec2 bias;
+layout(location = 3) flat out float CarrierPresent;
 
 void main()
 {
@@ -89,18 +104,32 @@ void main()
         SYS_BIAS_Y * 10e-3,
         SYS_BIAS_C * 10e-3
     );
+    int mode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS,
+        config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
+    float sc_mode = timing_profile_sc_mode(mode, config.SC_FREQ_MODE, config.OriginalFPS,
+        config.REGION_SELECT_525, config.REGION_SELECT_625);
+    float sc_hz = contract_subcarrier_freq_hz(config.OriginalFPS, sc_mode,
+        timing_decimal_value(vec3(config.SC_FREQ_WHOLE, config.SC_FREQ_FRAC6, config.SC_FREQ_FRAC11)));
+    CarrierPresent = mode < 0 || isnan(sc_mode) || isinf(sc_mode) ||
+        (sc_mode != 5.0 && !(sc_hz > 0.0))
+        ? uintBitsToFloat(0x7fc00000u) : (sc_mode == 5.0 ? 0.0 : 1.0);
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 1) in vec2 gain;
 layout(location = 2) in vec2 bias;
+layout(location = 3) flat in float CarrierPresent;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 
 void main()
 {
     vec2 v = texture(Source, vTexCoord).rg;
+    if (isnan(CarrierPresent) || isinf(CarrierPresent)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
 
 #ifdef OPTION_DEBUG
     if (SYS_YC_AMP_BYPASS > 0.5) {
@@ -110,5 +139,7 @@ void main()
 #endif  // OPTION_DEBUG
 
     v = gain * v + bias;
+    if (CarrierPresent < 0.5)
+        v.g = 0.0;
     FragColor = vec4(v, 0.0, 1.0);
 }

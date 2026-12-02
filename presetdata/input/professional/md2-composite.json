@@ -1,0 +1,19 @@
+{
+  "filename" : "md2",
+  "type" : "professional",
+  "title" : "Mega Drive 2 composite shader set; slightly sharper and less noisy than the original Mega Drive",
+  "description" : "A/V was included for all NTSC consoles.",
+  "pipelines" : [
+    "sys/rgb-yc-composite.json",
+    "disp/crt-composite-sd.json",
+    "misc/post.json"
+  ],
+  "parameter_sets" : [
+    "sys/md/base2.json",
+    "sys/cxa1645.json",
+    "disp/trinitron.json",
+    "disp/tvl-m-450.json"
+  ],
+  "parameter_overrides" : {
+  }
+}

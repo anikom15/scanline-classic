@@ -382,7 +382,7 @@ int main() {
 #include <limits>
 #include <stdexcept>
 using std::ceil; using std::floor; using std::sqrt; using std::log2; using std::exp2;
-using std::max; using std::min;
+using std::max; using std::min; using std::isnan; using std::isinf;
 float max(float x, double y) { return std::max(x,float(y)); }
 using uint = unsigned int;
 struct vec2 { float x,y; vec2(float a=0,float b=0): x(a),y(b) {} };
@@ -409,6 +409,7 @@ float length_override;
 #define DSP_SD_IQ_WORKING_FS (DSP_SD_WORKING_FS / 2.0)
 #define OPTION_XTALK_SAMPLE_COUNT 11
 double contract_working_frame_width(...) { return 1365.0; }
+float contract_subcarrier_freq_hz(...) { return 3579545.0f; }
 double timing_profile_rate_width(int, double width, double) { return width; }
 float contract_frame_height(...) { return 262.0; }
 float timing_profile_storage_length(int, float, uint, float, double width, float) {
@@ -695,7 +696,8 @@ int main() {
         consumer = (ROOT / 'shaders' / 'noise-txrx-common.inc').read_text(encoding='utf-8')
         common = (ROOT / 'shaders' / 'common.inc').read_text(encoding='utf-8')
         sampling_default = re.search(
-            r'^#define TXRX_NOISE_SAMPLING [0-9.]+$', consumer, re.MULTILINE).group()
+            r'^#define TXRX_NOISE_GAIN 1\.0\n(#define TXRX_NOISE_SAMPLING [0-9.]+)$',
+            consumer, re.MULTILINE).group(1)
         debug_sampling_default = re.search(
             r'^#pragma parameter TXRX_NOISE_SAMPLING "[^"]+" ([0-9.]+)',
             consumer, re.MULTILINE).group(1)
@@ -721,7 +723,7 @@ struct vec2 { float x,y; vec2(float a=0,float b=0): x(a),y(b) {} };
 vec2 operator*(vec2 a,vec2 b) { return {a.x*b.x,a.y*b.y}; }
 struct ivec2 { int x,y; ivec2(int a,int b): x(a),y(b) {} };
 struct vec4 {
-    float x,y,z,w;
+    union { struct { float x,y,z,w; }; struct { float r,g,b,a; }; };
     vec4(float a=0): x(a),y(a),z(a),w(a) {}
     vec4(float a,float b,float c,float d): x(a),y(b),z(c),w(d) {}
     vec4& operator+=(vec4 v) { x+=v.x; y+=v.y; z+=v.z; w+=v.w; return *this; }
@@ -741,7 +743,8 @@ vec4 texelFetch(sampler2D t,ivec2 p,int) {
 }
 struct Size { float x,y; vec2 xy; };
 struct { Size OutputSize,SourceSize; } config;
-struct NoiseTxRxState { double frame_width; float data_length,storage_width,texture_fits,max_lod; } vNoiseState;
+struct NoiseTxRxState { double frame_width; float data_length,storage_width,texture_fits,max_lod;
+    float carrier_present=1; } vNoiseState;
 sampler2D Source;
 vec2 vTexCoord; vec4 FragColor;
 int current_test_index;
@@ -842,6 +845,12 @@ int main() {
         debug_view=0; debug_bypass=1;
         sample(length-1);
         check(FragColor,value(length-1));
+        vNoiseState.carrier_present=0;
+        sample(length-1);
+        vec4 monochrome=value(length-1);
+        monochrome.g=0;
+        check(FragColor,monochrome);
+        vNoiseState.carrier_present=1;
         debug_bypass=0;
 #endif
     }
