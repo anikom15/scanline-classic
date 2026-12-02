@@ -115,8 +115,7 @@ void main()
         config.FrameCount,
         config.CurrentSubFrame,
         config.TotalSubFrames);
-    vec2 u1 = vec2(hash_float(uvec2(icoord.x ^ frame, icoord.y)), hash_float(uvec2(icoord.x + 13u ^ frame, icoord.y + 7u)));
-    vec2 gauss = box_muller(u1);
+    vec2 gauss = gaussian_noise2(uvec2(icoord), frame, 0xA4093822u);
 
     vec2 noise_fast = gauss * awgn_amp; // Fast mode direct AWGN
 
@@ -124,14 +123,9 @@ void main()
     vec2 noise_adv = noise_fast;
     if (NOISE_MODE > 0.5) {
         // Simple horizontal band-limit (3-tap smoothing)
-        vec2 off = vec2(config.OutputSize.z, 0.0);
-        vec2 iq_l = texture(Source, vTexCoord - off).rg;
-        vec2 iq_r = texture(Source, vTexCoord + off).rg;
-        // Re-hash neighbors for decorrelated AWGN
-        vec2 uL = vec2(hash_float(uvec2((icoord.x-1) ^ frame, icoord.y)), hash_float(uvec2((icoord.x-1) + 23u ^ frame, icoord.y + 3u)));
-        vec2 uR = vec2(hash_float(uvec2((icoord.x+1) ^ frame, icoord.y)), hash_float(uvec2((icoord.x+1) + 29u ^ frame, icoord.y + 11u)));
-        vec2 gL = box_muller(uL) * awgn_amp;
-        vec2 gR = box_muller(uR) * awgn_amp;
+        // The same noise field is sampled at neighboring coordinates.
+        vec2 gL = gaussian_noise2(uvec2(icoord + ivec2(-1, 0)), frame, 0xA4093822u) * awgn_amp;
+        vec2 gR = gaussian_noise2(uvec2(icoord + ivec2(1, 0)), frame, 0xA4093822u) * awgn_amp;
         noise_adv = (noise_fast * 0.5 + (gL + gR) * 0.25); // mild smoothing
 
         // Ghost (single delayed replica)
@@ -145,15 +139,15 @@ void main()
 
         // Impulse noise (sparse spikes)
         float impulse_prob = NOISE_IMPULSE_RATE * 1e-6; // ppm to probability
-        float hImpulse = hash_float(uvec2(icoord.x * 57u ^ frame, icoord.y * 131u));
+        float hImpulse = hash_float(uvec2(uint(icoord.x) ^ hash_u32(frame ^ 0x299F31D0u), uint(icoord.y)));
         if (hImpulse > 1.0 - impulse_prob) {
             float impulse_amp = db_to_linear(NOISE_IMPULSE_DB);
-            float signv = (hash_float(uvec2(icoord.x * 911u, icoord.y * 353u)) < 0.5) ? -1.0 : 1.0;
+            float signv = (hash_float(uvec2(uint(icoord.x) ^ hash_u32(frame ^ 0x082EFA98u), uint(icoord.y))) < 0.5) ? -1.0 : 1.0;
             iq += vec2(signv * impulse_amp, signv * impulse_amp * 0.7); // slightly less on Q
         }
 
-        // Phase jitter: rotate IQ by small angle (Gaussian per line)
-        float lineSeed = hash_float(uvec2(frame, uint(icoord.y)));
+        // Phase jitter: rotate IQ by a small uniform angle per line.
+        float lineSeed = hash_float(uvec2(hash_u32(frame ^ 0xEC4E6C89u), uint(icoord.y)));
         float jitter_deg = NOISE_PHASE_JITTER_DEG * (lineSeed - 0.5) * 2.0; // approx uniform -> pseudo RMS
         float jitter_rad = jitter_deg * 0.01745329252; // deg to rad
         float c = cos(jitter_rad);

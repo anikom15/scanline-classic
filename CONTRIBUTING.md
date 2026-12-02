@@ -67,6 +67,15 @@ python build.py --lint-shaders --strict-structure
 python scripts/lint_shaders.py
 ```
 
+### Noise streams
+
+Independent effects and dither channels need distinct stream salts; coordinate
+offsets alone reuse another pixel's random values. Keep a single salt for the
+neighbor samples of a spatially filtered noise field. The trace pass uses
+deterministic mean spans, while pixel, DSP and IQ Tx/Rx span sampling use
+separate streams. Hashes are deterministic pseudorandom values, not a guarantee
+of statistical independence or collision-free values.
+
 ### Strict shader lint only
 
 ```bash

@@ -275,6 +275,199 @@ int main() {
             subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
+    def test_dither_streams_do_not_reuse_channels_or_effects(self):
+        compiler = shutil.which('g++')
+        if compiler is None:
+            self.skipTest('g++ is required to exercise shader functions')
+        common = (ROOT / 'shaders' / 'common.inc').read_text(encoding='utf-8')
+        digital = (ROOT / 'shaders' / 'digital.inc').read_text(encoding='utf-8')
+        functions = '\n'.join(
+            [shader_function(common, signature) for signature in (
+                'uint hash_u32(', 'float tpdf_noise(', 'float tpdf_blue_noise(',
+                'float tpdf_blue_noise_1x(')] +
+            [shader_function(digital, signature) for signature in (
+                'float apply_dither(', 'float apply_dither_blue(',
+                'float apply_dither_blue_1x(', 'vec3 apply_dither(',
+                'vec3 apply_dither_blue(', 'vec3 apply_dither_blue_1x(')])
+        harness = r'''
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+using uint = unsigned int;
+using std::floor; using std::pow;
+struct vec2 {
+    float x,y;
+    vec2(float a,float b): x(a),y(b) {}
+};
+vec2 floor(vec2 v) { return {floor(v.x),floor(v.y)}; }
+struct ivec2 { int x,y; ivec2(vec2 v): x(int(v.x)),y(int(v.y)) {} };
+struct uvec2 {
+    uint x,y;
+    uvec2(uint a,uint b): x(a),y(b) {}
+    uvec2(ivec2 v): x(uint(v.x)),y(uint(v.y)) {}
+};
+struct vec3 {
+    float r,g,b;
+    vec3(float a,float b,float c): r(a),g(b),b(c) {}
+};
+'''
+        checks = r'''
+int main() {
+    using Fn = vec3 (*)(vec3,int,int,vec2,uint,uint);
+    Fn dithers[] = {apply_dither, apply_dither_blue, apply_dither_blue_1x};
+    for (auto dither : dithers) {
+        double sx=0, sy=0, xx=0, yy=0, xy=0;
+        int reused=0;
+        constexpr int n=32768;
+        for (int i=0; i<n; ++i) {
+            vec2 p(float(i%256)+0.5f,float(i/256)+0.5f);
+            vec3 c=dither(vec3(0,0,0),16,8,p,7u,0xC6EF3720u);
+            vec3 next=dither(vec3(0,0,0),16,8,vec2(p.x+1,p.y),7u,0xC6EF3720u);
+            reused+=c.g==next.r;
+            sx+=c.r; sy+=c.g; xx+=c.r*c.r; yy+=c.g*c.g; xy+=c.r*c.g;
+            vec3 bypass=dither(vec3(0.1f,0.2f,0.3f),8,8,p,7u,1u);
+            if (bypass.r!=0.1f || bypass.g!=0.2f || bypass.b!=0.3f)
+                throw std::runtime_error("unneeded dither was applied");
+        }
+        double corr=(n*xy-sx*sy)/std::sqrt((n*xx-sx*sx)*(n*yy-sy*sy));
+        if (std::abs(corr)>0.03 || reused>n/100)
+            throw std::runtime_error("dither channels are correlated");
+    }
+    double sx=0, sy=0, xx=0, yy=0, xy=0;
+    double ys=0, cs=0, y2=0, c2=0, yc=0;
+    constexpr int n=32768;
+    int reused=0;
+    for (int i=0; i<n; ++i) {
+        vec2 p(float(i%256)+0.5f,float(i/256)+0.5f);
+        float y=apply_dither(0,16,8,p,7u,0xB7E15163u);
+        float c=apply_dither(0,16,8,p,7u,0x8AED2A6Bu);
+        float output=tpdf_blue_noise(p,7u,0xC6EF3720u);
+        float glow=tpdf_blue_noise(p,7u,0xBB67AE85u);
+        reused+=(y==c) + (output==glow);
+        ys+=y; cs+=c; y2+=y*y; c2+=c*c; yc+=y*c;
+        sx+=output; sy+=glow; xx+=output*output; yy+=glow*glow; xy+=output*glow;
+    }
+    double corr=(n*xy-sx*sy)/std::sqrt((n*xx-sx*sx)*(n*yy-sy*sy));
+    double yc_corr=(n*yc-ys*cs)/std::sqrt((n*y2-ys*ys)*(n*c2-cs*cs));
+    if (std::abs(corr)>0.03 || std::abs(yc_corr)>0.03 || reused>n/100)
+        throw std::runtime_error("independent effects use correlated dither");
+}
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / 'dither-streams.cpp'
+            executable = Path(temp) / 'dither-streams'
+            source.write_text(harness + functions + checks, encoding='utf-8')
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
+            subprocess.run([str(executable)], check=True)
+
+    def test_iq_noise_filters_one_field_and_varies_impulse_sign(self):
+        compiler = shutil.which('g++')
+        if compiler is None:
+            self.skipTest('g++ is required to exercise shader functions')
+        common = (ROOT / 'shaders' / 'common.inc').read_text(encoding='utf-8')
+        subframe = (ROOT / 'shaders' / 'subframe.inc').read_text(encoding='utf-8')
+        shader = (ROOT / 'shaders' / 'iq-noise.slang').read_text(encoding='utf-8')
+        fragment = shader.split('#pragma stage fragment', 1)[1]
+        functions = '\n'.join((
+            shader_function(common, 'uint hash_u32('),
+            shader_function(common, 'float hash_float('),
+            shader_function(common, 'vec2 box_muller('),
+            shader_function(common, 'vec2 gaussian_noise2('),
+            shader_function(subframe, 'uint temporal_frame_index('),
+            shader_function(fragment, 'void main()').replace('void main()', 'void render_sample()', 1),
+        ))
+        harness = r'''
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+using uint = unsigned int;
+using std::cos; using std::floor; using std::log; using std::max;
+using std::min; using std::sin; using std::sqrt;
+struct vec2 {
+    float x,y;
+    vec2(float a=0): x(a),y(a) {}
+    vec2(float a,float b): x(a),y(b) {}
+    vec2& operator+=(vec2 b) { x+=b.x; y+=b.y; return *this; }
+};
+vec2 operator+(vec2 a,vec2 b) { return {a.x+b.x,a.y+b.y}; }
+vec2 operator-(vec2 a,vec2 b) { return {a.x-b.x,a.y-b.y}; }
+vec2 operator*(vec2 a,vec2 b) { return {a.x*b.x,a.y*b.y}; }
+vec2 operator*(vec2 a,float b) { return {a.x*b,a.y*b}; }
+vec2 floor(vec2 v) { return {floor(v.x),floor(v.y)}; }
+vec2 max(vec2 a,vec2 b) { return {max(a.x,b.x),max(a.y,b.y)}; }
+struct ivec2 {
+    int x,y;
+    ivec2(vec2 a): x(int(a.x)),y(int(a.y)) {}
+    ivec2(int a,int b): x(a),y(b) {}
+};
+ivec2 operator+(ivec2 a,ivec2 b) { return {a.x+b.x,a.y+b.y}; }
+struct uvec2 {
+    uint x,y;
+    uvec2(uint a,uint b): x(a),y(b) {}
+    uvec2(ivec2 a): x(uint(a.x)),y(uint(a.y)) {}
+};
+struct vec4 {
+    vec2 rg;
+    vec4(): rg(0) {}
+    vec4(vec2 a,float,float): rg(a) {}
+};
+struct { vec2 xy; float z; } output_size = {{32768,1},1.0f/32768};
+struct { decltype(output_size) OutputSize; uint FrameCount, CurrentSubFrame, TotalSubFrames; } config;
+vec2 vTexCoord(0); vec4 FragColor; int Source;
+vec4 texture(int,vec2) { return vec4(vec2(0),0,1); }
+float db_to_linear(float db) { return std::pow(10.0f,db/20.0f); }
+float NOISE_MODE=1, NOISE_AWGN_DB=0, NOISE_PHASE_JITTER_DEG=0;
+float NOISE_GHOST1_DB=0, NOISE_GHOST1_PIX=0, NOISE_IMPULSE_RATE=0, NOISE_IMPULSE_DB=0;
+'''
+        checks = r'''
+int main() {
+    config.OutputSize=output_size;
+    config.FrameCount=17;
+    constexpr int n=32768;
+    double sum=0, sq=0, cross=0;
+    float previous=0;
+    for (int i=0;i<n;++i) {
+        vTexCoord=vec2((i+0.5f)/n,0.5f);
+        render_sample();
+        float sample=FragColor.rg.x;
+        if (i) cross+=sample*previous;
+        sum+=sample; sq+=sample*sample; previous=sample;
+    }
+    double mean=sum/n, variance=sq/n-mean*mean;
+    double corr=(cross/(n-1)-mean*mean)/variance;
+    if (std::abs(variance-0.375)>0.02 || std::abs(corr-2.0/3.0)>0.03)
+        throw std::runtime_error("IQ noise is not a three-tap filtered noise field");
+    NOISE_AWGN_DB=-1000;
+    NOISE_IMPULSE_RATE=1000000;
+    vTexCoord=vec2(0.5f/n,0.5f);
+    int positive=0;
+    for (uint frame=0;frame<512;++frame) {
+        config.FrameCount=frame;
+        render_sample();
+        positive+=FragColor.rg.x>0;
+    }
+    if (positive<200 || positive>312)
+        throw std::runtime_error("IQ impulse polarity is not time-varying and balanced");
+    NOISE_IMPULSE_RATE=500000;
+    int events=0;
+    positive=0;
+    for (int i=0;i<n;++i) {
+        vTexCoord=vec2((i+0.5f)/n,0.5f);
+        render_sample();
+        events+=FragColor.rg.x!=0;
+        positive+=FragColor.rg.x>0;
+    }
+    if (std::abs(events-n/2)>n/40 || std::abs(positive-events/2)>n/40)
+        throw std::runtime_error("IQ impulse occurrence and polarity are correlated");
+}
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / 'iq-noise.cpp'
+            executable = Path(temp) / 'iq-noise'
+            source.write_text(harness + functions + checks, encoding='utf-8')
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
+            subprocess.run([str(executable)], check=True)
+
     def test_modulator_leaks_the_carrier_not_dc(self):
         compiler = shutil.which('g++')
         if compiler is None:
@@ -400,7 +593,7 @@ template<class T> T quantize_6bit(T a) { return a; }
 template<class T> T quantize_8bit(T a) { return a; }
 template<class T> T quantize_10bit(T a) { return a; }
 template<class T> T quantize(T a,int) { return a; }
-template<class T> T apply_dither(T a,int,int,vec2,uint) { return a; }
+template<class T> T apply_dither(T a,int,int,vec2,uint,uint) { return a; }
 vec3 unlimit_ycbcr(vec3 a,int) { return a; }
 uint temporal_frame_index(uint,uint,uint) { return 0; }
 struct { struct { vec2 xy; } OutputSize; uint FrameCount,CurrentSubFrame,TotalSubFrames; } config;

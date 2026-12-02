@@ -205,7 +205,7 @@ float compute_jitter_samples(float sample_index, int output_y_i, uint frame, flo
         uvec2(frame ^ 0x6D2B79F5u, uint(output_y_i)),
         frame,
         0x91E10DA5u).x * jitter_amp;
-    float fine_jitter = tpdf_blue_noise_1x(vec2(sample_index, float(output_y_i)), frame) * jitter_amp;
+    float fine_jitter = tpdf_blue_noise_1x(vec2(sample_index, float(output_y_i)), frame, 0x3C6EF372u) * jitter_amp;
 
     return line_jitter + 0.5 * fine_jitter;
 }

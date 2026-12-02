@@ -683,13 +683,13 @@ void write_output_color(vec3 linear, uint frame)
     if (config.EnableHDR > 0.5) {
         // PQ output: SMPTE ST.2084 encoding for HDR10
         vec3 hdr_pq = pq(linear);
-        hdr_pq = apply_dither_blue(hdr_pq, WORKING_BITS, 10, vTexCoord * config.OutputSize.xy, frame);
+        hdr_pq = apply_dither_blue(hdr_pq, WORKING_BITS, 10, vTexCoord * config.OutputSize.xy, frame, 0xC6EF3720u);
         FragColor = vec4(clamp(hdr_pq, 0.0, 1.0), 1.0);
     } else {
         // SDR WCG output: apply CRT gamma directly to linear RGB
         vec3 final_gamma = crt_gamma(clamp(linear, 0.0, 1.0));
         int output_bits = 8 + 2 * int(COLOR_OUTPUT_BIT_DEPTH);
-        final_gamma = apply_dither_blue(final_gamma, WORKING_BITS, output_bits, vTexCoord * config.OutputSize.xy, frame);
+        final_gamma = apply_dither_blue(final_gamma, WORKING_BITS, output_bits, vTexCoord * config.OutputSize.xy, frame, 0xC6EF3720u);
         FragColor = vec4(clamp(final_gamma, 0.0, 1.0), 1.0);
     }
 
@@ -784,7 +784,7 @@ void main()
 
             // Combined glow color processing: compression + temperature shift
             // Apply selected dither in perceptual space before converting back to RGB.
-            float noise = tpdf_blue_noise(screen_coord * config.OutputSize.xy, frame);
+            float noise = tpdf_blue_noise(screen_coord * config.OutputSize.xy, frame, 0xBB67AE85u);
             float noise_power = db_to_linear_power(GLOW_DITHER);
 
             glow = process_glow_color(glow, GLOW_COMPRESSION, GLOW_TEMPERATURE, noise, noise_power);

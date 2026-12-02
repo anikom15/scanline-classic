@@ -687,6 +687,61 @@ int main() {
             subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
+    def test_txrx_span_streams_are_distinct(self):
+        compiler = shutil.which('g++')
+        if compiler is None:
+            self.skipTest('g++ is required to exercise shader functions')
+
+        common = (ROOT / 'shaders' / 'common.inc').read_text(encoding='utf-8')
+        noise = (ROOT / 'shaders' / 'noise-txrx-common.inc').read_text(encoding='utf-8')
+        span = shader_function(noise, 'int stochastic_delta_v_span(')
+        functions = [shader_function(common, 'uint hash_u32(')]
+        for name, define in (('pixel', 'SEND_PIXEL_DOMAIN'), ('dsp', None), ('iq', 'SEND_IQ_DOMAIN')):
+            variant = span.replace('stochastic_delta_v_span(', f'span_{name}(', 1)
+            if define:
+                variant = f'#define {define}\n{variant}\n#undef {define}'
+            functions.append(variant)
+        harness = r'''
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+using uint = unsigned int;
+using std::min; using std::max; using std::clamp;
+struct { uint FrameCount, CurrentSubFrame, TotalSubFrames; } global;
+float TXRX_NOISE_SAMPLING = 2.0f;
+'''
+        checks = r'''
+int main() {
+    using Fn = int (*)(int, int);
+    Fn streams[] = {span_pixel, span_dsp, span_iq};
+    for (float mode : {1.0f, 2.0f}) {
+        TXRX_NOISE_SAMPLING = mode;
+        for (uint frame : {0u, 42u}) {
+            global = {frame, 2u, 4u};
+            for (int a=0; a<3; ++a) for (int b=a+1; b<3; ++b) {
+                double sx=0, sy=0, xx=0, yy=0, xy=0;
+                int equal=0;
+                constexpr int n=32768;
+                for (int i=0; i<n; ++i) {
+                    double x=streams[a](i,8), y=streams[b](i,8);
+                    sx+=x; sy+=y; xx+=x*x; yy+=y*y; xy+=x*y;
+                    equal+=x==y;
+                }
+                double corr=(n*xy-sx*sy)/std::sqrt((n*xx-sx*sx)*(n*yy-sy*sy));
+                if (std::abs(corr)>0.03 || equal>n/20)
+                    throw std::runtime_error("noise domains reuse or correlate span streams");
+            }
+        }
+    }
+}
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / 'noise-streams.cpp'
+            executable = Path(temp) / 'noise-streams'
+            source.write_text(harness + '\n'.join(functions) + checks, encoding='utf-8')
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
+            subprocess.run([str(executable)], check=True)
+
     def test_direct_causal_noise_stages(self):
         compiler = shutil.which('g++')
         if compiler is None:

@@ -165,9 +165,9 @@ vec3 unlimit_ycbcr(vec3 ycbcr, int bits)
 }
 
 // Apply TPDF noise dithering before quantization
-// Input: value to dither, working bit depth, output bit depth, screen coordinates, frame count
+// Input: value, working and output bit depths, coordinates, frame and stream salt
 // Output: dithered value
-float apply_dither(float value, int working_bits, int output_bits, vec2 coord, uint frame)
+float apply_dither(float value, int working_bits, int output_bits, vec2 coord, uint frame, uint salt)
 {
     if (working_bits <= output_bits) {
         // No dithering needed if working bits are less than or equal to output bits
@@ -189,14 +189,14 @@ float apply_dither(float value, int working_bits, int output_bits, vec2 coord, u
     }
 
     // Add TPDF dither (integer pixel + frame-seeded)
-    float dither = tpdf_noise(coord, frame) * dither_amount;
+    float dither = tpdf_noise(coord, frame, salt) * dither_amount;
     return value + dither;
 }
 
 // Apply blue-noise-like TPDF dithering before quantization
-// Input: value to dither, working bit depth, output bit depth, screen coordinates, frame count
+// Input: value, working and output bit depths, coordinates, frame and stream salt
 // Output: dithered value
-float apply_dither_blue(float value, int working_bits, int output_bits, vec2 coord, uint frame)
+float apply_dither_blue(float value, int working_bits, int output_bits, vec2 coord, uint frame, uint salt)
 {
     if (working_bits <= output_bits) {
         // No dithering needed if working bits are less than or equal to output bits
@@ -218,14 +218,14 @@ float apply_dither_blue(float value, int working_bits, int output_bits, vec2 coo
     }
 
     // Add blue-noise-like TPDF dither (integer pixel + frame-seeded)
-    float dither = tpdf_blue_noise(coord, frame) * dither_amount;
+    float dither = tpdf_blue_noise(coord, frame, salt) * dither_amount;
     return value + dither;
 }
 
 // Apply 1D blue-noise-like TPDF dithering before quantization
-// Input: value to dither, working bit depth, output bit depth, screen coordinates, frame count
+// Input: value, working and output bit depths, coordinates, frame and stream salt
 // Output: dithered value
-float apply_dither_blue_1x(float value, int working_bits, int output_bits, vec2 coord, uint frame)
+float apply_dither_blue_1x(float value, int working_bits, int output_bits, vec2 coord, uint frame, uint salt)
 {
     if (working_bits <= output_bits) {
         // No dithering needed if working bits are less than or equal to output bits
@@ -247,37 +247,37 @@ float apply_dither_blue_1x(float value, int working_bits, int output_bits, vec2 
     }
 
     // Add 1D blue-noise-like TPDF dither (integer pixel + frame-seeded)
-    float dither = tpdf_blue_noise_1x(coord, frame) * dither_amount;
+    float dither = tpdf_blue_noise_1x(coord, frame, salt) * dither_amount;
     return value + dither;
 }
 
 // Apply TPDF noise dithering to a vector
-vec3 apply_dither(vec3 value, int working_bits, int output_bits, vec2 coord, uint frame)
+vec3 apply_dither(vec3 value, int working_bits, int output_bits, vec2 coord, uint frame, uint salt)
 {
     return vec3(
-        apply_dither(value.r, working_bits, output_bits, coord + vec2(0.0, 0.0), frame),
-        apply_dither(value.g, working_bits, output_bits, coord + vec2(1.0, 0.0), frame),
-        apply_dither(value.b, working_bits, output_bits, coord + vec2(2.0, 0.0), frame)
+        apply_dither(value.r, working_bits, output_bits, coord, frame, hash_u32(salt ^ 0u)),
+        apply_dither(value.g, working_bits, output_bits, coord, frame, hash_u32(salt ^ 1u)),
+        apply_dither(value.b, working_bits, output_bits, coord, frame, hash_u32(salt ^ 2u))
     );
 }
 
 // Apply blue-noise-like TPDF dithering to a vector
-vec3 apply_dither_blue(vec3 value, int working_bits, int output_bits, vec2 coord, uint frame)
+vec3 apply_dither_blue(vec3 value, int working_bits, int output_bits, vec2 coord, uint frame, uint salt)
 {
     return vec3(
-        apply_dither_blue(value.r, working_bits, output_bits, coord + vec2(0.0, 0.0), frame),
-        apply_dither_blue(value.g, working_bits, output_bits, coord + vec2(1.0, 0.0), frame),
-        apply_dither_blue(value.b, working_bits, output_bits, coord + vec2(2.0, 0.0), frame)
+        apply_dither_blue(value.r, working_bits, output_bits, coord, frame, hash_u32(salt ^ 0u)),
+        apply_dither_blue(value.g, working_bits, output_bits, coord, frame, hash_u32(salt ^ 1u)),
+        apply_dither_blue(value.b, working_bits, output_bits, coord, frame, hash_u32(salt ^ 2u))
     );
 }
 
 // Apply 1D blue-noise-like TPDF dithering to a vector
-vec3 apply_dither_blue_1x(vec3 value, int working_bits, int output_bits, vec2 coord, uint frame)
+vec3 apply_dither_blue_1x(vec3 value, int working_bits, int output_bits, vec2 coord, uint frame, uint salt)
 {
     return vec3(
-        apply_dither_blue_1x(value.r, working_bits, output_bits, coord + vec2(0.0, 0.0), frame),
-        apply_dither_blue_1x(value.g, working_bits, output_bits, coord + vec2(1.0, 0.0), frame),
-        apply_dither_blue_1x(value.b, working_bits, output_bits, coord + vec2(2.0, 0.0), frame)
+        apply_dither_blue_1x(value.r, working_bits, output_bits, coord, frame, hash_u32(salt ^ 0u)),
+        apply_dither_blue_1x(value.g, working_bits, output_bits, coord, frame, hash_u32(salt ^ 1u)),
+        apply_dither_blue_1x(value.b, working_bits, output_bits, coord, frame, hash_u32(salt ^ 2u))
     );
 }
 

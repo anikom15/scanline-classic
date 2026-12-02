@@ -180,7 +180,7 @@ void main()
                 config.FrameCount,
                 config.CurrentSubFrame,
                 config.TotalSubFrames);
-            ycbcr = apply_dither(ycbcr, working_bits, bits, screen_coord, frame);
+            ycbcr = apply_dither(ycbcr, working_bits, bits, screen_coord, frame, 0xB7E15163u);
         }
 
         // Quantize to output bit depth
@@ -214,8 +214,8 @@ void main()
             config.FrameCount,
             config.CurrentSubFrame,
             config.TotalSubFrames);
-        y = apply_dither(y, working_bits, bits, screen_coord, frame);
-        c = apply_dither(c, working_bits, bits, screen_coord + vec2(0.5, 0.5), frame);
+        y = apply_dither(y, working_bits, bits, screen_coord, frame, 0xB7E15163u);
+        c = apply_dither(c, working_bits, bits, screen_coord, frame, 0x8AED2A6Bu);
     }
 
     // Quantize to output bit depth

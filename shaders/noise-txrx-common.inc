@@ -383,8 +383,16 @@ int stochastic_delta_v_span(int sample_index, int lod_i)
     uint total = max(global.TotalSubFrames, 1u);
     uint subframe = clamp(global.CurrentSubFrame, 1u, total) - 1u;
     uint tick = global.FrameCount * total + subframe;
+    // The CV and RF variants can both appear in a single pipeline.
+#ifdef SEND_IQ_DOMAIN
+    const uint stream = 0x243F6A88u;
+#elif defined(SEND_PIXEL_DOMAIN)
+    const uint stream = 0x85A308D3u;
+#else
+    const uint stream = 0x13198A2Eu;
+#endif
     uint seed = hash_u32(uint(sample_index) ^ hash_u32(uint(lod_i) ^ 0xA511E9B3u) ^
-        hash_u32(tick ^ 0x6D2B79F5u));
+        hash_u32(hash_u32(tick ^ 0x6D2B79F5u) ^ stream));
     float u = float(hash_u32(seed) >> 8) * (1.0 / 16777216.0);
     if (TXRX_NOISE_SAMPLING > 1.5) {
         float v = float(hash_u32(seed ^ 0x63D83595u) >> 8) * (1.0 / 16777216.0);
