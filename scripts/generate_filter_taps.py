@@ -420,10 +420,10 @@ def calculate_filter_taps(root):
         _sigma(_constant(sharpener, 'SHARPNESS_SECONDARY_BANDWIDTH_HZ'), sharpener_attenuation),
         SYSTEM_DSP_HZ, sharpener_thresholds['emphasis2_sigma'])
     iq_h = _iq_hilbert_coefficients(thresholds['FILTER_THRESHOLD_ANALOG'])
-    iq_rf_menu = menus / 'iq-rf-filter.inc'
+    iq_rf_menu = menus / 'rf-filter.inc'
     iq_rf_transition = min(_parameter(iq_rf_menu, 'IQ_RF_UPPER_ROLLOFF')[0],
                            _parameter(iq_rf_menu, 'IQ_RF_VESTIGE_ROLLOFF')[0])
-    iq_rf_taps = math.ceil(_constant(shaders / 'iq-rf-filter-common.inc',
+    iq_rf_taps = math.ceil(_constant(shaders / 'rf-filter-common.inc',
                                     'IQ_RF_HAMMING_TRANSITION') *
                            (SYSTEM_DSP_HZ / 2.0e6) / iq_rf_transition) | 1
 
@@ -444,8 +444,8 @@ def calculate_filter_taps(root):
          {'Kaiser': rgb_kaiser}),
         ('sharpen.slang', 'SHARPEN_MAX_TAPS',
          {'primary Gaussian': primary, 'secondary Gaussian': secondary}),
-        ('cv-rf-iq.slang', 'CV_IQ_MAX_TAPS', {'Hilbert polyphase': len(iq_h)}),
-        ('iq-rf-filter-common.inc', 'IQ_RF_FILTER_MAX_TAPS', {'Hamming': iq_rf_taps}),
+        ('sys-cv-rf-iq.slang', 'CV_IQ_MAX_TAPS', {'Hilbert polyphase': len(iq_h)}),
+        ('rf-filter-common.inc', 'IQ_RF_FILTER_MAX_TAPS', {'Hamming': iq_rf_taps}),
     ]
 
 

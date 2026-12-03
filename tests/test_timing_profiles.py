@@ -1280,7 +1280,7 @@ int main() {
                             .read_text(encoding='utf-8'))
         self.assertFalse(any(value in ('misc/rf-palg.json', 'misc/rf-pali.json')
                               for value in preset['parameter_sets']))
-        parameters = (ROOT / 'shaders' / 'menus' / 'parameters' / 'iq-rf-filter.inc')
+        parameters = (ROOT / 'shaders' / 'menus' / 'parameters' / 'rf-filter.inc')
         source = parameters.read_text(encoding='utf-8')
         self.assertRegex(source, r'(?m)^#pragma parameter IQ_RF_REGION_MODE "[^"]+" 0\.0 0\.0 1\.0 1\.0$')
 
@@ -1353,7 +1353,7 @@ class TimingProfilePresetTests(unittest.TestCase):
                 referenced_shaders.add(shader)
                 with self.subTest(pipeline=name, shader=shader):
                     self.assertTrue((ROOT / 'shaders' / f'{shader}.slang').is_file())
-        standalone = {'3do-interpolation', 'display-ypbpr', 'famicom-special', 'filter', 'stock'}
+        standalone = {'3do-interpolation', 'display-ypbpr', 'famicom-special', 'stock'}
         active = {path.stem for path in (ROOT / 'shaders').glob('*.slang')}
         self.assertEqual(active - referenced_shaders, standalone)
         self.assertTrue((ROOT / 'shaders' / 'menus' / 'parameters' / 'famicom.inc').is_file())

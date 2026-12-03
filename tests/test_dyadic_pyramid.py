@@ -317,8 +317,7 @@ int main() {
         )
         for name in pipelines:
             with self.subTest(pipeline=name):
-                pipeline_root = ROOT / 'presetdata_legacy' / 'pipelines' / 'sys' if name == 'rgb-yc-cv.json' else root
-                data = json.loads((pipeline_root / name).read_text(encoding='utf-8'))
+                data = json.loads((root / name).read_text(encoding='utf-8'))
                 pixel = name in ('rgb.json', 'rgb-vga.json', 'famicom-rgb.json')
                 self.assertEqual(data['shaders']['noise-txrx'], 'noise-txrx-pixel' if pixel else 'noise-txrx-dsp')
                 keys = list(data['shaders'])
@@ -339,15 +338,16 @@ int main() {
                 self.assertNotIn('bandlimit', data['options'])
 
     def test_iq_noise_uses_half_rate_packed_geometry(self):
-        pipeline = json.loads((ROOT / 'presetdata' / 'pipelines' / 'sys'
-                               / 'rgb-ybr-cv-iq.json').read_text(encoding='utf-8'))
-        stages = list(pipeline['shaders'].items())
-        index = stages.index(('cv-iq', 'cv-rf-iq'))
-        self.assertEqual(stages[index - 1:index + 5], [
-            ('noise-cv', 'noise-txrx-dsp'), ('cv-iq', 'cv-rf-iq'),
-            ('iq-tx-filter', 'iq-tx-filter'), ('noise-txrx', 'noise-txrx-iq'),
-            ('iq-rx-filter', 'iq-rx-filter'), ('iq-cv', 'iq-rf-cv'),
-        ])
+        for pipeline_name in ('rgb-ybr-cv-iq.json', 'rgb-yc-cv-iq.json'):
+            pipeline = json.loads((ROOT / 'presetdata' / 'pipelines' / 'sys'
+                                   / pipeline_name).read_text(encoding='utf-8'))
+            stages = list(pipeline['shaders'].items())
+            index = stages.index(('cv-iq', 'sys-cv-rf-iq'))
+            self.assertEqual(stages[index - 1:index + 5], [
+                ('noise-cv', 'noise-txrx-dsp'), ('cv-iq', 'sys-cv-rf-iq'),
+                ('iq-tx-filter', 'sys-iq-filter'), ('noise-txrx', 'noise-txrx-iq'),
+                ('iq-rx-filter', 'display-iq-filter'), ('iq-cv', 'display-cv-rf-iq'),
+            ])
         wrapper = (ROOT / 'shaders' / 'noise-txrx-iq.slang').read_text(encoding='utf-8')
         self.assertIn('#define SEND_IQ_DOMAIN', wrapper)
         self.assertIn('#include "noise-txrx-common.inc"', wrapper)

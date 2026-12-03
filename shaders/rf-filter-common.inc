@@ -1,4 +1,4 @@
-// Filename: iq-rf-filter-common.inc
+// Filename: rf-filter-common.inc
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -17,11 +17,11 @@
 //
 // Complex RF-envelope channel filters, sampled at DSP_SD_IQ_WORKING_FS.
 #define IQ_FILTER_DOMAIN
-#include "cv-iq-common.inc"
+#include "rf-common.inc"
 #include "region-select.inc"
 #include "rf-region.inc"
 #include "window.inc"
-#include "menus/parameters/iq-rf-filter.inc"
+#include "menus/parameters/rf-filter.inc"
 
 const float IQ_RF_HAMMING_TRANSITION = 3.3;
 const float IQ_RF_CONSUMER_SHELF_OFFSET_MHZ = 0.15;

@@ -43,8 +43,8 @@ checks both the pixel-domain source and working-domain destination.
 `display-cv.slang` - Gaussian notch/bandpass and line-comb separation
 `display-yc-demod.slang` - PAL simple, delay-line, or adaptive chroma decoding
 `sharpen.slang` - dual Gaussian luma bandpass enhancement
-`cv-rf-iq.slang` / `iq-rf-cv.slang` - half-rate RF-envelope conversion and coherent demodulation
-`iq-tx-filter.slang` / `iq-rx-filter.slang` - complex RF-envelope channel filters
+`sys-cv-rf-iq.slang` / `display-cv-rf-iq.slang` - half-rate RF-envelope conversion and coherent demodulation
+`sys-iq-filter.slang` / `display-iq-filter.slang` - complex RF-envelope channel filters
 
 The chroma-filter tap cap also covers the trap filter's 0.3 MHz minimum
 prototype width.
@@ -53,8 +53,8 @@ The system lowpass designs share Gaussian gain and Butterworth cutoff and
 prewarped-coefficient calculations in `lowpass.inc`, while retaining their separate guards,
 tap limits and delay handling.
 
-The `rgb-ybr-cv-iq` pipeline uses `cv-rf-iq`, TX filtering,
-`noise-txrx-iq`, RX filtering and `iq-rf-cv`. The conversion anti-aliases the
+The `rgb-ybr-cv-iq` pipeline uses `sys-cv-rf-iq`, TX filtering,
+`noise-txrx-iq`, RX filtering and `display-cv-rf-iq`. The conversion anti-aliases the
 32 MHz composite stream before forming a real 16 MHz envelope; reconstruction
 interpolates its in-phase component. Both use a halfband derived from the
 generated Hilbert window. The RF filters use Hamming-windowed complex FIRs;

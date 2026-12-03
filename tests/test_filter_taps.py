@@ -130,7 +130,7 @@ int main() {
         self.assertEqual(int(match.group(1)), len(h))
         for value, offset in zip(values, sorted(h)):
             self.assertAlmostEqual(value, h[offset], places=11)
-        shader = (ROOT / 'shaders' / 'cv-iq-vertex.inc').read_text(encoding='utf-8')
+        shader = (ROOT / 'shaders' / 'rf-vertex.inc').read_text(encoding='utf-8')
         self.assertIn('IQLength = ceil(CVLength * (DSP_SD_IQ_WORKING_FS / DSP_SD_WORKING_FS));', shader)
         self.assertIn('IQWidth = contract_pixel_packed_width(IQLength);', shader)
 
@@ -140,7 +140,7 @@ int main() {
         if compiler is None:
             self.skipTest('g++ is required to exercise shader functions')
         window = (ROOT / 'shaders' / 'window.inc').read_text(encoding='utf-8')
-        rf = (ROOT / 'shaders' / 'iq-rf-filter-common.inc').read_text(encoding='utf-8')
+        rf = (ROOT / 'shaders' / 'rf-filter-common.inc').read_text(encoding='utf-8')
         functions = '\n'.join((
             re.search(r'^const float IQ_RF_CONSUMER_SHELF_OFFSET_MHZ = [^;]+;', rf, re.MULTILINE).group(),
             shader_function(window, 'float hamming('),
@@ -150,7 +150,7 @@ int main() {
         functions = re.sub(r'(?<![\w.])(\d+\.\d+(?:[eE][+-]?\d+)?)\b', r'\1f', functions)
         source = self.root / 'rf-response.cpp'
         executable = self.root / 'rf-response'
-        cap = self.results()['iq-rf-filter-common.inc']['Hamming']
+        cap = self.results()['rf-filter-common.inc']['Hamming']
         source.write_text(r'''
 #include <algorithm>
 #include <cmath>
@@ -280,10 +280,10 @@ int main() {
             self.skipTest('g++ is required to exercise shader functions')
         h = _iq_hilbert_coefficients(0.01)
         coefficients = ','.join(f'{h[k]:.12e}f' for k in sorted(h))
-        common = (ROOT / 'shaders' / 'cv-iq-common.inc').read_text(encoding='utf-8')
-        analyse = shader_function((ROOT / 'shaders' / 'cv-rf-iq.slang').read_text(encoding='utf-8'),
+        common = (ROOT / 'shaders' / 'rf-common.inc').read_text(encoding='utf-8')
+        analyse = shader_function((ROOT / 'shaders' / 'sys-cv-rf-iq.slang').read_text(encoding='utf-8'),
                                   'void main(').replace('void main(', 'void analyse(')
-        synthesise = shader_function((ROOT / 'shaders' / 'iq-rf-cv.slang').read_text(encoding='utf-8'),
+        synthesise = shader_function((ROOT / 'shaders' / 'display-cv-rf-iq.slang').read_text(encoding='utf-8'),
                                      'void main(').replace('void main(', 'void synthesise(')
         interpolation = shader_function(common, 'float rf_iq_interpolation_tap(')
         source = self.root / 'rf-conversion.cpp'
@@ -353,13 +353,13 @@ int main() {
         compiler = shutil.which('g++')
         if compiler is None:
             self.skipTest('g++ is required to exercise shader functions')
-        menu = (ROOT / 'shaders' / 'menus' / 'parameters' / 'iq-rf-filter.inc').read_text(encoding='utf-8')
+        menu = (ROOT / 'shaders' / 'menus' / 'parameters' / 'rf-filter.inc').read_text(encoding='utf-8')
         self.assertRegex(menu, r'(?m)^#pragma parameter IQ_RF_TRACKING "Tracking \(%\)" 50\.0 0\.0 100\.0 1\.0$')
-        rf = (ROOT / 'shaders' / 'iq-rf-filter-common.inc').read_text(encoding='utf-8')
+        rf = (ROOT / 'shaders' / 'rf-filter-common.inc').read_text(encoding='utf-8')
         region = (ROOT / 'shaders' / 'region-select.inc').read_text(encoding='utf-8')
         rf_region = (ROOT / 'shaders' / 'rf-region.inc').read_text(encoding='utf-8')
         window = (ROOT / 'shaders' / 'window.inc').read_text(encoding='utf-8')
-        fragment = (ROOT / 'shaders' / 'iq-rf-filter-fragment.inc').read_text(encoding='utf-8')
+        fragment = (ROOT / 'shaders' / 'rf-filter-fragment.inc').read_text(encoding='utf-8')
         functions = '\n'.join((
             re.search(r'^const float IQ_RF_CONSUMER_SHELF_OFFSET_MHZ = [^;]+;', rf, re.MULTILINE).group(),
             shader_function(window, 'float hamming('),
@@ -374,7 +374,7 @@ int main() {
         functions = re.sub(r'(?<![\w.])(\d+\.\d+(?:[eE][+-]?\d+)?)\b', r'\1f', functions)
         source = self.root / 'rf-filter.cpp'
         executable = self.root / 'rf-filter'
-        cap = self.results()['iq-rf-filter-common.inc']['Hamming']
+        cap = self.results()['rf-filter-common.inc']['Hamming']
         source.write_text(r'''
 #include <algorithm>
 #include <cmath>
@@ -485,9 +485,8 @@ int main() {
 
     def test_sys_yc_pipelines_use_split_filters(self):
         for filename in ('rgb-yc.json', 'rgb-yc-cv.json', 'rgb-yc-cv-iq.json'):
-            data_root = 'presetdata' if filename == 'rgb-yc.json' else 'presetdata_legacy'
             pipeline = json.loads(
-                (ROOT / data_root / 'pipelines' / 'sys' / filename).read_text(encoding='utf-8'))
+                (ROOT / 'presetdata' / 'pipelines' / 'sys' / filename).read_text(encoding='utf-8'))
             shaders = pipeline['shaders']
             self.assertEqual(shaders['filter-c'], 'sys-yc-chroma-filter')
             self.assertEqual(shaders['filter-y'], 'sys-yc-luma-filter')

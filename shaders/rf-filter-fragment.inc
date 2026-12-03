@@ -1,4 +1,4 @@
-// Filename: iq-rf-filter-fragment.inc
+// Filename: rf-filter-fragment.inc
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -15,7 +15,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-#include "cv-iq-fragment.inc"
+#include "rf-fragment.inc"
 
 void main()
 {

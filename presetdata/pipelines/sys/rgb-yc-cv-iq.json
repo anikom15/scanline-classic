@@ -1,0 +1,29 @@
+{
+    "shaders" : {
+        "frame" : "frameh",
+        "sync" : "sys-sync",
+        "noise-dac" : "noise-dac",
+        "noise-trace" : "noise-trace",
+        "bandlimit" : "sys-bandlimit",
+        "mod" : "sys-yc",
+        "filter-c" : "sys-yc-chroma-filter",
+        "filter-y" : "sys-yc-luma-filter",
+        "amp" : "sys-cv-amp",
+        "noise-cv" : "noise-txrx-dsp",
+        "cv-iq" : "sys-cv-rf-iq",
+        "iq-tx-filter" : "sys-iq-filter",
+        "noise-txrx" : "noise-txrx-iq",
+        "iq-rx-filter" : "display-iq-filter",
+        "iq-cv" : "display-cv-rf-iq"
+    },
+    "options" : {
+        "frame" : {
+            "scale_type" : ["absolute", "absolute"],
+            "scale" : [2048.0, 2048.0]
+        },
+        "bandlimit" : {
+            "scale_type" : ["absolute", "absolute"],
+            "scale" : [1024.0, 1024.0]
+        }
+    }
+}

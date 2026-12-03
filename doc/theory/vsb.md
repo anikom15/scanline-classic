@@ -14,11 +14,11 @@ Vestigial Sideband (VSB) modulation is the transmission method used by analog te
 Scanline Classic's legacy RF path approximates VSB in an analytic I/Q path.
 
 The new DSP RF path uses a complex RF envelope rather than the legacy
-analytic-IQ approximation described below. `cv-rf-iq` anti-aliases and
-downsamples composite to a real envelope; `iq-tx-filter` applies either a
+analytic-IQ approximation described below. `sys-cv-rf-iq` anti-aliases and
+downsamples composite to a real envelope; `sys-iq-filter` applies either a
 consumer asymmetric bandpass (default) or a complementary VSB response;
-`noise-txrx-iq` adds channel noise; `iq-rx-filter` applies the consumer
-bandpass; and `iq-rf-cv` coherently demodulates and interpolates back to
+`noise-txrx-iq` adds channel noise; `display-iq-filter` applies the consumer
+bandpass; and `display-cv-rf-iq` coherently demodulates and interpolates back to
 composite. The legacy `iq-noise` and weighted demodulator are not used in
 this path. The consumer TX adds an upper-sideband shelf 0.15 MHz above the
 vestigial edge to preserve chroma gain without changing DC; it is still

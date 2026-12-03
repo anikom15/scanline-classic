@@ -1,6 +1,6 @@
 #version 450
 
-// Filename: iq-rx-filter.slang
+// Filename: display-iq-filter.slang
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -17,13 +17,13 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-#pragma name IQRxFilter
+#pragma name DisplayIqFilter
 #pragma format R16G16_SFLOAT
 
-#include "iq-rf-filter-common.inc"
+#include "rf-filter-common.inc"
 
 #pragma stage vertex
-#include "cv-iq-vertex.inc"
+#include "rf-vertex.inc"
 
 #pragma stage fragment
-#include "iq-rf-filter-fragment.inc"
+#include "rf-filter-fragment.inc"

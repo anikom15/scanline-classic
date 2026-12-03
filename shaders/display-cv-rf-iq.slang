@@ -1,6 +1,6 @@
 #version 450
 
-// Filename: cv-rf-iq.slang
+// Filename: display-cv-rf-iq.slang
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -16,39 +16,41 @@
 //
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
-// Composite to a real, half-rate RF envelope, with anti-alias filtering.
-#pragma name CVRFIQ
-#pragma format R16G16_SFLOAT
+// Coherent demodulation and halfband interpolation of the RF envelope.
+#pragma name DisplayCvRfIq
+#pragma format R16_SFLOAT
 
-#define CV_IQ_ANALYSIS
-#define CV_RF_IQ_ANALYSIS
-#include "cv-iq-common.inc"
+#define IQ_RF_CV_SYNTHESIS
+#include "rf-common.inc"
 
 #pragma stage vertex
-#include "cv-iq-vertex.inc"
+#include "rf-vertex.inc"
 
 #pragma stage fragment
-#include "cv-iq-fragment.inc"
+#include "rf-fragment.inc"
 
 void main()
 {
     vec2 pixel = floor(vTexCoord * config.OutputSize.xy);
-    float index = pixel.y * IQWidth + pixel.x;
+    float index = pixel.y * CVWidth + pixel.x;
     if (TextureFits < 0.5) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    if (pixel.x >= IQWidth || index >= IQLength) {
+    if (pixel.x >= CVWidth || index >= CVLength) {
         FragColor = vec4(0.0);
         return;
     }
-    float center = 2.0 * index;
-    float even = fetch_input_sample(Source, config.SourceSize.xy, center, CVWidth, CVLength - 1.0).r;
-    float odd = 0.0;
-    for (int k = 0; k < CV_IQ_MAX_TAPS; ++k) {
-        float offset = float(2 * k - (CV_IQ_MAX_TAPS - 1));
-        odd += rf_iq_interpolation_tap(k) * fetch_input_sample(
-            Source, config.SourceSize.xy, center - offset, CVWidth, CVLength - 1.0).r;
+    float value = 0.0;
+    if (mod(index, 2.0) < 0.5) {
+        value = fetch_input_sample(Source, config.SourceSize.xy, index * 0.5, IQWidth, IQLength - 1.0).r;
+    } else {
+        for (int k = 0; k < CV_IQ_MAX_TAPS; ++k) {
+            float offset = float(2 * k - (CV_IQ_MAX_TAPS - 1));
+            value += rf_iq_interpolation_tap(k) * fetch_input_sample(Source, config.SourceSize.xy,
+                (index - offset) * 0.5, IQWidth, IQLength - 1.0).r;
+        }
+        value /= InterpGain;
     }
-    FragColor = vec4(0.5 * (even + odd / InterpGain), 0.0, 0.0, 1.0);
+    FragColor = vec4(value, 0.0, 0.0, 1.0);
 }

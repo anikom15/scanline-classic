@@ -7,11 +7,11 @@
         "sum" : "sum",
         "bandlimit" : "sys-bandlimit-cv",
         "amp" : "sys-cv-amp",
-        "cv-iq" : "cv-rf-iq",
-        "iq-tx-filter" : "iq-tx-filter",
+        "cv-iq" : "sys-cv-rf-iq",
+        "iq-tx-filter" : "sys-iq-filter",
         "noise-txrx" : "noise-txrx-iq",
-        "iq-rx-filter" : "iq-rx-filter",
-        "iq-cv" : "iq-rf-cv"
+        "iq-rx-filter" : "display-iq-filter",
+        "iq-cv" : "display-cv-rf-iq"
     },
     "options" : {
         "frame" : {

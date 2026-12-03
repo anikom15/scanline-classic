@@ -4,7 +4,7 @@
   "title" : "Mega Drive RF shader set",
   "description" : "A/V was included for all NTSC consoles.",
   "pipelines" : [
-    "sys/rgb-ybr-cv-iq.json",
+    "sys/rgb-yc-cv-iq.json",
     "disp/crt-cv-sd.json",
     "misc/post.json"
   ],
