@@ -32,6 +32,7 @@
 // channels of the input signal.  The fourth channel can be used for
 // sync or any other passband metadata.
 
+// lint: allow-stage-template
 #include "common.inc"
 #include "lowpass.inc"
 #include "filter-taps.inc"

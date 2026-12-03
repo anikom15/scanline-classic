@@ -29,6 +29,7 @@
 // When the filter is bypassed for debugging, nearest-sample Dirac evaluation
 // is used. Under crispy mode, a ZOH area-average resample path is used.
 
+// lint: allow-stage-template
 #pragma name DisplayRGBBandlimitFIR
 #pragma format R16G16B16A16_SFLOAT
 

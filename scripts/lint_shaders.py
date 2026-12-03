@@ -31,7 +31,7 @@ focused style baseline:
   exceed the runtime-safe limit for these shaders.
 - Unused includes: in strict mode, direct #include directives whose exported
   symbols are not referenced by the host file are flagged unless the include
-  defines a main function (exempt: menu shaders).
+  defines a main function or contains only menu parameter metadata.
 
 Notes:
 - Function declarations and shader declaration blocks (layout/uniform/struct)
@@ -42,10 +42,21 @@ Notes:
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import re
 import sys
+import tempfile
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
+
+if __package__:
+    from .generate_filter_taps import generate_filter_taps
+    from .generate_timing_profiles import generate_timing_profiles
+else:
+    from generate_filter_taps import generate_filter_taps
+    from generate_timing_profiles import generate_timing_profiles
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -74,9 +85,11 @@ STAGE_PATTERN = re.compile(r"^\s*#pragma\s+stage\s+(vertex|fragment)\b")
 INCLUDE_PATTERN = re.compile(r'^\s*#include\s+"([^"]+)"')
 MAIN_FUNCTION_PATTERN = re.compile(r"\bvoid\s+main\s*\([^;{}]*\)\s*\{", re.DOTALL)
 ALLOW_STAGE_LOCAL_DIRECTIVE = "lint: allow-stage-local"
+ALLOW_STAGE_TEMPLATE_DIRECTIVE = "lint: allow-stage-template"
 ALLOW_UNUSED_INCLUDE_DIRECTIVE = "lint: allow-unused-include"
 PRAGMA_PARAMETER_SYMBOL_PATTERN = re.compile(r'^\s*#pragma\s+parameter\s+(\w+)\b')
 DEFINE_EXPORT_PATTERN = re.compile(r'^\s*#define\s+(\w+)\b')
+DEFINE_VALUE_PATTERN = re.compile(r'^\s*#\s*define\s+(\w+)(?:\([^)]*\))?\s+(.+)$')
 PREPROCESSOR_CHECK_PATTERN = re.compile(r"^\s*#\s*(if|ifdef|ifndef|elif)\b")
 PREPROCESSOR_CONDITIONAL_START_PATTERN = re.compile(r"^\s*#\s*(?:if|ifdef|ifndef)\b")
 PREPROCESSOR_CONDITIONAL_END_PATTERN = re.compile(r"^\s*#\s*endif\b")
@@ -382,8 +395,8 @@ def check_shader_stage_flow(path: Path, lines: list[str], issues: list[LintIssue
 
     Invariants:
         Include-expanded .slang files must expose exactly one vertex and one
-        fragment marker. Wrapper shaders with no local stage markers are allowed
-        when includes supply the flow.
+        fragment marker in order. Include stage templates require an explicit
+        lint directive and the same marker sequence.
 
     Side effects:
         Reads direct includes while resolving effective stage markers and mutates
@@ -398,6 +411,13 @@ def check_shader_stage_flow(path: Path, lines: list[str], issues: list[LintIssue
     ext = path.suffix.lower()
 
     if ext == ".inc":
+        if any(ALLOW_STAGE_TEMPLATE_DIRECTIVE in line.lower() for line in lines):
+            if [stage for _, stage in stage_markers] != ["vertex", "fragment"]:
+                issues.append(LintIssue(
+                    path=path, line=stage_markers[0][0] if stage_markers else 1,
+                    message="Stage template must declare exactly one vertex stage followed by one fragment stage",
+                ))
+            return
         for line_no, stage in stage_markers:
             issues.append(
                 LintIssue(
@@ -444,6 +464,13 @@ def check_shader_stage_flow(path: Path, lines: list[str], issues: list[LintIssue
     if len(effective_vertex) != 1 or len(effective_fragment) != 1:
         return
 
+    if [stage for _, _, stage in effective_markers] != ["vertex", "fragment"]:
+        issues.append(LintIssue(
+            path=path, line=1,
+            message="Shader flow violation: vertex shader section must appear before fragment shader section",
+        ))
+        return
+
     # Wrapper shaders may intentionally contribute no local stage declarations,
     # relying on included shader files to provide the full stage flow.
     if not stage_markers:
@@ -473,18 +500,30 @@ def check_shader_stage_flow(path: Path, lines: list[str], issues: list[LintIssue
 
     universal_symbols = collect_universal_symbols(lines, universal_end_idx=vertex_line - 1)
     symbol_by_name = {symbol.name: symbol for symbol in universal_symbols}
+    macro_definitions: dict[str, list[str]] = {}
+    for line in cleaned_lines[:vertex_line - 1]:
+        match = DEFINE_VALUE_PATTERN.match(line)
+        if match and match.group(1) not in symbol_by_name:
+            macro_definitions.setdefault(match.group(1), []).append(match.group(2))
+    tracked_names = set(symbol_by_name) | set(macro_definitions)
     refs: dict[str, set[str]] = {}
     for symbol in universal_symbols:
         dependencies: set[str] = set()
-        for candidate_name in symbol_by_name:
+        for candidate_name in tracked_names:
             if candidate_name == symbol.name:
                 continue
             if has_word(symbol.definition_text, candidate_name):
                 dependencies.add(candidate_name)
         refs[symbol.name] = dependencies
 
-    used_in_vertex = {symbol.name for symbol in universal_symbols if has_word(vertex_text, symbol.name)}
-    used_in_fragment = {symbol.name for symbol in universal_symbols if has_word(fragment_text, symbol.name)}
+    for name, definitions in macro_definitions.items():
+        refs[name] = {
+            candidate for candidate in tracked_names
+            if candidate != name and any(has_word(definition, candidate) for definition in definitions)
+        }
+
+    used_in_vertex = {name for name in tracked_names if has_word(vertex_text, name)}
+    used_in_fragment = {name for name in tracked_names if has_word(fragment_text, name)}
 
     changed = True
     while changed:
@@ -1035,103 +1074,6 @@ def choose_demotions_for_required_space(
     if total < required_bytes:
         return []
     return selected
-
-
-def auto_fix_header_optional_section_order(path: Path, lines: list[str]) -> tuple[list[str], bool]:
-    """Return lines with optional header directives reordered for a .slang file.
-
-    Args:
-        path: Candidate file; non-.slang files and missing headers are untouched.
-        lines: Source lines to inspect. The input list is not mutated.
-
-    Returns:
-        ``(updated_lines, changed)``. ``changed`` is false when no recognized
-        directive block or reordering was needed.
-
-    Invariants:
-        Reordering is limited to name, format, include, include_optional, and
-        parameter directives after the copyright block.
-
-    Side effects:
-        None. This pure helper returns a copied list only; ``lint_one_file`` is
-        responsible for writing autofixes to disk.
-    """
-    if path.suffix.lower() != ".slang" or not lines:
-        return lines, False
-
-    version_idx = next((idx for idx, line in enumerate(lines) if VERSION_PATTERN.match(line)), None)
-    if version_idx is None:
-        return lines, False
-
-    expected_filename_line = version_idx + 2
-    separator_idx = expected_filename_line + 1
-    if expected_filename_line >= len(lines) or separator_idx >= len(lines):
-        return lines, False
-
-    copyright_idx = next((idx for idx, line in enumerate(lines) if COPYRIGHT_START_PATTERN.match(line)), None)
-    if copyright_idx is None:
-        return lines, False
-
-    section_start = copyright_idx
-    while section_start < len(lines) and lines[section_start].lstrip().startswith("//"):
-        section_start += 1
-
-    # Gather the optional directive block exactly as check_header_section_order scans.
-    idx = section_start
-    captured: list[tuple[str, str]] = []
-    while idx < len(lines):
-        line = lines[idx]
-        stripped = line.strip()
-        if not stripped:
-            idx += 1
-            continue
-
-        if PRAGMA_NAME_PATTERN.match(line):
-            captured.append(("name", line))
-        elif PRAGMA_FORMAT_PATTERN.match(line):
-            captured.append(("format", line))
-        elif INCLUDE_PATTERN.match(line):
-            captured.append(("include", line))
-        elif line.lstrip().startswith("#pragma include_optional"):
-            captured.append(("include_optional", line))
-        elif PRAGMA_PARAMETER_PATTERN.match(line):
-            captured.append(("parameter", line))
-        else:
-            break
-        idx += 1
-
-    if not captured:
-        return lines, False
-
-    order = ["name", "format", "include", "include_optional", "parameter"]
-    grouped: dict[str, list[str]] = {key: [] for key in order}
-    for kind, line in captured:
-        grouped[kind].append(line)
-
-    reordered: list[str] = []
-    for kind in order:
-        reordered.extend(grouped[kind])
-
-    original_lines = [line for _, line in captured]
-    if reordered == original_lines:
-        return lines, False
-
-    # Rewrite only the directive lines in-place; preserve spacing/comments around block.
-    new_lines = list(lines)
-    write_idx = 0
-    for probe in range(section_start, idx):
-        line = lines[probe]
-        if (
-            PRAGMA_NAME_PATTERN.match(line)
-            or PRAGMA_FORMAT_PATTERN.match(line)
-            or INCLUDE_PATTERN.match(line)
-            or line.lstrip().startswith("#pragma include_optional")
-            or PRAGMA_PARAMETER_PATTERN.match(line)
-        ):
-            new_lines[probe] = reordered[write_idx]
-            write_idx += 1
-
-    return new_lines, True
 
 
 def preprocessor_depths(lines: list[str]) -> list[int]:
@@ -1926,6 +1868,75 @@ def check_options_include_requirement(path: Path, lines: list[str], issues: list
     )
 
 
+@lru_cache(maxsize=1)
+def generated_shader_includes() -> dict[str, list[str]]:
+    """Generate the build-only includes in a temporary directory for linting."""
+    with tempfile.TemporaryDirectory() as temp_dir:
+        output = Path(temp_dir)
+        with contextlib.redirect_stdout(io.StringIO()):
+            generate_filter_taps(ROOT, output)
+            generate_timing_profiles(ROOT, output)
+        return {
+            name: (output / name).read_text(encoding="utf-8").splitlines()
+            for name in ("filter-taps.inc", "timing-profiles.inc")
+        }
+
+
+def check_transitive_options_order(path: Path, lines: list[str], issues: list[LintIssue]) -> None:
+    """Check that options are loaded before OPTION checks in the include-expanded shader."""
+    if path.suffix.lower() != ".slang":
+        return
+
+    shader_root = DEFAULT_SHADER_DIR.resolve()
+    stack: set[Path] = set()
+
+    def scan(current: Path, source: list[str], options_seen: bool, anchor: int | None) -> bool:
+        current = current.resolve()
+        stack.add(current)
+        for idx, line in enumerate(strip_comments_lines(source), 1):
+            report_line = anchor if anchor is not None else idx
+            if INCLUDE_OPTIONS_CFG_PATTERN.match(line):
+                options_seen = True
+            elif PREPROCESSOR_CHECK_PATTERN.match(line) and OPTION_TOKEN_PATTERN.search(line):
+                if not options_seen:
+                    issues.append(LintIssue(
+                        path, report_line,
+                        f"Options include order violation: {current.name}:{idx} checks an OPTION "
+                        "before the optional options include",
+                    ))
+                    break
+            else:
+                match = INCLUDE_PATTERN.match(line)
+                if not match:
+                    continue
+                target = match.group(1)
+                include_path = (current.parent / target).resolve()
+                include_lines: list[str]
+                if include_path.is_file():
+                    include_lines = include_path.read_text(encoding="utf-8").splitlines()
+                elif (target in ("filter-taps.inc", "timing-profiles.inc") and
+                      include_path == shader_root / target):
+                    include_lines = generated_shader_includes()[target]
+                else:
+                    issues.append(LintIssue(
+                        path, report_line, f"Shader include not found: '{target}' in {current.name}:{idx}",
+                    ))
+                    break
+                if include_path in stack:
+                    issues.append(LintIssue(
+                        path, report_line, f"Shader include cycle at {current.name}:{idx}: '{target}'",
+                    ))
+                    break
+                issue_count = len(issues)
+                options_seen = scan(include_path, include_lines, options_seen, report_line)
+                if len(issues) != issue_count:
+                    break
+        stack.remove(current)
+        return options_seen
+
+    scan(path, lines, False, None)
+
+
 def check_header_section_order(path: Path, lines: list[str], issues: list[LintIssue]) -> None:
     """Validate filename, copyright, and optional-header ordering.
 
@@ -1950,6 +1961,12 @@ def check_header_section_order(path: Path, lines: list[str], issues: list[LintIs
     version_idx = next((idx for idx, line in enumerate(lines) if VERSION_PATTERN.match(line)), None)
     if version_idx is None:
         return
+
+    if version_idx != 0:
+        issues.append(LintIssue(
+            path=path, line=version_idx + 1,
+            message="Header order violation: '#version' must be the first line",
+        ))
 
     expected_filename_line = version_idx + 2
     if expected_filename_line >= len(lines):
@@ -2041,14 +2058,7 @@ def check_header_section_order(path: Path, lines: list[str], issues: list[LintIs
     while section_end < len(lines) and lines[section_end].lstrip().startswith("//"):
         section_end += 1
 
-    state_order = {
-        "name": 0,
-        "format": 1,
-        "include": 2,
-        "include_optional": 3,
-        "parameter": 4,
-    }
-    seen_state = -1
+    seen_format = False
 
     for idx in range(section_end, len(lines)):
         stripped = lines[idx].strip()
@@ -2056,37 +2066,20 @@ def check_header_section_order(path: Path, lines: list[str], issues: list[LintIs
             continue
 
         if PRAGMA_NAME_PATTERN.match(lines[idx]):
-            current = state_order["name"]
-            label = "#pragma name"
+            if seen_format:
+                issues.append(LintIssue(
+                    path=path, line=idx + 1,
+                    message="Header section order violation: '#pragma name' must precede '#pragma format'",
+                ))
+                break
         elif PRAGMA_FORMAT_PATTERN.match(lines[idx]):
-            current = state_order["format"]
-            label = "#pragma format"
-        elif INCLUDE_PATTERN.match(lines[idx]):
-            current = state_order["include"]
-            label = "#include"
-        elif lines[idx].lstrip().startswith("#pragma include_optional"):
-            current = state_order["include_optional"]
-            label = "#pragma include_optional"
-        elif PRAGMA_PARAMETER_PATTERN.match(lines[idx]):
-            current = state_order["parameter"]
-            label = "#pragma parameter"
+            seen_format = True
+        elif (INCLUDE_PATTERN.match(lines[idx]) or
+              lines[idx].lstrip().startswith("#pragma include_optional") or
+              PRAGMA_PARAMETER_PATTERN.match(lines[idx])):
+            continue
         else:
             break
-
-        if current < seen_state:
-            issues.append(
-                LintIssue(
-                    path=path,
-                    line=idx + 1,
-                    message=(
-                        "Header section order violation: expected optional sections after copyright block in order "
-                        "'#pragma name', '#pragma format', '#include', '#pragma include_optional', '#pragma parameter'"
-                    ),
-                )
-            )
-            break
-
-        seen_state = current
 
 
 def collect_include_exports(include_path: Path) -> set[str]:
@@ -2143,7 +2136,9 @@ def check_unused_includes(path: Path, lines: list[str], issues: list[LintIssue])
     Only runs on .slang files outside of the menus/ subdirectory. Menu shaders
     aggregate #pragma parameter directives for RetroArch by design and are exempt.
 
-    A comment containing 'lint: allow-unused-include' on the line immediately
+    Pure parameter includes under menus/parameters/ provide menu metadata and
+    need not be referenced directly in the shader. A comment containing
+    'lint: allow-unused-include' on the line immediately
     preceding the include suppresses the diagnostic for that include.
 
     Args:
@@ -2187,6 +2182,17 @@ def check_unused_includes(path: Path, lines: list[str], issues: list[LintIssue])
         if include_has_main_function(include_path):
             continue
 
+        parts = include_path.parts
+        is_parameter_file = any(
+            parts[index:index + 2] == ("menus", "parameters")
+            for index in range(len(parts) - 1)
+        )
+        if is_parameter_file:
+            include_lines = strip_comments_lines(include_path.read_text(encoding="utf-8").splitlines())
+            if (any(PRAGMA_PARAMETER_PATTERN.match(line) for line in include_lines) and
+                    all(not line.strip() or PRAGMA_PARAMETER_PATTERN.match(line) for line in include_lines)):
+                continue
+
         exports = collect_include_exports(include_path)
         if not exports:
             # No extractable named symbols (e.g. pure stage-flow or struct-only
@@ -2222,7 +2228,7 @@ def lint_one_file(
     Args:
         fix: Apply whitespace, tab, blank-line, and trailing-newline fixes.
         strict_structure: Enable structural checks.
-        fix_structure: Apply supported strict structural header/block autofixes.
+        fix_structure: Apply supported strict structural block autofixes.
         dry_run: Report potential structural/formatting changes without writing.
 
     Returns:
@@ -2240,9 +2246,6 @@ def lint_one_file(
     changed = False
 
     if fix_structure and strict_structure and path.suffix.lower() == ".slang":
-        lines, header_changed = auto_fix_header_optional_section_order(path, lines)
-        if header_changed:
-            changed = True
         for _ in range(3):
             lines, struct_changed = structural_autofix_push_ubo(lines)
             if not struct_changed:
@@ -2293,12 +2296,13 @@ def lint_one_file(
 
     check_control_kr_braces(path, lines, issues)
     check_unconditional_preprocessor_directives(path, lines, issues)
-    check_options_include_requirement(path, lines, issues)
-
     if strict_structure:
+        check_transitive_options_order(path, lines, issues)
         check_header_section_order(path, lines, issues)
         check_shader_stage_flow(path, lines, issues)
         check_unused_includes(path, lines, issues)
+    else:
+        check_options_include_requirement(path, lines, issues)
 
     if path.suffix.lower() == ".slang":
         check_block_order_and_push_budget(path, lines, issues, strict_structure=strict_structure)

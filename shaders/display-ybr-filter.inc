@@ -29,6 +29,7 @@
 // applied, the signal is decoded to RGB, and the final RGB amplifier plus
 // blue-only toggle are applied.
 
+// lint: allow-stage-template
 #include "region-select.inc"
 #include "timing-profiles.inc"
 #include "raster-mapping.inc"

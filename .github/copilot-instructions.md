@@ -17,6 +17,9 @@
 
 ## Copilot shader authoring expectations
 - Do not use `#ifndef` in shaders: the RA preprocessor does not support it.
+- Keep included functions self-contained: avoid calling externally defined functions or accessing external variables and macros. Pass data through function parameters and compose dependent operations in the consumer; GLSL built-ins are fine.
+- Avoid the `*common.inc` pattern except for trivial shared code; prefer focused includes and explicit interfaces.
+- Favor structured designs and ordinary functions over preprocessor-based branching and macro-driven shader variants. Keep necessary compile-time decisions in consumers.
 - Before finalizing shader edits in `shaders/*.slang` or `shaders/*.inc`, run `<venv-python> scripts/lint_shaders.py` and address reported issues for touched files when feasible.
 - Preserve shader flow and declaration conventions documented in `doc/SHADER_AUTHORING_CHECKLIST.md`.
 - For shader changes, prefer proposing edits that keep lint-compatible ordering and stage structure rather than post-hoc cleanup.

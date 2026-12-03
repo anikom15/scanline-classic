@@ -25,6 +25,7 @@
 // values are interpolated before their magnitudes are summed.
 // Pixel variants run before sys-bandlimit; DSP and IQ variants run after it.
 
+// lint: allow-stage-template
 #pragma format R16G16B16A16_SFLOAT
 
 #include "common.inc"

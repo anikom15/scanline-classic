@@ -39,30 +39,6 @@ const float OUTPUT_CHROMATIC_ADAPTATION = OPTION_OUTPUT_CHROMATIC_ADAPTATION;
 const float OUTPUT_CHROMATIC_ADAPTATION = 1.0;
 #endif
 
-#ifdef OPTION_OUTPUT_ADAPTATION_LEVEL
-const float OUTPUT_ADAPTATION_LEVEL = OPTION_OUTPUT_ADAPTATION_LEVEL;
-#else
-const float OUTPUT_ADAPTATION_LEVEL = 1.0;
-#endif
-
-#ifdef OPTION_OUTPUT_TONEMAP_TYPE
-const float OUTPUT_TONEMAP_TYPE = OPTION_OUTPUT_TONEMAP_TYPE;
-#else
-const float OUTPUT_TONEMAP_TYPE = 2.0;
-#endif
-
-#ifdef OPTION_OUTPUT_VIEWING_ENVIRONMENT
-const float OUTPUT_VIEWING_ENVIRONMENT = OPTION_OUTPUT_VIEWING_ENVIRONMENT;
-#else
-const float OUTPUT_VIEWING_ENVIRONMENT = 1.0;
-#endif
-
-#ifdef OPTION_OUTPUT_GAMUT_SELECT
-const float OUTPUT_GAMUT_SELECT = OPTION_OUTPUT_GAMUT_SELECT;
-#else
-const float OUTPUT_GAMUT_SELECT = 0.0;
-#endif
-
 #ifdef OPTION_OUTPUT_GAMUT_COMPRESSION
 const float OUTPUT_GAMUT_COMPRESSION = OPTION_OUTPUT_GAMUT_COMPRESSION;
 #else
@@ -180,6 +156,18 @@ vec3 bradford_fast(vec3 color_XYZ, const BradfordParams params)
 }
 
 #pragma stage vertex
+#ifdef OPTION_OUTPUT_ADAPTATION_LEVEL
+const float OUTPUT_ADAPTATION_LEVEL = OPTION_OUTPUT_ADAPTATION_LEVEL;
+#else
+const float OUTPUT_ADAPTATION_LEVEL = 1.0;
+#endif
+
+#ifdef OPTION_OUTPUT_GAMUT_SELECT
+const float OUTPUT_GAMUT_SELECT = OPTION_OUTPUT_GAMUT_SELECT;
+#else
+const float OUTPUT_GAMUT_SELECT = 0.0;
+#endif
+
 
 const float THRESHOLD = 1.0 / 255.0;
 
@@ -532,6 +520,18 @@ void main()
 }
 
 #pragma stage fragment
+#ifdef OPTION_OUTPUT_TONEMAP_TYPE
+const float OUTPUT_TONEMAP_TYPE = OPTION_OUTPUT_TONEMAP_TYPE;
+#else
+const float OUTPUT_TONEMAP_TYPE = 2.0;
+#endif
+
+#ifdef OPTION_OUTPUT_VIEWING_ENVIRONMENT
+const float OUTPUT_VIEWING_ENVIRONMENT = OPTION_OUTPUT_VIEWING_ENVIRONMENT;
+#else
+const float OUTPUT_VIEWING_ENVIRONMENT = 1.0;
+#endif
+
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 1) in float white_level;
 layout(location = 2) in float max_luma_weight;

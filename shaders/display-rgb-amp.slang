@@ -1,6 +1,6 @@
 #version 450
 
-// Filename: limiter.slang
+// Filename: display-rgb-amp.slang
 //
 // Copyright (C) 2025 W. M. Martinez
 //

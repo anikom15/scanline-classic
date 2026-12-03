@@ -89,9 +89,9 @@ layout(std140, set = 0, binding = 0) uniform UBO
     float SC_FREQ_FRAC6;
 } global;
 
+#pragma stage vertex
 const float DISPLAY_COMPOSITE_FILTER_ATTENUATION_DB = 3.0;
 
-#pragma stage vertex
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;

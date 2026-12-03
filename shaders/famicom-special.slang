@@ -58,26 +58,26 @@ layout(push_constant) uniform Push
     float PIXEL_CLOCK_FRAC6;
     float SC_FREQ_FRAC11;
     float SC_FREQ_FRAC6;
+    float FIELD_ODD;
+    float TIMING_MODE;
+    float REGION_SELECT_525;
+    float REGION_SELECT_625;
 } config;
+
+layout(std140, set = 0, binding = 0) uniform UBO
+{
+    float TIMING_PROFILE;
+    mat4 MVP;
+#ifdef OPTION_DEBUG
+    float DEBUG_PAL;
+#endif
+} global;
 
 #ifdef OPTION_DEBUG
 #define DEBUG_PAL_VALUE global.DEBUG_PAL
 #else
 #define DEBUG_PAL_VALUE 0.0
 #endif
-
-layout(std140, set = 0, binding = 0) uniform UBO
-{
-    float FIELD_ODD;
-    float TIMING_PROFILE;
-    float TIMING_MODE;
-    float REGION_SELECT_525;
-    float REGION_SELECT_625;
-    mat4 MVP;
-#ifdef OPTION_DEBUG
-    float DEBUG_PAL;
-#endif
-} global;
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
@@ -91,7 +91,7 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625, global.TIMING_MODE);
+    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
     PalMode = signal_pal(TIMING_PROFILE_MODE, config.OriginalFPS, DEBUG_PAL_VALUE);
 
     TimebaseConfig tb = compute_timebase(
@@ -101,14 +101,14 @@ void main()
         config.OutputSize.xy,
         config.FrameHSize.x,
         config.OriginalFPS,
-        timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625),
+        timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625),
         timing_decimal_value(vec3(config.SC_FREQ_WHOLE, config.SC_FREQ_FRAC6, config.SC_FREQ_FRAC11)),
         timing_profile_pixel_value(TIMING_PROFILE_MODE, timing_decimal_value(vec3(config.PIXEL_CLOCK_WHOLE, config.PIXEL_CLOCK_FRAC6, config.PIXEL_CLOCK_FRAC11))),
         timing_profile_pixel_mode(TIMING_PROFILE_MODE, config.PIXEL_CLOCK_MODE),
         timing_profile_h_mode(TIMING_PROFILE_MODE, config.H_FREQ_MODE),
         timing_profile_h_freq(TIMING_PROFILE_MODE, config.H_FREQ),
         timing_profile_v_mode(TIMING_PROFILE_MODE, config.OriginalSize.y, config.V_FREQ_MODE),
-        timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, global.FIELD_ODD, config.V_FREQ),
+        timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD, config.V_FREQ),
         config.H_BLANK_FUZZ,
         timing_profile_field_adjustment(TIMING_PROFILE_MODE, config.SHORTEN_ODD_FIELD_TIME));
     carrier = extract_carrier_phase(tb);

@@ -195,11 +195,21 @@ Default lint checks include:
 
 Strict-mode lint checks (`--strict-structure`) include:
 
+- Header checks preserve include order rather than imposing a fixed sequence.
+  The optional global options include must precede `OPTION_*` checks through
+  nested includes. Missing includes and include cycles are reported; build-only
+  timing and filter includes are generated in a temporary directory for this check.
+- Variant macros and helper includes must still be ordered for their consumers;
+  strict lint does not infer those dependencies or reorder headers automatically.
 - Enforced order in `.slang` files: parameter pragmas -> push block definition -> push semantic defines -> UBO definition -> UBO semantic defines
 - Push-constant size budgeting against a 128-byte limit
 - Push/UBO optimization warning when push constants are below 128 bytes and non-`MVP` semantics still live in UBO (evaluated against max possible push size across conditional paths)
 - Stage flow in `.slang`: exactly 1 vertex section and 1 fragment section, ordered as universal declarations -> vertex -> fragment
-- `.inc` files must not declare shader stages (`#pragma stage vertex|fragment`)
+- `.inc` files must not declare shader stages unless explicitly marked
+  `// lint: allow-stage-template`; marked templates must contain exactly one
+  vertex stage followed by one fragment stage
+- Parameter-only includes under `menus/parameters/` are retained as menu metadata
+  even when the consuming shader does not reference their parameters directly
 - Universal functions/variables in `.slang` are expected to be shared by both vertex and fragment; stage-specific declarations are flagged for relocation into their respective section
 - Intentional exceptions can be explicitly marked with `// lint: allow-stage-local` immediately above a declaration when stage-local placement is required
 

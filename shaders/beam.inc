@@ -18,6 +18,7 @@
 // Input: Linear YrYgYb signal
 // Output: Linear YrYgYb signal
 
+// lint: allow-stage-template
 #pragma name CRTBeam
 #pragma format R16G16B16A16_SFLOAT
 

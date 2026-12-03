@@ -6,7 +6,10 @@ Use this checklist for both human edits and Copilot-generated edits.
 - [ ] `.slang` files are full shaders and must define exactly one vertex stage and one fragment stage.
 - [ ] Keep `#version 450` as the first line of full shader files.
 - [ ] Include the full GPLv3 copyright and license boilerplate in substantial source files; an SPDX identifier alone is not a substitute.
-- [ ] `.inc` files are include-only and must not contain `#pragma stage vertex` or `#pragma stage fragment`.
+- [ ] `.inc` files are include-only and must not declare shader stages. Existing shared stage templates may use `// lint: allow-stage-template`; they must declare exactly one vertex stage followed by one fragment stage.
+- [ ] Keep parameter-only includes under `menus/parameters/` when they provide menu metadata, even if the shader does not directly reference their parameters.
+- [ ] Load global options before `OPTION_*` checks, including checks in nested includes.
+- [ ] Place variant macros before the includes that consume them and preserve helper dependency order. Strict lint does not infer these dependencies or reorder headers.
 
 ## Required section flow in `.slang`
 - [ ] Universal declarations appear first.

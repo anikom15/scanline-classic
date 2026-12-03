@@ -20,6 +20,7 @@
 // SYS_COMPONENT_YC_MODE accepts component video and outputs YC or composite;
 // otherwise this shader accepts RGBS and outputs YC.
 
+// lint: allow-stage-template
 #include "common.inc"
 #include "color.inc"
 #include "contract.inc"

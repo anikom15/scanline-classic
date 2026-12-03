@@ -31,18 +31,6 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#ifdef OPTION_OUTPUT_GAMUT_SELECT
-const float OUTPUT_GAMUT_SELECT = OPTION_OUTPUT_GAMUT_SELECT;
-#else
-const float OUTPUT_GAMUT_SELECT = 0.0;
-#endif
-
-#ifdef OPTION_OUTPUT_COLOR_BIT_DEPTH
-const float OUTPUT_COLOR_BIT_DEPTH = OPTION_OUTPUT_COLOR_BIT_DEPTH;
-#else
-const float OUTPUT_COLOR_BIT_DEPTH = 0.0;
-#endif
-
 #pragma parameter DEBUG_BEZEL_HEADER " —— Debug Bezel —— " 0.0 0.0 0.0 0.0
 #pragma parameter BEZEL_BYPASS "Bypass bezel" 0.0 0.0 1.0 1.0
 #pragma parameter GLOW_BYPASS "Bypass glow" 0.0 0.0 1.0 1.0
@@ -146,6 +134,12 @@ layout(std140, set = 0, binding = 0) uniform UBO
 #define BEZEL_ZOOM global.BEZEL_ZOOM
 
 #pragma stage vertex
+#ifdef OPTION_OUTPUT_GAMUT_SELECT
+const float OUTPUT_GAMUT_SELECT = OPTION_OUTPUT_GAMUT_SELECT;
+#else
+const float OUTPUT_GAMUT_SELECT = 0.0;
+#endif
+
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
@@ -249,6 +243,12 @@ void main()
 }
 
 #pragma stage fragment
+#ifdef OPTION_OUTPUT_COLOR_BIT_DEPTH
+const float OUTPUT_COLOR_BIT_DEPTH = OPTION_OUTPUT_COLOR_BIT_DEPTH;
+#else
+const float OUTPUT_COLOR_BIT_DEPTH = 0.0;
+#endif
+
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 1) in vec2 screen_coord;
 layout(location = 2) in float AspectRatio;
