@@ -22,6 +22,9 @@ focused style baseline:
 - Trailing whitespace is forbidden.
 - Tab characters are forbidden (spaces-only indentation/style).
 - More than 2 consecutive blank lines is forbidden.
+- ``#pragma`` and ``#include`` directives must not be nested in preprocessor
+  conditionals, because shader extensions process these directives outside
+  normal conditional compilation.
 - Control-flow blocks use K&R opening braces: if/else/for/while/switch/do.
 - Files must end with a trailing newline.
 - Push blocks larger than 128 bytes are forbidden in all modes because they
@@ -75,6 +78,9 @@ ALLOW_UNUSED_INCLUDE_DIRECTIVE = "lint: allow-unused-include"
 PRAGMA_PARAMETER_SYMBOL_PATTERN = re.compile(r'^\s*#pragma\s+parameter\s+(\w+)\b')
 DEFINE_EXPORT_PATTERN = re.compile(r'^\s*#define\s+(\w+)\b')
 PREPROCESSOR_CHECK_PATTERN = re.compile(r"^\s*#\s*(if|ifdef|ifndef|elif)\b")
+PREPROCESSOR_CONDITIONAL_START_PATTERN = re.compile(r"^\s*#\s*(?:if|ifdef|ifndef)\b")
+PREPROCESSOR_CONDITIONAL_END_PATTERN = re.compile(r"^\s*#\s*endif\b")
+PREPROCESSOR_PRAGMA_INCLUDE_PATTERN = re.compile(r"^\s*#\s*(pragma|include)\b")
 OPTION_TOKEN_PATTERN = re.compile(r"\bOPTION_[A-Za-z0-9_]+\b")
 OPTION_DEFINE_PATTERN = re.compile(r"^\s*(?://\s*)?#\s*define\s+(OPTION_[A-Za-z0-9_]+)\b")
 INCLUDE_OPTIONS_CFG_PATTERN = re.compile(r'^\s*#pragma\s+include_optional\s+"\.\./config/options\.cfg"\s*$')
@@ -1821,6 +1827,36 @@ def check_control_kr_braces(path: Path, lines: list[str], issues: list[LintIssue
             )
 
 
+def check_unconditional_preprocessor_directives(
+    path: Path, lines: list[str], issues: list[LintIssue]
+) -> None:
+    """Reject pragmas and includes nested inside preprocessor conditionals.
+
+    Shader extensions inspect pragma and include directives independently of
+    conditional compilation, so nesting them makes shader metadata ambiguous.
+    """
+    conditional_depth = 0
+    cleaned = strip_comments_lines(lines)
+
+    for idx, line in enumerate(cleaned):
+        directive_match = PREPROCESSOR_PRAGMA_INCLUDE_PATTERN.match(line)
+        if directive_match and conditional_depth > 0:
+            directive = f"#{directive_match.group(1)}"
+            issues.append(LintIssue(
+            path=path,
+            line=idx + 1,
+            message=(
+                f"Conditional {directive} directive is ambiguous; move it outside "
+                "preprocessor conditionals"
+            ),
+            ))
+
+        if PREPROCESSOR_CONDITIONAL_START_PATTERN.match(line):
+            conditional_depth += 1
+        elif PREPROCESSOR_CONDITIONAL_END_PATTERN.match(line):
+            conditional_depth = max(conditional_depth - 1, 0)
+
+
 def check_options_include_requirement(path: Path, lines: list[str], issues: list[LintIssue]) -> None:
     """Require and order the options include before OPTION checks.
 
@@ -2256,6 +2292,7 @@ def lint_one_file(
         fixed_lines.append(line)
 
     check_control_kr_braces(path, lines, issues)
+    check_unconditional_preprocessor_directives(path, lines, issues)
     check_options_include_requirement(path, lines, issues)
 
     if strict_structure:

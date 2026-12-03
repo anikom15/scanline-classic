@@ -25,7 +25,6 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#ifdef OPTION_DEBUG
 #pragma parameter PHOSPHOR_CHROMA_HEADER " ==== Phosphor Chroma Parameters ==== " 0.0 0.0 0.0 0.0
 #pragma parameter PHOSPHOR_CHROMA_BYPASS "Phosphor chroma bypass" 0.0 0.0 1.0 1.0
 #pragma parameter CHROMA_A_X "Chromaticity A x" 0.630 0.0 1.0 0.001
@@ -39,6 +38,7 @@
 #pragma parameter CHROMA_C_WEIGHT "Chromaticity C luminance weight" 0.0866 0.0 1.0 0.01
 #pragma parameter SCALE_W "Scale white point" 0.0 0.0 1.0 1.0
 #pragma parameter COLOR_SPACE "Output color space" 1.0 1.0 4.0 1.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push

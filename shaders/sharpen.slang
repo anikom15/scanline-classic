@@ -42,9 +42,9 @@
 #include "timing-profiles.inc"
 #define TIMING_PROFILE_MODE timingProfileMode
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_SHARPEN_HEADER " —— Debug Sharpen —— " 0.0 0.0 0.0 0.0
 #pragma parameter DEBUG_SHARPEN_BYPASS "Bypass sharpener" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push

@@ -26,6 +26,7 @@
 #pragma format R16_SFLOAT
 
 #include "common.inc"
+#include "color.inc"
 #include "modulation.inc"
 #pragma include_optional "../config/options.cfg"
 #include "region-select.inc"
@@ -38,10 +39,10 @@
 #include "signal-standard.inc"
 #define TIMING_PROFILE_MODE timingProfileMode
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_COMPOSITE_MOD_HEADER " —— Debug Composite Mod —— " 0.0 0.0 0.0 0.0
 #pragma parameter COMPOSITE_MOD_BYPASS "Composite Modulation Bypass" 0.0 0.0 1.0 1.0
 #pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push
@@ -165,7 +166,7 @@ void main()
         baseCenter * config.OutputSize.z,
         (line + 0.5) * config.OutputSize.w);
 
-    vec3 pixel0 = texture(Source, Tex).rgb;
+    vec3 pixel0 = ybr_to_yuv(texture(Source, Tex).rgb);
     float t0 = line / carrier.h_freq_hz + baseCenter * carrier.pixel_time_px;
     float phase0 = compute_carrier_phase(t0, carrier.sc_freq_hz, carrier.field_phase);
 

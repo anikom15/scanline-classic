@@ -43,11 +43,11 @@
 #include "timing-profiles.inc"
 #define TIMING_PROFILE_MODE timingProfileMode
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_SYS_YC_FILTER_HEADER " —— Debug Sys YC Filter —— " 0.0 0.0 0.0 0.0
 #pragma parameter SYS_YC_FILTER_BYPASS "Bypass system YC filter" 0.0 0.0 1.0 1.0
 #pragma parameter SYS_YC_NOTCH_BYPASS "Bypass Y notch filter" 0.0 0.0 1.0 1.0
 #pragma parameter SYS_YC_BANDPASS_BYPASS "Bypass Y/C bandpass filtering" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push

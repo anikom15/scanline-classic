@@ -2,12 +2,11 @@
     "shaders" : {
         "frame" : "frameh",
         "sync" : "sys-sync",
-        "yc3" : "sys-yc3",
+        "yc3" : "sys-yc3-pixel",
         "noise-dac" : "noise-dac",
         "sum" : "sum",
         "bandlimit" : "sys-bandlimit-cv",
         "amp" : "sys-cv-amp",
-        "noise-cv" : "noise-txrx-dsp",
         "cv-iq" : "cv-rf-iq",
         "iq-tx-filter" : "iq-tx-filter",
         "noise-txrx" : "noise-txrx-iq",

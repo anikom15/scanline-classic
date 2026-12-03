@@ -45,11 +45,11 @@
 #include "raster-mapping.inc"
 #define TIMING_PROFILE_MODE vTimingProfileMode
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_FRAME_HEADER " —— Debug Frame —— " 0.0 0.0 0.0 0.0
 #pragma parameter DEBUG_FRAME_ACTIVE "Show active content" 1.0 0.0 1.0 1.0
 #pragma parameter DEBUG_FRAME_BLANKING "Show frame blanking (yellow)" 0.0 0.0 1.0 1.0
 #pragma parameter DEBUG_FRAME_PADDING "Show padding (magenta)" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 // Push constants

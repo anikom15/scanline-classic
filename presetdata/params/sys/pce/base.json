@@ -1,21 +1,7 @@
 {
     "parameters" : {
+        "TIMING_PROFILE" : 6.0,
         "ENCODER_SETUP" : 1.0,
-
-        "DIGITAL_Y_FILTER_DECIMATION" : 2.0,
-        "DIGITAL_Cb_FILTER_DECIMATION" : 2.0,
-        "DIGITAL_Cr_FILTER_DECIMATION" : 2.0,
-        "WORKING_BITS" : 10.0,
-        "DAC_BITS" : 8.0,
-        "VIDEO_MODE" : 2.0,
-
-        "COLOR_FILTER_MODE" : 0.0,
-
-        "PIXEL_CLOCK_MODE" : 1.0,
-        "PIXEL_CLOCK_WHOLE" : 6.0,
-        "PIXEL_CLOCK_FRAC6" : 0.0,
-        "PIXEL_CLOCK_FRAC11" : 0.0,
-        "H_FREQ_MODE" : 1.0,
-        "H_FREQ" : 1365.0
+        "COLOR_FILTER_MODE" : 0.0
     }
 }

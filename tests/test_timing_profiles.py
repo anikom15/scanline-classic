@@ -1337,6 +1337,32 @@ class TimingProfilePresetTests(unittest.TestCase):
             generate_filter_taps(ROOT, output / 'shaders')
         generate_timing_profiles(ROOT, output / 'shaders')
 
+    def test_active_preset_inventory_has_no_archived_or_missing_dependencies(self):
+        data_root = ROOT / 'presetdata'
+        inputs = [json.loads(path.read_text(encoding='utf-8'))
+                  for path in (data_root / 'input').rglob('*.json')]
+        for directory, key in (('pipelines', 'pipelines'), ('params', 'parameter_sets')):
+            referenced = {name for preset in inputs for name in preset.get(key, [])}
+            available = {path.relative_to(data_root / directory).as_posix()
+                         for path in (data_root / directory).rglob('*.json')}
+            self.assertEqual(available, referenced, directory)
+        referenced_shaders = set()
+        for name in {name for preset in inputs for name in preset.get('pipelines', [])}:
+            pipeline = json.loads((data_root / 'pipelines' / name).read_text(encoding='utf-8'))
+            for shader in pipeline.get('shaders', {}).values():
+                referenced_shaders.add(shader)
+                with self.subTest(pipeline=name, shader=shader):
+                    self.assertTrue((ROOT / 'shaders' / f'{shader}.slang').is_file())
+        standalone = {'3do-interpolation', 'display-ypbpr', 'famicom-special', 'filter', 'stock'}
+        active = {path.stem for path in (ROOT / 'shaders').glob('*.slang')}
+        self.assertEqual(active - referenced_shaders, standalone)
+        self.assertTrue((ROOT / 'shaders' / 'menus' / 'parameters' / 'famicom.inc').is_file())
+        self.assertTrue((ROOT / 'shaders_legacy' / 'deskew.slang').is_file())
+        self.assertTrue((ROOT / 'shaders_legacy' / 'hd-rgb-filter.slang').is_file())
+        for name in ('cv-iq.slang', 'iq-cv.slang'):
+            self.assertFalse((ROOT / 'shaders' / name).exists())
+            self.assertFalse((ROOT / 'shaders_legacy' / name).exists())
+
     def test_neogeo_arcade_preset_selects_profile(self):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp)
@@ -1452,7 +1478,8 @@ class TimingProfilePresetTests(unittest.TestCase):
     def test_signal_shaders_use_shared_standard_and_debug_parameter(self):
         for name in ('display-yc-demod.slang', 'cv-demod.slang',
                      'cv-mod.slang', 'digital-yc.slang', 'famicom-special.slang'):
-            source = (ROOT / 'shaders' / name).read_text(encoding='utf-8')
+            shader_root = 'shaders' if name in ('display-yc-demod.slang', 'famicom-special.slang') else 'shaders_legacy'
+            source = (ROOT / shader_root / name).read_text(encoding='utf-8')
             with self.subTest(shader=name):
                 self.assertIn('#pragma parameter DEBUG_PAL ', source)
                 self.assertIn('signal_pal(TIMING_PROFILE_MODE, config.OriginalFPS, ', source)
@@ -1465,9 +1492,11 @@ class TimingProfilePresetTests(unittest.TestCase):
         vertex, fragment = common.split('#pragma stage vertex', 1)[1].split('#pragma stage fragment', 1)
         self.assertIn('signal_pal(', vertex)
         self.assertNotIn('signal_pal(', fragment)
-        for name in ('sys-yc.slang', 'sys-ybr-yc.slang'):
+        for name in ('sys-yc.slang', 'sys-ybr-yc.slang', 'sys-yc3-pixel.slang'):
             source = (ROOT / 'shaders' / name).read_text(encoding='utf-8')
-            self.assertIn('#pragma parameter DEBUG_PAL ', source)
+            self.assertIn('#include "sys-ybr-yc-common.inc"', source)
+            expanded = source.replace('#include "sys-ybr-yc-common.inc"', common)
+            self.assertEqual(expanded.count('#pragma parameter DEBUG_PAL '), 1)
 
     def test_profile_selection_is_once_per_vertex_not_per_fragment(self):
         for path in (ROOT / 'shaders').iterdir():

@@ -43,9 +43,9 @@
 #include "timing-profiles.inc"
 
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_DAC_HEADER " —— Debug DAC —— " 0.0 0.0 0.0 0.0
 #pragma parameter DAC_BYPASS "Bypass DAC stage" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push

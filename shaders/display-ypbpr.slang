@@ -24,12 +24,11 @@
 //
 // Implements a polyphase decimator with Kaiser-windowed sinc low-pass prototypes,
 // following the same sample-domain resampling model as `display-rgb.slang`.
-// Separate filter designs are used for luma (Y) and chroma (Pb/Pr), based on the
-// corresponding cutoff and stopband parameters in `display-ypbpr.inc`.
+// Separate filter designs are used for luma (Y) and chroma (Pb/Pr), based on
+// the corresponding cutoff and stopband parameters in `display-ypbpr.inc`.
 //
-// After resampling/filtering in the YPbPr domain, component gain/bias are
-// applied, the signal is decoded to RGB, and the final RGB amplifier plus
-// blue-only toggle are applied.
+// YPbPr is converted to unscaled color differences before filtering.
+// The selected standard also determines the luma weights used for RGB.
 
 #pragma name DisplayComponent
 #pragma format R16G16B16A16_SFLOAT
@@ -49,13 +48,35 @@
 #include "menus/parameters/user-uncommon.inc"
 
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_DISPLAY_COMPONENT_HEADER " —— Debug Display Component —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_COMPONENT_BYPASS "Bypass display component stage" 0.0 0.0 1.0 1.0
 #pragma parameter DISPLAY_COMPONENT_FILTER_BYPASS "Bypass display component filter" 0.0 0.0 1.0 1.0
 #pragma parameter DESKEW_BYPASS "Bypass integrated deskew" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 #define COMPONENT_INPUT
 
-#include "display-ypbpr-filter.inc"
+vec3 display_ypbpr_luma_weights(float input_mode)
+{
+    if (input_mode == 0.0)
+        return vec3(0.299, 0.587, 0.114);
+    if (input_mode == 1.0)
+        return vec3(0.212, 0.701, 0.087);
+    if (input_mode == 2.0)
+        return vec3(0.2126, 0.7152, 0.0722);
+    float invalid = uintBitsToFloat(0x7fc00000u);
+    return vec3(invalid);
+}
+
+vec3 display_ypbpr_to_ybr(vec3 ypbpr, vec3 weights)
+{
+    float pb_scale = 0.5 / (1.0 - weights.b);
+    float pr_scale = 0.5 / (1.0 - weights.r);
+    return vec3(ypbpr.r, ypbpr.g / pb_scale, ypbpr.b / pr_scale);
+}
+
+#define DISPLAY_LUMA_WEIGHTS display_ypbpr_luma_weights(global.YPBPR_INPUT_MODE)
+#define DISPLAY_TO_YBR(sample, weights) display_ypbpr_to_ybr(sample, weights)
+
+#include "display-ybr-filter.inc"

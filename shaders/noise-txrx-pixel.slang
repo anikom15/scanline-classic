@@ -20,7 +20,6 @@
 #pragma name NoiseTxRx
 
 #define SEND_PIXEL_DOMAIN
-// lint: allow-unused-include
+
 #include "menus/parameters/noise-txrx.inc"
-// lint: allow-unused-include
 #include "noise-txrx-common.inc"

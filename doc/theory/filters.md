@@ -20,6 +20,9 @@ The scanline-classic shader suite uses optimized filter loops with early-exit lo
 
 ## Loop Caps by Filter Type
 
+The table includes historical composite and RF stages archived under
+`shaders_legacy/`; it is not an inventory of the current build.
+
 | Shader | Loop Cap | Taps/Iteration | Effective Radius | Signal Type | Notes |
 |--------|----------|---|---|---|---|
 | `bandlimit.inc` | 8 | 2 (n=1..8) | 16 total taps | RGB bandlimit (3 MHz) | Compounded (Sys+Display) requires worst case 6 iter for 3 MHz |

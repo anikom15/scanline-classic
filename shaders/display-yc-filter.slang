@@ -19,7 +19,7 @@
 //
 // Display-side S-Video decoder II, filter
 // ---------------------------------------
-// Input: Real YPbPr voltage
+// Input: Real YBR voltage
 // Output: Real RGB voltage
 //
 // Implements a polyphase decimator with Kaiser-windowed sinc low-pass prototypes,
@@ -27,7 +27,7 @@
 // Separate filter designs are used for luma (Y) and chroma (C), based on the
 // corresponding cutoff and stopband parameters in `display-yc.inc`.
 //
-// After resampling/filtering in the Y/C domain, component gain/bias are
+// After resampling/filtering in the YBR domain, component gain/bias are
 // applied, the signal is decoded to RGB, and the final RGB amplifier plus
 // blue-only toggle are applied.
 
@@ -49,13 +49,16 @@
 #include "menus/parameters/user-uncommon.inc"
 
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_DISPLAY_SVIDEO_FILTER_HEADER " —— Debug Display S-Video Filter —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_COMPONENT_BYPASS "Bypass display S-Video stage" 0.0 0.0 1.0 1.0
 #pragma parameter DISPLAY_COMPONENT_FILTER_BYPASS "Bypass display S-Video filter" 0.0 0.0 1.0 1.0
 #pragma parameter DESKEW_BYPASS "Bypass integrated deskew" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 #define SVIDEO_INPUT
 
-#include "display-ypbpr-filter.inc"
+#define DISPLAY_LUMA_WEIGHTS RGB_TO_Y_601
+#define DISPLAY_TO_YBR(sample, weights) (sample)
+
+#include "display-ybr-filter.inc"

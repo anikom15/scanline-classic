@@ -31,9 +31,6 @@
 #include "contract.inc"
 #include "dsp.inc"
 
-#ifdef TRACE_NOISE
-#include "color.inc"
-#endif
 #pragma include_optional "../config/options.cfg"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
@@ -52,21 +49,21 @@
 #error OPTION_XTALK_SAMPLE_COUNT must be between 1 and 21
 #endif
 
-#ifdef OPTION_DEBUG
-#ifdef TRACE_NOISE
 #pragma parameter DEBUG_TRACE_NOISE_HEADER " —— Debug Trace Noise —— " 0.0 0.0 0.0 0.0
 #pragma parameter TRACE_NOISE_BYPASS "Bypass trace noise" 0.0 0.0 1.0 1.0
 #pragma parameter TRACE_NOISE_VIEW_MAG_DELTAV "View trace signed DeltaV" 0.0 0.0 1.0 1.0
 #pragma parameter TRACE_NOISE_MAG_DELTAV_MIP_LOD "Trace DeltaV stage LOD" 0.0 0.0 20.0 1.0
 #pragma parameter TRACE_NOISE_EXP "Trace noise exponent" 1.0 1.0 10.0 0.1
 #pragma parameter TRACE_NOISE_SAMPLING "Trace DeltaV shaping (fixed, uniform, triangular)" 0.0 0.0 2.0 1.0
-#else
 #pragma parameter DEBUG_RGB_NOISE_HEADER " —— Debug Tx/Rx Noise —— " 0.0 0.0 0.0 0.0
 #pragma parameter TXRX_NOISE_BYPASS "Bypass Tx/Rx noise" 0.0 0.0 1.0 1.0
 #pragma parameter TXRX_NOISE_VIEW_MAG_DELTAV "View signed DeltaV" 0.0 0.0 1.0 1.0
 #pragma parameter TXRX_NOISE_MAG_DELTAV_MIP_LOD "DeltaV stage LOD" 0.0 0.0 20.0 1.0
 #pragma parameter TXRX_NOISE_GAIN "Tx/Rx Noise Gain" 1.0 1.0 10.0 0.1
 #pragma parameter TXRX_NOISE_SAMPLING "DeltaV sampling (fixed, uniform, triangular)" 2.0 0.0 2.0 1.0
+#ifdef OPTION_DEBUG
+#ifdef TRACE_NOISE
+#else
 #endif
 #endif  // OPTION_DEBUG
 

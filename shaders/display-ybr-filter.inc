@@ -1,4 +1,4 @@
-// Filename: display-ypbpr-filter.inc
+// Filename: display-ybr-filter.inc
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -17,23 +17,21 @@
 //
 // Display-side component decoder wrapper include
 // ----------------------------------------------
-// Input: Real component voltage
+// Input: Unscaled YBR component voltage (Y, B-Y, R-Y)
 // Output: Real RGB voltage
 //
 // Implements a polyphase decimator with Kaiser-windowed sinc low-pass prototypes,
 // following the same sample-domain resampling model as `display-rgb.slang`.
 // Separate filter designs are used for luma (Y) and chroma (C), based on the
-// corresponding cutoff and stopband parameters in `display-ypbpr.inc`.
+// corresponding cutoff and stopband parameters of the input wrapper.
 //
 // After resampling/filtering in the component domain, gain/bias are
 // applied, the signal is decoded to RGB, and the final RGB amplifier plus
 // blue-only toggle are applied.
 
+#include "region-select.inc"
 #include "timing-profiles.inc"
 #include "raster-mapping.inc"
-#ifdef SVIDEO_INPUT
-#include "region-select.inc"
-#endif
 #define TIMING_PROFILE_MODE timingProfileMode
 
 layout(push_constant) uniform Push
@@ -98,6 +96,10 @@ layout(std140, set = 0, binding = 0) uniform UBO
     float DISPLAY_GAIN_C;
     float DISPLAY_BIAS_Y;
     float DISPLAY_BIAS_C;
+
+#ifdef COMPONENT_INPUT
+    float YPBPR_INPUT_MODE;
+#endif
 
 #ifdef OPTION_DEBUG
     float DISPLAY_COMPONENT_FILTER_BYPASS;
@@ -395,15 +397,24 @@ void main()
     }
 
     if (DISPLAY_COMPONENT_FILTER_BYPASS > 0.5) {
-        vec3 component = componentGain * (center_sample.rgb + componentBias);
-        component.g /= 0.492111;
-        component.b /= 0.877283;
-        vec3 color = luma_chroma_to_rgb(component);
+        vec3 weights = DISPLAY_LUMA_WEIGHTS;
+        if (isnan(weights.r)) {
+            FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+            return;
+        }
+        vec3 component = componentGain * (DISPLAY_TO_YBR(center_sample.rgb, weights) + componentBias);
+        vec3 color = luma_chroma_to_rgb(component, weights);
 
         FragColor = vec4(color, 1.0);
         return;
     }
 #endif  // OPTION_DEBUG
+
+    vec3 weights = DISPLAY_LUMA_WEIGHTS;
+    if (isnan(weights.r)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
 
     vec3 filtered_component;
 #ifdef OPTION_CRISPY
@@ -414,7 +425,8 @@ void main()
     for (int k = 0; k < zoh_taps; ++k) {
         float coeff = zoh_area(float(k) - frac_offset, 1.0, Tout);
         float sample_index = clamp(float(input_index_int + k), 0.0, input_data_limit);
-        filtered_component += coeff * fetch_input_sample(Source, config.SourceSize.xy, sample_index, input_storage_width, input_data_limit).rgb;
+        vec3 sample_value = fetch_input_sample(Source, config.SourceSize.xy, sample_index, input_storage_width, input_data_limit).rgb;
+        filtered_component += coeff * DISPLAY_TO_YBR(sample_value, weights);
         zoh_sum += coeff;
     }
     filtered_component /= max(zoh_sum, EPS);
@@ -439,7 +451,8 @@ void main()
         float w = kaiser(float(tap_offset), cfilt.taps, cfilt.beta);
         float coeff = sinc(float(tap_offset) - frac_offset, cfilt.fc_norm) * w;
         float sample_index = clamp(float(input_index_int + tap_offset), 0.0, input_data_limit);
-        c_out += coeff * fetch_input_sample(Source, config.SourceSize.xy, sample_index, input_storage_width, input_data_limit).gb;
+        vec3 sample_value = fetch_input_sample(Source, config.SourceSize.xy, sample_index, input_storage_width, input_data_limit).rgb;
+        c_out += coeff * DISPLAY_TO_YBR(sample_value, weights).gb;
     }
     c_out /= cfilt.gain;
 
@@ -470,10 +483,7 @@ void main()
         component.r = 0.0;
     }
 
-    component.g /= 0.492111;
-    component.b /= 0.877283;
-
-    vec3 color = luma_chroma_to_rgb(component);
+    vec3 color = luma_chroma_to_rgb(component, weights);
 
     FragColor = vec4(color, 1.0);
 }

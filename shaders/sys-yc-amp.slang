@@ -39,9 +39,9 @@
 #include "menus/parameters/sys-timing.inc"
 #include "timing-profiles.inc"
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_SYS_YC_AMP_HEADER " —— Debug Sys YC Amp —— " 0.0 0.0 0.0 0.0
 #pragma parameter SYS_YC_AMP_BYPASS "Bypass YC Amplifier" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push

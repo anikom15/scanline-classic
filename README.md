@@ -35,6 +35,10 @@ It also reports the reference-domain tap caps used by the packaged filters;
 see `doc/filter_taps.md` for details. Run shaders from the built output rather
 than directly from the source tree.
 
+Retired preset data and shaders are kept in `presetdata_legacy/` and
+`shaders_legacy/`. They are not built or packaged and may require migration
+before use; `3do-interpolation.slang` remains in the active shader set.
+
 ### Global Options
 
 Scanline Classic ships with a global options skeleton at `config/options.skel.cfg`.

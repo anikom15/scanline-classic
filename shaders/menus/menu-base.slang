@@ -25,8 +25,8 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_HEADER " —— Debug (requires OPTION_DEBUG in options.cfg) —— " 0.0 0.0 0.0 0.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push

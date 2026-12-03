@@ -40,10 +40,10 @@
 #include "menus/parameters/user-uncommon.inc"
 
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_DISPLAY_RGB_AMP_HEADER " —— Debug Display RGB Amplifier —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_RGB_AMP_BYPASS "Bypass display RGB amplifier" 0.0 0.0 1.0 1.0
 #pragma parameter DISPLAY_DEBUG_OUT_OF_RANGE "Display: show out-of-range colors" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push

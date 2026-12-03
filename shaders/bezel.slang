@@ -43,12 +43,12 @@ const float OUTPUT_COLOR_BIT_DEPTH = OPTION_OUTPUT_COLOR_BIT_DEPTH;
 const float OUTPUT_COLOR_BIT_DEPTH = 0.0;
 #endif
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_BEZEL_HEADER " —— Debug Bezel —— " 0.0 0.0 0.0 0.0
 #pragma parameter BEZEL_BYPASS "Bypass bezel" 0.0 0.0 1.0 1.0
 #pragma parameter GLOW_BYPASS "Bypass glow" 0.0 0.0 1.0 1.0
 #pragma parameter KEY_THRESH "Bezel chroma key threshold" 0.5 0.0 1.0 0.01
 #pragma parameter DEBUG_GLOW "Debug glow" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push

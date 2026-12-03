@@ -39,9 +39,9 @@
 #include "timing-profiles.inc"
 #define TIMING_PROFILE_MODE timingProfileMode
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_SYS_YC_LUMA_FILTER_HEADER " —— Debug Sys YC Luma Filter —— " 0.0 0.0 0.0 0.0
 #pragma parameter SYS_YC_FILTER_BYPASS "Bypass system YC filter" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push

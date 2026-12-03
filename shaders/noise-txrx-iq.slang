@@ -20,7 +20,6 @@
 #pragma name NoiseTxRxIQ
 
 #define SEND_IQ_DOMAIN
-// lint: allow-unused-include
-#include "menus/parameters/noise-txrx.inc"
-// lint: allow-unused-include
+
+#include "menus/parameters/noise-txrx-iq.inc"
 #include "noise-txrx-common.inc"

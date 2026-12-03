@@ -39,9 +39,9 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_DIGITAL_UPSAMPLE_HEADER " —— Debug Digital Upsample —— " 0.0 0.0 0.0 0.0
 #pragma parameter UPSAMPLE_BYPASS "Bypass upsampling stage" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push

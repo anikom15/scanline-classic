@@ -20,15 +20,13 @@
 // SYS_COMPONENT_YC_MODE accepts component video and outputs YC or composite;
 // otherwise this shader accepts RGBS and outputs YC.
 
-#pragma name SysComponentYC
-#pragma format R16G16_SFLOAT
-
 #include "common.inc"
 #include "color.inc"
 #include "contract.inc"
 #include "dsp.inc"
 
 #pragma include_optional "../config/options.cfg"
+
 #include "region-select.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-encode.inc"
@@ -40,12 +38,12 @@
 #include "timing-profiles.inc"
 #include "raster-mapping.inc"
 #include "signal-standard.inc"
+
 #define TIMING_PROFILE_MODE timingProfileMode
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_SYS_COMPONENT_YC_HEADER " —— Debug Sys component to YC Modulator —— " 0.0 0.0 0.0 0.0
 #pragma parameter DEBUG_SYS_COMPONENT_YC_BYPASS "Bypass Sys Y/C Modulator" 0.0 0.0 1.0 1.0
-#endif  // OPTION_DEBUG
+#pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
 
 layout(push_constant) uniform Push
 {
@@ -170,6 +168,14 @@ SysComponentYCState compute_sys_component_yc_state(int timingProfileMode)
         timing_profile_first_field_odd(TIMING_PROFILE_MODE, -1.0), vec3(-1.0)
     );
 
+#ifdef SYS_YC_PIXEL_MODE
+    state.frame_width = contract_frame_width(
+        config.OriginalFPS,
+        SC_FREQ_MODE, SC_FREQ,
+        PIXEL_CLOCK_MODE, PIXEL_CLOCK,
+        H_FREQ_MODE, H_FREQ
+    );
+#else
     state.frame_width = timing_profile_rate_width(TIMING_PROFILE_MODE, contract_working_frame_width(
         config.OriginalFPS,
         SC_FREQ_MODE, SC_FREQ,
@@ -177,6 +183,7 @@ SysComponentYCState compute_sys_component_yc_state(int timingProfileMode)
         H_FREQ_MODE, H_FREQ,
         DSP_WORKING_FS
     ), DSP_WORKING_FS);
+#endif
 
     state.frame_height = contract_frame_height(
         config.OriginalSize.xy, config.OriginalFPS,
@@ -190,6 +197,13 @@ SysComponentYCState compute_sys_component_yc_state(int timingProfileMode)
         config.FrameCount, FIELD_ODD, state.frame_width,
         contract_data_length(state.frame_width, state.frame_height)), 1.0);
 
+#ifdef SYS_YC_PIXEL_MODE
+    state.fs = contract_fs_original(
+        config.OriginalFPS,
+        SC_FREQ_MODE, SC_FREQ,
+        PIXEL_CLOCK_MODE, PIXEL_CLOCK
+    );
+#else
     state.fs = contract_working_sample_rate(
         config.OriginalFPS,
         SC_FREQ_MODE, SC_FREQ,
@@ -197,6 +211,7 @@ SysComponentYCState compute_sys_component_yc_state(int timingProfileMode)
         H_FREQ_MODE, H_FREQ,
         DSP_WORKING_FS
     );
+#endif
 
     state.fsc = contract_subcarrier_freq_hz(
         config.OriginalFPS,
@@ -284,6 +299,67 @@ vec2 modulate_sys_component_yc(
     yc.g += carrier_leakage * carrier.y;
     return yc;
 }
+
+#ifdef SYS_YC_PIXEL_MODE
+vec3 modulate_sys_component_yc3(
+    vec3 component,
+    float sample_index,
+    float sample_y,
+    float fsc,
+    float fs,
+    float initial_subcarrier_phase_frac,
+    float carrier_leakage,
+    float iq_imbalance_gain,
+    float iq_imbalance_phase,
+    float dgain,
+    float dphase,
+    float pal)
+{
+    float luma = mix(component.r, 0.925 * (component.r + 0.075), ENCODER_SETUP);
+    if (fsc == 0.0)
+        return vec3(luma, 0.0, 0.0);
+
+    component.g *= 0.492111 / sqrt(iq_imbalance_gain);
+    component.b *= 0.877283 * sqrt(iq_imbalance_gain);
+
+    float phase = 2.0 * PI * carrier_phase(
+        sample_index, fsc, fs, initial_subcarrier_phase_frac);
+    float gdiff;
+    float pdiff;
+    if (SVIDEO > 0.5) {
+        gdiff = 1.0;
+        pdiff = 0.0;
+    } else {
+        gdiff = 1.0 - dgain * pow(component.r, 2.0);
+        pdiff = (PI / 180.0) * dphase * pow(component.r, 2.0);
+    }
+
+    vec2 carrier = vec2(sin(phase + iq_imbalance_phase + pdiff), cos(phase + pdiff));
+    if (CARRIER_SHAPE > 0.5) {
+        const int MAX_I = 49;
+        for (int i = 1; i < MAX_I; ++i) {
+            float n = float(2 * i + 1);
+            if (n * fsc > fs * 0.5)
+                break;
+
+            carrier += vec2(
+                sin(2.0 * PI * carrier_phase(sample_index, n * fsc, fs, initial_subcarrier_phase_frac)
+                    + iq_imbalance_phase + pdiff) / n,
+                cos(2.0 * PI * carrier_phase(sample_index, n * fsc, fs, initial_subcarrier_phase_frac)
+                    + pdiff) / n
+            );
+        }
+    }
+
+    float pal_v_sign = 1.0 - 2.0 * floor(mod(sample_y, 2.0)) * pal;
+    float chroma_scale = gdiff * mix(1.0, 0.925, ENCODER_SETUP);
+    float chroma_i = chroma_scale * component.g * carrier.x;
+    float chroma_q = chroma_scale * component.b * pal_v_sign * carrier.y
+        + carrier_leakage * carrier.y;
+
+    return vec3(luma, chroma_i, chroma_q);
+}
+#endif
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
@@ -377,6 +453,15 @@ void main()
         return;
     }
 
+#ifdef SYS_YC_PIXEL_MODE
+    vec4 rgbs = fetch_input_sample(Source, config.OutputSize.xy, sample_index, storage_width, ceil(DataLength) - 1.0);
+    float sync = rgbs.a;
+#ifdef SYS_COMPONENT_YC_MODE
+    vec3 component = rgbs.rgb;
+#else
+    vec3 component = rgb_to_luma_chroma(rgbs.rgb);
+#endif
+#else
 #ifdef SYS_COMPONENT_YC_MODE
     vec3 component = fetch_input_sample(Source, config.OutputSize.xy, sample_index, storage_width, ceil(DataLength) - 1.0).rgb;
 #else
@@ -384,8 +469,19 @@ void main()
     vec3 component = rgb_to_luma_chroma(rgbs.rgb);
     component.r += rgbs.a;
 #endif
+#endif
 
     vec2 raster = raster_position(vRasterPattern, vRasterExceptions, sample_index, FrameWidth);
+#ifdef SYS_YC_PIXEL_MODE
+    vec3 yc3 = modulate_sys_component_yc3(
+        component, sample_index, raster.y,
+        Fsc, Fs, InitialSubcarrierPhaseFrac,
+        c_leakage, g_iq, p_iq,
+        global.CV_DIFFERENTIAL_GAIN / 100.0, global.CV_DIFFERENTIAL_PHASE,
+        PalMode
+    );
+    FragColor = vec4(yc3, sync);
+#else
     vec2 yc = modulate_sys_component_yc(
         component, sample_index, raster.y,
         Fsc, Fs, InitialSubcarrierPhaseFrac,
@@ -399,5 +495,6 @@ void main()
     FragColor = vec4(mix(cv, yc, SVIDEO), 0.0, 0.0);
 #else
     FragColor = vec4(yc, 0.0, 0.0);
-#endif
+#endif  // SYS_COMPONENT_YC_MODE
+#endif  // SYS_YC_PIXEL_MODE
 }

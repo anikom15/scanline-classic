@@ -33,8 +33,8 @@
 #define TIMING_PROFILE_MODE timingProfileMode
 #include "menus/parameters/famicom.inc"
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif
 
 layout(push_constant) uniform Push

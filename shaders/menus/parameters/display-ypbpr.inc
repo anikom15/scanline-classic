@@ -1,6 +1,8 @@
-#pragma parameter DISPLAY_COMPONENT_HEADER " —— Display: YPbPr/Component Input —— " 0.0 0.0 0.0 0.0
+#pragma parameter DISPLAY_YPBPR_HEADER " —— Display: Component Input —— " 0.0 0.0 0.0 0.0
 
-#pragma parameter BW_MODE "Monitor mode (off, Y, Pb, Pr, YPb, YPr, PbPr)" 0.0 0.0 6.0 1.0
+#pragma parameter BW_MODE "Monitor mode (off, Y, Pb, Pr, Y+Pb, Y+Pr, Pb+Pr)" 0.0 0.0 6.0 1.0
+
+#pragma parameter YPBPR_INPUT_MODE "Input mode (601, HV, 709)" 0.0 0.0 2.0 1.0
 
 #pragma parameter DISPLAY_BIAS_Y "Offset Y (IRE)" 0.0 -30.0 30.0 0.1
 #pragma parameter DISPLAY_BIAS_C "Offset C (IRE)" 0.0 -30.0 30.0 0.1

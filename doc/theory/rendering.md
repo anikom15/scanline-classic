@@ -7,7 +7,7 @@ are permitted in any medium without royalty provided the copyright
 notice and this notice are preserved.  This file is offered as-is,
 without any warranty.
 
-This document maps the canonical preset `professional/famicom.slangp` to the HDR-programming workflow language from the Slang specification:
+This document maps the archived `professional/famicom.slangp` pipeline to the HDR-programming workflow language from the Slang specification. Its preset data and older downstream composite/RF stages are now in `presetdata_legacy/` and `shaders_legacy/`:
 
 `direct processing -> direct display processing -> eotf -> linear light processing -> presentation -> inverse eotf/encoding`
 

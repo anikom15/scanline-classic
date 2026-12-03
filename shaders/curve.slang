@@ -33,12 +33,12 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_CURVE_HEADER " —— Debug Curve —— " 0.0 0.0 0.0 0.0
 #pragma parameter CURVE_BYPASS "Bypass Curvature" 0 0 1.0 1.0
 #pragma parameter CURVE_FILTER "Curvature filter (fast, accurate, dir bilinear, bilinear)" 2.0 0.0 3.0 1.0
 #pragma parameter DEBUG_BARREL_SURROUND "Debug: Show surround outside barrel" 0.0 0.0 1.0 1.0
 #pragma parameter CURVE_DEBUG_OUT_OF_RANGE "Curve: Show out-of-range colors" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push

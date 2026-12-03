@@ -21,7 +21,7 @@
 
 #define SEND_PIXEL_DOMAIN
 #define TRACE_NOISE
-// lint: allow-unused-include
+
+#include "color.inc"
 #include "menus/parameters/noise-trace.inc"
-// lint: allow-unused-include
 #include "noise-txrx-common.inc"

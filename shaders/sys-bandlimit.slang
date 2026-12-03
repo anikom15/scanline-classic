@@ -16,10 +16,13 @@
 //
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#pragma name SysRGBBandlimit
+#pragma format R16G16B16A16_SFLOAT
+
 #pragma include_optional "../config/options.cfg"
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_SYS_BANDLIMIT_HEADER " —— Debug Sys Bandlimit —— " 0.0 0.0 0.0 0.0
 #pragma parameter SYS_RGB_BANDLIMIT_BYPASS "System RGB bandlimit bypass" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif
 
 #include "sys-bandlimit.inc"

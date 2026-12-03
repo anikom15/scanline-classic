@@ -69,13 +69,13 @@ const float OUTPUT_GAMUT_COMPRESSION = OPTION_OUTPUT_GAMUT_COMPRESSION;
 const float OUTPUT_GAMUT_COMPRESSION = 2.0;
 #endif
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_COLOR_HEADER " —— Debug Color —— " 0.0 0.0 0.0 0.0
 #pragma parameter COLOR_CONVERSION_BYPASS "Bypass color correction" 0.0 0.0 1.0 1.0
 #pragma parameter DEBUG_COLOR_DELTA "Show color correction deltas" 0.0 0.0 1.0 1.0
 #pragma parameter MAKEUP_GAIN "Makeup gain (off, on)" 1.0 0.0 1.0 1.0
 #pragma parameter COLOR_DEBUG_OUT_OF_RANGE "Debug out-of-range colors" 0.0 0.0 1.0 1.0
 #pragma parameter DEBUG_CARD "Show debug card" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push

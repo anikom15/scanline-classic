@@ -39,9 +39,9 @@
 #include "timing-profiles.inc"
 #define TIMING_PROFILE_MODE timingProfileMode
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_COMPOSITE_PREFILTER_HEADER " —— Debug Composite Prefilter —— " 0.0 0.0 0.0 0.0
 #pragma parameter BYPASS_PREFILTER "Bypass prefilter (off, on)" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 #pragma name CompositePreFilter

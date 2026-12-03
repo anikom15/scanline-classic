@@ -202,21 +202,19 @@ def _kaiser_taps(sample_rate_hz, transition_hz, attenuation_db):
     return math.ceil((attenuation_db - 8.0) / (2.285 * delta_omega)) | 1
 
 
-def _iq_coefficients(threshold):
-    """Build Hilbert and synthesis polyphase coefficient dictionaries.
+def _iq_hilbert_coefficients(threshold):
+    """Build Hilbert polyphase coefficients for RF interpolation.
 
     Args:
         threshold: Analog truncation threshold from the shared shader constants.
 
     Returns:
-        ``(hilbert_coefficients, synthesis_coefficients)`` keyed by odd/even
-        polyphase offsets.
+        Hilbert coefficients keyed by odd polyphase offsets.
 
     Side effects:
         None; this is a pure coefficient calculation.
     """
-    # Use the common analog attenuation and a 1 MHz transition to size both
-    # kernels. Blackman suppresses finite-length Hilbert ripple.
+    # Blackman suppresses finite-length Hilbert ripple.
     taps = _kaiser_taps(SYSTEM_DSP_HZ, 1.0e6, max(40.0, -20.0 * math.log10(threshold)))
     radius = ((taps - 1) // 2) | 1
     h = {}
@@ -224,27 +222,7 @@ def _iq_coefficients(threshold):
         x = math.pi * k / (radius + 1)
         h[k] = 2.0 / (math.pi * k) * (0.42 + 0.5 * math.cos(x) + 0.08 * math.cos(2.0 * x))
 
-    # Interpolate the even phase with a Hamming-windowed halfband kernel.
-    # The 1 MHz design transition provides margin for the 6 MHz passband.
-    p = {}
-    for k in range(-radius, radius + 1, 2):
-        x = math.pi * k / (radius + 1)
-        p[k] = 2.0 * math.sin(math.pi * k / 2.0) / (math.pi * k) * (0.54 + 0.46 * math.cos(x))
-    gain = sum(p.values())
-    p = {k: value / gain for k, value in p.items()}
-
-    hh = {}
-    for a, x in h.items():
-        for b, y in h.items():
-            hh[a + b] = hh.get(a + b, 0.0) + x * y
-    c = dict(p)
-    # Synthesis combines the inverse Hilbert phase with an even-phase
-    # interpolation of the residual, preserving DC when the Hilbert gain
-    # approaches zero.
-    for a, x in p.items():
-        for b, y in hh.items():
-            c[a + b] = c.get(a + b, 0.0) + x * y
-    return h, c
+    return h
 
 
 def _minimum_transition(menu, cutoff_name, stopband_name, enforced_minimum):
@@ -416,7 +394,7 @@ def calculate_filter_taps(root):
         SYSTEM_DSP_HZ, composite_threshold)
 
     min_transition = _constant(shaders / 'window.inc', 'DISPLAY_MIN_TRANSITION_WIDTH_HZ')
-    display_component = shaders / 'display-ypbpr-filter.inc'
+    display_component = shaders / 'display-ybr-filter.inc'
     display_rgb = shaders / 'display-rgb-filter.inc'
     component_transition = min(
         _minimum_transition(menus / menu, 'DISPLAY_CUTOFF_' + channel,
@@ -441,7 +419,7 @@ def calculate_filter_taps(root):
     secondary = _gaussian_taps(
         _sigma(_constant(sharpener, 'SHARPNESS_SECONDARY_BANDWIDTH_HZ'), sharpener_attenuation),
         SYSTEM_DSP_HZ, sharpener_thresholds['emphasis2_sigma'])
-    iq_h, iq_c = _iq_coefficients(thresholds['FILTER_THRESHOLD_ANALOG'])
+    iq_h = _iq_hilbert_coefficients(thresholds['FILTER_THRESHOLD_ANALOG'])
     iq_rf_menu = menus / 'iq-rf-filter.inc'
     iq_rf_transition = min(_parameter(iq_rf_menu, 'IQ_RF_UPPER_ROLLOFF')[0],
                            _parameter(iq_rf_menu, 'IQ_RF_VESTIGE_ROLLOFF')[0])
@@ -460,14 +438,13 @@ def calculate_filter_taps(root):
          {'Gaussian': max(yc_luma_gaussian), 'Butterworth': max(yc_luma_butterworth)}),
         ('display-cv.slang', 'DISPLAY_COMPOSITE_MAX_TAPS',
          {'Gaussian': composite_gaussian}),
-        ('display-ypbpr-filter.inc', 'DISPLAY_COMPONENT_FILTER_MAX_TAPS',
+        ('display-ybr-filter.inc', 'DISPLAY_COMPONENT_FILTER_MAX_TAPS',
          {'Kaiser': component_kaiser}),
         ('display-rgb-filter.slang', 'DISPLAY_RGB_FILTER_MAX_TAPS',
          {'Kaiser': rgb_kaiser}),
         ('sharpen.slang', 'SHARPEN_MAX_TAPS',
          {'primary Gaussian': primary, 'secondary Gaussian': secondary}),
-        ('cv-iq.slang', 'CV_IQ_MAX_TAPS', {'Hilbert polyphase': len(iq_h)}),
-        ('iq-cv.slang', 'IQ_CV_MAX_TAPS', {'synthesis I polyphase': len(iq_c)}),
+        ('cv-rf-iq.slang', 'CV_IQ_MAX_TAPS', {'Hilbert polyphase': len(iq_h)}),
         ('iq-rf-filter-common.inc', 'IQ_RF_FILTER_MAX_TAPS', {'Hamming': iq_rf_taps}),
     ]
 
@@ -491,15 +468,14 @@ def generate_filter_taps(root, output_dir=None):
     for shader, symbol, designs in results:
         cap = max(designs.values())
         detail = ', '.join(f'{name} {count}' for name, count in designs.items())
-        if shader == 'display-ypbpr-filter.inc':
+        if shader == 'display-ybr-filter.inc':
             detail += '; display-ypbpr.slang and display-yc-filter.slang'
         print(f"  {shader}: {cap} ({detail})", flush=True)
         lines.append(f'const int {symbol} = {cap};')
     threshold = _constant(Path(root) / 'shaders' / 'common.inc', 'FILTER_THRESHOLD_ANALOG')
-    iq_h, iq_c = _iq_coefficients(threshold)
-    for name, coeffs in (('CV_IQ_H', iq_h), ('IQ_CV_I', iq_c)):
-        values = ', '.join(f'{coeffs[k]:.12e}' for k in sorted(coeffs))
-        lines.append(f'const float {name}[{len(coeffs)}] = float[]({values});')
+    iq_h = _iq_hilbert_coefficients(threshold)
+    values = ', '.join(f'{iq_h[k]:.12e}' for k in sorted(iq_h))
+    lines.append(f'const float CV_IQ_H[{len(iq_h)}] = float[]({values});')
     output_dir = Path(output_dir) if output_dir is not None else Path(root) / 'out' / 'shaders'
     output_dir.mkdir(parents=True, exist_ok=True)
     output = output_dir / 'filter-taps.inc'

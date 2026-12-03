@@ -42,9 +42,9 @@
 #include "timing-profiles.inc"
 #define TIMING_PROFILE_MODE timingProfileMode
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_DIGITAL_YCBCR_FILTER_HEADER " —— Debug Digital YCbCr Filter —— " 0.0 0.0 0.0 0.0
 #pragma parameter DIGITAL_YCBCR_FILTER_BYPASS "Bypass digital YCbCr filter" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push

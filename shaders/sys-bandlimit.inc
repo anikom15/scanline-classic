@@ -32,9 +32,6 @@
 // channels of the input signal.  The fourth channel can be used for
 // sync or any other passband metadata.
 
-#pragma name SysRGBBandlimit
-#pragma format R16G16B16A16_SFLOAT
-
 #include "common.inc"
 #include "lowpass.inc"
 #include "filter-taps.inc"
@@ -73,15 +70,23 @@ layout(push_constant) uniform Push
     float SYS_FILTER_TYPE;
 
 #ifdef OPTION_DEBUG
+#ifdef SYS_BANDLIMIT_CV
+    float SYS_CV_BANDLIMIT_BYPASS;
+#else
     float SYS_RGB_BANDLIMIT_BYPASS;
+#endif
 #endif
 
 } config;
 
 #ifdef OPTION_DEBUG
-#define SYS_RGB_BANDLIMIT_BYPASS config.SYS_RGB_BANDLIMIT_BYPASS
+#ifdef SYS_BANDLIMIT_CV
+#define SYS_BANDLIMIT_BYPASS config.SYS_CV_BANDLIMIT_BYPASS
 #else
-const float SYS_RGB_BANDLIMIT_BYPASS = 0.0;
+#define SYS_BANDLIMIT_BYPASS config.SYS_RGB_BANDLIMIT_BYPASS
+#endif
+#else
+const float SYS_BANDLIMIT_BYPASS = 0.0;
 #endif  // OPTION_DEBUG
 
 #define V_FREQ_MODE timing_profile_v_mode(TIMING_PROFILE_MODE, config.OriginalSize.y, config.V_FREQ_MODE)
@@ -340,19 +345,31 @@ void main()
     float frac_offset = float(input_sample_pos - input_pos_floor);
     float input_data_limit = max(ceil(InputDataLength) - 1.0, 0.0);
 
+#ifdef SYS_BANDLIMIT_CV
+    float color = 0.0;
+#else
     vec4 color = vec4(0.0);
+#endif
 
 #ifdef OPTION_DEBUG
-    if (SYS_RGB_BANDLIMIT_BYPASS > 0.5) {
+    if (SYS_BANDLIMIT_BYPASS > 0.5) {
         float sample_index = clamp(float(floor(input_sample_pos + 0.5)), 0.0, input_data_limit);
+#ifdef SYS_BANDLIMIT_CV
+        FragColor = vec4(fetch_input_sample(sample_index, InputPackedWidth, input_data_limit).r, 0.0, 0.0, 1.0);
+#else
         FragColor = fetch_input_sample(sample_index, InputPackedWidth, input_data_limit);
+#endif
         return;
     }
 #endif  // OPTION_DEBUG
 
 #ifdef OPTION_CRISPY
     float sample_index = clamp(float(floor(input_sample_pos + 0.5)), 0.0, input_data_limit);
+#ifdef SYS_BANDLIMIT_CV
+    FragColor = vec4(fetch_input_sample(sample_index, InputPackedWidth, input_data_limit).r, 0.0, 0.0, 1.0);
+#else
     FragColor = fetch_input_sample(sample_index, InputPackedWidth, input_data_limit);
+#endif
     return;
 #endif  // OPTION_CRISPY
 
@@ -364,7 +381,11 @@ void main()
             float coeff = gaussian(dt, gfilt.sigma);
 
             float sample_index = clamp(float(input_index_int + tap_offset), 0.0, input_data_limit);
+#ifdef SYS_BANDLIMIT_CV
+            float sample_value = fetch_input_sample(sample_index, InputPackedWidth, input_data_limit).r;
+#else
             vec4 sample_value = fetch_input_sample(sample_index, InputPackedWidth, input_data_limit);
+#endif
 
             color += coeff * sample_value;
         }
@@ -382,7 +403,11 @@ void main()
             float coeff = (1.0 - alpha) * pow(alpha, dt);
 
             float sample_index = clamp(float(input_index_int - tap_offset), 0.0, input_data_limit);
+#ifdef SYS_BANDLIMIT_CV
+            float sample_value = fetch_input_sample(sample_index, InputPackedWidth, input_data_limit).r;
+#else
             vec4 sample_value = fetch_input_sample(sample_index, InputPackedWidth, input_data_limit);
+#endif
 
             color += coeff * sample_value;
             gain += coeff;
@@ -390,5 +415,9 @@ void main()
         color /= max(gain, EPS);
     }
 
+#ifdef SYS_BANDLIMIT_CV
+    FragColor = vec4(color, 0.0, 0.0, 1.0);
+#else
     FragColor = color;
+#endif
 }

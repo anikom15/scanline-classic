@@ -335,23 +335,38 @@ mat3 zhai2018_cat16(vec3 ref_XYZ, vec3 tgt_XYZ, float d)
 }
 
 // Convert RGB to baseband YCC luma-chroma space.
-// YCC has ambiguous/arbitrary scaling; YBR means unscaled Y, B-Y, R-Y.
+// YCC has ambiguous/arbitrary scaling; YBR is unscaled Y, B-Y, R-Y.
 // May need additional scaling for certain use cases
 vec3 rgb_to_luma_chroma(vec3 rgb)
 {
     float y = dot(RGB_TO_Y_601, rgb);
-    return vec3(y, rgb.r - y, rgb.b - y);
+    return vec3(y, rgb.b - y, rgb.r - y);
 }
 
-// Convert YCC Y, (R-Y), (B-Y) back to RGB.
+vec3 ybr_to_yuv(vec3 ybr)
+{
+    return vec3(ybr.r, 0.492111 * ybr.g, 0.877283 * ybr.b);
+}
+
+vec3 yuv_to_ybr(vec3 yuv)
+{
+    return vec3(yuv.r, yuv.g / 0.492111, yuv.b / 0.877283);
+}
+
+// Convert YCC Y, (B-Y), (R-Y) back to RGB.
 // (R-Y) and (B-Y) must be scaled before use.
-vec3 luma_chroma_to_rgb(vec3 yuv)
+vec3 luma_chroma_to_rgb(vec3 yuv, vec3 weights)
 {
     float y = yuv.x;
-    float r = yuv.y + y;
-    float b = yuv.z + y;
-    float g = (y - RGB_TO_Y_601.r * r - RGB_TO_Y_601.b * b) / RGB_TO_Y_601.g;
+    float b = yuv.y + y;
+    float r = yuv.z + y;
+    float g = (y - weights.r * r - weights.b * b) / weights.g;
     return vec3(r, g, b);
+}
+
+vec3 luma_chroma_to_rgb(vec3 yuv)
+{
+    return luma_chroma_to_rgb(yuv, RGB_TO_Y_601);
 }
 
 // SMPTE 2084 PQ (Perceptual Quantizer) encoding

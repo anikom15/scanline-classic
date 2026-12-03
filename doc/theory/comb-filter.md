@@ -78,13 +78,16 @@ These tradeoffs explain why many decoders use hybrid pipelines instead of a sing
 
 ## Scanline Classic Implementation Mapping
 
+The composite decoder described below is archived under `shaders_legacy/`.
+Current composite presets use `display-cv.slang`.
+
 ### Notch/Bandpass Model
 
-`shaders/cv-prefilter.slang` and shared support code in `shaders/bandlimit.inc` and `shaders/modulation.inc` implement a configurable analytical notch/bandpass stage. Modulated Gaussian kernels provide smooth attenuation around the color subcarrier while keeping user control over width and attenuation targets.
+`shaders_legacy/cv-prefilter.slang` and shared support code in `shaders/bandlimit.inc` and `shaders/modulation.inc` implement a configurable analytical notch/bandpass stage. Modulated Gaussian kernels provide smooth attenuation around the color subcarrier while keeping user control over width and attenuation targets.
 
 ### Comb Model
 
-`shaders/cv-prefilter.slang` also implements line-based comb behavior by sampling adjacent-line information, applying phase-aware correction, and combining taps according to selected decode mode (`COLOR_FILTER_MODE`). This mirrors physical delay-line concepts while retaining deterministic digital control over weights and phase handling.
+`shaders_legacy/cv-prefilter.slang` also implements line-based comb behavior by sampling adjacent-line information, applying phase-aware correction, and combining taps according to selected decode mode (`COLOR_FILTER_MODE`). This mirrors physical delay-line concepts while retaining deterministic digital control over weights and phase handling.
 
 ### Decoder Integration
 

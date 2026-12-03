@@ -57,6 +57,7 @@ class DisplayPipelineGeometryTests(unittest.TestCase):
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
+#include <string>
 using std::ceil; using std::floor; using std::max; using std::min;
 using uint = unsigned int;
 struct vec2 { float x,y; vec2(float a,float b):x(a),y(b) {} };
@@ -372,7 +373,7 @@ int main() {
             self.skipTest('g++ is required to exercise shader functions')
         common = (ROOT / 'shaders' / 'common.inc').read_text(encoding='utf-8')
         subframe = (ROOT / 'shaders' / 'subframe.inc').read_text(encoding='utf-8')
-        shader = (ROOT / 'shaders' / 'iq-noise.slang').read_text(encoding='utf-8')
+        shader = (ROOT / 'shaders_legacy' / 'iq-noise.slang').read_text(encoding='utf-8')
         fragment = shader.split('#pragma stage fragment', 1)[1]
         functions = '\n'.join((
             shader_function(common, 'uint hash_u32('),
@@ -484,12 +485,13 @@ int main() {
             shader_function(dsp, 'float carrier_phase('),
             shader_function(shader, 'vec2 modulate_sys_component_yc(')
             .replace('component.gb', 'vec2(component.g, component.b)'),
+            shader_function(shader, 'vec3 modulate_sys_component_yc3('),
         ))
         harness = r'''
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
-using std::cos; using std::floor; using std::max; using std::sin; using std::sqrt;
+using std::cos; using std::floor; using std::max; using std::pow; using std::sin; using std::sqrt;
 const float PI=3.14159265358979323846f, EPS=1e-6f;
 float fract(float x) { return x-floor(x); }
 float mod(float a,float b) { return a-b*floor(a/b); }
@@ -501,17 +503,37 @@ struct vec2 {
 };
 vec2 operator*(float s,vec2 v) { return {s*v.x,s*v.y}; }
 float dot(vec2 a,vec2 b) { return a.x*b.x+a.y*b.y; }
-struct vec3 { float r,g,b; };
+struct vec3 {
+    float r,g,b;
+    vec3(float red,float green,float blue): r(red),g(green),b(blue) {}
+};
 float CARRIER_SHAPE=0, ENCODER_SETUP=0;
 float SVIDEO=0;
 '''
         checks = r'''
 void near(float actual,float expected) {
-    if (std::abs(actual-expected)>1e-5f) throw std::runtime_error("carrier leakage mismatch");
+    if (std::abs(actual-expected)>1e-5f)
+        throw std::runtime_error("carrier leakage mismatch: " + std::to_string(actual) + " vs " + std::to_string(expected));
 }
 int main() {
     float leak=std::pow(10.0f,-34.0f/20.0f);
     vec3 input={0.5f,0.2f,-0.1f};
+    for (float svideo : {0.0f,1.0f}) {
+        SVIDEO=svideo;
+        for (int line : {0,1}) {
+            float sign=line == 0 ? 1.0f : -1.0f;
+            auto sine=modulate_sys_component_yc(input,1,line,1,4,0,0,1,0,0,0,1);
+            auto cosine=modulate_sys_component_yc(input,0,line,1,4,0,0,1,0,0,0,1);
+            auto split_sine=modulate_sys_component_yc3(input,1,line,1,4,0,0,1,0,0,0,1);
+            auto split_cosine=modulate_sys_component_yc3(input,0,line,1,4,0,0,1,0,0,0,1);
+            near(sine.g,0.492111f*input.g);
+            near(cosine.g,sign*0.877283f*input.b);
+            near(split_sine.g,0.492111f*input.g);
+            near(split_sine.b,0);
+            near(split_cosine.g,0);
+            near(split_cosine.b,sign*0.877283f*input.b);
+        }
+    }
     for (int line : {0,1}) {
         for (int i=0;i<4;++i) {
             auto base=modulate_sys_component_yc(input,i,line,1,4,0,0,2,0.3f,0,0,1);
@@ -526,10 +548,29 @@ int main() {
     auto distorted=modulate_sys_component_yc({0.5f,0,0},0,0,1,8,0,leak,1,0,0,0,0);
     near(distorted.g,leak*(1+1.0f/3));
     for (float shape : {0.0f,1.0f}) {
+        ENCODER_SETUP=0;
+        SVIDEO=0;
         CARRIER_SHAPE=shape;
         auto monochrome=modulate_sys_component_yc(input,0,0,0,8,0,leak,2,0.3f,0,0,1);
         near(monochrome.g,0);
         near(monochrome.r,0.5f);
+        for (float setup : {0.0f,1.0f}) {
+            ENCODER_SETUP=setup;
+            for (float svideo : {0.0f,1.0f}) {
+                SVIDEO=svideo;
+                for (int line : {0,1}) {
+                    for (int i=0;i<4;++i) {
+                        auto combined=modulate_sys_component_yc(
+                            input,i,line,1,8,0.17f,leak,1.3f,0.2f,0.12f,5.0f,0.7f);
+                        auto split=modulate_sys_component_yc3(
+                            input,i,line,1,8,0.17f,leak,1.3f,0.2f,0.12f,5.0f,0.7f);
+                        if (std::abs(split.r-combined.r)>1e-5f ||
+                            std::abs(split.g+split.b-combined.g)>1e-5f)
+                            throw std::runtime_error("YC3 channels do not recombine to YC");
+                    }
+                }
+            }
+        }
     }
 }
 '''
@@ -576,7 +617,7 @@ int main() {
         compiler = shutil.which('g++')
         if compiler is None:
             self.skipTest('g++ is required to exercise shader functions')
-        shader = (ROOT / 'shaders' / 'dac.slang').read_text(encoding='utf-8')
+        shader = (ROOT / 'shaders_legacy' / 'dac.slang').read_text(encoding='utf-8')
         fragment = shader.split('#pragma stage fragment', 1)[1]
         main = shader_function(fragment, 'void main()').replace('void main()', 'void render()', 1)
         main = main.replace('vTexCoord.xy', 'vTexCoord')
@@ -944,7 +985,8 @@ int main() {
             for name in ('display-rgb-filter', 'hd-rgb-filter'):
                 with self.subTest(shader=name):
                     extension = 'inc' if name == 'display-rgb-filter' else 'slang'
-                    source = (ROOT / 'shaders' / f'{name}.{extension}').read_text(encoding='utf-8')
+                    shader_root = 'shaders' if name == 'display-rgb-filter' else 'shaders_legacy'
+                    source = (ROOT / shader_root / f'{name}.{extension}').read_text(encoding='utf-8')
                     fragment = source.split('#pragma stage fragment', 1)[1]
                     main = shader_function(fragment, 'void main()').replace('void main()', 'void render_sample()', 1)
                     main = main.split('    if (BW_MODE < 0.5)', 1)[0] + '    FragColor = vec4(color, 1.0);\n}\n'
@@ -962,11 +1004,123 @@ int main() {
                     subprocess.run([compiler, '-std=c++17', '-O0', str(path), '-o', str(executable)], check=True)
                     subprocess.run([str(executable)], check=True)
 
+    def test_ypbpr_modes_decode_standard_scaled_components(self):
+        compiler = shutil.which('g++')
+        if compiler is None:
+            self.skipTest('g++ is required to exercise shader functions')
+        shader = (ROOT / 'shaders' / 'display-ypbpr.slang').read_text(encoding='utf-8')
+        digital = (ROOT / 'shaders_legacy' / 'digital-direct-ybr.slang').read_text(encoding='utf-8')
+        color = (ROOT / 'shaders' / 'color.inc').read_text(encoding='utf-8')
+        functions = '\n'.join((
+            shader_function(color, 'vec3 rgb_to_luma_chroma('),
+            shader_function(shader, 'vec3 display_ypbpr_luma_weights('),
+            shader_function(shader, 'vec3 display_ypbpr_to_ybr('),
+            shader_function(color, 'vec3 ybr_to_yuv('),
+            shader_function(color, 'vec3 yuv_to_ybr('),
+            shader_function(digital, 'vec3 digital_direct_to_ybr('),
+            shader_function(color, 'vec3 luma_chroma_to_rgb(vec3 yuv, vec3 weights)'),
+            shader_function(color, 'vec3 luma_chroma_to_rgb(vec3 yuv)'),
+        ))
+        harness = r'''
+#include <cmath>
+#include <stdexcept>
+using std::floor;
+using uint = unsigned int;
+struct vec3 {
+    union { struct { float r,g,b; }; struct { float x,y,z; }; };
+    explicit vec3(float value): r(value),g(value),b(value) {}
+    vec3(float red,float green,float blue): r(red),g(green),b(blue) {}
+};
+const vec3 RGB_TO_Y_601(0.299f,0.587f,0.114f);
+float dot(vec3 a,vec3 b) { return a.r*b.r+a.g*b.g+a.b*b.b; }
+float uintBitsToFloat(uint value) {
+    union { uint u; float f; } bits = {value};
+    return bits.f;
+}
+'''
+        checks = r'''
+void near(float actual,float expected) {
+    if (std::abs(actual-expected)>1e-5f)
+        throw std::runtime_error("YPbPr standard decode mismatch");
+}
+int main() {
+    const float kr[3] = {0.299f,0.212f,0.2126f};
+    const float kg[3] = {0.587f,0.701f,0.7152f};
+    const float kb[3] = {0.114f,0.087f,0.0722f};
+    const float samples[5][3] = {
+        {0.2f,0.7f,0.1f},{0.8f,0.3f,0.9f},
+        {1,0,0},{0,1,0},{0,0,1}
+    };
+    for (int mode=0;mode<3;++mode) {
+        float pb_scale=0.5f/(1.0f-kb[mode]);
+        float pr_scale=0.5f/(1.0f-kr[mode]);
+        for (const auto& rgb : samples) {
+            float y=kr[mode]*rgb[0]+kg[mode]*rgb[1]+kb[mode]*rgb[2];
+            vec3 ypbpr(y,pb_scale*(rgb[2]-y),pr_scale*(rgb[0]-y));
+            vec3 weights=display_ypbpr_luma_weights(float(mode));
+            vec3 ybr=display_ypbpr_to_ybr(ypbpr,weights);
+            near(ybr.r,y);
+            near(ybr.g,rgb[2]-y);
+            near(ybr.b,rgb[0]-y);
+            vec3 decoded=luma_chroma_to_rgb(ybr,weights);
+            near(decoded.r,rgb[0]);
+            near(decoded.g,rgb[1]);
+            near(decoded.b,rgb[2]);
+            if (mode != 1) {
+                vec3 direct=digital_direct_to_ybr(ypbpr,2.0f,mode == 0 ? 0.0f : 1.0f);
+                near(direct.r,ybr.r);
+                near(direct.g,ybr.g);
+                near(direct.b,ybr.b);
+            }
+            if (mode == 0) {
+                vec3 encoded=rgb_to_luma_chroma(vec3(rgb[0],rgb[1],rgb[2]));
+                near(encoded.r,y);
+                near(encoded.g,rgb[2]-y);
+                near(encoded.b,rgb[0]-y);
+                vec3 modulated=ybr_to_yuv(encoded);
+                near(modulated.g,0.492111f*(rgb[2]-y));
+                near(modulated.b,0.877283f*(rgb[0]-y));
+                vec3 demodulated=yuv_to_ybr(vec3(
+                    y,0.492111f*(rgb[2]-y),0.877283f*(rgb[0]-y)));
+                near(demodulated.g,encoded.g);
+                near(demodulated.b,encoded.b);
+                vec3 svideo=luma_chroma_to_rgb(ybr);
+                near(svideo.r,decoded.r);
+                near(svideo.g,decoded.g);
+                near(svideo.b,decoded.b);
+            }
+        }
+    }
+    vec3 invalid=display_ypbpr_luma_weights(3.0f);
+    if (!std::isnan(invalid.r) || !std::isnan(invalid.g) || !std::isnan(invalid.b))
+        throw std::runtime_error("invalid YPbPr mode was accepted");
+    vec3 direct=digital_direct_to_ybr(vec3(0.5f,0.2f,-0.1f),0.0f,0.0f);
+    vec3 restored=ybr_to_yuv(direct);
+    near(restored.r,0.5f);
+    near(restored.g,0.2f);
+    near(restored.b,-0.1f);
+    if (!std::isnan(digital_direct_to_ybr(vec3(0,0,0),2.0f,3.0f).r))
+        throw std::runtime_error("invalid digital component mode was accepted");
+}
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'ypbpr.cpp'
+            executable = Path(temp) / 'ypbpr'
+            path.write_text(harness + functions + checks, encoding='utf-8')
+            subprocess.run([compiler, '-std=c++17', '-O0', str(path), '-o', str(executable)], check=True)
+            subprocess.run([str(executable)], check=True)
+
+        for name in ('digital-direct-cv.json', 'digital-direct-rf.json'):
+            stages = load_json('presetdata_legacy', 'pipelines', 'sys', name)['shaders']
+            names = list(stages.values())
+            self.assertEqual(names[names.index('dac') + 1:names.index('dac') + 3],
+                             ['digital-direct-ybr', 'cv-mod'])
+
     def test_svideo_filter_deskews_packed_input_in_presentation_rows(self):
         compiler = shutil.which('g++')
         if compiler is None:
             self.skipTest('g++ is required to exercise shader functions')
-        shader = (ROOT / 'shaders' / 'display-ypbpr-filter.inc').read_text(encoding='utf-8')
+        shader = (ROOT / 'shaders' / 'display-ybr-filter.inc').read_text(encoding='utf-8')
         profiles = timing_profile_source()
         contract = (ROOT / 'shaders' / 'contract.inc').read_text(encoding='utf-8')
         fragment = shader.split('#pragma stage fragment', 1)[1]
@@ -1100,7 +1254,7 @@ int main() {
         compiler = shutil.which('g++')
         if compiler is None:
             self.skipTest('g++ is required to exercise shader functions')
-        shader = (ROOT / 'shaders' / 'deskew.slang').read_text(encoding='utf-8')
+        shader = (ROOT / 'shaders_legacy' / 'deskew.slang').read_text(encoding='utf-8')
         profiles = timing_profile_source()
         contract = (ROOT / 'shaders' / 'contract.inc').read_text(encoding='utf-8')
         fragment = shader.split('#pragma stage fragment', 1)[1]

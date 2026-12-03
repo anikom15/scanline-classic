@@ -20,7 +20,7 @@
 // Display-side S-Video decoder I, demodulator
 // -------------------------------------------
 // Input: Real Y, modulated C voltage
-// Output: Real YPbPr voltage (unfiltered)
+// Output: Real YBR voltage (unfiltered)
 //
 // Demodulates the chroma channel from a real subcarrier.  The sample rate
 // must be high enough to avoid aliasing from mixer images.
@@ -29,6 +29,7 @@
 #pragma format R16G16B16A16_SFLOAT
 
 #include "common.inc"
+#include "color.inc"
 #include "contract.inc"
 #include "dsp.inc"
 #include "comb.inc"
@@ -47,12 +48,12 @@
 
 #define TIMING_PROFILE_MODE timingProfileMode
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_DISPLAY_SVIDEO_DEMOD_HEADER " —— Debug Display S-Video Demodulator —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_SVIDEO_DEMOD_BYPASS "Bypass display S-Video stage" 0.0 0.0 1.0 1.0
 #pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
 #pragma parameter CORRELATION "PAL delay-line correlation" 0.5 0.0 1.0 0.01
 #pragma parameter COMB_ADJUST_X "PAL delay-line phase adjustment X (samples)" 0.0 -10.0 10.0 0.01
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push
@@ -357,5 +358,5 @@ void main()
         setup_gain * chroma_components * c_gain
     );
 
-    FragColor = vec4(component, 1.0);
+    FragColor = vec4(yuv_to_ybr(component), 1.0);
 }

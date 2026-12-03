@@ -14,6 +14,10 @@ This document explains the Famicom-specific shader path in Scanline Classic, pri
 - `famicom-special.slang` (waveform-domain composite/RF source synthesis)
 - `famicom-rgb.slang` (palette-index-to-RGB path using RP2C03/2C03-era palette data)
 
+The Famicom waveform and RGB shaders remain available. Their older composite/RF
+processing stages and preset pipelines are in `shaders_legacy/` and
+`presetdata_legacy/`.
+
 Unlike generic RGB pipelines, these shaders model behavior closer to the console’s internal color code generation and analog output characteristics. The intent is to start from encoded palette/state information and reconstruct either:
 
 1. a voltage-like waveform for downstream composite/RF decode stages, or

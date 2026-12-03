@@ -38,7 +38,6 @@
 #include "signal-standard.inc"
 #define TIMING_PROFILE_MODE timingProfileMode
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_COMPOSITE_DEMOD_HEADER " —— Debug Composite Demod —— " 0.0 0.0 0.0 0.0
 #pragma parameter BYPASS_COMPOSITE_DEMOD "Bypass composite demodulation (off, on)" 0.0 0.0 1.0 1.0
 #pragma parameter COMPOSITE_DEMOD_FILTER_BYPASS "Bypass composite demodulation filter (off, on)" 0.0 0.0 1.0 1.0
@@ -46,6 +45,7 @@
 #pragma parameter CORRELATION "Correlation" 0.5 0.0 1.0 0.01
 #pragma parameter COMB_ADJUST_X "Comb filter phase adjustment X (texels)" 0.0 -10.0 10.0 0.01
 #pragma parameter COMB_ADJUST_Y "Comb filter phase adjustment Y (texels)" 0.0 -10.0 10.0 0.01
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push
@@ -150,7 +150,6 @@ layout(location = 0) out vec2 vTexCoord;
 layout(location = 1) out vec2 sigma;
 layout(location = 2) out float c_gain;
 layout(location = 3) out float c_phase;
-layout(location = 4) out mat3 toRGB;
 layout(location = 7) out CarrierPhaseConfig carrier;
 layout(location = 12) flat out float DecoderPal;
 
@@ -195,7 +194,6 @@ void main()
     c_gain = 2.0 * USER_COLOR / 100.0;
     c_phase = PI * USER_TINT / 180.0;
 
-    toRGB = YPbPr_TO_RGB;
 }
 
 #pragma stage fragment
@@ -204,7 +202,6 @@ layout(location = 0) out vec4 FragColor;
 layout(location = 1) in vec2 sigma;
 layout(location = 2) in float c_gain;
 layout(location = 3) in float c_phase;
-layout(location = 4) in mat3 toRGB;
 layout(location = 7) in CarrierPhaseConfig carrier;
 layout(location = 12) flat in float DecoderPal;
 layout(set = 0, binding = 2) uniform sampler2D Source;
@@ -542,14 +539,14 @@ void main()
             // Sepia tone - apply warm tint in YIQ space
             vec3 yiq = color;
 
-            yiq = RGB_TO_YIQ * YPbPr_TO_RGB * color;
+            yiq = RGB_TO_YIQ * luma_chroma_to_rgb(yuv_to_ybr(color));
 
             // Apply sepia toning in YIQ
             yiq.g = 0.1;  // Orange-cyan (I channel)
             yiq.b = 0.0;  // Green-magenta (Q channel)
 
             // Convert back to current color space
-            color = RGB_TO_YPbPr * YIQ_TO_RGB * yiq;
+            color = ybr_to_yuv(rgb_to_luma_chroma(YIQ_TO_RGB * yiq));
         }
     }
 
@@ -562,7 +559,7 @@ void main()
     color.gb *= vec2(c_gain);
 
     if (BW_MODE < 0.5) {
-        color = toRGB * color;
+        color = luma_chroma_to_rgb(yuv_to_ybr(color));
     } else if (BW_MODE < 1.5) {
         color = vec3(bypass);
     } else if (BW_MODE < 2.5) {

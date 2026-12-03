@@ -317,7 +317,8 @@ int main() {
         )
         for name in pipelines:
             with self.subTest(pipeline=name):
-                data = json.loads((root / name).read_text(encoding='utf-8'))
+                pipeline_root = ROOT / 'presetdata_legacy' / 'pipelines' / 'sys' if name == 'rgb-yc-cv.json' else root
+                data = json.loads((pipeline_root / name).read_text(encoding='utf-8'))
                 pixel = name in ('rgb.json', 'rgb-vga.json', 'famicom-rgb.json')
                 self.assertEqual(data['shaders']['noise-txrx'], 'noise-txrx-pixel' if pixel else 'noise-txrx-dsp')
                 keys = list(data['shaders'])
@@ -628,14 +629,19 @@ int main() {
         common = (ROOT / 'shaders' / 'common.inc').read_text(encoding='utf-8')
         noise = (ROOT / 'shaders' / 'noise-txrx-common.inc').read_text(encoding='utf-8')
         parameters = (ROOT / 'shaders' / 'menus' / 'parameters' / 'noise-txrx.inc').read_text(encoding='utf-8')
+        iq_parameters = (ROOT / 'shaders' / 'menus' / 'parameters' / 'noise-txrx-iq.inc').read_text(encoding='utf-8')
         fragment = noise.split('#pragma stage fragment', 1)[1]
         iq_wrapper = (ROOT / 'shaders' / 'noise-txrx-iq.slang').read_text(encoding='utf-8')
         self.assertIn('#define SEND_IQ_DOMAIN', iq_wrapper)
+        self.assertIn('#include "menus/parameters/noise-txrx-iq.inc"', iq_wrapper)
         self.assertIn(
-            '#ifdef SEND_IQ_DOMAIN\n#pragma parameter RF_TXRX_NOISE_FEEDBACK_DB',
-            parameters)
-        self.assertIn('RF_TXRX_NOISE_FEEDBACK_DB "RF feedback (dB)" -38.0 -98.0 0.0 1.0', parameters)
-        self.assertIn('RF_TXRX_NOISE_XTALK_DB "RF crosstalk (dB)" -50.0 -98.0 0.0 1.0', parameters)
+            '#pragma parameter RF_TXRX_NOISE_FEEDBACK_DB "Feedback (dB)" -38.0 -98.0 0.0 1.0',
+            iq_parameters)
+        self.assertIn(
+            '#pragma parameter RF_TXRX_NOISE_XTALK_DB "Crosstalk (dB)" -50.0 -98.0 0.0 1.0',
+            iq_parameters)
+        self.assertNotIn('RF_TXRX_NOISE_FEEDBACK_DB', parameters)
+        self.assertNotIn('RF_TXRX_NOISE_XTALK_DB', parameters)
         self.assertIn('config.RF_TXRX_NOISE_FEEDBACK_DB', noise)
         self.assertIn('config.RF_TXRX_NOISE_XTALK_DB', noise)
         for variant in ('noise-txrx-pixel.slang', 'noise-txrx-dsp.slang'):

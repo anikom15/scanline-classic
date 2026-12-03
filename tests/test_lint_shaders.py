@@ -23,6 +23,7 @@ from scripts.lint_shaders import (
     check_control_kr_braces,
     check_header_section_order,
     check_shader_stage_flow,
+    check_unconditional_preprocessor_directives,
     check_unused_includes,
     member_layout,
     strip_comments_lines,
@@ -168,6 +169,40 @@ class ShaderLintHelperTests(unittest.TestCase):
 
         self.assertEqual(len(issues), 1)
         self.assertIn('not allowed in .inc files', issues[0].message)
+
+    def test_preprocessor_pragmas_and_includes_must_be_unconditional(self):
+        lines = [
+            '#pragma name Valid',
+            '#include "common.inc"',
+            '#if defined(OPTION_DEBUG)',
+            '#pragma parameter DEBUG_VALUE "Debug" 0.0 0.0 1.0 1.0',
+            '#ifdef ENABLE_FEATURE',
+            '#include "feature.inc"',
+            '#endif',
+            '#endif',
+        ]
+        issues: list[LintIssue] = []
+
+        check_unconditional_preprocessor_directives(Path('shader.slang'), lines, issues)
+
+        self.assertEqual([issue.line for issue in issues], [4, 6])
+        self.assertTrue(all('directive is ambiguous' in issue.message for issue in issues))
+
+    def test_preprocessor_directive_check_ignores_comments(self):
+        lines = [
+            '// #include "commented.inc"',
+            '/*',
+            '#pragma parameter COMMENTED "Commented" 0.0 0.0 1.0 1.0',
+            '*/',
+            '#if defined(OPTION_DEBUG)',
+            '// #pragma parameter ALSO_COMMENTED "Commented" 0.0 0.0 1.0 1.0',
+            '#endif',
+        ]
+        issues: list[LintIssue] = []
+
+        check_unconditional_preprocessor_directives(Path('shader.slang'), lines, issues)
+
+        self.assertEqual(issues, [])
 
     def test_control_flow_requires_opening_brace_on_keyword_line(self):
         issues: list[LintIssue] = []

@@ -39,9 +39,9 @@
 #include "menus/parameters/digital-chroma-subsample.inc"
 
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_CHROMA_SUBSAMPLE_HEADER " —— Debug Chroma Subsample —— " 0.0 0.0 0.0 0.0
 #pragma parameter CHROMA_SUBSAMPLE_BYPASS "Bypass chroma subsampling" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push

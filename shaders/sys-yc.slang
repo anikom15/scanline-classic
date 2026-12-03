@@ -17,9 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-#pragma include_optional "../config/options.cfg"
-#ifdef OPTION_DEBUG
-#pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
-#endif
+#pragma name SysComponentYC
+#pragma format R16G16_SFLOAT
 
 #include "sys-ybr-yc-common.inc"

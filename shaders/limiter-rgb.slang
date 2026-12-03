@@ -33,9 +33,9 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#ifdef OPTION_DEBUG
 #pragma parameter DEBUG_LIMITER_RGB_HEADER " —— Debug RGB Limiter —— " 0.0 0.0 0.0 0.0
 #pragma parameter LIMITER_RGB_BYPASS "Bypass RGB limiter" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push
