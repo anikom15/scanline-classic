@@ -28,12 +28,13 @@
 #pragma name DisplayRGBAmp
 #pragma format R16G16B16A16_SFLOAT
 
-#include "common.inc"
-#include "color.inc"
-#include "tools/zebra.inc"
+#include "include/common.inc"
+#include "include/decibel.inc"
+#include "include/color.inc"
+#include "include/zebra.inc"
 
 #pragma include_optional "../config/options.cfg"
-#include "region-select.inc"
+#include "include/region-select.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/colorimetry.inc"
 #include "menus/parameters/display-rgb-amp.inc"
@@ -61,14 +62,14 @@ layout(push_constant) uniform Push
     float DISPLAY_CONVERSION;
     float CONVERSION_WEIGHT_60;
     float CONVERSION_WEIGHT_50;
-    float R_X;
-    float R_Y;
-    float G_X;
-    float G_Y;
-    float B_X;
-    float B_Y;
-    float W_X;
-    float W_Y;
+    float COLORIMETRY_R_X;
+    float COLORIMETRY_R_Y;
+    float COLORIMETRY_G_X;
+    float COLORIMETRY_G_Y;
+    float COLORIMETRY_B_X;
+    float COLORIMETRY_B_Y;
+    float COLORIMETRY_W_X;
+    float COLORIMETRY_W_Y;
     float COLORIMETRY_PRESET;
     float REGION_SELECT_525;
     float REGION_SELECT_625;
@@ -94,14 +95,14 @@ layout(push_constant) uniform Push
 #define DISPLAY_CONVERSION config.DISPLAY_CONVERSION
 #define CONVERSION_WEIGHT_60 config.CONVERSION_WEIGHT_60
 #define CONVERSION_WEIGHT_50 config.CONVERSION_WEIGHT_50
-#define R_X config.R_X
-#define R_Y config.R_Y
-#define G_X config.G_X
-#define G_Y config.G_Y
-#define B_X config.B_X
-#define B_Y config.B_Y
-#define W_X config.W_X
-#define W_Y config.W_Y
+#define R_X config.COLORIMETRY_R_X
+#define R_Y config.COLORIMETRY_R_Y
+#define G_X config.COLORIMETRY_G_X
+#define G_Y config.COLORIMETRY_G_Y
+#define B_X config.COLORIMETRY_B_X
+#define B_Y config.COLORIMETRY_B_Y
+#define W_X config.COLORIMETRY_W_X
+#define W_Y config.COLORIMETRY_W_Y
 #define COLORIMETRY_PRESET region_resolve_colorimetry(config.COLORIMETRY_PRESET, config.OriginalFPS, config.REGION_SELECT_525)
 
 #define DISPLAY_GAIN_R config.DISPLAY_GAIN_R

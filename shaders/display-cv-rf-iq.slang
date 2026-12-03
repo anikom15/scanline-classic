@@ -21,13 +21,13 @@
 #pragma format R16_SFLOAT
 
 #define IQ_RF_CV_SYNTHESIS
-#include "rf-common.inc"
+#include "include/rf-common.inc"
 
 #pragma stage vertex
 #include "rf-vertex.inc"
 
 #pragma stage fragment
-#include "rf-fragment.inc"
+#include "include/rf-fragment.inc"
 
 void main()
 {

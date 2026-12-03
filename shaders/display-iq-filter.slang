@@ -20,7 +20,7 @@
 #pragma name DisplayIqFilter
 #pragma format R16G16_SFLOAT
 
-#include "rf-filter-common.inc"
+#include "include/rf-filter-common.inc"
 
 #pragma stage vertex
 #include "rf-vertex.inc"

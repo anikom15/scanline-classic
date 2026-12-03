@@ -5,7 +5,7 @@ Filter tap use cases are separated by domain
 ## Thresholds
 
 Use FILTER_THRESHOLD_ANALOG and FILTER_THRESHOLD_DIGITAL from
-`common.inc`.  Any thresholds outside of this, for truncation purposes,
+`shaders/include/common.inc`.  Any thresholds outside of this, for truncation purposes,
 are considered invalid and should be flagged. MAX_TAPS are calculated
 from these thresholds using the design sampling rates and work case
 parameter values (within UI range) of each filter design.  Boundary
@@ -50,7 +50,7 @@ The chroma-filter tap cap also covers the trap filter's 0.3 MHz minimum
 prototype width.
 
 The system lowpass designs share Gaussian gain and Butterworth cutoff and
-prewarped-coefficient calculations in `lowpass.inc`, while retaining their separate guards,
+prewarped-coefficient calculations in `shaders/include/lowpass.inc`, while retaining their separate guards,
 tap limits and delay handling.
 
 The `rgb-ybr-cv-iq` pipeline uses `sys-cv-rf-iq`, TX filtering,
@@ -84,7 +84,7 @@ produce magenta.
 
 ### Current Shaders
 
-`display-ybr-filter.inc` - Kaiser polyphase lowpass
+`shaders/display-ybr-filter.inc` - Kaiser polyphase lowpass
 `display-rgb-filter.slang` - Kaiser polyphase lowpass
 
 The Kaiser designs use a minimum effective transition width of 0.5 MHz.
@@ -92,14 +92,14 @@ If the requested stopband is less than 0.5 MHz above the cutoff, the
 design preserves the cutoff and uses an effective stopband of cutoff +
 0.5 MHz; the requested parameter is not changed.
 The component, S-Video, and RGB designs share Kaiser tap-count and gain
-calculations in `window.inc`; their cutoff and gain guards remain distinct.
+calculations in `shaders/include/window.inc`; their cutoff and gain guards remain distinct.
 At the default RGB settings the filter attenuates the 8 MHz output Nyquist
 frequency by about 46 dB.
 
 ## Build-time generation
 
 `build.py` calculates and reports the worst-case tap caps before packaging.
-It generates `out/shaders/filter-taps.inc` from the reference rates, UI parameter
+It generates `out/shaders/include/filter-taps.inc` from the reference rates, UI parameter
 ranges, common truncation thresholds and shader design constants. The build
 rejects unrecognized truncation thresholds in the in-scope Gaussian and
 Butterworth designs. Run

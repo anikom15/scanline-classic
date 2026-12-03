@@ -33,13 +33,13 @@
 #pragma name DisplayRGBBandlimitFIR
 #pragma format R16G16B16A16_SFLOAT
 
-#include "common.inc"
-#include "filter-taps.inc"
-#include "color.inc"
-#include "contract.inc"
-#include "dsp.inc"
-#include "window.inc"
-#include "zoh.inc"
+#include "include/common.inc"
+#include "include/filter-taps.inc"
+#include "include/color.inc"
+#include "include/contract.inc"
+#include "include/dsp.inc"
+#include "include/window.inc"
+#include "include/zoh.inc"
 
 #include "menus/parameters/user-uncommon.inc"
 #pragma include_optional "../config/options.cfg"
@@ -48,8 +48,8 @@
 #include "menus/parameters/display-rgb-amp.inc"
 #include "menus/parameters/display-rgb-filter.inc"
 
-#include "timing-profiles.inc"
-#include "raster-mapping.inc"
+#include "include/timing-profiles.inc"
+#include "include/raster-mapping.inc"
 #define TIMING_PROFILE_MODE timingProfileMode
 
 layout(push_constant) uniform Push
@@ -176,17 +176,7 @@ void main()
         PIXEL_CLOCK,
         H_FREQ_MODE,
         H_FREQ);
-    float InputFrameHeight = contract_frame_height(
-        config.OriginalSize.xy,
-        config.OriginalFPS,
-        V_FREQ_MODE,
-        V_FREQ,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ);
+    float InputFrameHeight = V_FREQ;
     float fs_original = contract_fs_original(
         config.OriginalFPS,
         SC_FREQ_MODE,

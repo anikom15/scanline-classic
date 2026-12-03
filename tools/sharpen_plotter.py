@@ -19,7 +19,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 
-# Match constants and behavior in shaders/common.inc and shaders/sharpen.slang
+# Match constants and behavior in shaders/include/common.inc and shaders/sharpen.slang
 PI = np.pi
 FILTER_THRESHOLD_ANALOG = 0.01
 

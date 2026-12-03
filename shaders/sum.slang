@@ -22,7 +22,7 @@
 #pragma name Sum
 #pragma format R16_SFLOAT
 
-#include "common.inc"
+#include "include/common.inc"
 
 layout(std140, set = 0, binding = 0) uniform UBO
 {

@@ -33,19 +33,21 @@
 // sync or any other passband metadata.
 
 // lint: allow-stage-template
-#include "common.inc"
-#include "lowpass.inc"
-#include "filter-taps.inc"
-#include "color.inc"
-#include "contract.inc"
-#include "dsp.inc"
+#include "include/common.inc"
+#include "include/decibel.inc"
+#include "include/gaussian.inc"
+#include "include/lowpass.inc"
+#include "include/filter-taps.inc"
+#include "include/color.inc"
+#include "include/contract.inc"
+#include "include/dsp.inc"
 
 #pragma include_optional "../config/options.cfg"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 #include "menus/parameters/sys-rgb.inc"
 
-#include "timing-profiles.inc"
+#include "include/timing-profiles.inc"
 #define TIMING_PROFILE_MODE timingProfileMode
 
 layout(push_constant) uniform Push
@@ -175,17 +177,7 @@ void main()
         H_FREQ);
     InputFrameWidth = BaseFrameWidth;
 
-    float InputFrameHeight = contract_frame_height(
-        config.OriginalSize.xy,
-        config.OriginalFPS,
-        V_FREQ_MODE,
-        V_FREQ,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ);
+    float InputFrameHeight = V_FREQ;
 
     float fs_original = contract_fs_original(
         config.OriginalFPS,

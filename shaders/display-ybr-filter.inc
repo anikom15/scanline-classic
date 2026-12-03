@@ -30,9 +30,10 @@
 // blue-only toggle are applied.
 
 // lint: allow-stage-template
-#include "region-select.inc"
-#include "timing-profiles.inc"
-#include "raster-mapping.inc"
+#include "include/region-select.inc"
+#include "include/decibel.inc"
+#include "include/timing-profiles.inc"
+#include "include/raster-mapping.inc"
 #define TIMING_PROFILE_MODE timingProfileMode
 
 layout(push_constant) uniform Push
@@ -134,7 +135,7 @@ struct PolyphaseFilter {
     float Delta;
 };
 
-#include "filter-taps.inc"
+#include "include/filter-taps.inc"
 
 const int MAX_TAPS = DISPLAY_COMPONENT_FILTER_MAX_TAPS;
 const float KAISER_ATTEN_DB = 40.0;
@@ -220,17 +221,7 @@ void main()
     BaseFrameWidthOut = contract_frame_width(
         config.OriginalFPS, SC_FREQ_MODE, SC_FREQ, PIXEL_CLOCK_MODE, PIXEL_CLOCK, H_FREQ_MODE, H_FREQ);
 
-    OutputFrameHeight = contract_frame_height(
-        config.OriginalSize.xy,
-        config.OriginalFPS,
-        V_FREQ_MODE,
-        V_FREQ,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ);
+    OutputFrameHeight = V_FREQ;
 
     InputFrameWidth = timing_profile_rate_width(TIMING_PROFILE_MODE, contract_working_frame_width(
         config.OriginalFPS,

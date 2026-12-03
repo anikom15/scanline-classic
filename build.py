@@ -16,11 +16,13 @@
 
 import argparse
 import concurrent.futures
+import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 from scripts.generate_filter_taps import generate_filter_taps
 from scripts.generate_timing_profiles import generate_timing_profiles
@@ -72,7 +74,12 @@ def prepare_out_folder(verbose=False):
         if os.path.exists(src):
             if verbose:
                 print(f"Copying {src} to {dst}")
-            shutil.copytree(src, dst, dirs_exist_ok=True)
+            def ignore_prototypes(directory, names):
+                if dirname == 'shaders' and directory == os.path.join(src, 'include'):
+                    return {'filter-taps.inc', 'timing-profiles.inc'}.intersection(names)
+                return set()
+
+            shutil.copytree(src, dst, dirs_exist_ok=True, ignore=ignore_prototypes)
         else:
             print(f"Warning: directory not found at {src}")
 
@@ -139,36 +146,40 @@ def run_presetgen(verbose=False, jobs=1):
 
     input_files.sort()
 
-    def run_one(infile):
-        """Run external presetgen for one input and propagate subprocess errors.
+    # PresetGen recopies its shader root; stage the generated includes, not IDE prototypes.
+    with tempfile.TemporaryDirectory(prefix='scanline-presetgen-') as temporary:
+        shader_source = os.path.join(temporary, 'shaders')
+        shutil.copytree(os.path.join(OUT, 'shaders'), shader_source)
+        with open(presetgen_config, encoding='utf-8') as config_file:
+            config = json.load(config_file)
+        for key in ('pipeline_root', 'parameter_root'):
+            config[key] = os.path.abspath(os.path.join(os.path.dirname(presetgen_config), config[key]))
+        config['root_path'] = shader_source
+        staged_config = os.path.join(temporary, 'presetgen.json')
+        with open(staged_config, 'w', encoding='utf-8') as config_file:
+            json.dump(config, config_file)
 
-        Args:
-            infile: JSON preset input path discovered under ``PRESETDATA/input``.
+        def run_one(infile):
+            cmd = [
+                python_exec, os.path.join(ROOT, 'external', 'presetgen', 'presetgen.py'),
+                '--input', infile,
+                '--output', OUT,
+                '--config', staged_config,
+            ]
+            if verbose:
+                cmd.append('-v')
+                print(f"Running: {' '.join(cmd)}")
+            subprocess.run(cmd, check=True)
 
-        Side effects:
-            Launches presetgen, which writes generated output under ``OUT``.
-            ``subprocess.CalledProcessError`` propagates to the parent future.
-        """
-        cmd = [
-            python_exec, os.path.join(ROOT, 'external', 'presetgen', 'presetgen.py'),
-            '--input', infile,
-            '--output', OUT,
-            '--config', presetgen_config,
-        ]
-        if verbose:
-            cmd.append('-v')
-            print(f"Running: {' '.join(cmd)}")
-        subprocess.run(cmd, check=True)
-
-    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as executor:
-        futures = {executor.submit(run_one, infile): infile for infile in input_files}
-        for future in concurrent.futures.as_completed(futures):
-            infile = futures[future]
-            try:
-                future.result()
-            except Exception as exc:
-                print(f"Error: presetgen failed for {infile}: {exc}")
-                sys.exit(1)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as executor:
+            futures = {executor.submit(run_one, infile): infile for infile in input_files}
+            for future in concurrent.futures.as_completed(futures):
+                infile = futures[future]
+                try:
+                    future.result()
+                except Exception as exc:
+                    print(f"Error: presetgen failed for {infile}: {exc}")
+                    sys.exit(1)
 
 def normalize_flat_preset_paths(verbose=False):
     """Normalize legacy relative shader/share paths in generated ``.slangp`` files.
@@ -304,8 +315,8 @@ def main():
         run_shader_lint(verbose=verbose, strict_structure=args.strict_structure)
 
     prepare_out_folder(verbose=verbose)
-    generate_filter_taps(ROOT, os.path.join(OUT, 'shaders'))
-    generate_timing_profiles(ROOT, os.path.join(OUT, 'shaders'))
+    generate_filter_taps(ROOT, os.path.join(OUT, 'shaders', 'include'))
+    generate_timing_profiles(ROOT, os.path.join(OUT, 'shaders', 'include'))
     run_presetgen(verbose=verbose, jobs=jobs)
     normalize_flat_preset_paths(verbose=verbose)
 

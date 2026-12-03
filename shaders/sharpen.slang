@@ -27,11 +27,13 @@
 #pragma name Sharpen
 #pragma format R16G16B16A16_SFLOAT
 
-#include "common.inc"
-#include "bandpass.inc"
-#include "filter-taps.inc"
-#include "contract.inc"
-#include "dsp.inc"
+#include "include/common.inc"
+#include "include/decibel.inc"
+#include "include/gaussian.inc"
+#include "include/bandpass.inc"
+#include "include/filter-taps.inc"
+#include "include/contract.inc"
+#include "include/dsp.inc"
 
 #pragma include_optional "../config/options.cfg"
 #include "menus/parameters/region-select.inc"
@@ -39,7 +41,7 @@
 #include "menus/parameters/user-common.inc"
 
 
-#include "timing-profiles.inc"
+#include "include/timing-profiles.inc"
 #define TIMING_PROFILE_MODE timingProfileMode
 
 #pragma parameter DEBUG_SHARPEN_HEADER " —— Debug Sharpen —— " 0.0 0.0 0.0 0.0
@@ -127,9 +129,7 @@ void main()
     double FrameWidth = timing_profile_rate_width(TIMING_PROFILE_MODE, contract_working_frame_width(
         config.OriginalFPS, SC_FREQ_MODE, SC_FREQ, PIXEL_CLOCK_MODE, PIXEL_CLOCK,
         H_FREQ_MODE, H_FREQ, DSP_WORKING_FS), DSP_WORKING_FS);
-    float FrameHeight = contract_frame_height(
-        config.OriginalSize.xy, config.OriginalFPS, V_FREQ_MODE, V_FREQ,
-        SC_FREQ_MODE, SC_FREQ, PIXEL_CLOCK_MODE, PIXEL_CLOCK, H_FREQ_MODE, H_FREQ);
+    float FrameHeight = V_FREQ;
     DataLength = max(timing_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
         config.FrameCount, config.FIELD_ODD, FrameWidth, contract_data_length(FrameWidth, FrameHeight)), 1.0);
     StorageWidth = contract_pixel_packed_width(DataLength);

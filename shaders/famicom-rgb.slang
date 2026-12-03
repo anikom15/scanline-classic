@@ -20,8 +20,8 @@
 #pragma name FamicomRGB
 #pragma format R16G16B16A16_SFLOAT
 
-#include "common.inc"
-#include "modulation.inc"
+#include "include/common.inc"
+#include "include/modulation.inc"
 
 #pragma include_optional "../config/options.cfg"
 #include "menus/parameters/region-select.inc"

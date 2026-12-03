@@ -83,7 +83,7 @@ Current composite presets use `display-cv.slang`.
 
 ### Notch/Bandpass Model
 
-`shaders_legacy/cv-prefilter.slang` and shared support code in `shaders/bandlimit.inc` and `shaders/modulation.inc` implement a configurable analytical notch/bandpass stage. Modulated Gaussian kernels provide smooth attenuation around the color subcarrier while keeping user control over width and attenuation targets.
+`shaders_legacy/cv-prefilter.slang` and shared support code in `shaders/sys-bandlimit.inc` and `shaders/include/modulation.inc` implement a configurable analytical notch/bandpass stage. Modulated Gaussian kernels provide smooth attenuation around the color subcarrier while keeping user control over width and attenuation targets.
 
 ### Comb Model
 

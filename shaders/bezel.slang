@@ -20,24 +20,24 @@
 #pragma name Bezel
 #pragma format A2B10G10R10_UNORM_PACK32
 
-#include "common.inc"
-#include "color.inc"
-#include "digital.inc"
-#include "subframe.inc"
-#include "texture.inc"
+#pragma include_optional "../config/options.cfg"
 
 #include "menus/parameters/factory-geometry.inc"
 #include "menus/parameters/output-bezel.inc"
 
-#pragma include_optional "../config/options.cfg"
+#include "include/common.inc"
+#include "include/decibel.inc"
+#include "include/color.inc"
+#include "include/digital.inc"
+#include "include/gamma.inc"
+#include "include/random.inc"
+#include "include/subframe.inc"
 
 #pragma parameter DEBUG_BEZEL_HEADER " —— Debug Bezel —— " 0.0 0.0 0.0 0.0
 #pragma parameter BEZEL_BYPASS "Bypass bezel" 0.0 0.0 1.0 1.0
 #pragma parameter GLOW_BYPASS "Bypass glow" 0.0 0.0 1.0 1.0
 #pragma parameter KEY_THRESH "Bezel chroma key threshold" 0.5 0.0 1.0 0.01
 #pragma parameter DEBUG_GLOW "Debug glow" 0.0 0.0 1.0 1.0
-#ifdef OPTION_DEBUG
-#endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push
 {

@@ -28,23 +28,23 @@
 #pragma name DisplaySVideoDemod
 #pragma format R16G16B16A16_SFLOAT
 
-#include "common.inc"
-#include "color.inc"
-#include "contract.inc"
-#include "dsp.inc"
-#include "comb.inc"
+#include "include/common.inc"
+#include "include/color.inc"
+#include "include/contract.inc"
+#include "include/dsp.inc"
+#include "include/comb.inc"
 
 #include "menus/parameters/display-yc.inc"
 #pragma include_optional "../config/options.cfg"
-#include "region-select.inc"
+#include "include/region-select.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 #include "menus/parameters/user-video.inc"
 
 
-#include "timing-profiles.inc"
-#include "raster-mapping.inc"
-#include "signal-standard.inc"
+#include "include/timing-profiles.inc"
+#include "include/raster-mapping.inc"
+#include "include/signal-standard.inc"
 
 #define TIMING_PROFILE_MODE timingProfileMode
 
@@ -191,13 +191,7 @@ void main()
         DSP_WORKING_FS
     ), DSP_WORKING_FS);
 
-    float FrameHeight = contract_frame_height(
-        config.OriginalSize.xy, config.OriginalFPS,
-        V_FREQ_MODE, V_FREQ,
-        SC_FREQ_MODE, SC_FREQ,
-        PIXEL_CLOCK_MODE, PIXEL_CLOCK,
-        H_FREQ_MODE, H_FREQ
-    );
+    float FrameHeight = V_FREQ;
 
     DataLength = max(timing_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
         config.FrameCount, FIELD_ODD, FrameWidth, contract_data_length(FrameWidth, FrameHeight)), 1.0);

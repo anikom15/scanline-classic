@@ -87,7 +87,7 @@ Total render passes: 19 shaders (per preset). Loop optimization targets high-fre
 
 ## Constants
 
-All thresholds are unified in `common.inc`:
+All thresholds are unified in `shaders/include/common.inc`:
 
 ```glsl
 const float FILTER_THRESHOLD = 1.0 / 255.0;  // 8-bit LSB threshold for early loop exit

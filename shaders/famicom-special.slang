@@ -20,16 +20,16 @@
 #pragma name FamicomSpecial
 #pragma format R16_SFLOAT
 
-#include "common.inc"
-#include "modulation.inc"
+#include "include/common.inc"
+#include "include/modulation.inc"
 
 #pragma include_optional "../config/options.cfg"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 
 
-#include "timing-profiles.inc"
-#include "signal-standard.inc"
+#include "include/timing-profiles.inc"
+#include "include/signal-standard.inc"
 #define TIMING_PROFILE_MODE timingProfileMode
 #include "menus/parameters/famicom.inc"
 

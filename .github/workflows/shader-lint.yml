@@ -31,6 +31,9 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r external/presetgen/requirements.txt
 
+      - name: Run tests
+        run: python -m unittest discover -s tests -p "test_*.py"
+
       - name: Select build lint mode
         run: |
           if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/master" ]; then

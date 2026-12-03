@@ -33,16 +33,16 @@
 #pragma name SysSync
 #pragma format R16G16B16A16_SFLOAT
 
-#include "common.inc"
-#include "contract.inc"
+#include "include/common.inc"
+#include "include/contract.inc"
 
 #pragma include_optional "../config/options.cfg"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 
 
-#include "timing-profiles.inc"
-#include "raster-mapping.inc"
+#include "include/timing-profiles.inc"
+#include "include/raster-mapping.inc"
 #define TIMING_PROFILE_MODE vTimingProfileMode
 #include "menus/parameters/sys-sync.inc"
 

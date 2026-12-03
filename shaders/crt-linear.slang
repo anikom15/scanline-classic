@@ -28,14 +28,13 @@
 #pragma name CRTLinear
 #pragma format R16G16B16A16_SFLOAT
 
-#include "common.inc"
-#include "color.inc"
+#include "include/common.inc"
+#include "include/gamma.inc"
+#include "include/color.inc"
 
 #include "menus/parameters/user-common.inc"
 #pragma include_optional "../config/options.cfg"
 #include "menus/parameters/region-select.inc"
-#include "menus/parameters/colorimetry.inc"
-
 
 layout(push_constant) uniform Push
 {

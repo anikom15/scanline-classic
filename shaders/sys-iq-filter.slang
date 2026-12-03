@@ -21,7 +21,7 @@
 #pragma format R16G16_SFLOAT
 
 #define IQ_TX_STAGE
-#include "rf-filter-common.inc"
+#include "include/rf-filter-common.inc"
 
 #pragma stage vertex
 #include "rf-vertex.inc"

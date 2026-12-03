@@ -1912,11 +1912,11 @@ def check_transitive_options_order(path: Path, lines: list[str], issues: list[Li
                 target = match.group(1)
                 include_path = (current.parent / target).resolve()
                 include_lines: list[str]
-                if include_path.is_file():
+                if (include_path.parent == shader_root / "include" and
+                        include_path.name in ("filter-taps.inc", "timing-profiles.inc")):
+                    include_lines = generated_shader_includes()[include_path.name]
+                elif include_path.is_file():
                     include_lines = include_path.read_text(encoding="utf-8").splitlines()
-                elif (target in ("filter-taps.inc", "timing-profiles.inc") and
-                      include_path == shader_root / target):
-                    include_lines = generated_shader_includes()[target]
                 else:
                     issues.append(LintIssue(
                         path, report_line, f"Shader include not found: '{target}' in {current.name}:{idx}",

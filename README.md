@@ -30,7 +30,10 @@ Version 10.1
 3. Build with strict shader-structure gate: `python build.py --lint-shaders --strict-structure`
 
 Generated presets are written to `out/presets/` (for example `out/presets/arcade`, `out/presets/consumer`, and `out/presets/professional`).
-The build generates `out/shaders/timing-profiles.inc` and `out/shaders/filter-taps.inc`.
+The build generates `out/shaders/include/timing-profiles.inc` and
+`out/shaders/include/filter-taps.inc`. The matching source includes are IDE-only
+prototypes, not runtime output; update their declarations when the generators'
+interfaces change.
 It also reports the reference-domain tap caps used by the packaged filters;
 see `doc/filter_taps.md` for details. Run shaders from the built output rather
 than directly from the source tree.
@@ -146,22 +149,38 @@ Download the latest EXTRAS release from GitHub and copy the files to your instal
 
 ## Building the Shader Presets
 
-The presets are built dynamically from a Python script, `build.py`.  See `external/presetgen` for dependency information.
+The presets are built dynamically from a Python script, `build.py`. The
+`presetdata/presetgen.json` configuration sets up PresetGen's stock `Menu` pass,
+including its format and debug header. See `external/presetgen` for dependency
+information.
 After building, the shaders can be found in the `out` directory.
 
-## Running Unit Tests
+## Running Tests
 
-From the repository root, run all Python unit tests with:
+From the repository root, run all tests with:
 
 ```bash
 python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-The timing-profile tests use `g++` to compile shader-derived C++ test harnesses.
-Install a C++17 compiler and make `g++` available on `PATH` to run those tests;
-they are skipped when it is unavailable.
-The harnesses compile with optimizations disabled to reduce test compile time;
-they verify functional behavior rather than optimized performance.
+Tests are organized into `tests/timing`, `tests/unit`, and `tests/integration`.
+Timing tests use the timing profile JSON as the source of truth; unit tests are
+named for their source file and function, while integration tests cover
+relationships between functions.
+
+To run each suite separately in PowerShell:
+
+```powershell
+python -m unittest discover -s tests\timing -t tests -v
+python -m unittest discover -s tests\unit -t tests -v
+python -m unittest discover -s tests\integration -t tests -v
+```
+
+Use the platform's path separator in other shells. Shader-derived tests use
+`g++` and a C++17 compatibility harness, not a GPU. The timing suite fails
+when `g++` is unavailable; other shader-derived tests are skipped. Harnesses
+compile without optimizations because they verify behavior, not performance.
+See [the testing plan](doc/TESTING_PLAN.md) for remaining coverage priorities.
 
 ## Linting shader formatting
 

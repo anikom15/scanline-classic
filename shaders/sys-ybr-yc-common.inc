@@ -21,14 +21,14 @@
 // otherwise this shader accepts RGBS and outputs YC.
 
 // lint: allow-stage-template
-#include "common.inc"
-#include "color.inc"
-#include "contract.inc"
-#include "dsp.inc"
+#include "include/common.inc"
+#include "include/color.inc"
+#include "include/contract.inc"
+#include "include/dsp.inc"
 
 #pragma include_optional "../config/options.cfg"
 
-#include "region-select.inc"
+#include "include/region-select.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-encode.inc"
 #include "menus/parameters/sys-timing.inc"
@@ -36,9 +36,9 @@
 #include "menus/parameters/noise-cv.inc"
 
 
-#include "timing-profiles.inc"
-#include "raster-mapping.inc"
-#include "signal-standard.inc"
+#include "include/timing-profiles.inc"
+#include "include/raster-mapping.inc"
+#include "include/signal-standard.inc"
 
 #define TIMING_PROFILE_MODE timingProfileMode
 
@@ -186,13 +186,7 @@ SysComponentYCState compute_sys_component_yc_state(int timingProfileMode)
     ), DSP_WORKING_FS);
 #endif
 
-    state.frame_height = contract_frame_height(
-        config.OriginalSize.xy, config.OriginalFPS,
-        V_FREQ_MODE, V_FREQ,
-        SC_FREQ_MODE, SC_FREQ,
-        PIXEL_CLOCK_MODE, PIXEL_CLOCK,
-        H_FREQ_MODE, H_FREQ
-    );
+    state.frame_height = V_FREQ;
 
     state.data_length = max(timing_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
         config.FrameCount, FIELD_ODD, state.frame_width,

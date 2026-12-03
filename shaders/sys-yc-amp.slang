@@ -28,8 +28,9 @@
 #pragma name YCAmplifier
 #pragma format R16G16_SFLOAT
 
-#include "common.inc"
-#include "contract.inc"
+#include "include/common.inc"
+#include "include/decibel.inc"
+#include "include/contract.inc"
 
 #include "menus/parameters/sys-yc-amp.inc"
 #include "menus/parameters/noise-txrx.inc"
@@ -37,7 +38,7 @@
 #pragma include_optional "../config/options.cfg"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
-#include "timing-profiles.inc"
+#include "include/timing-profiles.inc"
 
 #pragma parameter DEBUG_SYS_YC_AMP_HEADER " —— Debug Sys YC Amp —— " 0.0 0.0 0.0 0.0
 #pragma parameter SYS_YC_AMP_BYPASS "Bypass YC Amplifier" 0.0 0.0 1.0 1.0

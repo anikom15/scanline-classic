@@ -23,10 +23,10 @@
 #pragma name Curve
 #pragma format R16G16B16A16_SFLOAT
 
-#include "common.inc"
-#include "geometry.inc"
-#include "texture.inc"
-#include "tools/zebra.inc"
+#include "include/common.inc"
+#include "include/geometry.inc"
+#include "include/texture.inc"
+#include "include/zebra.inc"
 
 #include "menus/parameters/factory-geometry.inc"
 #include "menus/parameters/output-curve.inc"

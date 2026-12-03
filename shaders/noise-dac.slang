@@ -29,10 +29,12 @@
 #pragma name NoiseDAC
 #pragma format R16G16B16A16_SFLOAT
 
-#include "common.inc"
-#include "contract.inc"
-#include "dsp.inc"
-#include "subframe.inc"
+#include "include/common.inc"
+#include "include/decibel.inc"
+#include "include/random.inc"
+#include "include/contract.inc"
+#include "include/dsp.inc"
+#include "include/subframe.inc"
 
 #include "menus/parameters/noise-dac.inc"
 #pragma include_optional "../config/options.cfg"
@@ -40,8 +42,8 @@
 #include "menus/parameters/sys-timing.inc"
 
 
-#include "timing-profiles.inc"
-#include "raster-mapping.inc"
+#include "include/timing-profiles.inc"
+#include "include/raster-mapping.inc"
 #define TIMING_PROFILE_MODE timingProfileMode
 
 #pragma parameter DEBUG_DAC_NOISE_HEADER " —— Debug DAC Noise —— " 0.0 0.0 0.0 0.0
@@ -138,17 +140,7 @@ NoiseDACState compute_noise_state(int timingProfileMode)
         PIXEL_CLOCK,
         H_FREQ_MODE,
         H_FREQ);
-    state.frame_height = contract_frame_height(
-        config.OriginalSize.xy,
-        config.OriginalFPS,
-        V_FREQ_MODE,
-        V_FREQ,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ);
+    state.frame_height = V_FREQ;
     state.data_length = max(timing_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
         config.FrameCount, global.FIELD_ODD, state.frame_width,
         ceil(contract_data_length(state.frame_width, state.frame_height))), 1.0);

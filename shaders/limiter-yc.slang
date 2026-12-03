@@ -27,7 +27,7 @@
 #pragma name LimiterYC
 #pragma format R16G16_SFLOAT
 
-#include "common.inc"
+#include "include/common.inc"
 
 #include "menus/parameters/limiter-yc.inc"
 

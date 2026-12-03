@@ -27,7 +27,7 @@
 #pragma name LimiterRGB
 #pragma format R16G16B16A16_SFLOAT
 
-#include "common.inc"
+#include "include/common.inc"
 
 #include "menus/parameters/limiter-rgb.inc"
 

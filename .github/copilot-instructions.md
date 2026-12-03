@@ -16,7 +16,15 @@
 - Replace `<venv-python>` with the platform-specific executable above when running these commands.
 
 ## Copilot shader authoring expectations
-- Do not use `#ifndef` in shaders: the RA preprocessor does not support it.
+- Include guards using `#ifndef` work in RetroArch. Guard shared helper includes;
+  leave stage templates and parameter includes unguarded unless their inclusion
+  semantics require otherwise.
+- Keep stage includes containing `main` in `shaders/`, and shared helpers in
+  `shaders/include/`.
+- `shaders/include/filter-taps.inc` and `shaders/include/timing-profiles.inc`
+  are IDE-only prototypes. Update their declarations when the corresponding
+  generator API changes; runtime includes are generated in `out/shaders/include/`
+  and prototypes must not be copied into the output.
 - Keep included functions self-contained: avoid calling externally defined functions or accessing external variables and macros. Pass data through function parameters and compose dependent operations in the consumer; GLSL built-ins are fine.
 - Avoid the `*common.inc` pattern except for trivial shared code; prefer focused includes and explicit interfaces.
 - Favor structured designs and ordinary functions over preprocessor-based branching and macro-driven shader variants. Keep necessary compile-time decisions in consumers.
@@ -25,7 +33,7 @@
 - For shader changes, prefer proposing edits that keep lint-compatible ordering and stage structure rather than post-hoc cleanup.
 
 ## Where to edit for common tasks
-- Edit shader behavior in `shaders/*.slang` and shared includes in `shaders/*.inc`.
+- Edit shader behavior and stage templates in `shaders/*.slang` and `shaders/*.inc`, and shared includes in `shaders/include/*.inc`.
 - Edit user-facing parameter ranges/defaults in menu include files (example: `shaders/menus/parameters/output-bezel.inc`).
 - Edit preset composition in `presetdata/input/**` (example: `presetdata/input/consumer/sfc.json`).
 - Edit pipeline stage wiring in `presetdata/pipelines/**`.
@@ -35,12 +43,21 @@
 - Prefer changing source-of-truth inputs (`presetdata`, `shaders`, `scripts`) over generated outputs.
 - Do not manually edit generated files in `out/` or `out-trim/` unless explicitly doing a one-off debug check.
 
+## Test architecture
+- Prioritize `tests/timing/`: verify reported texture size and FPS through timing selection and contract APIs against independent expectations derived from every profile and mode in `presetdata/timing-profiles.json`. Cover meaningful boundaries, invalid inputs, field order, phase and raster geometry; use exact arithmetic where appropriate and justify floating-point tolerances. Do not use generated output as its own oracle.
+- Put tests of individual self-contained functions in `tests/unit/test_<source_filename>.py`, replacing hyphens with underscores and omitting the source extension. Name each test `test_<function>[_<case>]`.
+- Put tests of relationships between functions or components in `tests/integration/`; name them for the behavior exercised. Timing generation and contract tests remain in the separate timing suite.
+- Add focused behavioral tests for changes, not visual-output tests, fixed preset/pipeline inventories or layouts, or checks better handled by lint or IDE tooling. Tests of the lint tool's own behavior are useful. Avoid brittle source-text assertions and implementation-derived expected values.
+- Run all tests with `<venv-python> -m unittest discover -s tests -p "test_*.py" -v`. For a focused suite, use `-s tests/timing -t tests`, `-s tests/unit -t tests`, or `-s tests/integration -t tests` with the platform's path separator.
+- Shader-derived tests use `g++` and a C++17 compatibility harness compiled with `-O0`, not a GPU. Missing `g++` fails the timing suite but currently skips other shader-derived tests. Do not claim these tests validate full shader compilation or rendering.
+- Consult `doc/TESTING_PLAN.md` for current coverage gaps and priorities.
+
 ## Function documentation
 - Add concise doc comments to functions when they clarify the function's purpose, contract, or non-obvious behavior, and keep them accurate as functions change.
 - Avoid boilerplate comments for trivial or self-explanatory functions.
 
 ## DSP frame contract (`frameh` -> resamplers -> DSP -> resamplers -> `framev`)
-- Treat `shaders/frameh.slang` as the canonical start of the framed DSP section. It derives invariant timing/geometry values from uniforms via `shaders/contract.inc` and writes the horizontally framed raster.
+- Treat `shaders/frameh.slang` as the canonical start of the framed DSP section. It derives invariant timing/geometry values from uniforms via `shaders/include/contract.inc` and writes the horizontally framed raster.
 - The texture contract from `frameh` to `framev` is intentionally minimal: **RGB carries the signal**, and **alpha carries only mutable per-sample state** (currently `phase_rel_sample`). Do not reintroduce packed metadata texels.
 - Reconstruct invariant metadata (`FS_ORIGINAL`, frame width/height, full frame height, interlace state, field, initial field phase, data length) from uniforms with `contract.inc`, not from texture reads.
 - `contract_*()` helpers are **vertex-stage setup only** in this pipeline. If a fragment stage needs one of those invariant values, compute it in the vertex shader and pass it as a `flat` varying/attribute.

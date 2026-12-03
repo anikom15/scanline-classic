@@ -29,8 +29,8 @@
 #pragma name FrameV
 #pragma format R16G16B16A16_SFLOAT
 
-#include "common.inc"
-#include "contract.inc"
+#include "include/common.inc"
+#include "include/contract.inc"
 
 #include "menus/parameters/scanraster.inc"
 #pragma include_optional "../config/options.cfg"
@@ -38,7 +38,7 @@
 #include "menus/parameters/sys-timing.inc"
 
 
-#include "timing-profiles.inc"
+#include "include/timing-profiles.inc"
 #define TIMING_PROFILE_MODE timingProfileMode
 
 // Push constants

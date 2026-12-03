@@ -28,17 +28,19 @@
 // lint: allow-stage-template
 #pragma format R16G16B16A16_SFLOAT
 
-#include "common.inc"
-#include "contract.inc"
-#include "dsp.inc"
+#include "include/common.inc"
+#include "include/decibel.inc"
+#include "include/random.inc"
+#include "include/contract.inc"
+#include "include/dsp.inc"
 
 #pragma include_optional "../config/options.cfg"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 
 
-#include "timing-profiles.inc"
-#include "raster-mapping.inc"
+#include "include/timing-profiles.inc"
+#include "include/raster-mapping.inc"
 #define TIMING_PROFILE_MODE timingProfileMode
 
 #ifdef OPTION_XTALK_SAMPLE_COUNT
@@ -231,17 +233,7 @@ NoiseTxRxState compute_noise_state(int timingProfileMode)
         DSP_WORKING_FS), DSP_WORKING_FS);
 #endif
     state.frame_width = frame_width;
-    float frame_height = contract_frame_height(
-        config.OriginalSize.xy,
-        config.OriginalFPS,
-        V_FREQ_MODE,
-        V_FREQ,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ);
+    float frame_height = V_FREQ;
     float nominal_data_length = ceil(contract_data_length(frame_width, frame_height));
     state.data_length = max(timing_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
         global.FrameCount, global.FIELD_ODD, frame_width, nominal_data_length), 1.0);

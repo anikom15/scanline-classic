@@ -19,7 +19,7 @@ same original-source inputs.
   uses profile 5. Other systems continue to use profile 0 and the legacy timing
   parameters.
 - Build-time generation validates the catalog and writes
-  `out/shaders/timing-profiles.inc`; generated shaders are not source files.
+  `out/shaders/include/timing-profiles.inc`; generated shaders are not source files.
   The build also generates the filter tap include in the output tree.
 - Packed raster storage, physical sync, cumulative sample boundaries and
   presentation deskew account for the SFC exceptional lines and PSX line

@@ -22,11 +22,11 @@
 #pragma name CRTBeam
 #pragma format R16G16B16A16_SFLOAT
 
-#include "common.inc"
-#include "contract.inc"
-#include "dsp.inc"
-#include "geometry.inc"
-#include "texture.inc"
+#include "include/common.inc"
+#include "include/contract.inc"
+#include "include/dsp.inc"
+#include "include/geometry.inc"
+#include "include/texture.inc"
 
 #pragma include_optional "../config/options.cfg"
 #include "menus/parameters/region-select.inc"
@@ -36,7 +36,7 @@
 #include "menus/parameters/service-geometry.inc"
 #include "menus/parameters/user-uncommon.inc"
 
-#include "timing-profiles.inc"
+#include "include/timing-profiles.inc"
 #define TIMING_PROFILE_MODE timingProfileMode
 
 layout(push_constant) uniform Push

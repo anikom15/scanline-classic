@@ -22,6 +22,6 @@
 #define SEND_PIXEL_DOMAIN
 #define TRACE_NOISE
 
-#include "color.inc"
+#include "include/color.inc"
 #include "menus/parameters/noise-trace.inc"
 #include "noise-txrx-common.inc"

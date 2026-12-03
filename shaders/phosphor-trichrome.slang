@@ -23,11 +23,11 @@
 #pragma name Phosphor3
 #pragma format R16G16B16A16_SFLOAT
 
-#include "common.inc"
-#include "color.inc"
+#include "include/common.inc"
+#include "include/color.inc"
 
 #pragma include_optional "../config/options.cfg"
-#include "region-select.inc"
+#include "include/region-select.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/colorimetry.inc"
 #include "menus/parameters/phosphor.inc"
@@ -50,14 +50,14 @@ layout(push_constant) uniform Push
     float PHOSPHOR_DECAY_0P1_G;
     float PHOSPHOR_DECAY_0P1_B;
 
-    float R_X;
-    float R_Y;
-    float G_X;
-    float G_Y;
-    float B_X;
-    float B_Y;
-    float W_X;
-    float W_Y;
+    float COLORIMETRY_R_X;
+    float COLORIMETRY_R_Y;
+    float COLORIMETRY_G_X;
+    float COLORIMETRY_G_Y;
+    float COLORIMETRY_B_X;
+    float COLORIMETRY_B_Y;
+    float COLORIMETRY_W_X;
+    float COLORIMETRY_W_Y;
     float COLORIMETRY_PRESET;
     float REGION_SELECT_525;
     float REGION_SELECT_625;
@@ -84,14 +84,14 @@ layout(push_constant) uniform Push
 #define PHOSPHOR_DECAY_0P1_B config.PHOSPHOR_DECAY_0P1_B
 
 #define COLORIMETRY_PRESET region_resolve_colorimetry(config.COLORIMETRY_PRESET, config.OriginalFPS, config.REGION_SELECT_525)
-#define R_X config.R_X
-#define R_Y config.R_Y
-#define G_X config.G_X
-#define G_Y config.G_Y
-#define B_X config.B_X
-#define B_Y config.B_Y
-#define W_X config.W_X
-#define W_Y config.W_Y
+#define R_X config.COLORIMETRY_R_X
+#define R_Y config.COLORIMETRY_R_Y
+#define G_X config.COLORIMETRY_G_X
+#define G_Y config.COLORIMETRY_G_Y
+#define B_X config.COLORIMETRY_B_X
+#define B_Y config.COLORIMETRY_B_Y
+#define W_X config.COLORIMETRY_W_X
+#define W_Y config.COLORIMETRY_W_Y
 
 layout(std140, set = 0, binding = 0) uniform UBO {
     mat4 MVP;

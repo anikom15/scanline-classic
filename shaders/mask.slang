@@ -23,9 +23,9 @@
 #pragma name CRTMask
 #pragma format R16G16B16A16_SFLOAT
 
-#include "common.inc"
-#include "color.inc"
-#include "tools/zebra.inc"
+#include "include/common.inc"
+#include "include/color.inc"
+#include "include/zebra.inc"
 
 #include "menus/parameters/mask.inc"
 #include "menus/parameters/factory-geometry.inc"

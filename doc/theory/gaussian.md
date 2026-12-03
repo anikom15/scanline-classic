@@ -9,7 +9,7 @@ without any warranty.
 
 ## Overview
 
-The shaders in this collection use Gaussian filters for anti-aliasing and bandwidth limiting. This document explains the mathematical foundation, design principles, and practical parameter selection for the `sigma_tb()` function in `src/modulation.inc`.
+The shaders in this collection use Gaussian filters for anti-aliasing and bandwidth limiting. This document explains the mathematical foundation, design principles, and practical parameter selection for the `sigma_tb()` function in `shaders/include/modulation.inc`.
 
 ## Theory
 
@@ -167,7 +167,7 @@ $$A_c = A_N \cdot \left(\frac{f_c}{f_N}\right)^2$$
 ### Using `sigma_tb()`
 
 ```glsl
-#include "modulation.inc"
+#include "include/modulation.inc"
 
 // Compute timebase configuration
 TimebaseConfig tb = compute_timebase(
@@ -248,7 +248,7 @@ This is why Gaussians are preferred for video processing despite their gentle ro
 
 ## Further Reading
 
-- `src/modulation.inc` - Implementation of `sigma_tb()` and `compute_timebase()`
+- `shaders/include/modulation.inc` - Implementation of `sigma_tb()` and `compute_timebase()`
 - `src/bandlimit.inc` - Gaussian convolution implementation (`bandlimit_convolve_gaussian_x()`)
 - `doc/theory/crt.md` - CRT display bandwidth characteristics
 - `doc/PARAMETERS.md` - User-facing parameter descriptions

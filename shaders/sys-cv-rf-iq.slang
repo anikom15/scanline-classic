@@ -22,13 +22,13 @@
 
 #define CV_IQ_ANALYSIS
 #define CV_RF_IQ_ANALYSIS
-#include "rf-common.inc"
+#include "include/rf-common.inc"
 
 #pragma stage vertex
 #include "rf-vertex.inc"
 
 #pragma stage fragment
-#include "rf-fragment.inc"
+#include "include/rf-fragment.inc"
 
 void main()
 {

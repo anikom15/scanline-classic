@@ -28,8 +28,8 @@
 #pragma name RGBAmplifier
 #pragma format R16G16B16A16_SFLOAT
 
-#include "common.inc"
-
+#include "include/common.inc"
+#include "include/decibel.inc"
 #include "menus/parameters/sys-rgb.inc"
 #include "menus/parameters/noise-txrx.inc"
 
