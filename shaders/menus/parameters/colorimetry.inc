@@ -1,4 +1,4 @@
-#pragma parameter COLOR_HEADER " —— Factory: Colorimetry —— " 0.0 0.0 0.0 0.0
+#pragma parameter COLORIMETRY_HEADER " —— Factory: Colorimetry —— " 0.0 0.0 0.0 0.0
 
 #pragma parameter COLORIMETRY_PRESET "Colorimetry preset (auto, custom, SMPTE, Japan, EBU, 709)" 0.0 0.0 5.0 1.0
 
