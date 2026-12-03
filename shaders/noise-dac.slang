@@ -32,12 +32,12 @@
 #include "include/common.inc"
 #include "include/decibel.inc"
 #include "include/random.inc"
-#include "include/contract.inc"
 #include "include/dsp.inc"
 #include "include/subframe.inc"
 
 #include "menus/parameters/noise-dac.inc"
 #pragma include_optional "../config/options.cfg"
+#include "include/contract.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 
@@ -60,32 +60,19 @@ layout(push_constant) uniform Push
     float OriginalFPS;
     uint CurrentSubFrame;
     uint TotalSubFrames;
-    float V_FREQ_MODE;
-    float V_FREQ;
-    float SC_FREQ_MODE;
-    float SC_FREQ_WHOLE;
-    float PIXEL_CLOCK_MODE;
-    float PIXEL_CLOCK_WHOLE;
-    float H_FREQ_MODE;
-    float H_FREQ;
-    float H_BLANK_FUZZ;
     float DAC_NOISE_AWGN_DB;
     float DAC_NOISE_JITTER_UI;
-    float PIXEL_CLOCK_FRAC11;
-    float PIXEL_CLOCK_FRAC6;
-    float SC_FREQ_FRAC11;
-    float SC_FREQ_FRAC6;
+    float FIELD_ODD;
+    float REGION_SELECT_525;
+    float REGION_SELECT_625;
+    float TIMING_MODE;
+    float TIMING_PROFILE;
+#ifdef OPTION_DEBUG
+    float DAC_NOISE_BYPASS;
+#endif
 } config;
 
-#define V_FREQ_MODE timing_profile_v_mode(TIMING_PROFILE_MODE, config.OriginalSize.y, config.V_FREQ_MODE)
-#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, global.FIELD_ODD, config.V_FREQ)
-#define SC_FREQ_MODE timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625)
-#define SC_FREQ timing_decimal_value(vec3(config.SC_FREQ_WHOLE, config.SC_FREQ_FRAC6, config.SC_FREQ_FRAC11))
-#define PIXEL_CLOCK_MODE timing_profile_pixel_mode(TIMING_PROFILE_MODE, config.PIXEL_CLOCK_MODE)
-#define PIXEL_CLOCK timing_profile_pixel_value(TIMING_PROFILE_MODE, timing_decimal_value(vec3(config.PIXEL_CLOCK_WHOLE, config.PIXEL_CLOCK_FRAC6, config.PIXEL_CLOCK_FRAC11)))
-#define H_FREQ_MODE timing_profile_h_mode(TIMING_PROFILE_MODE, config.H_FREQ_MODE)
-#define H_FREQ timing_profile_h_freq(TIMING_PROFILE_MODE, config.H_FREQ)
-#define H_BLANK_FUZZ config.H_BLANK_FUZZ
+#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD, 59.94)
 #define CURRENT_SUBFRAME config.CurrentSubFrame
 #define TOTAL_SUBFRAMES config.TotalSubFrames
 
@@ -94,20 +81,12 @@ layout(push_constant) uniform Push
 
 layout(std140, set = 0, binding = 0) uniform UBO
 {
-    float FIELD_ODD;
-    float TIMING_PROFILE;
-    float TIMING_MODE;
-    float REGION_SELECT_525;
-    float REGION_SELECT_625;
     mat4 MVP;
 
-#ifdef OPTION_DEBUG
-    float DAC_NOISE_BYPASS;
-#endif  // OPTION_DEBUG
 } global;
 
 #ifdef OPTION_DEBUG
-#define DAC_NOISE_BYPASS global.DAC_NOISE_BYPASS
+#define DAC_NOISE_BYPASS config.DAC_NOISE_BYPASS
 #endif  // OPTION_DEBUG
 
 struct NoiseDACState {
@@ -132,17 +111,10 @@ NoiseDACState compute_noise_state(int timingProfileMode)
 {
     NoiseDACState state;
 
-    state.frame_width = contract_frame_width(
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ);
+    state.frame_width = contract_frame_width(TIMING_PROFILE_MODE);
     state.frame_height = V_FREQ;
     state.data_length = max(timing_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
-        config.FrameCount, global.FIELD_ODD, state.frame_width,
+        config.FrameCount, config.FIELD_ODD, state.frame_width,
         ceil(contract_data_length(state.frame_width, state.frame_height))), 1.0);
     state.packed_width = contract_pixel_packed_width(state.data_length);
     state.texture_fits = contract_pixel_texture_fits(config.OutputSize.xy, state.data_length, state.packed_width) &&
@@ -155,9 +127,9 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625, global.TIMING_MODE);
+    int timingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
     timing_profile_raster_descriptor(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount,
-        global.FIELD_ODD, vRasterPattern, vRasterExceptions);
+        config.FIELD_ODD, vRasterPattern, vRasterExceptions);
     vNoiseState = compute_noise_state(timingProfileMode);
 }
 

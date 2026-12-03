@@ -20,16 +20,23 @@
 #pragma name FamicomRGB
 #pragma format R16G16B16A16_SFLOAT
 
-#include "include/common.inc"
-#include "include/modulation.inc"
-
 #pragma include_optional "../config/options.cfg"
+#include "include/famicom-raster.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 
 layout(push_constant) uniform Push
 {
+    vec4 OriginalSize;
+    vec4 SourceSize;
     vec4 OutputSize;
+    float OriginalFPS;
+    uint FrameCount;
+    float FIELD_ODD;
+    float TIMING_MODE;
+    float TIMING_PROFILE;
+    float REGION_SELECT_525;
+    float REGION_SELECT_625;
 } config;
 
 layout(std140, set = 0, binding = 0) uniform UBO
@@ -41,11 +48,36 @@ layout(std140, set = 0, binding = 0) uniform UBO
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
+layout(location = 1) flat out float FrameWidth;
+layout(location = 2) flat out float DataLength;
+layout(location = 3) flat out float StorageWidth;
+layout(location = 4) flat out float TextureFits;
+layout(location = 5) flat out float ClockFactor;
+layout(location = 6) flat out vec4 ActivePlacement;
+layout(location = 7) flat out int TimingProfileMode;
+layout(location = 8) flat out vec4 RasterPattern;
+layout(location = 9) flat out ivec2 RasterExceptions;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
+    TimingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS,
+        config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
+    if (TimingProfileMode < 0) {
+        TextureFits = 0.0;
+        return;
+    }
+    FamicomRaster raster = famicom_raster_state(TimingProfileMode, config.OriginalSize.xy, config.SourceSize.xy,
+        config.OutputSize.xy, config.FrameCount, config.FIELD_ODD);
+    FrameWidth = raster.frame_width;
+    DataLength = raster.data_length;
+    StorageWidth = raster.storage_width;
+    TextureFits = raster.texture_fits;
+    ClockFactor = raster.clock_factor;
+    ActivePlacement = raster.active_placement;
+    RasterPattern = raster.pattern;
+    RasterExceptions = raster.exceptions;
 }
 
 #pragma stage fragment
@@ -88,12 +120,37 @@ vec3 apply_emphasis_max(vec3 color, int emphasis)
 }
 
 layout(location = 0) in vec2 vTexCoord;
+layout(location = 1) flat in float FrameWidth;
+layout(location = 2) flat in float DataLength;
+layout(location = 3) flat in float StorageWidth;
+layout(location = 4) flat in float TextureFits;
+layout(location = 5) flat in float ClockFactor;
+layout(location = 6) flat in vec4 ActivePlacement;
+layout(location = 7) flat in int TimingProfileMode;
+layout(location = 8) flat in vec4 RasterPattern;
+layout(location = 9) flat in ivec2 RasterExceptions;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 
 void main()
 {
-    vec3 packed = texture(Source, vTexCoord).rgb;
+    if (TextureFits < 0.5) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec2 output_pos = floor(vTexCoord * config.OutputSize.xy);
+    float sample_index = output_pos.y * StorageWidth + output_pos.x;
+    if (output_pos.x >= StorageWidth || sample_index >= DataLength) {
+        FragColor = vec4(0.0);
+        return;
+    }
+    vec2 raster = raster_position(RasterPattern, RasterExceptions, sample_index, double(FrameWidth));
+    if (!famicom_raster_active(raster, config.OriginalSize.x, FrameWidth, ClockFactor, ActivePlacement,
+        TimingProfileMode, RasterPattern, RasterExceptions)) {
+        FragColor = texelFetch(Source, ivec2(output_pos), 0);
+        return;
+    }
+    vec3 packed = texelFetch(Source, ivec2(output_pos), 0).rgb;
     int color = clamp(int(floor((packed.r * 15.0) + 0.5)), 0, 15);
     int level = clamp(int(floor((packed.g * 3.0) + 0.5)), 0, 3);
     int emphasis = clamp(int(floor((packed.b * 7.0) + 0.5)), 0, 7);

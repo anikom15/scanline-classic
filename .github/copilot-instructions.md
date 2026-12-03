@@ -74,10 +74,10 @@
 - Select `noise-txrx-pixel` before `sys-bandlimit`, `noise-txrx-dsp` in the full-rate DSP domain, and `noise-txrx-iq` between `cv-iq` and `iq-cv`. Each reads causal differences directly from its preceding source in its own domain.
 - `sys-sync` and `noise-dac` operate only in the pixel-clock domain and must be placed before `sys-bandlimit`. When moving or adding stages, check the domain of every consumer and preserve the active-width, row-boundary, and mip geometry contract.
 - `shaders/frameh.slang` now writes a **true clock-domain raster**: each stored line is `ClocksPerLine` samples wide, active source pixels are ZOH-held for `ClockFactor` clock samples, and blanking remains at 1-clock resolution.
-- `contract_fs_original()` now represents the stored raster's native sample rate (the pixel clock), and `contract_frame_width()` represents the stored clock-domain width. Use `contract_display_frame_width()` only when a stage needs the intended display/presentation width for aspect or geometry calculations.
-- The canonical per-line horizontal carry is `mod(ClocksPerLine, ClockFactor)` clocks. If a presentation-stage shader needs that drift, prefer `contract_line_carry_clocks(...)` and resample the carry into the current sample-rate domain instead of inferring it from texture size.
+- `contract_fs_original()` represents the stored raster's native sample rate (the pixel clock), and `contract_frame_width()` represents the stored clock-domain width. For presentation geometry, divide the clock-domain width by the selected profile's clock factor.
+- Profile-backed presentation deskew follows physical raster boundaries rather than a legacy line-carry estimate.
 - `shaders_legacy/deskew.slang` is a **prototype / diagnostic** carry-correction stage. Because deskew must happen before stages that sample above and below the current line, the correction belongs in a horizontally-only display filtering stage, not `shaders/beam.slang`.
-- `shaders/beam.slang` should treat stored clock-domain width and intended display width separately: use `contract_frame_width()` for packed signal mapping and `contract_display_frame_width()` for aspect-ratio / presentation geometry.
+- `shaders/beam.slang` should treat stored clock-domain width and intended display width separately: use the clock-domain width for packed signal mapping and the profile clock factor for presentation geometry.
 - For isolation tests, add source-of-truth debug presets under `presetdata/input/debug/` with matching debug pipelines / params under `presetdata/pipelines/debug/` and `presetdata/params/debug/` rather than mutating main production presets.
 
 ## Precision / numeric stability guidance (2026-04)

@@ -14,9 +14,10 @@ This document explains the Famicom-specific shader path in Scanline Classic, pri
 - `famicom-special.slang` (waveform-domain composite/RF source synthesis)
 - `famicom-rgb.slang` (palette-index-to-RGB path using RP2C03/2C03-era palette data)
 
-The Famicom waveform and RGB shaders remain available. Their older composite/RF
-processing stages and preset pipelines are in `shaders_legacy/` and
-`presetdata_legacy/`.
+The Famicom waveform and RGB shaders operate after `frameh`, in its packed
+pixel-clock raster. Older waveform composite/RF pipelines are archived in
+`presetdata_legacy/`. The SFC timing profile (ID 1) can be selected as an
+estimate for Famicom timing; it is not a dedicated Famicom measurement.
 
 Unlike generic RGB pipelines, these shaders model behavior closer to the console’s internal color code generation and analog output characteristics. The intent is to start from encoded palette/state information and reconstruct either:
 
@@ -60,7 +61,11 @@ where $c$ is color code, $\ell$ is luminance level, and $e$ is emphasis state.
 
 ### Phase Construction and 12-Step Color Cycle
 
-The fragment stage builds phase in fractional-cycle space using line index, pixel position, field phase, and a system offset. It then maps phase into a 12-step index and applies a half-cycle gate for the selected color.
+The fragment stage builds phase from the packed sample index, the selected
+profile's pixel-clock-to-carrier ratio, contract-derived field phase, and a
+system offset. The raster mapping provides the physical line for PAL
+alternation and excludes blanking and padding. It then maps phase into a
+12-step index and applies a half-cycle gate for the selected color.
 
 This matches the common NES/Famicom modeling pattern where chroma emerges from phase relationships rather than direct U/V component storage.
 
@@ -91,23 +96,18 @@ This path bypasses composite synthesis/demod artifacts and is suitable for arcad
 
 ### Composite/RF-oriented presets
 
-`famicom-special` appears in pipelines such as:
-
-- `presetdata/pipelines/sys/famicom-composite.json`
-- `presetdata/pipelines/sys/famicom-rf.json`
-- `presetdata/pipelines/sys/nes-eu-composite.json`
-- `presetdata/pipelines/sys/nes-eu-rf.json`
-
-These then proceed through composite-IQ/filter/noise/demod stages and display-domain processing.
+The older waveform composite/RF pipelines are archived; no current preset
+pipeline uses `famicom-special`.
 
 ### RGB-oriented presets
 
 `famicom-rgb` appears in:
 
 - `presetdata/pipelines/sys/famicom-rgb.json`
-- `presetdata/pipelines/sys/famicom-svideo.json`
+- `presetdata/pipelines/sys/famicom-rgb-ttl.json`
+- `presetdata/pipelines/sys/famicom-yc.json`
 
-and in corresponding preset inputs (for example `professional/famicom-c1.json` and `arcade/nvs.json`).
+These keep palette decoding after `frameh` and pass its blanking through.
 
 ## What These Shaders Attempt to Accomplish
 

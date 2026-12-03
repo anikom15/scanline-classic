@@ -1,27 +1,27 @@
-/* Filename: contract.inc
-
-   Copyright (C) 2026 W. M. Martinez
-
-   This program is free software: you can redistribute it and/or modify
-   it under the terms of the GNU General Public License as published by
-   the Free Software Foundation, either version 3 of the License, or
-   (at your option) any later version.
-
-   This program is distributed in the hope that it will be useful,
-   but WITHOUT ANY WARRANTY; without even the implied warranty of
-   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-   GNU General Public License for more details.
-
-   You should have received a copy of the GNU General Public License
-   along with this program.  If not, see <https://www.gnu.org/licenses/>. */
+// Filename: contract.inc
+//
+// Copyright (C) 2026 W. M. Martinez
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 // Contract-oriented timing getters.
 // Public API rule: each getter is independent and can be called directly.
-// `contract_*` helpers must not call other `contract_*` helpers; derive from
-// first principles or `modulation.inc` only.
+// `contract_*` helpers must not call other `contract_*` helpers; use profile
+// values or derive the result directly.
 // `contract_field()` intentionally returns the unbounded frame count as float.
-// The `contract_initial_*_phase_frac()` helpers describe the field-dependent
-// timebase / carrier phase for downstream reconstruction only; they must not be
+// `contract_initial_subcarrier_phase_frac()` describes field-dependent carrier
+// phase for downstream reconstruction only; it must not be
 // used to shift the packed storage grid in `frameh.slang`, which should remain
 // anchored to geometry and integer line carry.
 // A preset may explicitly disable the color subcarrier; in that case the
@@ -29,107 +29,16 @@
 // tolerate that directly or clamp only to a minimum safe value when a positive
 // frequency is mathematically required.
 
-#include "modulation.inc"
+#include "common.inc"
+#include "timing-profiles.inc"
 
 #ifndef CONTRACT_INC
 #define CONTRACT_INC
 
-// Returns the output sample rate and width needed for an HD anti-aliasing filter.
-// The estimated output depends on the display type:
-//   - EDTV: up to 1262 samples per line, 19.71 MHz output rate
-//   - Hi-Vision: up to 3212 samples per line, 108.405 MHz output rate
-//   - Standard HDTV: up to 3212 samples per line, 108.405 MHz output rate
-//   - Progressive-only HDTV: up to 3212 samples per line, 216.81 MHz output rate
-//   - Full HDTV: up to 3212 samples per line, 216.81 MHz output rate
-//
-dvec2 contract_auto_hd_aa_fs_spl(
-    vec2 original_size,
-    float original_fps,
-    float sc_freq_mode,
-    float sc_freq_custom_mhz,
-    float pixel_clock_mode,
-    float pixel_clock_mhz,
-    float h_freq_mode,
-    float h_freq_custom_khz,
-    float v_freq_mode,
-    float v_freq_custom_hz,
-    float hd_display_type)
-{
-    float sc_freq_hz;
-    int standard;
-    compute_subcarrier_freq(sc_freq_mode, sc_freq_custom_mhz, original_fps, sc_freq_hz, standard);
-
-    float pixel_clock_hz = compute_pixel_clock(pixel_clock_mode, pixel_clock_mhz, sc_freq_hz);
-    float h_freq_hz = compute_h_freq(h_freq_mode, standard, h_freq_custom_khz, pixel_clock_hz, original_fps);
-
-    float v_lines_per_field;
-    float v_lines_per_frame;
-    bool is_interlaced;
-
-    compute_v_lines_per_field(
-        v_freq_mode, standard, v_freq_custom_hz, original_fps, original_size.y,
-        v_lines_per_field, v_lines_per_frame, is_interlaced
-    );
-
-    float v_freq_hz = compute_v_freq(v_freq_mode, h_freq_hz, v_lines_per_field, v_freq_custom_hz);
-    float target_sample_rate;
-
-    if (hd_display_type < 0.5)
-        target_sample_rate = 19.71e6;  // EDTV
-    else if (hd_display_type < 2.5)
-        target_sample_rate = 108.405e6;  // Hi-Vision and Standard HDTV
-    else
-        target_sample_rate = 216.81e6;  // Progressive-only and Full HDTV
-
-    float base_frame_width = compute_stored_line_width(
-        h_freq_mode, h_freq_custom_khz, pixel_clock_hz / max(h_freq_hz, EPS));
-    double width = double(base_frame_width) * double(target_sample_rate) / double(max(pixel_clock_hz, EPS));
-    return dvec2(double(target_sample_rate), width);
-}
-
-// Returns the number of stored clock samples that represent one active source pixel.
-float contract_clock_factor(
-    float original_width,
-    float original_fps,
-    float sc_freq_mode,
-    float sc_freq_custom_mhz,
-    float pixel_clock_mode,
-    float pixel_clock_mhz,
-    float h_freq_mode,
-    float h_freq_custom_khz,
-    float h_blank_fuzz)
-{
-    float sc_freq_hz;
-    int standard;
-    compute_subcarrier_freq(sc_freq_mode, sc_freq_custom_mhz, original_fps, sc_freq_hz, standard);
-
-    float pixel_clock_hz = compute_pixel_clock(pixel_clock_mode, pixel_clock_mhz, sc_freq_hz);
-    float h_freq_hz = compute_h_freq(h_freq_mode, standard, h_freq_custom_khz, pixel_clock_hz, original_fps);
-    float total_cycles = pixel_clock_hz / max(h_freq_hz, EPS);
-    float fuzz_frac = h_blank_fuzz / 100.0;
-
-    return max(1.0, round(total_cycles * fuzz_frac / max(original_width, 1.0)));
-}
-
 // Returns the total number of stored clock samples in one line.
-float contract_clocks_per_line(
-    float original_fps,
-    float sc_freq_mode,
-    float sc_freq_custom_mhz,
-    float pixel_clock_mode,
-    float pixel_clock_mhz,
-    float h_freq_mode,
-    float h_freq_custom_khz)
+float contract_clocks_per_line(int mode)
 {
-    float sc_freq_hz;
-    int standard;
-    compute_subcarrier_freq(sc_freq_mode, sc_freq_custom_mhz, original_fps, sc_freq_hz, standard);
-
-    float pixel_clock_hz = compute_pixel_clock(pixel_clock_mode, pixel_clock_mhz, sc_freq_hz);
-    float h_freq_hz = compute_h_freq(h_freq_mode, standard, h_freq_custom_khz, pixel_clock_hz, original_fps);
-    float total_cycles = pixel_clock_hz / max(h_freq_hz, EPS);
-
-    return compute_stored_line_width(h_freq_mode, h_freq_custom_khz, total_cycles);
+    return timing_profile_clocks_per_line(mode);
 }
 
 // Returns the total number of stored samples in a framed 2D raster.
@@ -153,112 +62,32 @@ bool contract_pixel_texture_fits(vec2 texture_size, float data_length, float wid
     return texture_size.x >= width && texture_size.y >= ceil(ceil(data_length) / width);
 }
 
-// Returns the presentation-space width used for output geometry calculations.
-float contract_display_frame_width(
-    vec2 original_size,
-    float original_fps,
-    float sc_freq_mode,
-    float sc_freq_custom_mhz,
-    float pixel_clock_mode,
-    float pixel_clock_mhz,
-    float h_freq_mode,
-    float h_freq_custom_khz,
-    float h_blank_fuzz)
-{
-    float sc_freq_hz;
-    int standard;
-    compute_subcarrier_freq(sc_freq_mode, sc_freq_custom_mhz, original_fps, sc_freq_hz, standard);
-
-    float pixel_clock_hz = compute_pixel_clock(pixel_clock_mode, pixel_clock_mhz, sc_freq_hz);
-    float h_freq_hz = compute_h_freq(h_freq_mode, standard, h_freq_custom_khz, pixel_clock_hz, original_fps);
-    float total_cycles = pixel_clock_hz / max(h_freq_hz, EPS);
-    float clocks_per_line = compute_stored_line_width(h_freq_mode, h_freq_custom_khz, total_cycles);
-    float fuzz_frac = h_blank_fuzz / 100.0;
-    float clock_factor = max(1.0, round(total_cycles * fuzz_frac / max(original_size.x, 1.0)));
-
-    return clocks_per_line / max(clock_factor, 1.0);
-}
-
 // Returns the current field index as an unbounded float.
 float contract_field(uint frame_count)
 {
     return float(frame_count);
 }
 
-// Field zero follows the profile or legacy video standard; FIELD_ODD reverses it.
-float contract_field_parity(
-    uint frame_count, float field_odd,
-    float original_fps, float sc_freq_mode, float sc_freq_custom_mhz,
-    float profile_first_odd)
+// Field zero follows the selected profile; FIELD_ODD reverses it.
+float contract_field_parity(int mode, uint frame_count, float field_odd)
 {
-    float sc_freq_hz;
-    int standard;
-    compute_subcarrier_freq(sc_freq_mode, sc_freq_custom_mhz, original_fps, sc_freq_hz, standard);
-
-    if (!(profile_first_odd == -1.0 || profile_first_odd == 0.0 || profile_first_odd == 1.0))
+    float profile_first_odd = timing_profile_first_field_odd(mode, 0.0);
+    if (!(profile_first_odd == 0.0 || profile_first_odd == 1.0))
         return uintBitsToFloat(0x7fc00000u);
-    bool first_is_odd = profile_first_odd < 0.0
-        ? standard == 1 || standard == 5 || (standard >= 3 && original_fps <= 55.0)
-        : profile_first_odd > 0.5;
-    uint first_odd = first_is_odd ? 1u : 0u;
     uint reversed = (field_odd > 0.5) ? 1u : 0u;
-    return float((frame_count % 2u + first_odd + reversed) % 2u);
+    return float((frame_count % 2u + uint(profile_first_odd) + reversed) % 2u);
 }
 
 // Returns the current field's storage height in lines.
-float contract_frame_height(
-    vec2 original_size,
-    float original_fps,
-    float v_freq_mode,
-    float custom_v_freq,
-    float sc_freq_mode,
-    float sc_freq_custom_mhz,
-    float pixel_clock_mode,
-    float pixel_clock_mhz,
-    float h_freq_mode,
-    float h_freq_custom_khz)
+float contract_frame_height(int mode, float source_height, uint frame_count, float field_odd)
 {
-    float sc_freq_hz;
-    int standard;
-    compute_subcarrier_freq(sc_freq_mode, sc_freq_custom_mhz, original_fps, sc_freq_hz, standard);
-
-    float pixel_clock_hz = compute_pixel_clock(pixel_clock_mode, pixel_clock_mhz, sc_freq_hz);
-    float h_freq_hz = compute_h_freq(h_freq_mode, standard, h_freq_custom_khz, pixel_clock_hz, original_fps);
-
-    float v_lines_per_field;
-    float v_lines_per_frame;
-    bool is_interlaced;
-    compute_v_lines_per_field(
-        v_freq_mode,
-        h_freq_hz,
-        original_fps,
-        custom_v_freq,
-        original_size.y,
-        v_lines_per_field,
-        v_lines_per_frame,
-        is_interlaced);
-
-    return v_lines_per_field;
+    return timing_profile_v_freq(mode, source_height, frame_count, field_odd, 59.94);
 }
 
 // Returns the stored clock-domain line width in samples.
-float contract_frame_width(
-    float original_fps,
-    float sc_freq_mode,
-    float sc_freq_custom_mhz,
-    float pixel_clock_mode,
-    float pixel_clock_mhz,
-    float h_freq_mode,
-    float h_freq_custom_khz)
+float contract_frame_width(int mode)
 {
-    float sc_freq_hz;
-    int standard;
-    compute_subcarrier_freq(sc_freq_mode, sc_freq_custom_mhz, original_fps, sc_freq_hz, standard);
-
-    float pixel_clock_hz = compute_pixel_clock(pixel_clock_mode, pixel_clock_mhz, sc_freq_hz);
-    float h_freq_hz = compute_h_freq(h_freq_mode, standard, h_freq_custom_khz, pixel_clock_hz, original_fps);
-
-    return compute_stored_line_width(h_freq_mode, h_freq_custom_khz, pixel_clock_hz / max(h_freq_hz, EPS));
+    return timing_profile_clocks_per_line(mode);
 }
 
 // Returns the stored line width that corresponds to a given sample rate.
@@ -282,111 +111,22 @@ float contract_hsync_sample_offset(
 }
 
 // Returns the framed-signal sample rate emitted by `frameh.slang`.
-float contract_fs_original(
-    float original_fps,
-    float sc_freq_mode,
-    float sc_freq_custom_mhz,
-    float pixel_clock_mode,
-    float pixel_clock_mhz)
+float contract_fs_original(int mode)
 {
-    float sc_freq_hz;
-    int standard;
-    compute_subcarrier_freq(sc_freq_mode, sc_freq_custom_mhz, original_fps, sc_freq_hz, standard);
-
-    return max(compute_pixel_clock(pixel_clock_mode, pixel_clock_mhz, sc_freq_hz), EPS);
+    return timing_profile_pixel_clock_hz(mode);
 }
 
 // Returns the full frame height, including both fields when interlaced.
-float contract_full_frame_height(
-    vec2 original_size,
-    float original_fps,
-    float v_freq_mode,
-    float custom_v_freq,
-    float sc_freq_mode,
-    float sc_freq_custom_mhz,
-    float pixel_clock_mode,
-    float pixel_clock_mhz,
-    float h_freq_mode,
-    float h_freq_custom_khz)
+float contract_full_frame_height(int mode, float source_height, uint frame_count, float field_odd)
 {
-    float sc_freq_hz;
-    int standard;
-    compute_subcarrier_freq(sc_freq_mode, sc_freq_custom_mhz, original_fps, sc_freq_hz, standard);
-
-    float pixel_clock_hz = compute_pixel_clock(pixel_clock_mode, pixel_clock_mhz, sc_freq_hz);
-    float h_freq_hz = compute_h_freq(h_freq_mode, standard, h_freq_custom_khz, pixel_clock_hz, original_fps);
-
-    float v_lines_per_field;
-    float v_lines_per_frame;
-    bool is_interlaced;
-    compute_v_lines_per_field(
-        v_freq_mode,
-        h_freq_hz,
-        original_fps,
-        custom_v_freq,
-        original_size.y,
-        v_lines_per_field,
-        v_lines_per_frame,
-        is_interlaced);
-
-    return is_interlaced ? v_lines_per_frame : v_lines_per_field;
+    float height = timing_profile_v_freq(mode, source_height, frame_count, field_odd, 59.94);
+    return timing_profile_full_frame_height(mode, source_height, height);
 }
 
 // Returns the horizontal line frequency in Hz.
-float contract_h_frequency(
-    float original_fps,
-    float sc_freq_mode,
-    float sc_freq_custom_mhz,
-    float pixel_clock_mode,
-    float pixel_clock_mhz,
-    float h_freq_mode,
-    float h_freq_custom_khz)
+float contract_h_frequency(int mode)
 {
-    float sc_freq_hz;
-    int standard;
-    compute_subcarrier_freq(sc_freq_mode, sc_freq_custom_mhz, original_fps, sc_freq_hz, standard);
-
-    float pixel_clock_hz = compute_pixel_clock(pixel_clock_mode, pixel_clock_mhz, sc_freq_hz);
-    return compute_h_freq(h_freq_mode, standard, h_freq_custom_khz, pixel_clock_hz, original_fps);
-}
-
-// Returns the starting pixel-clock/sample-time phase offset for the current
-// field, including any odd-field timing adjustment used by the legacy
-// modulation path. This is a timebase reference for downstream reconstruction,
-// not a command to move the packed data grid in `frameh.slang`.
-float contract_initial_field_phase_frac(
-    vec2 original_size, float original_fps, uint frame_count,
-    float pixel_clock_mode, float pixel_clock_mhz,
-    float sc_freq_mode, float sc_freq_custom_mhz,
-    float h_freq_mode, float h_freq_custom_khz,
-    float v_freq_mode, float custom_v_freq,
-    float phase_zero)
-{
-    float sc_freq_hz;
-    int standard;
-    compute_subcarrier_freq(sc_freq_mode, sc_freq_custom_mhz, original_fps, sc_freq_hz, standard);
-
-    float pixel_clock_hz = compute_pixel_clock(pixel_clock_mode, pixel_clock_mhz, sc_freq_hz);
-    float h_freq_hz = compute_h_freq(h_freq_mode, standard, h_freq_custom_khz, pixel_clock_hz, original_fps);
-
-    float frame_width = compute_stored_line_width(h_freq_mode, h_freq_custom_khz, pixel_clock_hz / max(h_freq_hz, EPS));
-
-    float v_lines_per_field;
-    float v_lines_per_frame;
-    bool is_interlaced;
-    compute_v_lines_per_field(
-        v_freq_mode,
-        h_freq_hz,
-        original_fps,
-        custom_v_freq,
-        original_size.y,
-        v_lines_per_field,
-        v_lines_per_frame,
-        is_interlaced);
-
-    double data_length_fract = fract(frame_width * v_lines_per_field);
-
-    return float(fract(double(frame_count) * data_length_fract + double(phase_zero) / 360.0lf));
+    return timing_profile_horizontal_frequency_hz(mode);
 }
 
 // The components encode an exact decimal value with eleven fractional digits.
@@ -498,102 +238,44 @@ double timing_fractional_clock_phase(double fraction, double numerator, double d
     return timing_rational_clock_phase(fraction, scale, numerator, denominator);
 }
 
-// Returns the starting color-subcarrier phase offset for the current field.
-// Physical field durations are independent of the stored raster geometry.
-// FIELD_ODD reverses the standard's initial field order.
-float contract_initial_subcarrier_phase_frac(
-    vec2 original_size, float original_fps, uint frame_count,
-    float pixel_clock_mode, float pixel_clock_mhz,
-    float sc_freq_mode, float sc_freq_custom_mhz,
-    float h_freq_mode, float h_freq_custom_khz,
-    float v_freq_mode, float custom_v_freq,
-    float shorten_odd_field_time,
-    float field_odd, vec3 pixel_clock_parts, vec3 sc_freq_parts, dvec2 profile_pixel_ratio,
-    float phase_zero, dvec4 profile_clock_numerators, dvec4 profile_clock_denominators,
-    float profile_first_odd, vec3 receiver_carrier_parts)
+float timing_initial_subcarrier_phase_frac(
+    uint frame_count, bool is_interlaced, float field_odd, bool fixed_clock,
+    dvec2 profile_pixel_ratio, float phase_zero, dvec4 profile_clock_numerators,
+    dvec4 profile_clock_denominators, float profile_first_odd,
+    double carrier_ticks, vec3 receiver_carrier_parts)
 {
-    float sc_freq_hz;
-    int standard;
-    compute_subcarrier_freq(sc_freq_mode, sc_freq_custom_mhz, original_fps, sc_freq_hz, standard);
-
-    float pixel_clock_hz = compute_pixel_clock(pixel_clock_mode, pixel_clock_mhz, sc_freq_hz);
-    float h_freq_hz = compute_h_freq(h_freq_mode, standard, h_freq_custom_khz, pixel_clock_hz, original_fps);
-
-    float frame_width = compute_stored_line_width(h_freq_mode, h_freq_custom_khz, pixel_clock_hz / max(h_freq_hz, EPS));
-
-    float v_lines_per_field;
-    float v_lines_per_frame;
-    bool is_interlaced;
-    compute_v_lines_per_field(
-        v_freq_mode,
-        h_freq_hz,
-        original_fps,
-        custom_v_freq,
-        original_size.y,
-        v_lines_per_field,
-        v_lines_per_frame,
-        is_interlaced);
-
-    bool legacy = profile_clock_numerators.x == -1.0lf;
-    double even_length;
-    double odd_length;
-    double even_remainder = 0.0lf;
-    double odd_remainder = 0.0lf;
-    double even_scale = 1.0lf;
-    double odd_scale = 1.0lf;
-    if (legacy) {
-        even_length = double(frame_width) * double(is_interlaced ? ceil(v_lines_per_field) : v_lines_per_field);
-        odd_length = double(frame_width) * double(is_interlaced ? floor(v_lines_per_field) : v_lines_per_field);
-        if (shorten_odd_field_time > 0.5 && (standard == 0 || standard == 2) && !is_interlaced)
-            odd_length -= 4.0lf;
-        if (shorten_odd_field_time > 0.5 && (standard == 1 || standard == 5) && is_interlaced)
-            odd_length += 4.0lf;
-    } else {
-        double even_numerator = is_interlaced ? profile_clock_numerators.z : profile_clock_numerators.x;
-        double odd_numerator = is_interlaced ? profile_clock_numerators.w : profile_clock_numerators.y;
-        even_scale = is_interlaced ? profile_clock_denominators.z : profile_clock_denominators.x;
-        odd_scale = is_interlaced ? profile_clock_denominators.w : profile_clock_denominators.y;
-        if (!(even_numerator > 0.0lf && even_numerator < 4503599627370496.0lf
-              && odd_numerator > 0.0lf && odd_numerator < 4503599627370496.0lf
-              && even_scale >= 1.0lf && even_scale <= 1048576.0lf
-              && odd_scale >= 1.0lf && odd_scale <= 1048576.0lf
-              && even_numerator == floor(even_numerator) && odd_numerator == floor(odd_numerator)
-              && even_scale == floor(even_scale) && odd_scale == floor(odd_scale)))
-            return uintBitsToFloat(0x7fc00000u);
-        even_length = floor(even_numerator / even_scale);
-        odd_length = floor(odd_numerator / odd_scale);
-        even_remainder = timing_remainder(even_numerator, even_scale);
-        odd_remainder = timing_remainder(odd_numerator, odd_scale);
-    }
-
-    if (!(profile_first_odd == -1.0 || profile_first_odd == 0.0 || profile_first_odd == 1.0))
+    double even_numerator = is_interlaced ? profile_clock_numerators.z : profile_clock_numerators.x;
+    double odd_numerator = is_interlaced ? profile_clock_numerators.w : profile_clock_numerators.y;
+    double even_scale = is_interlaced ? profile_clock_denominators.z : profile_clock_denominators.x;
+    double odd_scale = is_interlaced ? profile_clock_denominators.w : profile_clock_denominators.y;
+    if (!(even_numerator > 0.0lf && even_numerator < 4503599627370496.0lf
+          && odd_numerator > 0.0lf && odd_numerator < 4503599627370496.0lf
+          && even_scale >= 1.0lf && even_scale <= 1048576.0lf
+          && odd_scale >= 1.0lf && odd_scale <= 1048576.0lf
+          && even_numerator == floor(even_numerator) && odd_numerator == floor(odd_numerator)
+          && even_scale == floor(even_scale) && odd_scale == floor(odd_scale)))
         return uintBitsToFloat(0x7fc00000u);
-    bool standard_first_odd = standard == 1 || standard == 5 || (standard >= 3 && original_fps <= 55.0);
-    bool first_odd = (profile_first_odd < 0.0 ? standard_first_odd : profile_first_odd > 0.5)
-        != (field_odd > 0.5);
-    if (!(even_length >= 0.0lf && even_length < 9007199254740992.0lf)
-        || !(odd_length >= 0.0lf && odd_length < 9007199254740992.0lf))
+    double even_length = floor(even_numerator / even_scale);
+    double odd_length = floor(odd_numerator / odd_scale);
+    double even_remainder = timing_remainder(even_numerator, even_scale);
+    double odd_remainder = timing_remainder(odd_numerator, odd_scale);
+
+    if (!(profile_first_odd == 0.0 || profile_first_odd == 1.0))
         return uintBitsToFloat(0x7fc00000u);
+    bool first_odd = (profile_first_odd > 0.5) != (field_odd > 0.5);
 
     double numerator;
     double denominator;
-    if (legacy) {
-        if (!(profile_pixel_ratio.x == -1.0lf && profile_pixel_ratio.y == 1.0lf)
-            || !timing_valid_parts(pixel_clock_parts, 500.0))
-            return uintBitsToFloat(0x7fc00000u);
-        denominator = timing_decimal_ticks(pixel_clock_parts);
-        if (denominator <= 0.0lf)
-            return uintBitsToFloat(0x7fc00000u);
-    } else if (profile_pixel_ratio.x == 0.0lf) {
+    if (fixed_clock) {
         // A zero numerator tags an exact fixed pixel clock in Hz.
-        if (!(pixel_clock_mode < 0.5
+        if (!(profile_pixel_ratio.x == 0.0lf
               && profile_pixel_ratio.y >= 1.0lf && profile_pixel_ratio.y <= 500000000.0lf
               && profile_pixel_ratio.y == floor(profile_pixel_ratio.y)))
             return uintBitsToFloat(0x7fc00000u);
         denominator = profile_pixel_ratio.y * 100000.0lf;
+        numerator = carrier_ticks;
     } else {
-        if (!(pixel_clock_mode >= 0.5
-              && profile_pixel_ratio.x > 0.0lf && profile_pixel_ratio.x <= 16777216.0lf
+        if (!(profile_pixel_ratio.x > 0.0lf && profile_pixel_ratio.x <= 16777216.0lf
               && profile_pixel_ratio.y > 0.0lf && profile_pixel_ratio.y <= 16777216.0lf
               && profile_pixel_ratio.x == floor(profile_pixel_ratio.x)
               && profile_pixel_ratio.y == floor(profile_pixel_ratio.y)
@@ -603,31 +285,10 @@ float contract_initial_subcarrier_phase_frac(
         denominator = profile_pixel_ratio.x;
     }
     bool receiver_override = !(receiver_carrier_parts.x < 0.0);
-    if (standard == 4 && !receiver_override)
+    if (carrier_ticks == 0.0lf && !receiver_override)
         return float(fract(double(phase_zero) / 360.0lf));
-
-    double carrier_ticks;
-    if (standard == 0)
-        carrier_ticks = 357954500000.0lf;
-    else if (standard == 1)
-        carrier_ticks = 443361875000.0lf;
-    else if (standard == 2)
-        carrier_ticks = timing_decimal_ticks(PAL_M_FSC_PARTS);
-    else if (standard == 5)
-        carrier_ticks = timing_decimal_ticks(PAL_N_FSC_PARTS);
-    else if (standard == 4)
-        carrier_ticks = 0.0lf;
-    else if (timing_valid_parts(sc_freq_parts, 10.0))
-        carrier_ticks = timing_decimal_ticks(sc_freq_parts);
-    else
+    if (!(carrier_ticks > 0.0lf) && !(carrier_ticks == 0.0lf && fixed_clock && receiver_override))
         return uintBitsToFloat(0x7fc00000u);
-
-    if (carrier_ticks <= 0.0lf && !(pixel_clock_mode < 0.5 && receiver_override))
-        return uintBitsToFloat(0x7fc00000u);
-    if (legacy)
-        numerator = pixel_clock_mode >= 0.5 ? 100000000000.0lf : carrier_ticks;
-    else if (profile_pixel_ratio.x == 0.0lf)
-        numerator = carrier_ticks;
 
     if (receiver_override) {
         if (!timing_valid_parts(receiver_carrier_parts, 10.0))
@@ -635,7 +296,7 @@ float contract_initial_subcarrier_phase_frac(
         double receiver_ticks = timing_decimal_ticks(receiver_carrier_parts);
         if (receiver_ticks <= 0.0lf)
             return uintBitsToFloat(0x7fc00000u);
-        if (pixel_clock_mode < 0.5) {
+        if (fixed_clock) {
             numerator = receiver_ticks;
         } else if (receiver_ticks != carrier_ticks) {
             // Cancel across the products before multiplying to keep integers exact.
@@ -672,210 +333,97 @@ float contract_initial_subcarrier_phase_frac(
     if (frame_count % 2u != 0u)
         result_ticks = timing_add_mod(result_ticks, first_ticks, denominator);
 
-    double even_fraction = legacy
-        ? timing_fractional_clock_phase(even_length - even_integer, numerator, denominator)
-        : timing_rational_clock_phase(even_remainder, even_scale, numerator, denominator);
-    double odd_fraction = legacy
-        ? timing_fractional_clock_phase(odd_length - odd_integer, numerator, denominator)
-        : timing_rational_clock_phase(odd_remainder, odd_scale, numerator, denominator);
+    double even_fraction = timing_rational_clock_phase(even_remainder, even_scale, numerator, denominator);
+    double odd_fraction = timing_rational_clock_phase(odd_remainder, odd_scale, numerator, denominator);
     double fractional_phase = fract(double(frame_count / 2u) * fract(even_fraction + odd_fraction));
     if (frame_count % 2u != 0u)
         fractional_phase += first_odd ? odd_fraction : even_fraction;
     return float(fract(result_ticks / denominator + fractional_phase + double(phase_zero) / 360.0lf));
 }
 
-// Returns 1.0 for interlaced timings and 0.0 otherwise.
-float contract_is_interlaced(
-    vec2 original_size,
-    float original_fps,
-    float v_freq_mode,
-    float custom_v_freq,
-    float sc_freq_mode,
-    float sc_freq_custom_mhz,
-    float pixel_clock_mode,
-    float pixel_clock_mhz,
-    float h_freq_mode,
-    float h_freq_custom_khz)
+// Physical field durations are independent of stored raster geometry.
+float contract_initial_subcarrier_phase_frac(
+    int mode, float source_height, uint frame_count, float field_odd,
+    float phase_zero, vec3 receiver_carrier_parts)
 {
-    float sc_freq_hz;
-    int standard;
-    compute_subcarrier_freq(sc_freq_mode, sc_freq_custom_mhz, original_fps, sc_freq_hz, standard);
-
-    float pixel_clock_hz = compute_pixel_clock(pixel_clock_mode, pixel_clock_mhz, sc_freq_hz);
-    float h_freq_hz = compute_h_freq(h_freq_mode, standard, h_freq_custom_khz, pixel_clock_hz, original_fps);
-
-    float v_lines_per_field;
-    float v_lines_per_frame;
-    bool is_interlaced;
-    compute_v_lines_per_field(
-        v_freq_mode,
-        h_freq_hz,
-        original_fps,
-        custom_v_freq,
-        original_size.y,
-        v_lines_per_field,
-        v_lines_per_frame,
-        is_interlaced);
-
-    return is_interlaced ? 1.0 : 0.0;
+    if (mode == 0)
+        return float(fract(double(phase_zero) / 360.0lf));
+    float v_mode = timing_profile_v_mode(mode, source_height, 5.0);
+    if (!(v_mode == 5.0 || v_mode == 6.0))
+        return uintBitsToFloat(0x7fc00000u);
+    dvec2 ratio = timing_profile_pixel_ratio(mode);
+    return timing_initial_subcarrier_phase_frac(
+        frame_count, v_mode > 5.5, field_odd, ratio.x == 0.0lf,
+        ratio, phase_zero, timing_profile_field_clock_numerators(mode),
+        timing_profile_field_clock_denominators(mode), timing_profile_first_field_odd(mode, 0.0),
+        timing_profile_subcarrier_ticks(mode), receiver_carrier_parts);
 }
 
-// Returns the per-line carry, measured in clocks, caused by width quantization.
-float contract_line_carry_clocks(
-    vec2 original_size,
-    float original_fps,
-    float sc_freq_mode,
-    float sc_freq_custom_mhz,
-    float pixel_clock_mode,
-    float pixel_clock_mhz,
-    float h_freq_mode,
-    float h_freq_custom_khz,
-    float h_blank_fuzz)
+// Returns 1.0 for interlaced timings and 0.0 otherwise.
+float contract_is_interlaced(int mode, float source_height)
 {
-    float sc_freq_hz;
-    int standard;
-    compute_subcarrier_freq(sc_freq_mode, sc_freq_custom_mhz, original_fps, sc_freq_hz, standard);
-
-    float pixel_clock_hz = compute_pixel_clock(pixel_clock_mode, pixel_clock_mhz, sc_freq_hz);
-    float h_freq_hz = compute_h_freq(h_freq_mode, standard, h_freq_custom_khz, pixel_clock_hz, original_fps);
-    float total_cycles = pixel_clock_hz / max(h_freq_hz, EPS);
-    float clocks_per_line = compute_stored_line_width(h_freq_mode, h_freq_custom_khz, total_cycles);
-    float fuzz_frac = h_blank_fuzz / 100.0;
-    float clock_factor = max(1.0, round(total_cycles * fuzz_frac / max(original_size.x, 1.0)));
-
-    return mod(clocks_per_line, max(clock_factor, 1.0));
+    float v_mode = timing_profile_v_mode(mode, source_height, 5.0);
+    if (!(v_mode == 5.0 || v_mode == 6.0))
+        return uintBitsToFloat(0x7fc00000u);
+    return v_mode > 5.5 ? 1.0 : 0.0;
 }
 
 // Returns the nominal output-stage line duration in samples.
-double contract_output_frame_width(
-    float original_fps,
-    float sc_freq_mode,
-    float sc_freq_custom_mhz,
-    float pixel_clock_mode,
-    float pixel_clock_mhz,
-    float h_freq_mode,
-    float h_freq_custom_khz,
-    float dsp_working_fs,
-    float dsp_output_fs)
+double contract_output_frame_width(int mode, float dsp_working_fs, float dsp_output_fs)
 {
-    float sc_freq_hz;
-    int standard;
-    compute_subcarrier_freq(sc_freq_mode, sc_freq_custom_mhz, original_fps, sc_freq_hz, standard);
-
-    float fs_original = max(compute_pixel_clock(pixel_clock_mode, pixel_clock_mhz, sc_freq_hz), EPS);
-    float h_freq_hz = compute_h_freq(h_freq_mode, standard, h_freq_custom_khz, fs_original, original_fps);
-    float base_frame_width = compute_stored_line_width(h_freq_mode, h_freq_custom_khz, fs_original / max(h_freq_hz, EPS));
-
-    float working_requested = (dsp_working_fs > 0.0)
-        ? (dsp_working_fs * 1.0e6)
-        : fs_original;
-    float output_requested = (dsp_output_fs > 0.0)
-        ? (dsp_output_fs * 1.0e6)
-        : working_requested;
-
-    return max(1.0lf, double(base_frame_width) * double(max(output_requested, EPS)) / double(fs_original));
+    double width = double(timing_profile_clocks_per_line(mode));
+    double clock = timing_profile_pixel_clock_exact_hz(mode);
+    if (!(clock > 0.0lf))
+        return double(uintBitsToFloat(0x7fc00000u));
+    float requested = dsp_output_fs > 0.0 ? dsp_output_fs : dsp_working_fs;
+    return requested > 0.0 ? max(1.0lf, width * double(requested * 1.0e6) / clock) : width;
 }
 
 // Returns the output-stage sample rate in Hz.
-float contract_output_sample_rate(
-    float original_fps,
-    float sc_freq_mode,
-    float sc_freq_custom_mhz,
-    float pixel_clock_mode,
-    float pixel_clock_mhz,
-    float h_freq_mode,
-    float h_freq_custom_khz,
-    float dsp_working_fs,
-    float dsp_output_fs)
+float contract_output_sample_rate(int mode, float dsp_working_fs, float dsp_output_fs)
 {
-    float sc_freq_hz;
-    int standard;
-    compute_subcarrier_freq(sc_freq_mode, sc_freq_custom_mhz, original_fps, sc_freq_hz, standard);
-
-    float fs_original = max(compute_pixel_clock(pixel_clock_mode, pixel_clock_mhz, sc_freq_hz), EPS);
-    float working_requested = (dsp_working_fs > 0.0)
-        ? (dsp_working_fs * 1.0e6)
-        : fs_original;
-    return (dsp_output_fs > 0.0)
-        ? (dsp_output_fs * 1.0e6)
-        : working_requested;
+    float clock = timing_profile_pixel_clock_hz(mode);
+    if (!(clock > 0.0))
+        return uintBitsToFloat(0x7fc00000u);
+    if (dsp_output_fs > 0.0)
+        return dsp_output_fs * 1.0e6;
+    if (dsp_working_fs > 0.0)
+        return dsp_working_fs * 1.0e6;
+    return clock;
 }
 
 // Returns the pixel clock in Hz for the selected timing configuration.
-// If the pixel clock is defined as a multiple of a disabled subcarrier, the
-// modulation helpers return the smallest safe positive fallback rather than
-// silently substituting a standard NTSC/PAL carrier.
-float contract_pixel_clock(
-    float pixel_clock_mode,
-    float pixel_clock_mhz,
-    float sc_freq_mode,
-    float sc_freq_custom_mhz,
-    float original_fps)
+float contract_pixel_clock(int mode)
 {
-    float sc_freq_hz;
-    int standard;
-    compute_subcarrier_freq(sc_freq_mode, sc_freq_custom_mhz, original_fps, sc_freq_hz, standard);
-
-    return compute_pixel_clock(pixel_clock_mode, pixel_clock_mhz, sc_freq_hz);
+    return timing_profile_pixel_clock_hz(mode);
 }
 
 // Returns the subcarrier frequency in Hz or 0.0 if the subcarrier is disabled.
-float contract_subcarrier_freq_hz(
-    float original_fps,
-    float sc_freq_mode,
-    float sc_freq_custom_mhz)
+float contract_subcarrier_freq_hz(int mode)
 {
-    float sc_freq_hz;
-    int standard;
-    compute_subcarrier_freq(sc_freq_mode, sc_freq_custom_mhz, original_fps, sc_freq_hz, standard);
-
-    return max(sc_freq_hz, 0.0);
+    return timing_profile_subcarrier_hz(mode);
 }
 
 // Returns the nominal working-stage line duration in samples.
-double contract_working_frame_width(
-    float original_fps,
-    float sc_freq_mode,
-    float sc_freq_custom_mhz,
-    float pixel_clock_mode,
-    float pixel_clock_mhz,
-    float h_freq_mode,
-    float h_freq_custom_khz,
-    float dsp_working_fs)
+double contract_working_frame_width(int mode, float dsp_working_fs)
 {
-    float sc_freq_hz;
-    int standard;
-    compute_subcarrier_freq(sc_freq_mode, sc_freq_custom_mhz, original_fps, sc_freq_hz, standard);
-
-    float fs_original = max(compute_pixel_clock(pixel_clock_mode, pixel_clock_mhz, sc_freq_hz), EPS);
-    float h_freq_hz = compute_h_freq(h_freq_mode, standard, h_freq_custom_khz, fs_original, original_fps);
-    float base_frame_width = compute_stored_line_width(h_freq_mode, h_freq_custom_khz, fs_original / max(h_freq_hz, EPS));
-    float requested_sample_rate = (dsp_working_fs > 0.0)
-        ? (dsp_working_fs * 1.0e6)
-        : fs_original;
-
-    return max(1.0lf, double(base_frame_width) * double(max(requested_sample_rate, EPS)) / double(fs_original));
+    double width = double(timing_profile_clocks_per_line(mode));
+    double clock = timing_profile_pixel_clock_exact_hz(mode);
+    if (!(clock > 0.0lf))
+        return double(uintBitsToFloat(0x7fc00000u));
+    return dsp_working_fs > 0.0
+        ? max(1.0lf, width * double(dsp_working_fs * 1.0e6) / clock) : width;
 }
 
 // Returns the working-stage sample rate in Hz.
-float contract_working_sample_rate(
-    float original_fps,
-    float sc_freq_mode,
-    float sc_freq_custom_mhz,
-    float pixel_clock_mode,
-    float pixel_clock_mhz,
-    float h_freq_mode,
-    float h_freq_custom_khz,
-    float dsp_working_fs)
+float contract_working_sample_rate(int mode, float dsp_working_fs)
 {
-    float sc_freq_hz;
-    int standard;
-    compute_subcarrier_freq(sc_freq_mode, sc_freq_custom_mhz, original_fps, sc_freq_hz, standard);
-
-    float fs_original = max(compute_pixel_clock(pixel_clock_mode, pixel_clock_mhz, sc_freq_hz), EPS);
-    return (dsp_working_fs > 0.0)
-        ? (dsp_working_fs * 1.0e6)
-        : fs_original;
+    float clock = timing_profile_pixel_clock_hz(mode);
+    if (!(clock > 0.0))
+        return uintBitsToFloat(0x7fc00000u);
+    if (dsp_working_fs > 0.0)
+        return dsp_working_fs * 1.0e6;
+    return clock;
 }
 
 #endif  // CONTRACT_INC

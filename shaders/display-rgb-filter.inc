@@ -36,13 +36,13 @@
 #include "include/common.inc"
 #include "include/filter-taps.inc"
 #include "include/color.inc"
-#include "include/contract.inc"
 #include "include/dsp.inc"
 #include "include/window.inc"
 #include "include/zoh.inc"
 
 #include "menus/parameters/user-uncommon.inc"
 #pragma include_optional "../config/options.cfg"
+#include "include/contract.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 #include "menus/parameters/display-rgb-amp.inc"
@@ -58,15 +58,6 @@ layout(push_constant) uniform Push
     vec4 SourceSize;
     vec4 OutputSize;
     float OriginalFPS;
-    float V_FREQ_MODE;
-    float V_FREQ;
-    float SC_FREQ_MODE;
-    float SC_FREQ_WHOLE;
-    float PIXEL_CLOCK_MODE;
-    float PIXEL_CLOCK_WHOLE;
-    float H_FREQ_MODE;
-    float H_FREQ;
-    float H_BLANK_FUZZ;
 #ifdef VGA_RATE_DOMAIN
     float VGA_OUTPUT_FS;
 #endif
@@ -75,21 +66,9 @@ layout(push_constant) uniform Push
 
     float DISPLAY_CUTOFF;
     float DISPLAY_STOPBAND;
-    float PIXEL_CLOCK_FRAC11;
-    float PIXEL_CLOCK_FRAC6;
-    float SC_FREQ_FRAC11;
-    float SC_FREQ_FRAC6;
 } config;
 
-#define V_FREQ_MODE timing_profile_v_mode(TIMING_PROFILE_MODE, config.OriginalSize.y, config.V_FREQ_MODE)
-#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, global.FrameCount, global.FIELD_ODD, config.V_FREQ)
-#define SC_FREQ_MODE timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625)
-#define SC_FREQ timing_decimal_value(vec3(config.SC_FREQ_WHOLE, config.SC_FREQ_FRAC6, config.SC_FREQ_FRAC11))
-#define PIXEL_CLOCK_MODE timing_profile_pixel_mode(TIMING_PROFILE_MODE, config.PIXEL_CLOCK_MODE)
-#define PIXEL_CLOCK timing_profile_pixel_value(TIMING_PROFILE_MODE, timing_decimal_value(vec3(config.PIXEL_CLOCK_WHOLE, config.PIXEL_CLOCK_FRAC6, config.PIXEL_CLOCK_FRAC11)))
-#define H_FREQ_MODE timing_profile_h_mode(TIMING_PROFILE_MODE, config.H_FREQ_MODE)
-#define H_FREQ timing_profile_h_freq(TIMING_PROFILE_MODE, config.H_FREQ)
-#define H_BLANK_FUZZ config.H_BLANK_FUZZ
+#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, global.FrameCount, global.FIELD_ODD, 59.94)
 #ifdef VGA_RATE_DOMAIN
 #define DSP_WORKING_FS 0.0
 #define DSP_OUTPUT_FS config.VGA_OUTPUT_FS
@@ -168,63 +147,14 @@ void main()
     timing_profile_raster_descriptor(TIMING_PROFILE_MODE, config.OriginalSize.y, global.FrameCount,
         global.FIELD_ODD, vRasterPattern, vRasterExceptions);
 
-    float BaseFrameWidth = contract_frame_width(
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ);
+    float BaseFrameWidth = contract_frame_width(TIMING_PROFILE_MODE);
     float InputFrameHeight = V_FREQ;
-    float fs_original = contract_fs_original(
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK);
-    float LineCarryClocks = contract_line_carry_clocks(
-        config.OriginalSize.xy,
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ,
-        H_BLANK_FUZZ);
-    float ClockFactor = contract_clock_factor(
-        config.OriginalSize.x,
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ,
-        H_BLANK_FUZZ);
-    if (TIMING_PROFILE_MODE > 0)
-        LineCarryClocks = 0.0;
+    float fs_original = contract_fs_original(TIMING_PROFILE_MODE);
+    float LineCarryClocks = 0.0;
+    float ClockFactor = timing_profile_clock_factor(TIMING_PROFILE_MODE, config.OriginalSize.x);
     BaseFrameWidthOut = BaseFrameWidth;
-    float WorkingSampleRate = contract_working_sample_rate(
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ,
-        DSP_WORKING_FS);
-    float OutputSampleRate = contract_output_sample_rate(
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ,
-        DSP_WORKING_FS,
-        DSP_OUTPUT_FS);
+    float WorkingSampleRate = contract_working_sample_rate(TIMING_PROFILE_MODE, DSP_WORKING_FS);
+    float OutputSampleRate = contract_output_sample_rate(TIMING_PROFILE_MODE, DSP_WORKING_FS, DSP_OUTPUT_FS);
 #ifdef VGA_RATE_DOMAIN
     if (DSP_OUTPUT_FS <= 0.0)
         OutputSampleRate = fs_original;
@@ -233,27 +163,10 @@ void main()
     float fs_out = OutputSampleRate;
 
     OutputFrameHeight = InputFrameHeight;
-    InputFrameWidth = timing_profile_rate_width(TIMING_PROFILE_MODE, contract_working_frame_width(
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ,
-        DSP_WORKING_FS), DSP_WORKING_FS);
-    OutputFrameWidth = timing_profile_rate_width(TIMING_PROFILE_MODE, contract_output_frame_width(
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ,
-        DSP_WORKING_FS,
-        DSP_OUTPUT_FS), max(DSP_WORKING_FS, DSP_OUTPUT_FS));
+    InputFrameWidth = contract_working_frame_width(TIMING_PROFILE_MODE, DSP_WORKING_FS);
+    OutputFrameWidth = contract_output_frame_width(TIMING_PROFILE_MODE, DSP_WORKING_FS, DSP_OUTPUT_FS);
 #ifdef VGA_RATE_DOMAIN
-    OutputFrameWidth = timing_profile_rate_width(TIMING_PROFILE_MODE, contract_frame_width_at_sample_rate(BaseFrameWidth, OutputSampleRate, fs_original), DSP_OUTPUT_FS);
+    OutputFrameWidth = contract_working_frame_width(TIMING_PROFILE_MODE, DSP_OUTPUT_FS);
 #endif
     InputDataLength = max(timing_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
         global.FrameCount, global.FIELD_ODD, InputFrameWidth,

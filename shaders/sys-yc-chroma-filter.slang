@@ -31,11 +31,11 @@
 #include "include/bandpass.inc"
 #include "include/lowpass.inc"
 #include "include/filter-taps.inc"
-#include "include/contract.inc"
 #include "include/dsp.inc"
 
 #include "menus/parameters/sys-ybr.inc"
 #pragma include_optional "../config/options.cfg"
+#include "include/contract.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 #include "menus/parameters/sys-yc-chroma-filter.inc"
@@ -57,14 +57,6 @@ layout(push_constant) uniform Push
     vec4 SourceSize;
     vec4 OutputSize;
     float OriginalFPS;
-    float V_FREQ_MODE;
-    float V_FREQ;
-    float SC_FREQ_MODE;
-    float SC_FREQ_WHOLE;
-    float PIXEL_CLOCK_MODE;
-    float PIXEL_CLOCK_WHOLE;
-    float H_FREQ_MODE;
-    float H_FREQ;
     float SYS_YC_FILTER_TYPE;
     float SYS_BANDWIDTH_Y;
     float SYS_BANDWIDTH_C;
@@ -78,21 +70,17 @@ layout(push_constant) uniform Push
     float SYS_YC_NOTCH_BYPASS;
     float SYS_YC_BANDPASS_BYPASS;
 #endif
+    float FIELD_ODD;
+    uint FrameCount;
+    float REGION_SELECT_525;
+    float REGION_SELECT_625;
+    float TIMING_MODE;
+    float TIMING_PROFILE;
 } config;
 
 layout(std140, set = 0, binding = 0) uniform UBO
 {
-    uint FrameCount;
-    float FIELD_ODD;
-    float TIMING_PROFILE;
-    float TIMING_MODE;
-    float REGION_SELECT_525;
-    float REGION_SELECT_625;
     mat4 MVP;
-    float SC_FREQ_FRAC6;
-    float SC_FREQ_FRAC11;
-    float PIXEL_CLOCK_FRAC6;
-    float PIXEL_CLOCK_FRAC11;
 } global;
 
 #pragma stage vertex
@@ -152,24 +140,17 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625, global.TIMING_MODE);
+    int timingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
 
-    float fs = contract_working_sample_rate(
-        config.OriginalFPS, timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625), timing_decimal_value(vec3(config.SC_FREQ_WHOLE, global.SC_FREQ_FRAC6, global.SC_FREQ_FRAC11)),
-        timing_profile_pixel_mode(TIMING_PROFILE_MODE, config.PIXEL_CLOCK_MODE), timing_profile_pixel_value(TIMING_PROFILE_MODE, timing_decimal_value(vec3(config.PIXEL_CLOCK_WHOLE, global.PIXEL_CLOCK_FRAC6, global.PIXEL_CLOCK_FRAC11))),
-        timing_profile_h_mode(TIMING_PROFILE_MODE, config.H_FREQ_MODE), timing_profile_h_freq(TIMING_PROFILE_MODE, config.H_FREQ), (DSP_SD_WORKING_FS / 1.0e6));
-    double FrameWidth = timing_profile_rate_width(TIMING_PROFILE_MODE, contract_working_frame_width(
-        config.OriginalFPS, timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625), timing_decimal_value(vec3(config.SC_FREQ_WHOLE, global.SC_FREQ_FRAC6, global.SC_FREQ_FRAC11)),
-        timing_profile_pixel_mode(TIMING_PROFILE_MODE, config.PIXEL_CLOCK_MODE), timing_profile_pixel_value(TIMING_PROFILE_MODE, timing_decimal_value(vec3(config.PIXEL_CLOCK_WHOLE, global.PIXEL_CLOCK_FRAC6, global.PIXEL_CLOCK_FRAC11))),
-        timing_profile_h_mode(TIMING_PROFILE_MODE, config.H_FREQ_MODE), timing_profile_h_freq(TIMING_PROFILE_MODE, config.H_FREQ), (DSP_SD_WORKING_FS / 1.0e6)), (DSP_SD_WORKING_FS / 1.0e6));
-    float FrameHeight = timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, global.FrameCount, global.FIELD_ODD, config.V_FREQ);
+    float fs = contract_working_sample_rate(TIMING_PROFILE_MODE, (DSP_SD_WORKING_FS / 1.0e6));
+    double FrameWidth = contract_working_frame_width(TIMING_PROFILE_MODE, (DSP_SD_WORKING_FS / 1.0e6));
+    float FrameHeight = timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD, 59.94);
     DataLength = max(timing_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
-        global.FrameCount, global.FIELD_ODD, FrameWidth, contract_data_length(FrameWidth, FrameHeight)), 1.0);
+        config.FrameCount, config.FIELD_ODD, FrameWidth, contract_data_length(FrameWidth, FrameHeight)), 1.0);
     StorageWidth = contract_pixel_packed_width(DataLength);
     TextureFits = contract_pixel_texture_fits(config.SourceSize.xy, DataLength, StorageWidth) &&
         contract_pixel_texture_fits(config.OutputSize.xy, DataLength, StorageWidth) ? 1.0 : 0.0;
-    float carrier_hz = contract_subcarrier_freq_hz(
-        config.OriginalFPS, timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625), timing_decimal_value(vec3(config.SC_FREQ_WHOLE, global.SC_FREQ_FRAC6, global.SC_FREQ_FRAC11)));
+    float carrier_hz = contract_subcarrier_freq_hz(TIMING_PROFILE_MODE);
     CarrierPresent = timingProfileMode < 0 || isnan(carrier_hz) || isinf(carrier_hz) || carrier_hz < 0.0
         ? uintBitsToFloat(0x7fc00000u) : (carrier_hz == 0.0 ? 0.0 : 1.0);
     vec2 carrier_frequencies = sys_yc_filter_carrier_frequencies(

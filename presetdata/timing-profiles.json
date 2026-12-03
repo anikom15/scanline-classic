@@ -18,7 +18,9 @@
             "vertical_sync_lines": 3,
             "vertical_back_porch_lines": 15,
             "horizontal_sync_cycles": 100,
-            "horizontal_back_porch_cycles": 152
+            "horizontal_back_porch_cycles": 152,
+            "horizontal_modes_fit": true,
+            "horizontal_modes": [{"width": 256, "clock_factor": 4}, {"width": 512, "clock_factor": 2}]
           },
           "field_lines": {
             "progressive": {"even": 262, "odd": 262},
@@ -46,7 +48,9 @@
             "vertical_sync_lines": 3,
             "vertical_back_porch_lines": 15,
             "horizontal_sync_cycles": 100,
-            "horizontal_back_porch_cycles": 152
+            "horizontal_back_porch_cycles": 152,
+            "horizontal_modes_fit": true,
+            "horizontal_modes": [{"width": 256, "clock_factor": 4}, {"width": 512, "clock_factor": 2}]
           },
           "field_lines": {
             "progressive": {"even": 312, "odd": 312},
@@ -74,7 +78,9 @@
             "vertical_sync_lines": 3,
             "vertical_back_porch_lines": 15,
             "horizontal_sync_cycles": 100,
-            "horizontal_back_porch_cycles": 152
+            "horizontal_back_porch_cycles": 152,
+            "horizontal_modes_fit": true,
+            "horizontal_modes": [{"width": 256, "clock_factor": 4}, {"width": 512, "clock_factor": 2}]
           },
           "field_lines": {
             "progressive": {"even": 262, "odd": 262},
@@ -102,7 +108,9 @@
             "vertical_sync_lines": 3,
             "vertical_back_porch_lines": 15,
             "horizontal_sync_cycles": 100,
-            "horizontal_back_porch_cycles": 152
+            "horizontal_back_porch_cycles": 152,
+            "horizontal_modes_fit": true,
+            "horizontal_modes": [{"width": 256, "clock_factor": 4}, {"width": 512, "clock_factor": 2}]
           },
           "field_lines": {
             "progressive": {"even": 312, "odd": 312},

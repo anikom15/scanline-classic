@@ -30,10 +30,10 @@
 #pragma format R16G16B16A16_SFLOAT
 
 #include "include/common.inc"
-#include "include/contract.inc"
 
 #include "menus/parameters/scanraster.inc"
 #pragma include_optional "../config/options.cfg"
+#include "include/contract.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 
@@ -51,32 +51,16 @@ layout(push_constant) uniform Push
     float OriginalFPS;
     uint CurrentSubFrame;
     uint TotalSubFrames;
-    float V_FREQ_MODE;
-    float V_FREQ;
-    float SC_FREQ_MODE;
-    float SC_FREQ_WHOLE;
-    float PIXEL_CLOCK_MODE;
-    float PIXEL_CLOCK_WHOLE;
-    float H_FREQ_MODE;
-    float H_FREQ;
-    float H_BLANK_FUZZ;
     float DOUBLE_REFRESH;
     float SCANLINE_BLANK_WEIGHT;
-    float PIXEL_CLOCK_FRAC11;
-    float PIXEL_CLOCK_FRAC6;
-    float SC_FREQ_FRAC11;
-    float SC_FREQ_FRAC6;
+    float FIELD_ODD;
+    float REGION_SELECT_525;
+    float REGION_SELECT_625;
+    float TIMING_MODE;
+    float TIMING_PROFILE;
 } config;
 
-#define V_FREQ_MODE timing_profile_v_mode(TIMING_PROFILE_MODE, config.OriginalSize.y, config.V_FREQ_MODE)
-#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, global.FIELD_ODD, config.V_FREQ)
-#define SC_FREQ_MODE timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625)
-#define SC_FREQ timing_decimal_value(vec3(config.SC_FREQ_WHOLE, config.SC_FREQ_FRAC6, config.SC_FREQ_FRAC11))
-#define PIXEL_CLOCK_MODE timing_profile_pixel_mode(TIMING_PROFILE_MODE, config.PIXEL_CLOCK_MODE)
-#define PIXEL_CLOCK timing_profile_pixel_value(TIMING_PROFILE_MODE, timing_decimal_value(vec3(config.PIXEL_CLOCK_WHOLE, config.PIXEL_CLOCK_FRAC6, config.PIXEL_CLOCK_FRAC11)))
-#define H_FREQ_MODE timing_profile_h_mode(TIMING_PROFILE_MODE, config.H_FREQ_MODE)
-#define H_FREQ timing_profile_h_freq(TIMING_PROFILE_MODE, config.H_FREQ)
-#define H_BLANK_FUZZ config.H_BLANK_FUZZ
+#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD, 59.94)
 
 #define DOUBLE_REFRESH config.DOUBLE_REFRESH
 #define SCANLINE_BLANK_WEIGHT config.SCANLINE_BLANK_WEIGHT
@@ -88,11 +72,6 @@ layout(push_constant) uniform Push
 
 layout(std140, set = 0, binding = 0) uniform UBO
 {
-    float FIELD_ODD;
-    float TIMING_PROFILE;
-    float TIMING_MODE;
-    float REGION_SELECT_525;
-    float REGION_SELECT_625;
     mat4 MVP;
 } global;
 
@@ -126,47 +105,15 @@ FrameVState compute_framev_state(int timingProfileMode)
 {
     FrameVState state;
 
-    float frame_height = contract_frame_height(
-        config.OriginalSize.xy,
-        config.OriginalFPS,
-        V_FREQ_MODE,
-        V_FREQ,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ);
+    float frame_height = contract_frame_height(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD);
 
-    float full_frame_height = contract_full_frame_height(
-        config.OriginalSize.xy,
-        config.OriginalFPS,
-        V_FREQ_MODE,
-        V_FREQ,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ);
-    full_frame_height = timing_profile_full_frame_height(TIMING_PROFILE_MODE, config.OriginalSize.y, full_frame_height);
+    float full_frame_height = contract_full_frame_height(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD);
 
     state.frame_height = max(frame_height, 1.0);
     state.full_height = max(full_frame_height, state.frame_height);
-    state.is_interlaced = contract_is_interlaced(
-        config.OriginalSize.xy,
-        config.OriginalFPS,
-        V_FREQ_MODE,
-        V_FREQ,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ);
+    state.is_interlaced = contract_is_interlaced(TIMING_PROFILE_MODE, config.OriginalSize.y);
     state.field = TIMING_PROFILE_MODE == 0 ? contract_field(config.FrameCount)
-        : contract_field_parity(config.FrameCount, global.FIELD_ODD, config.OriginalFPS, SC_FREQ_MODE, SC_FREQ,
-                                timing_profile_first_field_odd(TIMING_PROFILE_MODE, -1.0));
+        : contract_field_parity(TIMING_PROFILE_MODE, config.FrameCount, config.FIELD_ODD);
 
     // All fields in `FrameVState` depend only on uniforms / frame state, so
     // compute them once per vertex and pass them to the fragment stage.
@@ -194,7 +141,7 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625, global.TIMING_MODE);
+    int timingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
     vFrameState = compute_framev_state(timingProfileMode);
 }
 

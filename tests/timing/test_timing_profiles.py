@@ -98,7 +98,8 @@ class TimingProfileGenerationTests(unittest.TestCase):
             lambda data: data['profiles'][1]['modes'][0]['raster'].update(horizontal_back_porch_cycles=100),
             lambda data: data['profiles'][1]['modes'][0]['raster']['horizontal_modes'][0].update(clock_factor=20),
             lambda data: data['profiles'][5]['modes'][0]['raster'].update(horizontal_modes_fit='true'),
-            lambda data: data['profiles'][0]['modes'][0]['raster'].update(horizontal_modes_fit=True),
+            lambda data: data['profiles'][0]['modes'][0]['raster'].update(horizontal_modes_fit='true'),
+            lambda data: data['profiles'][0]['modes'][0]['raster']['horizontal_modes'][0].update(clock_factor=5),
         )
         for mutate in mutations:
             data = copy.deepcopy(self.data)
@@ -200,14 +201,13 @@ int main() {
                            + '#define OPTION_DEFAULT_REGION_625 4\n' + source + r'''
 int main() {
     std::cout << timing_profile_select(1.0f, vec2{256, 224}, 60.0f, 0.0f, 0.0f, 0.0f) << ' '
-              << timing_profile_sc_mode(0, 0.0f, 60.0f, 0.0f, 0.0f) << ' '
               << timing_profile_select(1.0f, vec2{256, 224}, 50.0f, 0.0f, 0.0f, 0.0f) << ' '
               << timing_profile_select(1.0f, vec2{256, 224}, 50.0f, 0.0f, 1.0f, 0.0f) << '\n';
 }
 ''', encoding='utf-8')
             subprocess.run([shutil.which('g++'), '-std=c++17', '-O0', str(cpp), '-o', str(executable)], check=True)
             result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
-        self.assertEqual(result.stdout.strip(), '3 1 4 2')
+        self.assertEqual(result.stdout.strip(), '3 4 2')
 
     def test_legacy_and_invalid_inputs(self):
         self.assertEqual(self.run_selection(0, 0, 0, 0), (0, 12, 0.25))
@@ -255,7 +255,7 @@ int main() {
         int factors[] = {10, 10, 10, 8, 8, 7, 7, 5, 5, 4, 4};
         for (int i=0; i<11; ++i) {
             if (timing_profile_nominal_width(mode, widths[i], 0) != nominal[i] ||
-                timing_profile_clock_factor(mode, widths[i], 0) != factors[i])
+                timing_profile_clock_factor(mode, widths[i]) != factors[i])
                 throw std::runtime_error("PSX horizontal mode inference mismatch");
             float first = timing_profile_active_left(mode, mode == 5 ? 3412 : 3405, widths[i], factors[i], 0);
             float second = timing_profile_active_left(mode, mode == 5 ? 3413 : 3405, widths[i], factors[i], 0);
@@ -537,18 +537,14 @@ int main() {
 int main() {
     const double clocks[] = {0, 21477270, 21281370, 21453666, 21492337.5, 53693175, 53203425};
     for (int mode = 1; mode <= 6; ++mode) {
-        float sc_mode = timing_profile_sc_mode(mode, 0, 60, 0, 0), pc_mode = timing_profile_pixel_mode(mode, 0);
-        float pc = timing_profile_pixel_value(mode, 0), h_mode = timing_profile_h_mode(mode, 0);
-        float h = timing_profile_h_freq(mode, 0);
-        float base = contract_frame_width(60, sc_mode, 0, pc_mode, pc, h_mode, h);
-        if (contract_working_sample_rate(60, sc_mode, 0, pc_mode, pc, h_mode, h, 32) != 32000000 ||
-            contract_output_sample_rate(60, sc_mode, 0, pc_mode, pc, h_mode, h, 32, 16) != 16000000)
+        float base = contract_frame_width(mode);
+        if (contract_working_sample_rate(mode, 32) != 32000000 ||
+            contract_output_sample_rate(mode, 32, 16) != 16000000)
             throw std::runtime_error("sample rate changed");
         for (int rate : {16, 32}) {
             double width = rate == 32
-                ? contract_working_frame_width(60, sc_mode, 0, pc_mode, pc, h_mode, h, 32)
-                : contract_output_frame_width(60, sc_mode, 0, pc_mode, pc, h_mode, h, 32, 16);
-            width = timing_profile_rate_width(mode, width, float(rate));
+                ? contract_working_frame_width(mode, 32)
+                : contract_output_frame_width(mode, 32, 16);
             if (mode == 2 && rate == 16 &&
                 (!timing_profile_presentation_fits(mode, 478, 0, 0, width, 1364, 312, vec2{1029,512}) ||
                   timing_profile_presentation_fits(mode, 478, 0, 0, width, 1364, 312, vec2{1028,512})))
@@ -584,10 +580,9 @@ class ExplicitFieldTimingTests(unittest.TestCase):
 int main() {
     double numerator, denominator;
     while (std::cin >> numerator >> denominator) {
-        float phase = contract_initial_subcarrier_phase_frac(
-            vec2{256, 224}, 60, 1, 1, 6, 1, 0, 1, 1364, 5, 262, 1, 0,
-            vec3(6, 0, 0), vec3(0, 0, 0), dvec2(numerator, denominator), 0,
-            dvec4(357368, 357364, 358732, 357368), dvec4(1), 0, vec3(-1));
+        float phase = timing_initial_subcarrier_phase_frac(
+            1, false, 0, false, dvec2(numerator, denominator), 0,
+            dvec4(357368, 357364, 358732, 357368), dvec4(1), 0, 357954500000.0, vec3(-1));
         std::cout << std::setprecision(17) << phase << '\n';
     }
 }
@@ -637,7 +632,7 @@ int main() {
                                               reverse=reverse, field=field):
                                 elapsed = (field // 2) * (even + odd) + (field % 2) * first
                                 expected = float((elapsed / Fraction(*multiplier)) % 1)
-                                self.assertLessEqual(phase_distance(values[9 + 3 * index], expected), 1 / 360)
+                                self.assertLessEqual(phase_distance(values[9 + 2 * index], expected), 1 / 360)
 
     def test_field_clocks_and_order_are_independent_of_raster(self):
         compiler = shutil.which('g++')
@@ -676,8 +671,8 @@ int main() {
                             with self.subTest(clocks=clocks, reverse=reverse, field=field):
                                 elapsed = (field // 2) * (even + odd) + (field % 2) * first
                                 expected = float((elapsed * Fraction(1, 6)) % 1)
-                                self.assertLessEqual(phase_distance(values[9 + 3 * index], expected), 1 / 360)
-                                self.assertEqual(values[11 + 3 * index], (field + 1 + reverse) % 2)
+                                self.assertLessEqual(phase_distance(values[9 + 2 * index], expected), 1 / 360)
+                                self.assertEqual(values[10 + 2 * index], (field + 1 + reverse) % 2)
 
 
 

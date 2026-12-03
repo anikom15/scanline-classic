@@ -32,10 +32,10 @@
 #include "include/gaussian.inc"
 #include "include/bandpass.inc"
 #include "include/filter-taps.inc"
-#include "include/contract.inc"
 #include "include/dsp.inc"
 
 #pragma include_optional "../config/options.cfg"
+#include "include/contract.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 #include "menus/parameters/user-common.inc"
@@ -55,50 +55,31 @@ layout(push_constant) uniform Push
     vec4 SourceSize;
     vec4 OutputSize;
     float OriginalFPS;
-    float V_FREQ_MODE;
-    float V_FREQ;
-    float SC_FREQ_MODE;
-    float SC_FREQ_WHOLE;
-    float PIXEL_CLOCK_MODE;
-    float PIXEL_CLOCK_WHOLE;
-    float H_FREQ_MODE;
-    float H_FREQ;
     float USER_SHARPNESS;
-    float PIXEL_CLOCK_FRAC11;
-    float PIXEL_CLOCK_FRAC6;
-    float SC_FREQ_FRAC11;
-    float SC_FREQ_FRAC6;
     uint FrameCount;
     float FIELD_ODD;
     float REGION_SELECT_525;
     float REGION_SELECT_625;
+    float TIMING_MODE;
+    float TIMING_PROFILE;
+#ifdef OPTION_DEBUG
+    float DEBUG_SHARPEN_BYPASS;
+#endif
 } config;
 
-#define V_FREQ_MODE timing_profile_v_mode(TIMING_PROFILE_MODE, config.OriginalSize.y, config.V_FREQ_MODE)
-#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD, config.V_FREQ)
-#define SC_FREQ_MODE timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625)
-#define SC_FREQ timing_decimal_value(vec3(config.SC_FREQ_WHOLE, config.SC_FREQ_FRAC6, config.SC_FREQ_FRAC11))
-#define PIXEL_CLOCK_MODE timing_profile_pixel_mode(TIMING_PROFILE_MODE, config.PIXEL_CLOCK_MODE)
-#define PIXEL_CLOCK timing_profile_pixel_value(TIMING_PROFILE_MODE, timing_decimal_value(vec3(config.PIXEL_CLOCK_WHOLE, config.PIXEL_CLOCK_FRAC6, config.PIXEL_CLOCK_FRAC11)))
-#define H_FREQ_MODE timing_profile_h_mode(TIMING_PROFILE_MODE, config.H_FREQ_MODE)
+#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD, 59.94)
 #define USER_SHARPNESS config.USER_SHARPNESS
-#define H_FREQ timing_profile_h_freq(TIMING_PROFILE_MODE, config.H_FREQ)
 #define DSP_WORKING_FS (DSP_SD_WORKING_FS / 1.0e6)
 
 layout(std140, set = 0, binding = 0) uniform UBO
 {
-    float TIMING_PROFILE;
-    float TIMING_MODE;
     mat4 MVP;
 
-#ifdef OPTION_DEBUG
-    float DEBUG_SHARPEN_BYPASS;
-#endif  // OPTION_DEBUG
 } global;
 
 
 #ifdef OPTION_DEBUG
-#define DEBUG_SHARPEN_BYPASS global.DEBUG_SHARPEN_BYPASS
+#define DEBUG_SHARPEN_BYPASS config.DEBUG_SHARPEN_BYPASS
 #endif  // OPTION_DEBUG
 
 #pragma stage vertex
@@ -121,14 +102,10 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, global.TIMING_MODE);
+    int timingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
 
-    Fs = contract_working_sample_rate(
-        config.OriginalFPS, SC_FREQ_MODE, SC_FREQ, PIXEL_CLOCK_MODE, PIXEL_CLOCK,
-        H_FREQ_MODE, H_FREQ, DSP_WORKING_FS);
-    double FrameWidth = timing_profile_rate_width(TIMING_PROFILE_MODE, contract_working_frame_width(
-        config.OriginalFPS, SC_FREQ_MODE, SC_FREQ, PIXEL_CLOCK_MODE, PIXEL_CLOCK,
-        H_FREQ_MODE, H_FREQ, DSP_WORKING_FS), DSP_WORKING_FS);
+    Fs = contract_working_sample_rate(TIMING_PROFILE_MODE, DSP_WORKING_FS);
+    double FrameWidth = contract_working_frame_width(TIMING_PROFILE_MODE, DSP_WORKING_FS);
     float FrameHeight = V_FREQ;
     DataLength = max(timing_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
         config.FrameCount, config.FIELD_ODD, FrameWidth, contract_data_length(FrameWidth, FrameHeight)), 1.0);

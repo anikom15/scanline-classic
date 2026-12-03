@@ -34,9 +34,9 @@
 #pragma format R16G16B16A16_SFLOAT
 
 #include "include/common.inc"
-#include "include/contract.inc"
 
 #pragma include_optional "../config/options.cfg"
+#include "include/contract.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 
@@ -53,41 +53,20 @@ layout(push_constant) uniform Push
     vec4 OutputSize;
     uint FrameCount;
     float OriginalFPS;
-    float V_FREQ_MODE;
-    float V_FREQ;
-    float SC_FREQ_MODE;
-    float SC_FREQ_WHOLE;
-    float PIXEL_CLOCK_MODE;
-    float PIXEL_CLOCK_WHOLE;
-    float H_FREQ_MODE;
-    float H_FREQ;
-    float H_BLANK_FUZZ;
     float FIELD_ODD;
     float SYS_SYNC_TYPE;
-    float PIXEL_CLOCK_FRAC11;
-    float PIXEL_CLOCK_FRAC6;
-    float SC_FREQ_FRAC11;
-    float SC_FREQ_FRAC6;
+    float REGION_SELECT_525;
+    float REGION_SELECT_625;
+    float TIMING_MODE;
+    float TIMING_PROFILE;
 } config;
 
-#define V_FREQ_MODE timing_profile_v_mode(TIMING_PROFILE_MODE, config.OriginalSize.y, config.V_FREQ_MODE)
-#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, FIELD_ODD, config.V_FREQ)
-#define SC_FREQ_MODE timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625)
-#define SC_FREQ timing_decimal_value(vec3(config.SC_FREQ_WHOLE, config.SC_FREQ_FRAC6, config.SC_FREQ_FRAC11))
-#define PIXEL_CLOCK_MODE timing_profile_pixel_mode(TIMING_PROFILE_MODE, config.PIXEL_CLOCK_MODE)
-#define PIXEL_CLOCK timing_profile_pixel_value(TIMING_PROFILE_MODE, timing_decimal_value(vec3(config.PIXEL_CLOCK_WHOLE, config.PIXEL_CLOCK_FRAC6, config.PIXEL_CLOCK_FRAC11)))
-#define H_FREQ_MODE timing_profile_h_mode(TIMING_PROFILE_MODE, config.H_FREQ_MODE)
-#define H_FREQ timing_profile_h_freq(TIMING_PROFILE_MODE, config.H_FREQ)
-#define H_BLANK_FUZZ config.H_BLANK_FUZZ
+#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, FIELD_ODD, 59.94)
 #define FIELD_ODD config.FIELD_ODD
 #define SYS_SYNC_TYPE config.SYS_SYNC_TYPE
 
 layout(std140, set = 0, binding = 0) uniform UBO
 {
-    float TIMING_PROFILE;
-    float TIMING_MODE;
-    float REGION_SELECT_525;
-    float REGION_SELECT_625;
     mat4 MVP;
 } global;
 
@@ -120,66 +99,21 @@ SyncState compute_sync_state()
 {
     SyncState state;
 
-    state.base_frame_width = contract_frame_width(
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ);
-    state.frame_height = contract_frame_height(
-        config.OriginalSize.xy,
-        config.OriginalFPS,
-        V_FREQ_MODE,
-        V_FREQ,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ);
+    state.base_frame_width = contract_frame_width(TIMING_PROFILE_MODE);
+    state.frame_height = contract_frame_height(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, FIELD_ODD);
     state.data_length = timing_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
         config.FrameCount, FIELD_ODD, state.base_frame_width,
         ceil(contract_data_length(state.base_frame_width, state.frame_height)));
     state.packed_width = contract_pixel_packed_width(state.data_length);
     state.texture_fits = contract_pixel_texture_fits(config.OutputSize.xy, state.data_length, state.packed_width) &&
         contract_pixel_texture_fits(config.SourceSize.xy, state.data_length, state.packed_width) ? 1.0 : 0.0;
-    state.clocks_per_line = contract_clocks_per_line(
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ);
-    state.clock_factor = contract_clock_factor(
-        config.OriginalSize.x,
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ,
-        H_BLANK_FUZZ);
-    state.clock_factor = timing_profile_clock_factor(TIMING_PROFILE_MODE, config.OriginalSize.x, state.clock_factor);
+    state.clocks_per_line = state.base_frame_width;
+    state.clock_factor = timing_profile_clock_factor(TIMING_PROFILE_MODE, config.OriginalSize.x);
 
     float frame_height_int = ceil(state.frame_height);
-    float is_interlaced = contract_is_interlaced(
-        config.OriginalSize.xy,
-        config.OriginalFPS,
-        V_FREQ_MODE,
-        V_FREQ,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ);
+    float is_interlaced = contract_is_interlaced(TIMING_PROFILE_MODE, config.OriginalSize.y);
     float field_parity = (is_interlaced > 0.5)
-        ? contract_field_parity(config.FrameCount, FIELD_ODD, config.OriginalFPS, SC_FREQ_MODE, SC_FREQ,
-                                timing_profile_first_field_odd(TIMING_PROFILE_MODE, -1.0))
+        ? contract_field_parity(TIMING_PROFILE_MODE, config.FrameCount, FIELD_ODD)
         : 0.0;
 
     state.active_source_height = (is_interlaced > 0.5)
@@ -203,7 +137,7 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    vTimingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625, global.TIMING_MODE);
+    vTimingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
     timing_profile_raster_descriptor(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount,
         FIELD_ODD, vRasterPattern, vRasterExceptions);
     SyncDimensions = vec2(timing_profile_horizontal_sync_cycles(TIMING_PROFILE_MODE, 0.0),

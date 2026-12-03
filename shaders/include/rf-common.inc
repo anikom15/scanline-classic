@@ -16,10 +16,10 @@
 //
 // Packed 32 MHz composite and half-rate analytic stream geometry.
 #include "common.inc"
-#include "contract.inc"
 #include "dsp.inc"
 #include "filter-taps.inc"
 #pragma include_optional "../config/options.cfg"
+#include "contract.inc"
 #include "../menus/parameters/region-select.inc"
 #include "../menus/parameters/sys-timing.inc"
 #include "timing-profiles.inc"
@@ -33,14 +33,6 @@ layout(push_constant) uniform Push
     vec4 SourceSize;
     vec4 OutputSize;
     float OriginalFPS;
-    float V_FREQ_MODE;
-    float V_FREQ;
-    float SC_FREQ_MODE;
-    float SC_FREQ_WHOLE;
-    float PIXEL_CLOCK_MODE;
-    float PIXEL_CLOCK_WHOLE;
-    float H_FREQ_MODE;
-    float H_FREQ;
 } config;
 
 layout(std140, set = 0, binding = 0) uniform UBO
@@ -52,10 +44,6 @@ layout(std140, set = 0, binding = 0) uniform UBO
     float REGION_SELECT_525;
     float REGION_SELECT_625;
     mat4 MVP;
-    float SC_FREQ_FRAC6;
-    float SC_FREQ_FRAC11;
-    float PIXEL_CLOCK_FRAC6;
-    float PIXEL_CLOCK_FRAC11;
 #ifdef IQ_FILTER_DOMAIN
     float IQ_TX_FILTER_MODE;
     float IQ_RF_REGION_MODE;

@@ -20,17 +20,14 @@
 #pragma name FamicomSpecial
 #pragma format R16_SFLOAT
 
-#include "include/common.inc"
-#include "include/modulation.inc"
-
 #pragma include_optional "../config/options.cfg"
+#include "include/famicom-raster.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 
 
-#include "include/timing-profiles.inc"
 #include "include/signal-standard.inc"
-#define TIMING_PROFILE_MODE timingProfileMode
+#define TIMING_PROFILE_MODE vTimingProfileMode
 #include "menus/parameters/famicom.inc"
 
 #pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
@@ -40,86 +37,79 @@
 layout(push_constant) uniform Push
 {
     vec4 OriginalSize;
+    vec4 SourceSize;
     vec4 OutputSize;
-    vec4 FrameHSize;
     float OriginalFPS;
     uint FrameCount;
-    float SC_FREQ_MODE;
-    float SC_FREQ_WHOLE;
-    float PIXEL_CLOCK_MODE;
-    float PIXEL_CLOCK_WHOLE;
-    float H_FREQ_MODE;
-    float H_FREQ;
-    float V_FREQ_MODE;
-    float V_FREQ;
-    float H_BLANK_FUZZ;
-    float SHORTEN_ODD_FIELD_TIME;
-    float PIXEL_CLOCK_FRAC11;
-    float PIXEL_CLOCK_FRAC6;
-    float SC_FREQ_FRAC11;
-    float SC_FREQ_FRAC6;
     float FIELD_ODD;
+    float PHASE_ZERO;
     float TIMING_MODE;
     float REGION_SELECT_525;
     float REGION_SELECT_625;
-} config;
-
-layout(std140, set = 0, binding = 0) uniform UBO
-{
     float TIMING_PROFILE;
-    mat4 MVP;
 #ifdef OPTION_DEBUG
     float DEBUG_PAL;
 #endif
-} global;
+} config;
 
 #ifdef OPTION_DEBUG
-#define DEBUG_PAL_VALUE global.DEBUG_PAL
+#define DEBUG_PAL_VALUE config.DEBUG_PAL
 #else
 #define DEBUG_PAL_VALUE 0.0
 #endif
+
+layout(std140, set = 0, binding = 0) uniform UBO
+{
+    mat4 MVP;
+} global;
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) out float h_scale;
-layout(location = 2) out CarrierPhaseConfig carrier;
-layout(location = 7) flat out float PalMode;
+layout(location = 1) flat out float FrameWidth;
+layout(location = 2) flat out float DataLength;
+layout(location = 3) flat out float StorageWidth;
+layout(location = 4) flat out float TextureFits;
+layout(location = 5) flat out float InitialPhase;
+layout(location = 6) flat out double CarrierPerClock;
+layout(location = 8) flat out float PalMode;
+layout(location = 9) flat out vec4 ActivePlacement;
+layout(location = 10) flat out float ClockFactor;
+layout(location = 11) flat out int vTimingProfileMode;
+layout(location = 12) flat out vec4 vRasterPattern;
+layout(location = 13) flat out ivec2 vRasterExceptions;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
+    vTimingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
     PalMode = signal_pal(TIMING_PROFILE_MODE, config.OriginalFPS, DEBUG_PAL_VALUE);
+    if (TIMING_PROFILE_MODE < 0) {
+        TextureFits = 0.0;
+        return;
+    }
 
-    TimebaseConfig tb = compute_timebase(
-        config.FrameCount,
-        TexCoord,
-        config.OriginalSize.xy,
-        config.OutputSize.xy,
-        config.FrameHSize.x,
-        config.OriginalFPS,
-        timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625),
-        timing_decimal_value(vec3(config.SC_FREQ_WHOLE, config.SC_FREQ_FRAC6, config.SC_FREQ_FRAC11)),
-        timing_profile_pixel_value(TIMING_PROFILE_MODE, timing_decimal_value(vec3(config.PIXEL_CLOCK_WHOLE, config.PIXEL_CLOCK_FRAC6, config.PIXEL_CLOCK_FRAC11))),
-        timing_profile_pixel_mode(TIMING_PROFILE_MODE, config.PIXEL_CLOCK_MODE),
-        timing_profile_h_mode(TIMING_PROFILE_MODE, config.H_FREQ_MODE),
-        timing_profile_h_freq(TIMING_PROFILE_MODE, config.H_FREQ),
-        timing_profile_v_mode(TIMING_PROFILE_MODE, config.OriginalSize.y, config.V_FREQ_MODE),
-        timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD, config.V_FREQ),
-        config.H_BLANK_FUZZ,
-        timing_profile_field_adjustment(TIMING_PROFILE_MODE, config.SHORTEN_ODD_FIELD_TIME));
-    carrier = extract_carrier_phase(tb);
+    FamicomRaster raster = famicom_raster_state(TIMING_PROFILE_MODE, config.OriginalSize.xy, config.SourceSize.xy,
+        config.OutputSize.xy, config.FrameCount, config.FIELD_ODD);
+    FrameWidth = raster.frame_width;
+    DataLength = raster.data_length;
+    StorageWidth = raster.storage_width;
+    TextureFits = raster.texture_fits;
+    ClockFactor = raster.clock_factor;
+    ActivePlacement = raster.active_placement;
+    vRasterPattern = raster.pattern;
+    vRasterExceptions = raster.exceptions;
 
-    compute_scale_factors(
-        config.FrameHSize.x,
-        config.OutputSize.x,
-        config.OutputSize.y,
-        tb.h_pixels,
-        tb.v_lines_per_field,
-        h_scale);
+    float fsc = contract_subcarrier_freq_hz(TIMING_PROFILE_MODE);
+    float fs = contract_fs_original(TIMING_PROFILE_MODE);
+    dvec2 ratio = timing_profile_pixel_ratio(TIMING_PROFILE_MODE);
+    CarrierPerClock = fsc == 0.0 ? 0.0lf
+        : ratio.x > 0.0lf ? ratio.y / ratio.x : double(fsc) / double(max(fs, EPS));
+    InitialPhase = contract_initial_subcarrier_phase_frac(
+        TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD,
+        config.PHASE_ZERO + timing_profile_initial_phase(TIMING_PROFILE_MODE, 0.0), vec3(-1.0));
 }
 
 #pragma stage fragment
@@ -269,33 +259,53 @@ float famicom_monochrome_voltage(int color, int emphasis,
     return voltage_sum / 12.0;
 }
 
+float famicom_phase_cycles(float sample_index, double carrier_per_clock,
+    float initial_phase, float line, float pal_mode)
+{
+    float offset = mix(FAMICOM_PHASE_OFFSET_CYCLES_NTSC, FAMICOM_PHASE_OFFSET_CYCLES_PAL, pal_mode);
+    double phase = fract(double(sample_index) * carrier_per_clock + double(initial_phase) + double(offset));
+    float pal_sign = 1.0 - 2.0 * floor(mod(line, 2.0)) * pal_mode;
+    return fract(float(phase) * pal_sign);
+}
+
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) in float h_scale;
-layout(location = 2) in CarrierPhaseConfig carrier;
-layout(location = 7) flat in float PalMode;
+layout(location = 1) flat in float FrameWidth;
+layout(location = 2) flat in float DataLength;
+layout(location = 3) flat in float StorageWidth;
+layout(location = 4) flat in float TextureFits;
+layout(location = 5) flat in float InitialPhase;
+layout(location = 6) flat in double CarrierPerClock;
+layout(location = 8) flat in float PalMode;
+layout(location = 9) flat in vec4 ActivePlacement;
+layout(location = 10) flat in float ClockFactor;
+layout(location = 11) flat in int vTimingProfileMode;
+layout(location = 12) flat in vec4 vRasterPattern;
+layout(location = 13) flat in ivec2 vRasterExceptions;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 2) uniform sampler2D Source;
 
 void main()
 {
-    // Skip padding: output pixel must fall within centered active area.
-    // Active width = OriginalSize.x * h_scale = 256 * 8 = 2048 pixels.
-    // Centering is dynamic from OutputSize.x:
-    //   active_left  = (OutputSize.x - active_width) / 2
-    //   active_right = active_left + active_width
-    // Examples:
-    //   OutputSize.x = 2728 -> [340, 2388)
-    //   OutputSize.x = 3410 -> [425, 2473)
-    float output_x = vTexCoord.x * config.OutputSize.x;
-    float active_width = config.OriginalSize.x * h_scale;
-    float active_left = (config.OutputSize.x - active_width) * 0.5;
-    float active_right = active_left + active_width;
-    if (output_x < active_left || output_x >= active_right) {
-        FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+    if (TextureFits < 0.5 || isnan(InitialPhase) || isinf(InitialPhase)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
 
-    vec3 rgb = texture(Source, vTexCoord).rgb;
+    vec2 output_pos = floor(vTexCoord * config.OutputSize.xy);
+    float sample_index = output_pos.y * StorageWidth + output_pos.x;
+    if (output_pos.x >= StorageWidth || sample_index >= DataLength) {
+        FragColor = vec4(0.0);
+        return;
+    }
+
+    vec2 raster = raster_position(vRasterPattern, vRasterExceptions, sample_index, double(FrameWidth));
+    if (!famicom_raster_active(raster, config.OriginalSize.x, FrameWidth, ClockFactor, ActivePlacement,
+        TIMING_PROFILE_MODE, vRasterPattern, vRasterExceptions)) {
+        FragColor = vec4(texelFetch(Source, ivec2(output_pos), 0).r, 0.0, 0.0, 1.0);
+        return;
+    }
+
+    vec3 rgb = texelFetch(Source, ivec2(output_pos), 0).rgb;
 
     // Extract the chroma, level, and emphasis from the normalized RGB triplet
     int color = int(floor((rgb.r * 15.0) + 0.5));
@@ -311,29 +321,14 @@ void main()
     float voltage_low_emph = IRE_LOW_TABLE_EMPH[color_index][level_index] / 100.0;
     float voltage_high_emph = IRE_HIGH_TABLE_EMPH[color_index][level_index] / 100.0;
 
-    if (carrier.sc_freq_hz == 0.0) {
+    if (CarrierPerClock == 0.0lf) {
         float voltage = famicom_monochrome_voltage(color, emphasis,
             voltage_low, voltage_high, voltage_low_emph, voltage_high_emph);
         FragColor = vec4(voltage, 0.0, 0.0, 1.0);
         return;
     }
 
-    vec2 UV = vTexCoord * config.OutputSize.xy;
-    float line = floor(UV.y);
-    float base_center = floor(UV.x) + 0.5;
-
-    // Build phase in fractional-cycle domain to avoid precision drift from sc_freq * t0.
-    float cycles_per_pixel = fract(carrier.sc_freq_hz * carrier.pixel_time_px);
-    float cycles_per_line = fract(carrier.sc_freq_hz / carrier.h_freq_hz);
-    float field_cycles = fract(carrier.field_phase / (2.0 * PI));
-    float phase_offset_cycles = mix(FAMICOM_PHASE_OFFSET_CYCLES_NTSC, FAMICOM_PHASE_OFFSET_CYCLES_PAL, PalMode);
-    float base_phase_cycles = fract(
-        base_center * cycles_per_pixel
-        + line * cycles_per_line
-        + field_cycles
-        + phase_offset_cycles);
-    float pal_v_sign = 1.0 - 2.0 * floor(mod(line, 2.0)) * PalMode;
-    float phase_cycles = fract(base_phase_cycles * pal_v_sign);
+    float phase_cycles = famicom_phase_cycles(sample_index, CarrierPerClock, InitialPhase, raster.y, PalMode);
     int phase_index = int(mod(floor(12.0 * phase_cycles + 1e-4), 12.0));
     int wave_phase = int(mod(float(color + phase_index), 12.0));
 

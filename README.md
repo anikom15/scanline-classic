@@ -126,8 +126,8 @@ This intentional mismatch can cause distortion or loss of color.
 
 `OPTION_DEBUG` enables `DEBUG_PAL`, which forces PAL phase alternation when
 enabled. Timing profiles select their mode from the source refresh rate and
-region selection; legacy timing controls remain available for systems not yet
-migrated and are ignored by profile-backed systems.
+region selection. Profile 0 means no timing profile is implemented; its
+fallback values are not a supported timing configuration.
 
 Available options in the skeleton include:
 

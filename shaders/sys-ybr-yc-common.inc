@@ -23,10 +23,10 @@
 // lint: allow-stage-template
 #include "include/common.inc"
 #include "include/color.inc"
-#include "include/contract.inc"
 #include "include/dsp.inc"
 
 #pragma include_optional "../config/options.cfg"
+#include "include/contract.inc"
 
 #include "include/region-select.inc"
 #include "menus/parameters/region-select.inc"
@@ -52,17 +52,7 @@ layout(push_constant) uniform Push
     vec4 OutputSize;
     float OriginalFPS;
     uint FrameCount;
-    float PIXEL_CLOCK_MODE;
-    float PIXEL_CLOCK_WHOLE;
-    float SC_FREQ_MODE;
-    float SC_FREQ_WHOLE;
-    float H_FREQ_MODE;
-    float H_FREQ;
-    float H_BLANK_FUZZ;
-    float V_FREQ_MODE;
-    float V_FREQ;
     float PHASE_ZERO;
-    float SHORTEN_ODD_FIELD_TIME;
     float FIELD_ODD;
 
     float ENCODER_SETUP;
@@ -77,21 +67,10 @@ layout(push_constant) uniform Push
 #ifdef OPTION_DEBUG
     float DEBUG_SYS_COMPONENT_YC_BYPASS;
 #endif
-
-    float PIXEL_CLOCK_FRAC11;
 } config;
 
-#define PIXEL_CLOCK_MODE timing_profile_pixel_mode(TIMING_PROFILE_MODE, config.PIXEL_CLOCK_MODE)
-#define PIXEL_CLOCK timing_profile_pixel_value(TIMING_PROFILE_MODE, timing_decimal_value(vec3(config.PIXEL_CLOCK_WHOLE, global.PIXEL_CLOCK_FRAC6, config.PIXEL_CLOCK_FRAC11)))
-#define SC_FREQ_MODE timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625)
-#define SC_FREQ timing_decimal_value(vec3(config.SC_FREQ_WHOLE, global.SC_FREQ_FRAC6, global.SC_FREQ_FRAC11))
-#define H_FREQ_MODE timing_profile_h_mode(TIMING_PROFILE_MODE, config.H_FREQ_MODE)
-#define H_FREQ timing_profile_h_freq(TIMING_PROFILE_MODE, config.H_FREQ)
-#define H_BLANK_FUZZ config.H_BLANK_FUZZ
-#define V_FREQ_MODE timing_profile_v_mode(TIMING_PROFILE_MODE, config.OriginalSize.y, config.V_FREQ_MODE)
-#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, FIELD_ODD, config.V_FREQ)
+#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, FIELD_ODD, 59.94)
 #define PHASE_ZERO (config.PHASE_ZERO + timing_profile_initial_phase(TIMING_PROFILE_MODE, 0.0))
-#define SHORTEN_ODD_FIELD_TIME timing_profile_field_adjustment(TIMING_PROFILE_MODE, config.SHORTEN_ODD_FIELD_TIME)
 #define FIELD_ODD config.FIELD_ODD
 
 #define DSP_WORKING_FS (DSP_SD_WORKING_FS / 1.0e6)
@@ -121,10 +100,6 @@ layout(std140, set = 0, binding = 0) uniform UBO
     float REGION_SELECT_525;
     float REGION_SELECT_625;
     mat4 MVP;
-    float SC_FREQ_FRAC6;
-    float SC_FREQ_FRAC11;
-    float PIXEL_CLOCK_FRAC6;
-
     float CV_DIFFERENTIAL_GAIN;
     float CV_DIFFERENTIAL_PHASE;
 
@@ -153,37 +128,13 @@ SysComponentYCState compute_sys_component_yc_state(int timingProfileMode)
     SysComponentYCState state;
 
     state.initial_subcarrier_phase_frac = contract_initial_subcarrier_phase_frac(
-        config.OriginalSize.xy, config.OriginalFPS, config.FrameCount,
-        PIXEL_CLOCK_MODE, PIXEL_CLOCK,
-        SC_FREQ_MODE, SC_FREQ,
-        H_FREQ_MODE, H_FREQ,
-        V_FREQ_MODE, V_FREQ,
-        SHORTEN_ODD_FIELD_TIME,
-        FIELD_ODD,
-        vec3(config.PIXEL_CLOCK_WHOLE, global.PIXEL_CLOCK_FRAC6, config.PIXEL_CLOCK_FRAC11),
-        vec3(config.SC_FREQ_WHOLE, global.SC_FREQ_FRAC6, global.SC_FREQ_FRAC11),
-        timing_profile_pixel_ratio(TIMING_PROFILE_MODE),
-        PHASE_ZERO,
-        timing_profile_field_clock_numerators(TIMING_PROFILE_MODE),
-        timing_profile_field_clock_denominators(TIMING_PROFILE_MODE),
-        timing_profile_first_field_odd(TIMING_PROFILE_MODE, -1.0), vec3(-1.0)
-    );
+        TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, FIELD_ODD,
+        PHASE_ZERO, vec3(-1.0));
 
 #ifdef SYS_YC_PIXEL_MODE
-    state.frame_width = contract_frame_width(
-        config.OriginalFPS,
-        SC_FREQ_MODE, SC_FREQ,
-        PIXEL_CLOCK_MODE, PIXEL_CLOCK,
-        H_FREQ_MODE, H_FREQ
-    );
+    state.frame_width = contract_frame_width(TIMING_PROFILE_MODE);
 #else
-    state.frame_width = timing_profile_rate_width(TIMING_PROFILE_MODE, contract_working_frame_width(
-        config.OriginalFPS,
-        SC_FREQ_MODE, SC_FREQ,
-        PIXEL_CLOCK_MODE, PIXEL_CLOCK,
-        H_FREQ_MODE, H_FREQ,
-        DSP_WORKING_FS
-    ), DSP_WORKING_FS);
+    state.frame_width = contract_working_frame_width(TIMING_PROFILE_MODE, DSP_WORKING_FS);
 #endif
 
     state.frame_height = V_FREQ;
@@ -193,25 +144,12 @@ SysComponentYCState compute_sys_component_yc_state(int timingProfileMode)
         contract_data_length(state.frame_width, state.frame_height)), 1.0);
 
 #ifdef SYS_YC_PIXEL_MODE
-    state.fs = contract_fs_original(
-        config.OriginalFPS,
-        SC_FREQ_MODE, SC_FREQ,
-        PIXEL_CLOCK_MODE, PIXEL_CLOCK
-    );
+    state.fs = contract_fs_original(TIMING_PROFILE_MODE);
 #else
-    state.fs = contract_working_sample_rate(
-        config.OriginalFPS,
-        SC_FREQ_MODE, SC_FREQ,
-        PIXEL_CLOCK_MODE, PIXEL_CLOCK,
-        H_FREQ_MODE, H_FREQ,
-        DSP_WORKING_FS
-    );
+    state.fs = contract_working_sample_rate(TIMING_PROFILE_MODE, DSP_WORKING_FS);
 #endif
 
-    state.fsc = contract_subcarrier_freq_hz(
-        config.OriginalFPS,
-        SC_FREQ_MODE, SC_FREQ
-    );
+    state.fsc = contract_subcarrier_freq_hz(TIMING_PROFILE_MODE);
 
     state.carrier_leakage = pow(10.0, YC_CARRIER_LEAKAGE / 20.0);
     state.iq_gain = pow(10.0, YC_IQ_GAIN_IMBALANCE / 20.0);

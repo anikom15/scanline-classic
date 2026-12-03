@@ -288,8 +288,7 @@ The shader's PAL simulation pipeline:
 3. **Parameters**:
    - `COMB_FILTER_TAPS`: 1–3 line delay simulation (3 = full PAL delay-line decoder)
    - `FILTER_SIZE_YC`: Gaussian loop radius; higher values simulate wider bandwidth
-   - `SC_FREQ_MODE`: Select PAL subcarrier frequency (4.433619 MHz)
-   - `V_FREQ`, `V_LINES_PER_FIELD`: Set to 50 Hz / 312.5 lines for correct PAL timing
+   - `TIMING_PROFILE`: Selects the system timing, including its carrier frequency and field geometry
    - `ENCODE_FILTER_BANDWIDTH_*`: Prefilter before modulation to reduce cross-color
 
 The shader faithfully reproduces PAL's characteristic look: stable hue, Hannover bars (with 3-tap comb), dot crawl pattern, and the subtle differences from NTSC's artifact spectrum.

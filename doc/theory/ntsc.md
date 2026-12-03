@@ -294,8 +294,7 @@ The shader's NTSC simulation pipeline:
 3. **Parameters**:
    - `COLOR_FILTER_MODE`: Selects notch, comb (1–3 taps), hybrid, or feedback demodulation
    - `DISPLAY_BANDWIDTH_Y/C`: Receiver lowpass filtering (higher = sharper but more artifacts)
-   - `SC_FREQ_MODE`: Selects NTSC (3.579545 MHz) or custom subcarrier
-   - `V_FREQ`, `V_LINES_PER_FIELD`: Timing base for accurate phase computation
+   - `TIMING_PROFILE`: Selects the system timing, including its carrier frequency and field geometry
 
 The shader faithfully reproduces NTSC artifacts (dot crawl, rainbowing, chroma phase errors) while allowing users to select idealized decoding (comb filtering) or authentic low-quality decoding (notch filtering, RF path) based on aesthetic preference.
 

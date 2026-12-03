@@ -23,12 +23,12 @@
 #pragma format R16G16B16A16_SFLOAT
 
 #include "include/common.inc"
-#include "include/contract.inc"
 #include "include/dsp.inc"
 #include "include/geometry.inc"
 #include "include/texture.inc"
 
 #pragma include_optional "../config/options.cfg"
+#include "include/contract.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 #include "menus/parameters/factory-geometry.inc"
@@ -61,9 +61,6 @@ layout(push_constant) uniform Push
     float S_CORRECTION_H;   // %
     float S_CORRECTION_V;   // %
     float ASPECT;
-    float H_FREQ_MODE;
-    float PIXEL_CLOCK_FRAC11;
-    float PIXEL_CLOCK_FRAC6;
 } config;
 
 #ifdef VGA_RATE_DOMAIN
@@ -85,7 +82,6 @@ layout(push_constant) uniform Push
 #define DEFLECTION_ANGLE config.DEFLECTION_ANGLE
 #define UNDERSCAN config.UNDERSCAN
 #define ASPECT config.ASPECT
-#define H_FREQ_MODE timing_profile_h_mode(TIMING_PROFILE_MODE, config.H_FREQ_MODE)
 #define S_CORRECTION_H config.S_CORRECTION_H
 #define S_CORRECTION_V config.S_CORRECTION_V
 
@@ -96,22 +92,10 @@ layout(std140, set = 0, binding = 0) uniform UBO {
     float REGION_SELECT_525;
     float REGION_SELECT_625;
     mat4 MVP;
-    float SC_FREQ_FRAC6;
-    float SC_FREQ_FRAC11;
-
     // Factory/service geometry controls needed here
 
     uint FrameCount;
     float OriginalFPS;
-    float PIXEL_CLOCK_WHOLE;
-    float PIXEL_CLOCK_MODE;
-    float SC_FREQ_WHOLE;
-    float SC_FREQ_MODE;
-    float V_FREQ;
-    float V_FREQ_MODE;
-    float H_FREQ;
-    float H_BLANK_FUZZ;
-
     float BEAM_BLOOM;
 
 #ifdef OPTION_DEBUG
@@ -122,14 +106,7 @@ layout(std140, set = 0, binding = 0) uniform UBO {
 
 } global;
 
-#define V_FREQ_MODE timing_profile_v_mode(TIMING_PROFILE_MODE, config.OriginalSize.y, global.V_FREQ_MODE)
-#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, global.FrameCount, global.FIELD_ODD, global.V_FREQ)
-#define SC_FREQ_MODE timing_profile_sc_mode(TIMING_PROFILE_MODE, global.SC_FREQ_MODE, global.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625)
-#define SC_FREQ timing_decimal_value(vec3(global.SC_FREQ_WHOLE, global.SC_FREQ_FRAC6, global.SC_FREQ_FRAC11))
-#define PIXEL_CLOCK_MODE timing_profile_pixel_mode(TIMING_PROFILE_MODE, global.PIXEL_CLOCK_MODE)
-#define PIXEL_CLOCK timing_profile_pixel_value(TIMING_PROFILE_MODE, timing_decimal_value(vec3(global.PIXEL_CLOCK_WHOLE, config.PIXEL_CLOCK_FRAC6, config.PIXEL_CLOCK_FRAC11)))
-#define H_FREQ timing_profile_h_freq(TIMING_PROFILE_MODE, global.H_FREQ)
-#define H_BLANK_FUZZ global.H_BLANK_FUZZ
+#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, global.FrameCount, global.FIELD_ODD, 59.94)
 
 #define BEAM_BLOOM global.BEAM_BLOOM
 
@@ -179,66 +156,15 @@ void main()
         : (ASPECT < 2.5) ? (5.0 / 4.0)
         : (16.0 / 10.0);
 
-    // Beam geometry still reasons about the intended displayed raster width,
-    // while the stored signal itself remains in the clock-domain width.
-    OriginalFrameWidth = contract_display_frame_width(
-        config.OriginalSize.xy,
-        global.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ,
-        H_BLANK_FUZZ);
+    OriginalFrameWidth = TIMING_PROFILE_MODE < 0 ? uintBitsToFloat(0x7fc00000u) : 1.0;
 
-    double FrameWidth = timing_profile_rate_width(TIMING_PROFILE_MODE, contract_output_frame_width(
-        global.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ,
-        DSP_WORKING_FS,
-        DSP_OUTPUT_FS), max(DSP_WORKING_FS, DSP_OUTPUT_FS));
+    double FrameWidth = contract_output_frame_width(TIMING_PROFILE_MODE, DSP_WORKING_FS, DSP_OUTPUT_FS);
 
-    OriginalFrameHeight = contract_frame_height(
-        config.OriginalSize.xy,
-        global.OriginalFPS,
-        V_FREQ_MODE,
-        V_FREQ,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ);
+    OriginalFrameHeight = contract_frame_height(TIMING_PROFILE_MODE, config.OriginalSize.y, global.FrameCount, global.FIELD_ODD);
 
-    OriginalFullFrameHeight = contract_full_frame_height(
-        config.OriginalSize.xy,
-        global.OriginalFPS,
-        V_FREQ_MODE,
-        V_FREQ,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ);
-    OriginalFullFrameHeight = timing_profile_full_frame_height(TIMING_PROFILE_MODE, config.OriginalSize.y, OriginalFullFrameHeight);
+    OriginalFullFrameHeight = contract_full_frame_height(TIMING_PROFILE_MODE, config.OriginalSize.y, global.FrameCount, global.FIELD_ODD);
 
-    IsInterlaced = contract_is_interlaced(
-        config.OriginalSize.xy,
-        global.OriginalFPS,
-        V_FREQ_MODE,
-        V_FREQ,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ);
+    IsInterlaced = contract_is_interlaced(TIMING_PROFILE_MODE, config.OriginalSize.y);
     if (IsInterlaced > 0.5)
         OriginalFrameHeight = OriginalFullFrameHeight * 0.5;
 
@@ -249,19 +175,15 @@ void main()
 
     ActiveCenterOffset = vec2(0.0);
     if (TIMING_PROFILE_MODE > 0) {
-        float clocks_per_line = contract_clocks_per_line(
-            global.OriginalFPS, SC_FREQ_MODE, SC_FREQ, PIXEL_CLOCK_MODE, PIXEL_CLOCK, H_FREQ_MODE, H_FREQ);
-        float clock_factor = contract_clock_factor(
-            config.OriginalSize.x, global.OriginalFPS, SC_FREQ_MODE, SC_FREQ,
-            PIXEL_CLOCK_MODE, PIXEL_CLOCK, H_FREQ_MODE, H_FREQ, H_BLANK_FUZZ);
-        clock_factor = timing_profile_clock_factor(TIMING_PROFILE_MODE, config.OriginalSize.x, clock_factor);
+        float clocks_per_line = contract_clocks_per_line(TIMING_PROFILE_MODE);
+        float clock_factor = timing_profile_clock_factor(TIMING_PROFILE_MODE, config.OriginalSize.x);
+        OriginalFrameWidth = clocks_per_line / clock_factor;
         float source_field_height = config.OriginalSize.y / (IsInterlaced > 0.5 ? 2.0 : 1.0);
         float top = timing_profile_active_top(TIMING_PROFILE_MODE, source_field_height,
             timing_profile_top_blank_lines(TIMING_PROFILE_MODE, 0.0));
         float left = timing_profile_left_blank_cycles(TIMING_PROFILE_MODE, 0.0);
         if (timing_profile_centered_overscan(TIMING_PROFILE_MODE, 0.0) > 0.5) {
-            left = timing_profile_active_left(TIMING_PROFILE_MODE, H_FREQ, config.OriginalSize.x, clock_factor, left);
-            OriginalFrameWidth = clocks_per_line / clock_factor;
+            left = timing_profile_active_left(TIMING_PROFILE_MODE, clocks_per_line, config.OriginalSize.x, clock_factor, left);
         }
         ActiveCenterOffset = active_center_offset(
             clocks_per_line, OriginalFrameHeight, config.OriginalSize.x, config.OriginalSize.y,

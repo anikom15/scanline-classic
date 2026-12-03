@@ -164,45 +164,17 @@ $$A_c = A_N \cdot \left(\frac{f_c}{f_N}\right)^2$$
 
 ## Shader Implementation
 
-### Using `sigma_tb()`
+### Calculating sigma
 
 ```glsl
-#include "include/modulation.inc"
+#include "include/gaussian.inc"
 
-// Compute timebase configuration
-TimebaseConfig tb = compute_timebase(
-    float(FrameCount),
-    vTexCoord,
-    OriginalSize.x,
-    OutputSize.x,
-    V_FREQ,
-    V_LINES_PER_FIELD,
-    SHORTEN_ODD_FIELD_TIME,
-    SC_FREQ_MODE,
-    SC_FREQ,
-    H_BLANK_INACTIVE_LEN,
-    H_BLANK_INACTIVE_UNIT);
-
-// Calculate sigma for desired cutoff and attenuation
-float sigma = sigma_tb(tb, cutoff_freq_mhz, cutoff_atten_db);
-
-// Apply horizontal Gaussian convolution
-vec3 filtered = bandlimit_convolve_gaussian_x(vTexCoord, OutputSize, Source, vec3(sigma));
+float sigma_seconds = gaussian_sigma(cutoff_freq_hz, cutoff_atten_db);
+float sigma_samples = sigma_seconds * sample_rate_hz;
 ```
 
-### Two-Stage Cascade
-
-```glsl
-// Pass 1: First stage
-float sigma1 = sigma_tb(tb1, 8.0, 20.0);
-vec3 stage1_output = bandlimit_convolve_gaussian_x(vTexCoord, OutputSize, Source, vec3(sigma1));
-
-// Pass 2: Second stage (operates on stage1_output)
-float sigma2 = sigma_tb(tb2, 8.0, 20.0);
-vec3 final_output = bandlimit_convolve_gaussian_x(vTexCoord, OutputSize, Stage1, vec3(sigma2));
-
-// Result: 40 dB at 8 MHz
-```
+For a two-stage cascade, calculate each stage's sigma at that stage's sample
+rate. Two stages attenuating 20 dB each at the same frequency give 40 dB.
 
 ## Limitations and Considerations
 
@@ -221,9 +193,9 @@ The horizontal convolution loops in `bandlimit.inc` use up to 32 taps per side w
 
 The `cutoff_freq_mhz` parameter specifies **analog frequency** (MHz). The function converts this to cycles-per-pixel using:
 
-$$f_c(\text{cycles/pixel}) = f_c(\text{Hz}) \times \text{pixel\_time\_px}$$
+$$f_c(\text{cycles/sample}) = f_c(\text{Hz}) / f_s(\text{Hz})$$
 
-For accurate results, ensure `tb.pixel_time_px` is properly computed by `compute_timebase()` based on your output resolution and timing parameters.
+Use the contract's sample rate for the relevant pixel or working domain.
 
 ### Gaussian Phase Response
 
@@ -248,8 +220,8 @@ This is why Gaussians are preferred for video processing despite their gentle ro
 
 ## Further Reading
 
-- `shaders/include/modulation.inc` - Implementation of `sigma_tb()` and `compute_timebase()`
-- `src/bandlimit.inc` - Gaussian convolution implementation (`bandlimit_convolve_gaussian_x()`)
+- `shaders/include/gaussian.inc` - Gaussian response and sigma calculations
+- `shaders/sys-bandlimit.inc` - Gaussian filter design and convolution
 - `doc/theory/crt.md` - CRT display bandwidth characteristics
 - `doc/PARAMETERS.md` - User-facing parameter descriptions
 

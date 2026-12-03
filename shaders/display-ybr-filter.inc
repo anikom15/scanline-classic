@@ -43,35 +43,15 @@ layout(push_constant) uniform Push
     vec4 OutputSize;
     uint FrameCount;
     float OriginalFPS;
-    float V_FREQ_MODE;
-    float V_FREQ;
-    float SC_FREQ_MODE;
-    float SC_FREQ_WHOLE;
-    float PIXEL_CLOCK_MODE;
-    float PIXEL_CLOCK_WHOLE;
-    float H_FREQ_MODE;
-    float H_FREQ;
-    float H_BLANK_FUZZ;
-
     float DISPLAY_CUTOFF_Y;
     float DISPLAY_CUTOFF_C;
     float DISPLAY_STOPBAND_Y;
     float USER_BLUE_ONLY;
 
     float BW_MODE;
-    float PIXEL_CLOCK_FRAC11;
-    float PIXEL_CLOCK_FRAC6;
 } config;
 
-#define V_FREQ_MODE timing_profile_v_mode(TIMING_PROFILE_MODE, config.OriginalSize.y, config.V_FREQ_MODE)
-#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, global.FIELD_ODD, config.V_FREQ)
-#define SC_FREQ_MODE timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625)
-#define SC_FREQ timing_decimal_value(vec3(config.SC_FREQ_WHOLE, global.SC_FREQ_FRAC6, global.SC_FREQ_FRAC11))
-#define PIXEL_CLOCK_MODE timing_profile_pixel_mode(TIMING_PROFILE_MODE, config.PIXEL_CLOCK_MODE)
-#define PIXEL_CLOCK timing_profile_pixel_value(TIMING_PROFILE_MODE, timing_decimal_value(vec3(config.PIXEL_CLOCK_WHOLE, config.PIXEL_CLOCK_FRAC6, config.PIXEL_CLOCK_FRAC11)))
-#define H_FREQ_MODE timing_profile_h_mode(TIMING_PROFILE_MODE, config.H_FREQ_MODE)
-#define H_FREQ timing_profile_h_freq(TIMING_PROFILE_MODE, config.H_FREQ)
-#define H_BLANK_FUZZ config.H_BLANK_FUZZ
+#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, global.FIELD_ODD, 59.94)
 #define DSP_WORKING_FS (DSP_SD_WORKING_FS / 1.0e6)
 #define DSP_OUTPUT_FS (DSP_SD_OUTPUT_FS / 1.0e6)
 
@@ -90,8 +70,6 @@ layout(std140, set = 0, binding = 0) uniform UBO
     float REGION_SELECT_525;
     float REGION_SELECT_625;
     mat4 MVP;
-    float SC_FREQ_FRAC6;
-    float SC_FREQ_FRAC11;
     float DISPLAY_STOPBAND_C;
 
     float DISPLAY_GAIN_Y;
@@ -190,58 +168,15 @@ void main()
     timing_profile_raster_descriptor(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount,
         global.FIELD_ODD, vRasterPattern, vRasterExceptions);
 
-    float fs_original = contract_fs_original(
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK);
-    float LineCarryClocks = contract_line_carry_clocks(
-        config.OriginalSize.xy,
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ,
-        H_BLANK_FUZZ);
-    float ClockFactor = contract_clock_factor(
-        config.OriginalSize.x,
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ,
-        H_BLANK_FUZZ);
-    if (TIMING_PROFILE_MODE > 0)
-        LineCarryClocks = 0.0;
-    BaseFrameWidthOut = contract_frame_width(
-        config.OriginalFPS, SC_FREQ_MODE, SC_FREQ, PIXEL_CLOCK_MODE, PIXEL_CLOCK, H_FREQ_MODE, H_FREQ);
+    float fs_original = contract_fs_original(TIMING_PROFILE_MODE);
+    float LineCarryClocks = 0.0;
+    float ClockFactor = timing_profile_clock_factor(TIMING_PROFILE_MODE, config.OriginalSize.x);
+    BaseFrameWidthOut = contract_frame_width(TIMING_PROFILE_MODE);
 
     OutputFrameHeight = V_FREQ;
 
-    InputFrameWidth = timing_profile_rate_width(TIMING_PROFILE_MODE, contract_working_frame_width(
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ,
-        DSP_WORKING_FS), DSP_WORKING_FS);
-    OutputFrameWidth = timing_profile_rate_width(TIMING_PROFILE_MODE, contract_output_frame_width(
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ,
-        DSP_WORKING_FS,
-        DSP_OUTPUT_FS), max(DSP_WORKING_FS, DSP_OUTPUT_FS));
+    InputFrameWidth = contract_working_frame_width(TIMING_PROFILE_MODE, DSP_WORKING_FS);
+    OutputFrameWidth = contract_output_frame_width(TIMING_PROFILE_MODE, DSP_WORKING_FS, DSP_OUTPUT_FS);
 
     InputDataLength = max(timing_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
         config.FrameCount, global.FIELD_ODD, InputFrameWidth,
@@ -255,23 +190,13 @@ void main()
         contract_data_length(OutputFrameWidth, OutputFrameHeight)), 1.0);
     pfilt.Delta = float(OutputFrameWidth / max(InputFrameWidth, 1.0lf));
 
-    float OutputSampleRate = contract_output_sample_rate(
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ,
-        DSP_WORKING_FS,
-        DSP_OUTPUT_FS);
+    float OutputSampleRate = contract_output_sample_rate(TIMING_PROFILE_MODE, DSP_WORKING_FS, DSP_OUTPUT_FS);
 
     DeskewSampleRatio = OutputSampleRate / max(fs_original, EPS);
     LineCarryClocksOut = LineCarryClocks;
     ClockFactorOut = ClockFactor;
 
-    float WorkingSampleRate = contract_working_sample_rate(config.OriginalFPS, SC_FREQ_MODE, SC_FREQ,
-        PIXEL_CLOCK_MODE, PIXEL_CLOCK, H_FREQ_MODE, H_FREQ, DSP_WORKING_FS);
+    float WorkingSampleRate = contract_working_sample_rate(TIMING_PROFILE_MODE, DSP_WORKING_FS);
     yfilt = design_kaiser_filter(DISPLAY_CUTOFF_Y, DISPLAY_STOPBAND_Y, WorkingSampleRate);
     cfilt = design_kaiser_filter(DISPLAY_CUTOFF_C, DISPLAY_STOPBAND_C, WorkingSampleRate);
 
@@ -280,7 +205,7 @@ void main()
         db_to_linear(DISPLAY_GAIN_C),
         db_to_linear(DISPLAY_GAIN_C));
 #ifdef SVIDEO_INPUT
-    float system_carrier = contract_subcarrier_freq_hz(config.OriginalFPS, SC_FREQ_MODE, SC_FREQ);
+    float system_carrier = contract_subcarrier_freq_hz(TIMING_PROFILE_MODE);
     componentGain.gb *= timingProfileMode < 0 ? uintBitsToFloat(0x7fc00000u)
         : region_color_lock(system_carrier, config.OriginalFPS,
             global.REGION_SELECT_525, global.REGION_SELECT_625);

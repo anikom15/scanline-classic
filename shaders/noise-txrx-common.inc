@@ -31,10 +31,10 @@
 #include "include/common.inc"
 #include "include/decibel.inc"
 #include "include/random.inc"
-#include "include/contract.inc"
 #include "include/dsp.inc"
 
 #pragma include_optional "../config/options.cfg"
+#include "include/contract.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 
@@ -76,15 +76,6 @@ layout(push_constant) uniform Push
     vec4 SourceSize;
     vec4 OutputSize;
     float OriginalFPS;
-    float V_FREQ_MODE;
-    float V_FREQ;
-    float SC_FREQ_MODE;
-    float SC_FREQ_WHOLE;
-    float PIXEL_CLOCK_MODE;
-    float PIXEL_CLOCK_WHOLE;
-    float H_FREQ_MODE;
-    float H_FREQ;
-
 #ifdef TRACE_NOISE
     float TRACE_NOISE_FEEDBACK_DB;
     float TRACE_NOISE_XTALK_DB;
@@ -111,19 +102,9 @@ layout(push_constant) uniform Push
     float TXRX_NOISE_SAMPLING;
 #endif
 #endif  // OPTION_DEBUG
-    float PIXEL_CLOCK_FRAC11;
-    float PIXEL_CLOCK_FRAC6;
-    float SC_FREQ_FRAC11;
 } config;
 
-#define V_FREQ_MODE timing_profile_v_mode(TIMING_PROFILE_MODE, config.OriginalSize.y, config.V_FREQ_MODE)
-#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, global.FrameCount, global.FIELD_ODD, config.V_FREQ)
-#define SC_FREQ_MODE timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625)
-#define SC_FREQ timing_decimal_value(vec3(config.SC_FREQ_WHOLE, global.SC_FREQ_FRAC6, config.SC_FREQ_FRAC11))
-#define PIXEL_CLOCK_MODE timing_profile_pixel_mode(TIMING_PROFILE_MODE, config.PIXEL_CLOCK_MODE)
-#define PIXEL_CLOCK timing_profile_pixel_value(TIMING_PROFILE_MODE, timing_decimal_value(vec3(config.PIXEL_CLOCK_WHOLE, config.PIXEL_CLOCK_FRAC6, config.PIXEL_CLOCK_FRAC11)))
-#define H_FREQ_MODE timing_profile_h_mode(TIMING_PROFILE_MODE, config.H_FREQ_MODE)
-#define H_FREQ timing_profile_h_freq(TIMING_PROFILE_MODE, config.H_FREQ)
+#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, global.FrameCount, global.FIELD_ODD, 59.94)
 #define DSP_WORKING_FS (DSP_SD_WORKING_FS / 1.0e6)
 
 #ifdef TRACE_NOISE
@@ -146,13 +127,11 @@ layout(std140, set = 0, binding = 0) uniform UBO
     float REGION_SELECT_525;
     float REGION_SELECT_625;
     mat4 MVP;
-    float SC_FREQ_FRAC6;
     uint CurrentSubFrame;
     uint TotalSubFrames;
 #ifdef TRACE_NOISE
     float TRACE_LAYOUT;
     float PHASE_ZERO;
-    float SHORTEN_ODD_FIELD_TIME;
 #endif
 } global;
 
@@ -213,24 +192,9 @@ NoiseTxRxState compute_noise_state(int timingProfileMode)
     NoiseTxRxState state;
 
 #ifdef SEND_PIXEL_DOMAIN
-    double frame_width = contract_frame_width(
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ);
+    double frame_width = contract_frame_width(TIMING_PROFILE_MODE);
 #else
-    double frame_width = timing_profile_rate_width(TIMING_PROFILE_MODE, contract_working_frame_width(
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ,
-        DSP_WORKING_FS), DSP_WORKING_FS);
+    double frame_width = contract_working_frame_width(TIMING_PROFILE_MODE, DSP_WORKING_FS);
 #endif
     state.frame_width = frame_width;
     float frame_height = V_FREQ;
@@ -246,26 +210,16 @@ NoiseTxRxState compute_noise_state(int timingProfileMode)
         contract_pixel_texture_fits(config.SourceSize.xy, state.data_length, state.storage_width) ? 1.0 : 0.0;
     state.max_lod = float(dyadic_max_lod(int(ceil(state.data_length)), OPTION_XTALK_SAMPLE_COUNT));
 #if !defined(TRACE_NOISE) && !defined(SEND_PIXEL_DOMAIN) && !defined(SEND_IQ_DOMAIN)
-    float sc_mode = SC_FREQ_MODE;
-    float sc_hz = contract_subcarrier_freq_hz(config.OriginalFPS, sc_mode, SC_FREQ);
-    state.carrier_present = timingProfileMode < 0 || isnan(sc_mode) || isinf(sc_mode) ||
-        (sc_mode != 5.0 && !(sc_hz > 0.0))
-        ? uintBitsToFloat(0x7fc00000u) : (sc_mode == 5.0 ? 0.0 : 1.0);
+    float sc_hz = contract_subcarrier_freq_hz(TIMING_PROFILE_MODE);
+    state.carrier_present = timingProfileMode < 0 || isnan(sc_hz) || isinf(sc_hz) || sc_hz < 0.0
+        ? uintBitsToFloat(0x7fc00000u) : (sc_hz == 0.0 ? 0.0 : 1.0);
 #endif
 #ifdef TRACE_NOISE
-    state.fs = contract_fs_original(config.OriginalFPS, SC_FREQ_MODE, SC_FREQ, PIXEL_CLOCK_MODE, PIXEL_CLOCK);
-    state.fsc = contract_subcarrier_freq_hz(config.OriginalFPS, SC_FREQ_MODE, SC_FREQ);
+    state.fs = contract_fs_original(TIMING_PROFILE_MODE);
+    state.fsc = contract_subcarrier_freq_hz(TIMING_PROFILE_MODE);
     state.initial_subcarrier_phase_frac = contract_initial_subcarrier_phase_frac(
-        config.OriginalSize.xy, config.OriginalFPS, global.FrameCount,
-        PIXEL_CLOCK_MODE, PIXEL_CLOCK, SC_FREQ_MODE, SC_FREQ, H_FREQ_MODE, H_FREQ, V_FREQ_MODE, V_FREQ,
-        timing_profile_field_adjustment(TIMING_PROFILE_MODE, global.SHORTEN_ODD_FIELD_TIME),
-        global.FIELD_ODD, vec3(config.PIXEL_CLOCK_WHOLE, config.PIXEL_CLOCK_FRAC6, config.PIXEL_CLOCK_FRAC11),
-        vec3(config.SC_FREQ_WHOLE, global.SC_FREQ_FRAC6, config.SC_FREQ_FRAC11),
-        timing_profile_pixel_ratio(TIMING_PROFILE_MODE),
-        global.PHASE_ZERO + timing_profile_initial_phase(TIMING_PROFILE_MODE, 0.0),
-        timing_profile_field_clock_numerators(TIMING_PROFILE_MODE),
-        timing_profile_field_clock_denominators(TIMING_PROFILE_MODE),
-        timing_profile_first_field_odd(TIMING_PROFILE_MODE, -1.0), vec3(-1.0));
+        TIMING_PROFILE_MODE, config.OriginalSize.y, global.FrameCount, global.FIELD_ODD,
+        global.PHASE_ZERO + timing_profile_initial_phase(TIMING_PROFILE_MODE, 0.0), vec3(-1.0));
 #endif
     return state;
 }

@@ -133,7 +133,8 @@ See [the testing plan](doc/TESTING_PLAN.md) for verified gaps and priorities.
 
 Timing profiles are defined in `presetdata/timing-profiles.json`; `build.py`
 validates them and generates `out/shaders/include/timing-profiles.inc`. Profile ID 0
-retains the legacy timing parameters. SFC uses ID 1, which selects PAL at
+means no profile is implemented; its bounded fallback is not a timing reference.
+SFC uses ID 1, which selects PAL at
 55 Hz or below and NTSC above 55 Hz; the PAL-M option remaps only NTSC. The
 profile fixes timing values independently of the reported rate. PSX uses ID 2
 and the same 55 Hz NTSC/PAL boundary. Its NTSC field alternates 3,412 and
@@ -163,7 +164,7 @@ line; the rest of each porch is blank but not sync. Picture starts at line 19
 and clock 252 (zero-based). A 1,024-clock picture in a 1,364-clock line has
 88 trailing blank clocks. Unused picture lines and additional field lines
 remain blank at the bottom. Presentation centers the active area independently
-of storage padding. Profile 0 retains its legacy approximate sync.
+of storage padding. Profile 0 has no defined sync timing.
 `line_overrides` records exceptional line lengths by scan type, field parity,
 and one-based line number, with line 1 at the start of vertical sync. SFC
 NTSC/PAL-M progressive odd line 259 has 1,360 clocks; PAL interlaced odd line
@@ -189,9 +190,8 @@ Durations are pixel-clock counts: either positive integers
 or `[numerator, denominator]` pairs. Reduced numerators must be less than
 2^52 and denominators at most 2^20. `first_field` specifies the field-zero
 parity; `FIELD_ODD` reverses it. Tests include equal half-line fields and
-fractional clocks at long field counts. The older `compute_timebase` paths
-still use approximate legacy phase and the profile's `field_adjustment`
-compatibility flag, rather than these explicit durations.
+fractional clocks at long field counts. The Famicom waveform shader also uses
+these explicit durations; SFC profile 1 may be used as an estimate for Famicom.
 
 ### Trim distribution
 

@@ -34,19 +34,8 @@ void main()
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
     int mode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625, global.TIMING_MODE);
-    float sc_mode = timing_profile_sc_mode(mode, config.SC_FREQ_MODE, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625);
-    float sc_freq = timing_decimal_value(vec3(config.SC_FREQ_WHOLE, global.SC_FREQ_FRAC6, global.SC_FREQ_FRAC11));
-    float pixel_mode = timing_profile_pixel_mode(mode, config.PIXEL_CLOCK_MODE);
-    float pixel_freq = timing_profile_pixel_value(mode, timing_decimal_value(vec3(config.PIXEL_CLOCK_WHOLE, global.PIXEL_CLOCK_FRAC6, global.PIXEL_CLOCK_FRAC11)));
-    float h_mode = timing_profile_h_mode(mode, config.H_FREQ_MODE);
-    float h_freq = timing_profile_h_freq(mode, config.H_FREQ);
-    double frame_width = timing_profile_rate_width(mode, contract_working_frame_width(
-        config.OriginalFPS, sc_mode, sc_freq, pixel_mode, pixel_freq, h_mode, h_freq,
-        DSP_SD_WORKING_FS / 1.0e6), DSP_SD_WORKING_FS / 1.0e6);
-    float height = contract_frame_height(config.OriginalSize.xy, config.OriginalFPS,
-        timing_profile_v_mode(mode, config.OriginalSize.y, config.V_FREQ_MODE),
-        timing_profile_v_freq(mode, config.OriginalSize.y, global.FrameCount, global.FIELD_ODD, config.V_FREQ),
-        sc_mode, sc_freq, pixel_mode, pixel_freq, h_mode, h_freq);
+    double frame_width = contract_working_frame_width(mode, DSP_SD_WORKING_FS / 1.0e6);
+    float height = contract_frame_height(mode, config.OriginalSize.y, global.FrameCount, global.FIELD_ODD);
     CVLength = max(timing_profile_storage_length(mode, config.OriginalSize.y,
         global.FrameCount, global.FIELD_ODD, frame_width, contract_data_length(frame_width, height)), 1.0);
     IQLength = ceil(CVLength * (DSP_SD_IQ_WORKING_FS / DSP_SD_WORKING_FS));

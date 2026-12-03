@@ -30,12 +30,12 @@
 
 #include "include/common.inc"
 #include "include/decibel.inc"
-#include "include/contract.inc"
 
 #include "menus/parameters/sys-yc-amp.inc"
 #include "menus/parameters/noise-txrx.inc"
 
 #pragma include_optional "../config/options.cfg"
+#include "include/contract.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 #include "include/timing-profiles.inc"
@@ -53,10 +53,6 @@ layout(push_constant) uniform Push
     float TIMING_MODE;
     float REGION_SELECT_525;
     float REGION_SELECT_625;
-    float SC_FREQ_MODE;
-    float SC_FREQ_WHOLE;
-    float SC_FREQ_FRAC6;
-    float SC_FREQ_FRAC11;
     float SYS_BIAS_Y;
     float SYS_BIAS_C;
     float SYS_GAIN_Y;
@@ -107,13 +103,9 @@ void main()
     );
     int mode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS,
         config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-    float sc_mode = timing_profile_sc_mode(mode, config.SC_FREQ_MODE, config.OriginalFPS,
-        config.REGION_SELECT_525, config.REGION_SELECT_625);
-    float sc_hz = contract_subcarrier_freq_hz(config.OriginalFPS, sc_mode,
-        timing_decimal_value(vec3(config.SC_FREQ_WHOLE, config.SC_FREQ_FRAC6, config.SC_FREQ_FRAC11)));
-    CarrierPresent = mode < 0 || isnan(sc_mode) || isinf(sc_mode) ||
-        (sc_mode != 5.0 && !(sc_hz > 0.0))
-        ? uintBitsToFloat(0x7fc00000u) : (sc_mode == 5.0 ? 0.0 : 1.0);
+    float sc_hz = contract_subcarrier_freq_hz(mode);
+    CarrierPresent = mode < 0 || isnan(sc_hz) || isinf(sc_hz) || sc_hz < 0.0
+        ? uintBitsToFloat(0x7fc00000u) : (sc_hz == 0.0 ? 0.0 : 1.0);
 }
 
 #pragma stage fragment

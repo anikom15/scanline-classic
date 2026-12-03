@@ -16,8 +16,8 @@ same original-source inputs.
 - SFC NTSC, PAL, PAL-M and PAL-N use profile 1; PSX NTSC and PAL use profile 2.
   Generic SD systems use canonical 525/60 and 625/50 timing in profile 3,
   including PAL-M/PAL-N carrier remaps. Mega Drive uses profile 4 and Neo Geo
-  uses profile 5. Other systems continue to use profile 0 and the legacy timing
-  parameters.
+  uses profile 5, and PC Engine uses profile 6. Profile 0 means no timing
+  profile is implemented; legacy timing controls have been removed.
 - Build-time generation validates the catalog and writes
   `out/shaders/include/timing-profiles.inc`; generated shaders are not source files.
   The build also generates the filter tap include in the output tree.
@@ -32,9 +32,9 @@ same original-source inputs.
 - Timing selection and field geometry remain runtime-dependent. Profile
   selection and raster descriptors are resolved per vertex; fragment raster
   mapping still uses double-precision arithmetic.
-- Legacy `compute_timebase` consumers still use approximate field phase.
-  Additional systems, migration guidance and eventual removal of legacy timing
-  controls remain open. Direct validation of `filter.slang` and
+- Famicom waveform timing uses the contract; SFC profile 1 can provide an
+  estimate until a dedicated Famicom profile is available.
+  Additional system profiles remain open. Direct validation of `filter.slang` and
   `noise-svideo.slang` is also blocked by their existing missing includes.
 
 ## Profile Data
@@ -68,8 +68,8 @@ Each mode specifies either `pixel_clock_hz`, a fixed integer clock up to
 `[numerator, denominator]` ratio relative to the subcarrier. After reduction,
 each multiplier component must be at most 2^24, and the ratio at most 500.
 The float clock path uses the selected clock for frequency calculations;
-carrier phase uses the exact values. Legacy
-profile 0 retains its decimal timing parameters.
+carrier phase uses the exact values. Profile 0 has bounded fallback values but
+does not define system timing.
 Neo Geo profile 5 uses fixed clocks of 24 MHz (MVS) and 24.167829 MHz (AES).
 MVS has no system subcarrier; AES uses an independent 3.579545 MHz subcarrier.
 Selection uses the midpoint of their field rates, approximately 59.392545 Hz:
@@ -95,7 +95,7 @@ picture extends through line 257. In a 262-line field these leave 20 or 5
 blank lines at the bottom, respectively. A 1,024-clock picture leaves 88
 blank clocks at the end of a normal 1,364-clock line. PAL and interlaced
 fields extend downward, adding bottom blanking rather than moving the picture.
-Profile 0 retains the legacy approximate sync. Future profiles may
+Profile 0 has no defined sync timing. Future profiles may
 use estimates based on NTSC, PAL or GTF. Presentation centers the active area
 independently of the physical storage padding. For interlaced output, beam
 scaling and centering use the combined height of both fields (equivalently,
@@ -117,11 +117,12 @@ and 16 MHz output and are not snapped to integer line widths. Line boundaries
 and field lengths round up from their cumulative physical time to the next
 stored sample; the display filter uses the unrounded physical
 H-sync time to correct the resulting fractional line-start displacement.
-The debug deskew bypass exposes the rounded presentation instead. The mapping adds or removes clocks at the end of the
-line; the timing reference does not specify their exact placement within the
-blanking interval. A mode may instead specify repeating odd/even `line_clocks`;
-line parity restarts at line 1 in every field. The declared field clocks must
-match the summed lines and overrides.
+The debug deskew bypass exposes the rounded presentation instead. The mapping
+adds or removes clocks at the end of the line; the timing reference does not
+specify their exact placement within the blanking interval. A mode may instead
+specify repeating odd/even `line_clocks`; line parity restarts at line 1 in
+every field. The declared field clocks must match the summed lines and
+overrides.
 
 PSX profile 2 uses 3,412 clocks on odd NTSC lines and 3,413 on even lines;
 PAL uses 3,405 throughout. Progressive fields contain 263 NTSC or 314 PAL
@@ -141,12 +142,18 @@ can therefore be misidentified as another mode. Interlace is inferred above
 is ambiguous. These pulse widths, positioning rules, and thresholds are profile
 assumptions, not comprehensive hardware measurements.
 
+SFC profile 1 uses maximum source widths 256 and 512 at clock factors 4 and 2.
+It selects the smallest width that fits, or 512 for larger sources. Cropped
+sources that fit the smaller mode are ambiguous.
+
 PC Engine profile 6 uses horizontal widths 282, 376 and 564 as the maximum
 active widths at clock factors 4, 3 and 2. It selects the smallest width that
 fits the source, or 564 for larger sources, which are clipped. Cropped sources
 can be misidentified when their width also fits a lower-resolution mode.
-`horizontal_modes_fit` enables this inference; other profiles select the
-largest nominal width not exceeding the source width.
+`horizontal_modes_fit` enables this inference; other profiles with explicit
+horizontal modes select the largest nominal width not exceeding the source
+width. The canonical profile estimates the factor from 82.8% of line clocks,
+limited so the active source fits after its sync and back porch when possible.
 
 This storage mapping describes integer-clock line overrides. Fractional field
 durations remain supported for phase calculations, but a general sub-clock
@@ -211,19 +218,16 @@ and reliable triggers.
 3. **Partial:** Update the contract and timing-dependent passes to resolve the profile
    consistently. Preserve exact rational field-phase arithmetic and the
    separation between physical timing and raster storage.
-   Older `compute_timebase` consumers still use their approximate legacy phase
-   calculation and the profile's `field_adjustment` compatibility flag, not
-   the explicit field durations. Migrate those consumers before relying on
-   arbitrary field patterns throughout the signal chain.
-4. **Partial:** Migrate preset inputs from timing fields to stable profile IDs. SFC presets
-   use ID 1, PSX uses ID 2, and other systems retain ID 0 and their legacy timing parameters.
-   The shared shaders still expose legacy timing controls until those systems
-   are migrated; those controls do not override the SFC profile. Preserve
-   display and signal-chain settings; consolidating system timing does not
-   necessarily merge NTSC and PAL display presets.
-5. **Open:** Update parameter documentation and migration guidance for existing saved
-   presets and overrides. Keep consumer preferences and educational controls
-   separate from hardware timing data.
+   The Famicom waveform shader uses explicit profile field durations and the
+   packed raster; an SFC profile may be selected as an estimate.
+4. **Partial:** Migrate remaining systems to stable profile IDs. Profile 0
+   denotes unimplemented timing; shared shaders no longer expose legacy timing
+   controls. Preserve display and signal-chain settings; consolidating system
+   timing does not necessarily merge NTSC and PAL display presets.
+5. **Partial:** Parameter documentation reflects profile-backed timing. Existing
+   saved presets and overrides using removed timing controls need migration.
+   Keep consumer preferences and educational controls separate from hardware
+   timing data.
 
 ## Next Subplan: Profile Evaluation Efficiency
 

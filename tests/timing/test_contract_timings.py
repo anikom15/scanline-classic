@@ -27,11 +27,7 @@ from shader_test_support import ROOT, shader_function, timing_profile_source
 
 
 TIMING_PARAMETERS = (
-    'TIMING_PROFILE',
-    'SC_FREQ_MODE', 'SC_FREQ_WHOLE', 'SC_FREQ_FRAC6', 'SC_FREQ_FRAC11',
-    'PIXEL_CLOCK_MODE', 'PIXEL_CLOCK_WHOLE', 'PIXEL_CLOCK_FRAC6', 'PIXEL_CLOCK_FRAC11',
-    'H_FREQ_MODE', 'H_FREQ', 'V_FREQ_MODE', 'V_FREQ',
-    'SHORTEN_ODD_FIELD_TIME', 'FIELD_ODD', 'PHASE_ZERO',
+    'TIMING_PROFILE', 'FIELD_ODD', 'PHASE_ZERO',
 )
 
 # https://www.scanlineclassic.com/theory/timings.html, SFC/SNES.
@@ -65,7 +61,7 @@ FIELD_COUNTS = (0, 1, 2, 3, 7, 100, 10_000, 16_777_216, 16_777_217, 4_294_967_29
 def load_timing_parameters(profile_name):
     defaults = (ROOT / 'shaders' / 'menus' / 'parameters' / 'sys-timing.inc').read_text(encoding='utf-8')
     parameters = {}
-    for name in TIMING_PARAMETERS:
+    for name in ('FIELD_ODD', 'PHASE_ZERO'):
         match = re.search(r'^#pragma parameter ' + name + r' "[^"]*" (\S+)', defaults, re.MULTILINE)
         if match is None:
             raise ValueError(f'Missing shader default for {name}')
@@ -88,9 +84,7 @@ def cpp_shader_source(profile_source=None):
     contract = (ROOT / 'shaders' / 'include' / 'contract.inc').read_text(encoding='utf-8')
     declarations = []
     for source, name in (
-        (common, 'EPS'), (modulation, 'NTSC_FSC'), (modulation, 'PAL_FSC'),
-        (modulation, 'PAL_M_FSC'), (modulation, 'PAL_N_FSC'), (modulation, 'NTSC_H_FREQ'),
-        (modulation, 'PAL_H_FREQ'), (modulation, 'PAL_M_H_FREQ'),
+        (common, 'EPS'), (modulation, 'PAL_M_FSC'), (modulation, 'PAL_N_FSC'),
         (modulation, 'PAL_M_FSC_PARTS'), (modulation, 'PAL_N_FSC_PARTS'),
     ):
         match = re.search(r'^(?:const (?:float|vec3) |#define )' + name + r'\b[^\n]*', source, re.MULTILINE)
@@ -100,10 +94,7 @@ def cpp_shader_source(profile_source=None):
 
     functions = [
         shader_function(modulation, signature)
-        for signature in (
-            'void compute_subcarrier_freq(', 'float compute_receiver_subcarrier_freq(', 'float compute_pixel_clock(',
-            'float compute_h_freq(', 'float compute_stored_line_width(', 'void compute_v_lines_per_field(',
-        )
+        for signature in ('float compute_receiver_subcarrier_freq(',)
     ]
     functions.extend(
         shader_function(contract, signature)
@@ -111,12 +102,12 @@ def cpp_shader_source(profile_source=None):
             'bool timing_valid_parts(', 'double timing_decimal_ticks(', 'double timing_add_mod(',
             'double timing_remainder(', 'double timing_gcd(', 'double timing_multiply_mod(',
             'double timing_rational_clock_phase(', 'double timing_fractional_clock_phase(',
+            'float timing_initial_subcarrier_phase_frac(',
             'float contract_subcarrier_freq_hz(', 'float contract_pixel_clock(',
             'float contract_fs_original(', 'float contract_h_frequency(',
             'float contract_clocks_per_line(', 'float contract_frame_width(',
             'float contract_frame_height(', 'float contract_full_frame_height(',
             'float contract_is_interlaced(', 'float contract_field_parity(',
-            'float contract_initial_field_phase_frac(',
             'float contract_initial_subcarrier_phase_frac(',
         )
     )
@@ -156,11 +147,13 @@ struct vec3 {
 };
 struct vec4 {
     float x, y, z, w;
+    vec4() = default;
     explicit vec4(float value) : x(value), y(value), z(value), w(value) {}
     vec4(float x, float y, float z, float w) : x(x), y(y), z(z), w(w) {}
 };
 struct ivec2 {
     int x, y;
+    ivec2() = default;
     ivec2(int x, int y) : x(x), y(y) {}
 };
 struct dvec2 {
@@ -180,45 +173,27 @@ double fract(double x) { return x - std::floor(x); }
 
 CPP_MAIN = r'''
 int main() {
-    float width, height, fps, profile, region_525, sc_mode, pc_mode, h_mode, h, v_mode, v, shorten, field_odd, phase;
+    float width, height, fps, profile, region_525, field_odd, phase;
     uint geometry_field;
-    vec3 sc_parts, pc_parts;
-    if (!(std::cin >> width >> height >> fps >> profile >> region_525 >> sc_mode >> sc_parts.x >> sc_parts.y >> sc_parts.z
-                   >> pc_mode >> pc_parts.x >> pc_parts.y >> pc_parts.z
-                   >> h_mode >> h >> v_mode >> v >> shorten >> field_odd >> phase >> geometry_field)) return 1;
+    if (!(std::cin >> width >> height >> fps >> profile >> region_525 >> field_odd >> phase >> geometry_field)) return 1;
     vec2 size{width, height};
     int mode = timing_profile_select(profile, size, fps, region_525, 0, 0);
-    sc_mode = timing_profile_sc_mode(mode, sc_mode, fps, region_525, 0.0f);
-    pc_mode = timing_profile_pixel_mode(mode, pc_mode);
-    h_mode = timing_profile_h_mode(mode, h_mode);
-    h = timing_profile_h_freq(mode, h);
-    v_mode = timing_profile_v_mode(mode, height, v_mode);
-    v = timing_profile_v_freq(mode, height, geometry_field, field_odd, v);
-    shorten = timing_profile_field_adjustment(mode, shorten);
     phase += timing_profile_initial_phase(mode, 0.0);
-    float sc = sc_parts.x + sc_parts.y * 1.0e-6f + sc_parts.z * 1.0e-11f;
-    float pc = timing_profile_pixel_value(mode, pc_parts.x + pc_parts.y * 1.0e-6f + pc_parts.z * 1.0e-11f);
     std::cout << std::setprecision(17)
-        << contract_subcarrier_freq_hz(fps, sc_mode, sc) << ' '
-        << contract_pixel_clock(pc_mode, pc, sc_mode, sc, fps) << ' '
-        << contract_fs_original(fps, sc_mode, sc, pc_mode, pc) << ' '
-        << contract_h_frequency(fps, sc_mode, sc, pc_mode, pc, h_mode, h) << ' '
-        << contract_clocks_per_line(fps, sc_mode, sc, pc_mode, pc, h_mode, h) << ' '
-        << contract_frame_width(fps, sc_mode, sc, pc_mode, pc, h_mode, h) << ' '
-        << contract_frame_height(size, fps, v_mode, v, sc_mode, sc, pc_mode, pc, h_mode, h) << ' '
-        << timing_profile_full_frame_height(mode, height,
-            contract_full_frame_height(size, fps, v_mode, v, sc_mode, sc, pc_mode, pc, h_mode, h)) << ' '
-        << contract_is_interlaced(size, fps, v_mode, v, sc_mode, sc, pc_mode, pc, h_mode, h);
+        << contract_subcarrier_freq_hz(mode) << ' '
+        << contract_pixel_clock(mode) << ' '
+        << contract_fs_original(mode) << ' '
+        << contract_h_frequency(mode) << ' '
+        << contract_clocks_per_line(mode) << ' '
+        << contract_frame_width(mode) << ' '
+        << contract_frame_height(mode, height, geometry_field, field_odd) << ' '
+        << contract_full_frame_height(mode, height, geometry_field, field_odd) << ' '
+        << contract_is_interlaced(mode, height);
     uint field;
     while (std::cin >> field) {
         std::cout << ' ' << contract_initial_subcarrier_phase_frac(
-            size, fps, field, pc_mode, pc, sc_mode, sc, h_mode, h, v_mode, v, shorten, field_odd,
-            pc_parts, sc_parts, timing_profile_pixel_ratio(mode), phase, timing_profile_field_clock_numerators(mode),
-            timing_profile_field_clock_denominators(mode), timing_profile_first_field_odd(mode, -1.0), vec3(-1))
-            << ' ' << contract_initial_field_phase_frac(
-            size, fps, field, pc_mode, pc, sc_mode, sc, h_mode, h, v_mode, v, phase)
-            << ' ' << contract_field_parity(field, field_odd, fps, sc_mode, sc,
-                                             timing_profile_first_field_odd(mode, -1.0));
+            mode, height, field, field_odd, phase, vec3(-1))
+            << ' ' << contract_field_parity(mode, field, field_odd);
     }
     std::cout << '\n';
 }
@@ -282,7 +257,7 @@ class SfcContractTimingTests(unittest.TestCase):
             capture_output=True, check=True,
         ).stdout
         values = [float(value) for value in output.split()]
-        if len(values) != 9 + 3 * len(FIELD_COUNTS):
+        if len(values) != 9 + 2 * len(FIELD_COUNTS):
             raise ValueError(f'Unexpected contract output for {region} {mode}: {output!r}')
         return values
 
@@ -310,7 +285,7 @@ class SfcContractTimingTests(unittest.TestCase):
                 self.assertEqual(values[6], REFERENCES[region]['lines'][interlaced][0])
                 for index, field in enumerate(FIELD_COUNTS):
                     expected = reference_phase(region, interlaced, field)
-                    self.assertLessEqual(phase_distance(values[9 + 3 * index], expected), 1e-5)
+                    self.assertLessEqual(phase_distance(values[9 + 2 * index], expected), 1e-5)
 
     def test_mode_switch_uses_current_mode_virtual_history(self):
         for region, mode, fps in (
@@ -324,7 +299,7 @@ class SfcContractTimingTests(unittest.TestCase):
             for index, field in enumerate(FIELD_COUNTS):
                 with self.subTest(region=region, mode=mode, field=field):
                     expected = reference_phase(region, mode[1] > 300, field)
-                    self.assertLessEqual(phase_distance(values[9 + 3 * index], expected), 1e-5)
+                    self.assertLessEqual(phase_distance(values[9 + 2 * index], expected), 1e-5)
 
     def test_fractional_clock_phase_with_large_carrier_ratio(self):
         source = self.executable.with_name('fractional-phase.cpp')
@@ -364,38 +339,22 @@ class DisplayCarrierTimingTests(unittest.TestCase):
 #define OPTION_DEFAULT_REGION_625 4
 ''' + cpp_shader_source() + region_source + r'''
 int main() {
-    float profile, fps, width, height, r525, r625, legacy_sc, legacy_pc_mode;
+    float profile, fps, width, height, r525, r625;
     uint field;
-    while (std::cin >> profile >> fps >> width >> height >> r525 >> r625
-                    >> legacy_sc >> legacy_pc_mode >> field) {
+    while (std::cin >> profile >> fps >> width >> height >> r525 >> r625 >> field) {
         vec2 size(width, height);
         int mode = timing_profile_select(profile, size, fps, r525, r625, 0);
-        float sc_mode = timing_profile_sc_mode(mode, legacy_sc, fps, r525, r625);
-        float pc_mode = timing_profile_pixel_mode(mode, legacy_pc_mode);
-        float pc = timing_profile_pixel_value(mode, legacy_pc_mode >= 0.5 ? 6.0 : 13.5);
-        float hm = timing_profile_h_mode(mode, 0), h = timing_profile_h_freq(mode, 0);
-        float vm = timing_profile_v_mode(mode, height, 5);
-        float v = timing_profile_v_freq(mode, height, field, 0, 262);
-        float shorten = timing_profile_field_adjustment(mode, 0);
         float display_mode = region_display_carrier_mode(fps, r525, r625);
-        float system_hz, display_hz;
-        int standard;
-        compute_subcarrier_freq(sc_mode, 0, fps, system_hz, standard);
-        display_hz = compute_receiver_subcarrier_freq(display_mode, system_hz, fps);
+        float system_hz = contract_subcarrier_freq_hz(mode);
+        float display_hz = compute_receiver_subcarrier_freq(display_mode, system_hz);
         vec3 parts(-1);
         if (display_mode == 3) {
             parts = PAL_M_FSC_PARTS;
         } else if (display_mode == 6) {
             parts = PAL_N_FSC_PARTS;
         }
-        float phase = contract_initial_subcarrier_phase_frac(
-            size, fps, field, pc_mode, pc, sc_mode, 0, hm, h, vm, v, shorten, 0,
-            legacy_pc_mode >= 0.5 ? vec3(6, 0, 0) : vec3(13, 500000, 0),
-            vec3(0, 0, 0), timing_profile_pixel_ratio(mode), 0,
-            timing_profile_field_clock_numerators(mode), timing_profile_field_clock_denominators(mode),
-            timing_profile_first_field_odd(mode, -1), parts);
-        std::cout << std::setprecision(17) << mode << ' ' << sc_mode << ' '
-                  << system_hz << ' ' << display_hz << ' '
+        float phase = contract_initial_subcarrier_phase_frac(mode, height, field, 0, 0, parts);
+        std::cout << std::setprecision(17) << mode << ' ' << system_hz << ' ' << display_hz << ' '
                   << region_display_pal(timing_profile_pal(mode, fps <= 55 ? 1 : 0), fps, r525)
                   << ' ' << phase << '\n';
     }
@@ -423,18 +382,9 @@ int main() {
                  (897487, 897487), Fraction(1, 15)),
                 ((2, 50, 320, 288, 0, 1, 0, 0), (6, 2, 4433618.75, 4433618.75, 1),
                  (1069170, 1069170), Fraction(1, 12)),
-                # Legacy auto falls back; explicit PAL-M remains a system override.
-                ((0, 60, 256, 224, 0, 0, 0, 0), (0, 1, 3579545, 3579545, 1),
-                 (224796, 224796), Fraction(3579545, 13500000)),
-                ((0, 60, 256, 224, 0, 0, 3, 1), (0, 3, 3575611, 3575611, 1),
-                 (357368, 357368), Fraction(1, 6)),
-                ((0, 50, 256, 224, 0, 5, 0, 0), (0, 2, 4433618.75, 4433618.75, 1),
-                 (226368, 226368), Fraction(443361875, 100 * 13500000)),
-                ((0, 50, 256, 224, 0, 5, 6, 1), (0, 6, 3582056.25, 3582056.25, 1),
-                 (360512, 360512), Fraction(1, 6)),
             )
             fields = (0, 1, 2, 17, 16_777_217, 4_294_967_295)
-            inputs = ''.join(' '.join(map(str, (*args, field))) + '\n'
+            inputs = ''.join(' '.join(map(str, (*args[:6], field))) + '\n'
                              for args, _, _, _ in cases for field in fields)
             result = subprocess.run([str(executable)], input=inputs, text=True, capture_output=True, check=True)
         rows = [tuple(map(float, line.split())) for line in result.stdout.splitlines()]
@@ -443,12 +393,12 @@ int main() {
             for field_index, field in enumerate(fields):
                 with self.subTest(args=args, field=field):
                     row = rows[case_index * len(fields) + field_index]
-                    self.assertEqual(row[:2], expected[:2])
-                    self.assertAlmostEqual(row[2], expected[2], delta=0.5)
-                    self.assertAlmostEqual(row[3], expected[3], delta=0.5)
-                    self.assertEqual(row[4], expected[4])
+                    self.assertEqual(row[0], expected[0])
+                    self.assertAlmostEqual(row[1], expected[2], delta=0.5)
+                    self.assertAlmostEqual(row[2], expected[3], delta=0.5)
+                    self.assertEqual(row[3], expected[4])
                     clocks = (field // 2) * sum(lengths) + (field % 2) * lengths[0]
-                    self.assertLessEqual(phase_distance(row[5], float((clocks * ratio) % 1)), 1e-5)
+                    self.assertLessEqual(phase_distance(row[4], float((clocks * ratio) % 1)), 1e-5)
 
 
 if __name__ == '__main__':

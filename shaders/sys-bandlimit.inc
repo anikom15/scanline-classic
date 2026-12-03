@@ -39,10 +39,10 @@
 #include "include/lowpass.inc"
 #include "include/filter-taps.inc"
 #include "include/color.inc"
-#include "include/contract.inc"
 #include "include/dsp.inc"
 
 #pragma include_optional "../config/options.cfg"
+#include "include/contract.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 #include "menus/parameters/sys-rgb.inc"
@@ -57,16 +57,6 @@ layout(push_constant) uniform Push
     vec4 OutputSize;
     uint FrameCount;
     float OriginalFPS;
-    float V_FREQ_MODE;
-    float V_FREQ;
-    float SHORTEN_ODD_FIELD_TIME;
-    float SC_FREQ_MODE;
-    float SC_FREQ_WHOLE;
-    float PIXEL_CLOCK_MODE;
-    float PIXEL_CLOCK_WHOLE;
-    float H_FREQ_MODE;
-    float H_FREQ;
-    float H_BLANK_FUZZ;
     float PHASE_ZERO;
     float SYS_FILTER_ATTEN;
     float COMPENSATE_SINC_ROLLOFF;
@@ -92,16 +82,7 @@ layout(push_constant) uniform Push
 const float SYS_BANDLIMIT_BYPASS = 0.0;
 #endif  // OPTION_DEBUG
 
-#define V_FREQ_MODE timing_profile_v_mode(TIMING_PROFILE_MODE, config.OriginalSize.y, config.V_FREQ_MODE)
-#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, global.FIELD_ODD, config.V_FREQ)
-#define SHORTEN_ODD_FIELD_TIME timing_profile_field_adjustment(TIMING_PROFILE_MODE, config.SHORTEN_ODD_FIELD_TIME)
-#define SC_FREQ_MODE timing_profile_sc_mode(TIMING_PROFILE_MODE, config.SC_FREQ_MODE, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625)
-#define SC_FREQ timing_decimal_value(vec3(config.SC_FREQ_WHOLE, global.SC_FREQ_FRAC6, global.SC_FREQ_FRAC11))
-#define PIXEL_CLOCK_MODE timing_profile_pixel_mode(TIMING_PROFILE_MODE, config.PIXEL_CLOCK_MODE)
-#define PIXEL_CLOCK timing_profile_pixel_value(TIMING_PROFILE_MODE, timing_decimal_value(vec3(config.PIXEL_CLOCK_WHOLE, global.PIXEL_CLOCK_FRAC6, global.PIXEL_CLOCK_FRAC11)))
-#define H_FREQ_MODE timing_profile_h_mode(TIMING_PROFILE_MODE, config.H_FREQ_MODE)
-#define H_FREQ timing_profile_h_freq(TIMING_PROFILE_MODE, config.H_FREQ)
-#define H_BLANK_FUZZ config.H_BLANK_FUZZ
+#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, global.FIELD_ODD, 59.94)
 #define PHASE_ZERO (config.PHASE_ZERO + timing_profile_initial_phase(TIMING_PROFILE_MODE, 0.0))
 #define SYS_FILTER_ATTEN config.SYS_FILTER_ATTEN
 #define COMPENSATE_SINC_ROLLOFF config.COMPENSATE_SINC_ROLLOFF
@@ -120,10 +101,6 @@ layout(std140, set = 0, binding = 0) uniform UBO
     float REGION_SELECT_525;
     float REGION_SELECT_625;
     mat4 MVP;
-    float SC_FREQ_FRAC6;
-    float SC_FREQ_FRAC11;
-    float PIXEL_CLOCK_FRAC6;
-    float PIXEL_CLOCK_FRAC11;
 } global;
 
 struct GaussianFilter {
@@ -158,49 +135,20 @@ void main()
     vTexCoord = TexCoord;
     int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625, global.TIMING_MODE);
 
-    float PixelClock = contract_pixel_clock(
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        config.OriginalFPS
-    );
+    float PixelClock = contract_pixel_clock(TIMING_PROFILE_MODE);
 
 
-    float BaseFrameWidth = contract_frame_width(
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ);
+    float BaseFrameWidth = contract_frame_width(TIMING_PROFILE_MODE);
     InputFrameWidth = BaseFrameWidth;
 
     float InputFrameHeight = V_FREQ;
 
-    float fs_original = contract_fs_original(
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK);
-    float WorkingSampleRate = contract_working_sample_rate(
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK_MODE,
-        PIXEL_CLOCK,
-        H_FREQ_MODE,
-        H_FREQ,
-        DSP_WORKING_FS);
+    float fs_original = PixelClock;
+    float WorkingSampleRate = contract_working_sample_rate(TIMING_PROFILE_MODE, DSP_WORKING_FS);
 
     float fs_out = WorkingSampleRate;
 
-    OutputFrameWidth = timing_profile_rate_width(TIMING_PROFILE_MODE, contract_frame_width_at_sample_rate(
-        BaseFrameWidth,
-        fs_out,
-        fs_original), DSP_WORKING_FS);
+    OutputFrameWidth = contract_working_frame_width(TIMING_PROFILE_MODE, DSP_WORKING_FS);
     InputDataLength = max(timing_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
         config.FrameCount, global.FIELD_ODD, BaseFrameWidth,
         contract_data_length(BaseFrameWidth, InputFrameHeight)), 1.0);

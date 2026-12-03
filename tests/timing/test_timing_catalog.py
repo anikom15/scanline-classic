@@ -40,22 +40,25 @@ int main() {
     uint field;
     std::cout << std::setprecision(17);
     while (std::cin >> kind >> profile >> w >> h >> fps >> r525 >> r625 >> explicit_mode >> field >> reverse) {
+        if (kind == 'I') {
+            int mode = int(profile);
+            std::cout << contract_working_sample_rate(mode, 32) << ' '
+                      << contract_output_sample_rate(mode, 32, 16) << ' '
+                      << contract_working_frame_width(mode, 32) << ' '
+                      << contract_output_frame_width(mode, 32, 16) << '\n';
+            continue;
+        }
         vec2 size(w, h);
         int mode = timing_profile_select(profile, size, fps, r525, r625, explicit_mode);
         if (kind == 'S') {
             std::cout << mode << '\n';
             continue;
         }
-        float sc_mode = timing_profile_sc_mode(mode, 0, fps, r525, r625);
-        float pc_mode = timing_profile_pixel_mode(mode, 0);
-        float pc = timing_profile_pixel_value(mode, 0);
-        float h_mode = timing_profile_h_mode(mode, 0);
-        float horizontal = timing_profile_h_freq(mode, 0);
         float v_mode = timing_profile_v_mode(mode, h, 0);
-        float vertical = timing_profile_v_freq(mode, h, field, reverse, 0);
+        float vertical = timing_profile_v_freq(mode, h, field, reverse, 59.94);
         if (kind == 'H') {
-            float factor = timing_profile_clock_factor(mode, w, 1);
-            float frame_width = contract_frame_width(fps, sc_mode, 0, pc_mode, pc, h_mode, horizontal);
+            float factor = timing_profile_clock_factor(mode, w);
+            float frame_width = contract_frame_width(mode);
             float source_height = v_mode > 5.5 ? h * 0.5f : h;
             std::cout << timing_profile_nominal_width(mode, w, w) << ' ' << factor << ' '
                       << timing_profile_active_top(mode, source_height, -1) << ' '
@@ -64,46 +67,41 @@ int main() {
             float offset, receiver_override;
             std::cin >> offset >> receiver_override;
             float phase = timing_profile_initial_phase(mode, 0) + offset;
-            float height = contract_frame_height(size, fps, v_mode, vertical, sc_mode, 0, pc_mode, pc,
-                                                 h_mode, horizontal);
-            float full = contract_full_frame_height(size, fps, v_mode, vertical, sc_mode, 0, pc_mode, pc,
-                                                    h_mode, horizontal);
+            float height = contract_frame_height(mode, h, field, reverse);
+            float full = contract_full_frame_height(mode, h, field, reverse);
             std::cout << mode << ' '
-                      << contract_subcarrier_freq_hz(fps, sc_mode, 0) << ' '
-                      << contract_pixel_clock(pc_mode, pc, sc_mode, 0, fps) << ' '
-                      << contract_h_frequency(fps, sc_mode, 0, pc_mode, pc, h_mode, horizontal) << ' '
-                      << contract_frame_width(fps, sc_mode, 0, pc_mode, pc, h_mode, horizontal) << ' '
-                      << height << ' ' << timing_profile_full_frame_height(mode, h, full) << ' '
-                      << contract_is_interlaced(size, fps, v_mode, vertical, sc_mode, 0, pc_mode, pc,
-                                                h_mode, horizontal) << ' '
-                      << contract_field_parity(field, reverse, fps, sc_mode, 0,
-                                               timing_profile_first_field_odd(mode, -1)) << ' '
+                      << contract_subcarrier_freq_hz(mode) << ' '
+                      << contract_pixel_clock(mode) << ' '
+                      << contract_h_frequency(mode) << ' '
+                      << contract_frame_width(mode) << ' '
+                      << height << ' ' << full << ' '
+                      << contract_is_interlaced(mode, h) << ' '
+                      << contract_field_parity(mode, field, reverse) << ' '
                       << contract_initial_subcarrier_phase_frac(
-                             size, fps, field, pc_mode, pc, sc_mode, 0, h_mode, horizontal, v_mode, vertical,
-                             timing_profile_field_adjustment(mode, 0), reverse, vec3(0), vec3(0),
-                             timing_profile_pixel_ratio(mode), phase, timing_profile_field_clock_numerators(mode),
-                             timing_profile_field_clock_denominators(mode), timing_profile_first_field_odd(mode, -1),
+                             mode, h, field, reverse, phase,
                              receiver_override > 0.5 ? vec3(3, 575611, 0) : vec3(-1)) << ' '
-                      << contract_initial_field_phase_frac(size, fps, field, pc_mode, pc, sc_mode, 0,
-                                                           h_mode, horizontal, v_mode, vertical, phase) << ' '
                       << timing_profile_vertical_sync_lines(mode, -1) << ' '
                       << timing_profile_horizontal_sync_cycles(mode, -1) << ' '
                       << timing_profile_top_blank_lines(mode, -1) << ' '
-                      << contract_fs_original(fps, sc_mode, 0, pc_mode, pc) << ' '
-                      << contract_clocks_per_line(fps, sc_mode, 0, pc_mode, pc, h_mode, horizontal) << ' '
-                      << contract_working_sample_rate(fps, sc_mode, 0, pc_mode, pc, h_mode, horizontal, 32) << ' '
-                      << contract_output_sample_rate(fps, sc_mode, 0, pc_mode, pc, h_mode, horizontal, 32, 16) << ' '
-                      << timing_profile_rate_width(mode, contract_working_frame_width(
-                             fps, sc_mode, 0, pc_mode, pc, h_mode, horizontal, 32), 32) << ' '
-                      << timing_profile_rate_width(mode, contract_output_frame_width(
-                             fps, sc_mode, 0, pc_mode, pc, h_mode, horizontal, 32, 16), 16) << '\n';
+                      << contract_fs_original(mode) << ' '
+                      << contract_clocks_per_line(mode) << ' '
+                      << contract_working_sample_rate(mode, 32) << ' '
+                      << contract_output_sample_rate(mode, 32, 16) << ' '
+                      << contract_working_frame_width(mode, 32) << ' '
+                      << contract_output_frame_width(mode, 32, 16) << '\n';
+        } else if (kind == 'Q') {
+            std::cout << contract_working_sample_rate(mode, 0) << ' '
+                      << contract_output_sample_rate(mode, 0, 0) << ' '
+                      << contract_output_sample_rate(mode, 32, 0) << ' '
+                      << contract_output_frame_width(mode, 0, 0) << ' '
+                      << contract_output_sample_rate(mode, 0, 25.175) << ' '
+                      << contract_output_frame_width(mode, 0, 25.175) << '\n';
         } else if (kind == 'P') {
             double width;
             float x, y;
             std::cin >> width >> x >> y;
             std::cout << timing_profile_presentation_fits(mode, h, field, reverse, width,
-                                                          contract_frame_width(fps, sc_mode, 0, pc_mode, pc,
-                                                                               h_mode, horizontal),
+                                                          contract_frame_width(mode),
                                                           vertical, vec2(x, y)) << '\n';
         } else if (kind == 'R') {
             double width;
@@ -281,9 +279,6 @@ class TimingCatalogTests(unittest.TestCase):
                                         phase_carrier = Fraction(3575611) if receiver_override else carrier
                                         phase = float((elapsed * phase_carrier / pixel_clock
                                                        + fraction(mode['initial_phase_degrees'] + offset) / 360) % 1)
-                                        field_phase = float((
-                                            (fraction(lines['odd' if parity else 'even']) * mode['clocks_per_line'] % 1)
-                                            * field + fraction(mode['initial_phase_degrees'] + offset) / 360) % 1)
                                         cases.append(f'T {profile["id"]} {width} {height} {fps} {r525} {r625} '
                                                      f'{selection} {field} {reverse} {offset} {receiver_override}\n')
                                         pair = mode.get('line_clocks')
@@ -298,7 +293,7 @@ class TimingCatalogTests(unittest.TestCase):
                                              lines['odd' if parity else 'even'],
                                              sum(lines.values()) if scan == 'interlaced'
                                              else lines['odd' if parity else 'even'],
-                                             int(scan == 'interlaced'), parity, phase, field_phase,
+                                             int(scan == 'interlaced'), parity, phase,
                                              raster['vertical_sync_lines'],
                                              raster['horizontal_sync_cycles'],
                                              raster['vertical_sync_lines'] + raster['vertical_back_porch_lines'],
@@ -310,18 +305,58 @@ class TimingCatalogTests(unittest.TestCase):
             with self.subTest(case=case):
                 self.assertEqual(len(actual), len(wanted))
                 for index, (got, value) in enumerate(zip(actual, wanted)):
-                    if index in (9, 10):
+                    if index == 9:
                         tolerance = 1e-5 if case[0] == 'sfc' else 1 / 360
                         self.assertLessEqual(phase_distance(got, value), tolerance)
-                    elif index in (1, 2, 3, 14):
+                    elif index in (1, 2, 3, 13):
                         self.assertAlmostEqual(got, value, delta=max(0.01, abs(value) * 2e-6))
-                    elif index in (18, 19):
+                    elif index in (17, 18):
                         self.assertAlmostEqual(got, value, delta=1e-6)
                     else:
                         self.assertEqual(got, value, f'property {index}')
 
     def test_contract_matches_every_catalog_mode_and_output(self):
         self.check_contract(self.data, self.executable)
+
+    def test_profile_zero_contract_values_are_finite(self):
+        cases = [
+            f'T 0 256 {height} {fps} 0 0 0 {field} {reverse} 0 0\n'
+            for height, fps in ((224, 60), (480, 60), (288, 50))
+            for field in (0, 1, 4_294_967_295)
+            for reverse in (0, 1)
+        ]
+        for row in self.run_cases(cases):
+            self.assertTrue(all(math.isfinite(value) for value in row), row)
+            self.assertGreater(row[2], 0)
+            self.assertGreater(row[4], 0)
+            self.assertGreater(row[5], 0)
+            self.assertGreaterEqual(row[9], 0)
+            self.assertLess(row[9], 1)
+
+    def test_automatic_sample_rates_use_profile_clock(self):
+        cases = []
+        expected = []
+        for profile in self.data['profiles']:
+            for index, mode in enumerate(profile['modes'], 1):
+                output = next(item for item in profile['output_modes'] if mode['name'] in item['timing_modes'])
+                width, height = output['size']
+                cases.append(f'Q {profile["id"]} {width} {height} 60 0 0 {index} 0 0\n')
+                clock = (fraction(mode['pixel_clock_hz']) if 'pixel_clock_hz' in mode
+                         else fraction(mode['subcarrier_hz']) * fraction(mode['pixel_clock_multiplier']))
+                line_width = max(mode['line_clocks'].values()) if 'line_clocks' in mode else mode['clocks_per_line']
+                expected.append((float(clock), line_width))
+        for row, (clock, line_width) in zip(self.run_cases(cases), expected):
+            self.assertAlmostEqual(row[0], clock, delta=max(0.01, clock * 2e-6))
+            self.assertAlmostEqual(row[1], clock, delta=max(0.01, clock * 2e-6))
+            self.assertEqual(row[2], 32_000_000)
+            self.assertEqual(row[3], line_width)
+            self.assertAlmostEqual(row[4], 25_175_000, delta=2)
+            self.assertAlmostEqual(row[5], line_width * 25_175_000 / clock, delta=0.001)
+
+    def test_invalid_modes_propagate_with_explicit_sample_rates(self):
+        cases = [f'I {mode} 256 224 60 0 0 0 0 0\n' for mode in (-1, 999)]
+        for row in self.run_cases(cases):
+            self.assertTrue(all(math.isnan(value) for value in row), row)
 
     def test_valid_catalog_changes_reach_contract(self):
         data = copy.deepcopy(self.data)
@@ -374,7 +409,14 @@ class TimingCatalogTests(unittest.TestCase):
                             choice = next((o for o in reversed(choices) if width >= o['width']), choices[0])
                         nominal, factor = choice['width'], choice['clock_factor']
                     else:
-                        nominal, factor = width, 1
+                        pair = mode.get('line_clocks')
+                        line = sum(pair.values()) / 2 if pair else mode['clocks_per_line']
+                        minimum_line = min(pair.values()) if pair else mode['clocks_per_line']
+                        available = (minimum_line - raster['horizontal_sync_cycles']
+                                     - raster['horizontal_back_porch_cycles'])
+                        nominal = width
+                        factor = max(1, min(math.floor(line * 0.828 / max(width, 1) + 0.5),
+                                            math.floor(available / max(width, 1))))
                     top = (raster['vertical_sync_lines'] + raster['vertical_back_porch_lines']
                            + math.floor((raster['active_field_lines'] - source_height) / 2)
                            if 'active_field_lines' in raster else -1)
@@ -389,6 +431,27 @@ class TimingCatalogTests(unittest.TestCase):
         for actual, (case, wanted) in zip(self.run_cases(cases), expected):
             with self.subTest(case=case):
                 self.assertEqual(actual, wanted)
+
+    def test_sfc_and_generic_clock_factors_fit_active_raster(self):
+        cases, expected = [], []
+        for profile in self.data['profiles']:
+            if profile['name'] not in ('sfc', 'canonical'):
+                continue
+            widths = (254, 256, 508, 512) if profile['name'] == 'sfc' else (256, 320, 640, 720)
+            for index, mode in enumerate(profile['modes'], 1):
+                raster = mode['raster']
+                available = (mode['clocks_per_line'] - raster['horizontal_sync_cycles']
+                             - raster['horizontal_back_porch_cycles'])
+                for width in widths:
+                    cases.append(f'H {profile["id"]} {width} 224 60 0 0 {index} 0 0\n')
+                    expected.append((profile['name'], mode['name'], width, available))
+        for actual, (profile, mode, width, available) in zip(self.run_cases(cases), expected):
+            with self.subTest(profile=profile, mode=mode, width=width):
+                factor = actual[1]
+                self.assertGreaterEqual(factor, 1)
+                self.assertLessEqual(width * factor, available)
+                if profile == 'sfc':
+                    self.assertEqual(factor, 4 if width <= 256 else 2)
 
     def test_raster_boundaries_follow_catalog(self):
         cases, expected = [], []

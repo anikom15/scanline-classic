@@ -59,7 +59,6 @@ can be worth testing even when the larger feature also has a visual effect.
 - [ ] Extend the JSON-driven harness to cover currently unasserted contract
   outputs where relevant: `contract_data_length`,
   `contract_pixel_packed_width`, `contract_pixel_texture_fits`,
-  `contract_display_frame_width`, `contract_line_carry_clocks`,
   `contract_frame_width_at_sample_rate`, and `contract_hsync_sample_offset`.
   Check packed capacity and rounding boundaries, and derive deskew from the
   physical line boundary rather than a rounded stored sample boundary.

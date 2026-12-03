@@ -35,7 +35,6 @@
 
 #include "include/common.inc"
 #include "include/color.inc"
-#include "include/contract.inc"
 #include "include/dsp.inc"
 #include "include/window.inc"
 #include "include/zoh.inc"
@@ -43,6 +42,7 @@
 #include "menus/parameters/display-ypbpr.inc"
 #include "menus/parameters/display-rgb-amp.inc"
 #pragma include_optional "../config/options.cfg"
+#include "include/contract.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 #include "menus/parameters/user-uncommon.inc"
