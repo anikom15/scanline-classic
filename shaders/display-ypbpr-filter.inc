@@ -1,4 +1,4 @@
-// Filename: display-component-filter.inc
+// Filename: display-ypbpr-filter.inc
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -23,7 +23,7 @@
 // Implements a polyphase decimator with Kaiser-windowed sinc low-pass prototypes,
 // following the same sample-domain resampling model as `display-rgb.slang`.
 // Separate filter designs are used for luma (Y) and chroma (C), based on the
-// corresponding cutoff and stopband parameters in `display-component.inc`.
+// corresponding cutoff and stopband parameters in `display-ypbpr.inc`.
 //
 // After resampling/filtering in the component domain, gain/bias are
 // applied, the signal is decoded to RGB, and the final RGB amplifier plus

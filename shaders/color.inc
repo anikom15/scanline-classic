@@ -110,6 +110,7 @@ mat3 LMS_TO_XYZ = mat3(
     -0.1470543, 0.5183603, 0.0400428,
     0.1599627, 0.0492912, 0.9684867);
 
+// Legacy 1953 NTSC YIQ transform.
 mat3 RGB_TO_YIQ = mat3(
     0.299,  0.5959,  0.2115,
     0.587, -0.2746, -0.5227,
@@ -131,9 +132,6 @@ mat3 YPbPr_TO_RGB = mat3(
     1.402, -0.714136, 0.0);
 
 const vec3 RGB_TO_Y_601 = vec3(0.299, 0.587, 0.114);
-
-#define RGB_TO_YUV RGB_TO_YPbPr
-#define YUV_TO_RGB YPbPr_TO_RGB
 
 mat3 RGB_TO_YCbCr = mat3(
     0.2126, -0.1146,  0.5,
@@ -336,8 +334,8 @@ mat3 zhai2018_cat16(vec3 ref_XYZ, vec3 tgt_XYZ, float d)
     return cat16_M_inv * D * cat16_M;
 }
 
-// Convert RGB to selected luma-chroma space.
-// Outputs Y, (R-Y), (B-Y)
+// Convert RGB to baseband YCC luma-chroma space.
+// YCC has ambiguous/arbitrary scaling; YBR means unscaled Y, B-Y, R-Y.
 // May need additional scaling for certain use cases
 vec3 rgb_to_luma_chroma(vec3 rgb)
 {
@@ -345,13 +343,13 @@ vec3 rgb_to_luma_chroma(vec3 rgb)
     return vec3(y, rgb.r - y, rgb.b - y);
 }
 
-// Convert Y, (R-Y), (B-Y) back to RGB
-// (R-Y) and (B-Y) must be scaled before use
-vec3 luma_chroma_to_rgb(vec3 ycc)
+// Convert YCC Y, (R-Y), (B-Y) back to RGB.
+// (R-Y) and (B-Y) must be scaled before use.
+vec3 luma_chroma_to_rgb(vec3 yuv)
 {
-    float y = ycc.x;
-    float r = ycc.y + y;
-    float b = ycc.z + y;
+    float y = yuv.x;
+    float r = yuv.y + y;
+    float b = yuv.z + y;
     float g = (y - RGB_TO_Y_601.r * r - RGB_TO_Y_601.b * b) / RGB_TO_Y_601.g;
     return vec3(r, g, b);
 }

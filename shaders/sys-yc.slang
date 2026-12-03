@@ -22,4 +22,4 @@
 #pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
 #endif
 
-#include "sys-component-yc-common.inc"
+#include "sys-ybr-yc-common.inc"

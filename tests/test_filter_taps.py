@@ -579,8 +579,8 @@ int main() {
 
     def test_sys_yc_luma_filter_uses_fixed_3_db_shared_component_design(self):
         shader = (ROOT / 'shaders' / 'sys-yc-luma-filter.slang').read_text(encoding='utf-8')
-        menu = (ROOT / 'shaders' / 'menus' / 'parameters' / 'sys-component.inc').read_text(encoding='utf-8')
-        self.assertIn('#include "menus/parameters/sys-component.inc"', shader)
+        menu = (ROOT / 'shaders' / 'menus' / 'parameters' / 'sys-ybr.inc').read_text(encoding='utf-8')
+        self.assertIn('#include "menus/parameters/sys-ybr.inc"', shader)
         self.assertNotIn('menus/parameters/sys-yc-luma-filter.inc', shader)
         self.assertIn('config.SYS_BANDWIDTH_Y', shader)
         self.assertIn('const float SYS_COMPONENT_FILTER_ATTENUATION_DB = 3.0;', shader)
@@ -592,7 +592,7 @@ int main() {
         self.assertIn('yc = mix(cv, yc, SVIDEO);', shader)
 
     def test_sys_yc_pipelines_use_split_filters(self):
-        for filename in ('rgb-yc.json', 'rgb-yc-composite.json', 'rgb-yc-composite-iq.json'):
+        for filename in ('rgb-yc.json', 'rgb-yc-cv.json', 'rgb-yc-cv-iq.json'):
             pipeline = json.loads(
                 (ROOT / 'presetdata' / 'pipelines' / 'sys' / filename).read_text(encoding='utf-8'))
             shaders = pipeline['shaders']
@@ -601,7 +601,7 @@ int main() {
             self.assertLess(list(shaders).index('filter-c'), list(shaders).index('filter-y'))
 
     def test_display_composite_uses_carrier_amplitude_scale(self):
-        shader = (ROOT / 'shaders' / 'display-composite.slang').read_text(encoding='utf-8')
+        shader = (ROOT / 'shaders' / 'display-cv.slang').read_text(encoding='utf-8')
         self.assertIn('composite - notch_component', shader)
         self.assertIn('gaussian_dc_orthogonal_notch(', shader)
         self.assertIn('#include "bandpass.inc"', shader)
@@ -732,7 +732,7 @@ int main() {
 
     def test_individual_debug_bypass_controls_exist(self):
         sys_shader = (ROOT / 'shaders' / 'sys-yc-chroma-filter.slang').read_text(encoding='utf-8')
-        display_shader = (ROOT / 'shaders' / 'display-composite.slang').read_text(encoding='utf-8')
+        display_shader = (ROOT / 'shaders' / 'display-cv.slang').read_text(encoding='utf-8')
         self.assertIn('SYS_YC_NOTCH_BYPASS "Bypass Y notch filter"', sys_shader)
         self.assertIn('SYS_YC_BANDPASS_BYPASS "Bypass Y/C bandpass filtering"', sys_shader)
         self.assertIn('config.SYS_YC_NOTCH_BYPASS < 0.5', sys_shader)
@@ -751,8 +751,8 @@ int main() {
         self.assertEqual(count, 1)
         common.write_text(text, encoding='utf-8')
         changed = self.results()
-        self.assertGreater(changed['sys-component.slang']['Gaussian'],
-                           original['sys-component.slang']['Gaussian'])
+        self.assertGreater(changed['sys-ybr.slang']['Gaussian'],
+                           original['sys-ybr.slang']['Gaussian'])
         self.assertGreater(changed['sys-bandlimit.slang']['Butterworth'],
                            original['sys-bandlimit.slang']['Butterworth'])
         window = self.root / 'shaders' / 'window.inc'
@@ -838,23 +838,23 @@ int main() {
         self.assertLess(changed['secondary Gaussian'], baseline['secondary Gaussian'])
 
     def test_composite_cap_tracks_width_and_working_rate(self):
-        baseline = self.results()['display-composite.slang']['Gaussian']
-        menu = self.root / 'shaders' / 'menus' / 'parameters' / 'display-composite.inc'
+        baseline = self.results()['display-cv.slang']['Gaussian']
+        menu = self.root / 'shaders' / 'menus' / 'parameters' / 'display-cv.inc'
         text = menu.read_text(encoding='utf-8')
-        shader = (self.root / 'shaders' / 'display-composite.slang').read_text(encoding='utf-8')
+        shader = (self.root / 'shaders' / 'display-cv.slang').read_text(encoding='utf-8')
         self.assertNotIn('DISPLAY_BANDPASS_ATTEN_DB', text)
         self.assertNotIn('DISPLAY_BANDPASS_ATTEN_DB', shader)
         self.assertIn('const float DISPLAY_COMPOSITE_FILTER_ATTENUATION_DB = 3.0;', shader)
         self.assertEqual(baseline, _gaussian_taps(_sigma(0.15e6, 3.0), 32.0e6, 0.01))
         menu.write_text(text.replace('1.3 0.3 3.0 0.01', '1.3 0.2 3.0 0.01'),
                         encoding='utf-8')
-        self.assertGreater(self.results()['display-composite.slang']['Gaussian'], baseline)
+        self.assertGreater(self.results()['display-cv.slang']['Gaussian'], baseline)
         menu.write_text(text, encoding='utf-8')
         with patch('scripts.generate_filter_taps.SYSTEM_DSP_HZ', 16.0e6):
-            self.assertLess(self.results()['display-composite.slang']['Gaussian'], baseline)
+            self.assertLess(self.results()['display-cv.slang']['Gaussian'], baseline)
 
     def test_rejects_unstable_system_bandwidth_range(self):
-        menu = self.root / 'shaders' / 'menus' / 'parameters' / 'sys-component.inc'
+        menu = self.root / 'shaders' / 'menus' / 'parameters' / 'sys-ybr.inc'
         text = menu.read_text(encoding='utf-8')
         text, count = re.subn(
             r'(#pragma parameter SYS_BANDWIDTH_Y\s+"[^"]+"\s+)[^\n]+',
@@ -888,7 +888,7 @@ int main() {
         self.assertFalse((self.root / 'shaders' / 'timing-profiles.inc').exists())
         for shader, designs in self.results().items():
             self.assertIn(f'{shader}: {max(designs.values())}', log.getvalue())
-        self.assertIn('display-component.slang and display-svideo-filter.slang', log.getvalue())
+        self.assertIn('display-ypbpr.slang and display-yc-filter.slang', log.getvalue())
         self.assertIn('sharpen.slang: 49 (primary Gaussian 33, secondary Gaussian 49)',
                       log.getvalue())
 

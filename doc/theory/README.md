@@ -28,7 +28,7 @@ Comprehensive coverage of cathode ray tube display technology:
 ### [ntsc.md](ntsc.md) — NTSC Composite Video Theory
 Detailed analysis of the National Television System Committee color encoding standard:
 - Historical context and design constraints
-- YIQ colorspace and quadrature amplitude modulation
+- Legacy NTSC I/Q encoding and quadrature amplitude modulation
 - Subcarrier frequency selection (3.579545 MHz) and interleaving
 - Bandwidth allocation and Y/C spectrum overlap
 - Color burst synchronization
@@ -43,7 +43,7 @@ Detailed analysis of the National Television System Committee color encoding sta
 ### [pal.md](pal.md) — PAL Composite Video Theory
 In-depth examination of the Phase Alternating Line standard:
 - PAL's phase alternation mechanism and error correction
-- YUV colorspace encoding
+- PAL-scaled YUV component encoding
 - Subcarrier frequency (4.43361875 MHz) and 4-line pattern
 - Delay-line demodulation for hue stability
 - PAL variants (PAL-B/G/I/D/K/M/N) by region

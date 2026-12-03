@@ -2,10 +2,10 @@
     "shaders" : {
         "amp" : "sys-rgb-amp",
         "sys-bandlimit" : "sys-bandlimit",
-        "component" : "sys-component",
-        "mod" : "composite-mod",
-        "prefilter" : "composite-prefilter",
-        "demod" : "composite-demod",
+        "component" : "sys-ybr",
+        "mod" : "cv-mod",
+        "prefilter" : "cv-prefilter",
+        "demod" : "cv-demod",
         "disp-bandlimit" : "display-rgb-bandlimit",
         "limiter" : "limiter"
     },

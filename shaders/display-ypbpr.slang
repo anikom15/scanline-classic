@@ -1,6 +1,6 @@
 #version 450
 
-// Filename: display-svideo-filter.slang
+// Filename: display-ypbpr.slang
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -17,21 +17,21 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Display-side S-Video decoder II, filter
-// ---------------------------------------
+// Display-side component decoder
+// ------------------------------
 // Input: Real YPbPr voltage
 // Output: Real RGB voltage
 //
 // Implements a polyphase decimator with Kaiser-windowed sinc low-pass prototypes,
 // following the same sample-domain resampling model as `display-rgb.slang`.
-// Separate filter designs are used for luma (Y) and chroma (C), based on the
-// corresponding cutoff and stopband parameters in `display-svideo.inc`.
+// Separate filter designs are used for luma (Y) and chroma (Pb/Pr), based on the
+// corresponding cutoff and stopband parameters in `display-ypbpr.inc`.
 //
-// After resampling/filtering in the Y/C domain, component gain/bias are
+// After resampling/filtering in the YPbPr domain, component gain/bias are
 // applied, the signal is decoded to RGB, and the final RGB amplifier plus
 // blue-only toggle are applied.
 
-#pragma name DisplaySVideo
+#pragma name DisplayComponent
 #pragma format R16G16B16A16_SFLOAT
 
 #include "common.inc"
@@ -41,7 +41,7 @@
 #include "window.inc"
 #include "zoh.inc"
 
-#include "menus/parameters/display-svideo.inc"
+#include "menus/parameters/display-ypbpr.inc"
 #include "menus/parameters/display-rgb-amp.inc"
 #pragma include_optional "../config/options.cfg"
 #include "menus/parameters/region-select.inc"
@@ -50,12 +50,12 @@
 
 
 #ifdef OPTION_DEBUG
-#pragma parameter DEBUG_DISPLAY_SVIDEO_FILTER_HEADER " —— Debug Display S-Video Filter —— " 0.0 0.0 0.0 0.0
-#pragma parameter DISPLAY_COMPONENT_BYPASS "Bypass display S-Video stage" 0.0 0.0 1.0 1.0
-#pragma parameter DISPLAY_COMPONENT_FILTER_BYPASS "Bypass display S-Video filter" 0.0 0.0 1.0 1.0
+#pragma parameter DEBUG_DISPLAY_COMPONENT_HEADER " —— Debug Display Component —— " 0.0 0.0 0.0 0.0
+#pragma parameter DISPLAY_COMPONENT_BYPASS "Bypass display component stage" 0.0 0.0 1.0 1.0
+#pragma parameter DISPLAY_COMPONENT_FILTER_BYPASS "Bypass display component filter" 0.0 0.0 1.0 1.0
 #pragma parameter DESKEW_BYPASS "Bypass integrated deskew" 0.0 0.0 1.0 1.0
 #endif  // OPTION_DEBUG
 
-#define SVIDEO_INPUT
+#define COMPONENT_INPUT
 
-#include "display-component-filter.inc"
+#include "display-ypbpr-filter.inc"

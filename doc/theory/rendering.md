@@ -171,8 +171,8 @@ Its dB setting specifies the fundamental's amplitude relative to unit voltage.
 - **Pass 5**: `iq-filter.slang` (VSB/IQ channel shaping)
 - **Pass 6**: `iq-noise.slang` (AWGN/ghost/impulse/jitter injection)
 - **Pass 7**: `iq-demod.slang` (IQ demod back to baseband)
-- **Pass 8**: `composite-prefilter.slang` (Y/C separation prefilter)
-- **Pass 9**: `composite-demod.slang` (composite decode to display RGB-like signal)
+- **Pass 8**: `cv-prefilter.slang` (Y/C separation prefilter)
+- **Pass 9**: `cv-demod.slang` (CV decode to display RGB-like signal)
 
 **Physical model rationale**: this stage emulates transmission, modulation, noise, and decoder electronics before any light-domain assumptions are made.
 

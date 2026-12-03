@@ -52,7 +52,7 @@ This document focuses primarily on PAL-B/G/I, the most common variants.
 
 ### Colorspace Transformation
 
-PAL uses YUV colorspace (also called YPbPr or Y(R-Y)(B-Y) in analog contexts):
+PAL uses scaled YUV component data. YPbPr is an analog component format, YBR is unscaled Y, B-Y, R-Y, and YUV is not synonymous with either.
 
 $$
 \begin{bmatrix} Y \\ U \\ V \end{bmatrix} = \begin{bmatrix}

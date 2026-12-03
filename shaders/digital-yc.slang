@@ -1,6 +1,6 @@
 #version 450
 
-// Filename: digital-svideo.slang
+// Filename: digital-yc.slang
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -35,7 +35,7 @@
 #include "digital.inc"
 #include "modulation.inc"
 
-#include "menus/parameters/digital-component.inc"
+#include "menus/parameters/digital-ycbcr.inc"
 #pragma include_optional "../config/options.cfg"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"

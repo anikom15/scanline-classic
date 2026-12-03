@@ -1,6 +1,6 @@
 #version 450
 
-// Filename: display-composite.slang
+// Filename: display-cv.slang
 //
 // Copyright (C) 2025 W. M. Martinez
 //
@@ -31,7 +31,7 @@
 #include "dsp.inc"
 #include "comb.inc"
 
-#include "menus/parameters/display-composite.inc"
+#include "menus/parameters/display-cv.inc"
 #pragma include_optional "../config/options.cfg"
 #include "region-select.inc"
 #include "menus/parameters/region-select.inc"

@@ -1,19 +1,14 @@
 {
     "shaders" : {
         "frame" : "frameh",
-        "sync" : "sys-sync",
+        "sync": "sys-sync",
         "noise-dac" : "noise-dac",
         "noise-trace" : "noise-trace",
         "bandlimit" : "sys-bandlimit",
-        "component" : "sys-component",
-        "mod" : "sys-component-yc",
+        "component" : "sys-ybr",
+        "mod" : "sys-ybr-yc",
         "amp" : "sys-cv-amp",
-        "noise-cv" : "noise-txrx-dsp",
-        "cv-iq" : "cv-rf-iq",
-        "iq-tx-filter" : "iq-tx-filter",
-        "noise-txrx" : "noise-txrx-iq",
-        "iq-rx-filter" : "iq-rx-filter",
-        "iq-cv" : "iq-rf-cv"
+        "noise-txrx" : "noise-txrx-dsp"
     },
     "options" : {
         "frame" : {

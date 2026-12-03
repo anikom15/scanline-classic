@@ -306,7 +306,7 @@ proof that they are free.
   measurements, and RetroArch visual validation remain open.
 - Normal, debug, non-default-region and combined variants of the affected production
   paths have been linked where existing sources allow it. Independent baseline
-  compilation also fails for `composite-demod` and `digital-ycc-filter`
+  compilation also fails for `composite-demod` and `digital-ycbcr-filter`
   (missing `sigma_tb`), `composite-prefilter` (missing `FrameHSize`),
   `iq-demod` and `iq-filter` (missing `sinc_lowpass_hamming`), and `filter`
   and `noise-svideo` (missing includes).

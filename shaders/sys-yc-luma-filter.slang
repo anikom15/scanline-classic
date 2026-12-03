@@ -29,7 +29,7 @@
 #include "contract.inc"
 #include "dsp.inc"
 
-#include "menus/parameters/sys-component.inc"
+#include "menus/parameters/sys-ybr.inc"
 #pragma include_optional "../config/options.cfg"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-encode.inc"

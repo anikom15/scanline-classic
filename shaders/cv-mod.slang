@@ -1,6 +1,6 @@
 #version 450
 
-// Filename: composite-mod.slang
+// Filename: cv-mod.slang
 //
 // Copyright (C) 2025 W. M. Martinez
 //
@@ -19,8 +19,8 @@
 //
 // Composite modulation: RGB/YC → composite baseband (R channel)
 // -------------------------------------------------------------
-// Input: Component voltage signal (from sys-component.slang)
-// Output: Composite baseband (R16_SFLOAT, R channel)
+// Input: YBR component voltage signal
+// Output: CV baseband (R16_SFLOAT, R channel)
 
 #pragma name CompositeMod
 #pragma format R16_SFLOAT

@@ -139,15 +139,16 @@ int main() {
             subprocess.run([compiler, '-std=c++17', '-O0', str(cpp), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
 
-    def test_ntsc_conversion_only_applies_to_525_line_input(self):
+    def test_ntsc_conversion_uses_refresh_rate_weight(self):
         compiler = shutil.which('g++')
         if compiler is None:
             self.skipTest('g++ is required to exercise shader functions')
         source = (ROOT / 'shaders' / 'display-rgb-amp.slang').read_text(encoding='utf-8')
         vertex, fragment = source.split('#pragma stage vertex', 1)[1].split('#pragma stage fragment', 1)
         main = shader_function(vertex, 'void main()').replace('void main()', 'void render_vertex()', 1)
-        self.assertIn('mix(color, correctionMatrix * color, NTSC_CONVERSION)', fragment)
+        self.assertIn('mix(color, correctionMatrix * color, conversionWeight)', fragment)
         harness = r'''
+#include <cmath>
 #include <initializer_list>
 #include <stdexcept>
 struct vec2 {
@@ -164,7 +165,7 @@ struct vec3 {
 struct vec4 {};
 struct mat3 { float value; mat3(float a=1): value(a) {} };
 mat3 operator*(mat3 a, mat3 b) { return mat3(a.value*b.value); }
-vec3 operator*(mat3, vec3 a) { return a; }
+vec3 operator*(mat3 a, vec3 b) { return vec3(a.value*b.x, a.value*b.y, a.value*b.z); }
 vec4 operator*(int, vec4 a) { return a; }
 struct Colorimetry {
     vec2 red_xy, green_xy, blue_xy, white_xy;
@@ -172,8 +173,8 @@ struct Colorimetry {
     Colorimetry() = default;
 };
 vec3 xyY_to_XYZ(vec3 a) { return a; }
-mat3 get_RGB_to_XYZ(vec3, vec3, vec3, vec3) { return mat3(1); }
-mat3 bradford_linear(vec3, vec3) { return mat3(2); }
+mat3 get_RGB_to_XYZ(vec3 red, vec3, vec3, vec3) { return mat3(red.x); }
+mat3 bradford_linear(vec3, vec3) { return mat3(1); }
 mat3 inverse(mat3 a) { return mat3(1/a.value); }
 float db_to_linear(float) { return 1; }
 const mat3 NTSC_TO_XYZ(1);
@@ -182,9 +183,10 @@ vec4 gl_Position, Position;
 vec2 vTexCoord, TexCoord;
 vec3 rgbGain, rgbBias;
 mat3 correctionMatrix;
+float conversionWeight;
 struct { int MVP; } global;
 struct { float OriginalFPS; } config;
-float NTSC_CONVERSION, NTSC_CONVERSION_WEIGHT=0.8f, COLORIMETRY_PRESET=1;
+float DISPLAY_CONVERSION, CONVERSION_WEIGHT_60=0.8f, CONVERSION_WEIGHT_50=0.4f, COLORIMETRY_PRESET=1;
 float R_X=0, R_Y=0, G_X=0, G_Y=0, B_X=0, B_Y=0, W_X=0, W_Y=0;
 float DISPLAY_GAIN_R=0, DISPLAY_GAIN_G=0, DISPLAY_GAIN_B=0;
 float DISPLAY_BIAS_R=0, DISPLAY_BIAS_G=0, DISPLAY_BIAS_B=0;
@@ -194,11 +196,15 @@ int main() {
     for (float fps : {50.0f, 55.0f, 55.01f, 59.94f}) {
         for (float enabled : {0.0f, 1.0f}) {
             config.OriginalFPS = fps;
-            NTSC_CONVERSION = enabled;
+            DISPLAY_CONVERSION = enabled;
             render_vertex();
-            float expected = enabled > 0.5f && fps > 55.0f ? 2.0f : 1.0f;
-            if (correctionMatrix.value != expected)
-                throw std::runtime_error("incorrect NTSC conversion gating");
+            float expected_weight = fps > 55.0f ? CONVERSION_WEIGHT_60 : CONVERSION_WEIGHT_50;
+            if (std::fabs(conversionWeight - expected_weight) > 1e-6f)
+                throw std::runtime_error("incorrect refresh-rate conversion weight");
+            float expected_red = 0.670f + (0.630f - 0.670f) * expected_weight;
+            float expected_matrix = enabled > 0.5f ? 1.0f / expected_red : 1.0f;
+            if (std::fabs(correctionMatrix.value - expected_matrix) > 1e-6f)
+                throw std::runtime_error("incorrect display conversion matrix");
         }
     }
 }
@@ -472,7 +478,7 @@ int main() {
         compiler = shutil.which('g++')
         if compiler is None:
             self.skipTest('g++ is required to exercise shader functions')
-        shader = (ROOT / 'shaders' / 'sys-component-yc-common.inc').read_text(encoding='utf-8')
+        shader = (ROOT / 'shaders' / 'sys-ybr-yc-common.inc').read_text(encoding='utf-8')
         dsp = (ROOT / 'shaders' / 'dsp.inc').read_text(encoding='utf-8')
         functions = '\n'.join((
             shader_function(dsp, 'float carrier_phase('),
@@ -747,7 +753,7 @@ int main() {
         compiler = shutil.which('g++')
         if compiler is None:
             self.skipTest('g++ is required to exercise shader functions')
-        shader = (ROOT / 'shaders' / 'sys-component-yc-common.inc').read_text(encoding='utf-8')
+        shader = (ROOT / 'shaders' / 'sys-ybr-yc-common.inc').read_text(encoding='utf-8')
         profiles = timing_profile_source()
         fragment = shader.split('#pragma stage fragment', 1)[1]
         harness = r'''
@@ -960,7 +966,7 @@ int main() {
         compiler = shutil.which('g++')
         if compiler is None:
             self.skipTest('g++ is required to exercise shader functions')
-        shader = (ROOT / 'shaders' / 'display-component-filter.inc').read_text(encoding='utf-8')
+        shader = (ROOT / 'shaders' / 'display-ypbpr-filter.inc').read_text(encoding='utf-8')
         profiles = timing_profile_source()
         contract = (ROOT / 'shaders' / 'contract.inc').read_text(encoding='utf-8')
         fragment = shader.split('#pragma stage fragment', 1)[1]
@@ -1312,8 +1318,8 @@ int main() {
         width = canonical_pal_width(16.0e6)
         for pipeline, stage in (
                 ('crt-rgb-sd.json', 'input'),
-                ('crt-svideo-sd.json', 'filter'),
-                ('crt-composite-sd.json', 'filter')):
+                ('crt-yc-sd.json', 'filter'),
+                ('crt-cv-sd.json', 'filter')):
             with self.subTest(pipeline=pipeline):
                 settings = load_json('presetdata', 'pipelines', 'disp', pipeline)['options'][stage]
                 self.assertEqual(settings['scale_type'], ['absolute', 'absolute'])

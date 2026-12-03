@@ -3,15 +3,15 @@
         "frame" : "frameh",
         "special" : "famicom-special",
         "filter" : "filter",
-        "prefilter" : "composite-prefilter",
-        "demod" : "composite-demod",
+        "prefilter" : "cv-prefilter",
+        "demod" : "cv-demod",
         "disp-bandlimit" : "display-rgb-bandlimit",
         "limiter" : "limiter"
     },
     "options" : {
         "frame" : {
             "scale_type" : ["absolute", "source"],
-            "scale" : [2728.0, 1.0]
+            "scale" : [3410.0, 1.0]
         }
     }
 }

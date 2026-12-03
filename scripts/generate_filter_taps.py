@@ -338,14 +338,14 @@ def calculate_filter_taps(root):
     rgb_gaussian_threshold, rgb_butterworth_threshold = _truncation_thresholds(
         shaders / 'sys-bandlimit.inc', thresholds)
     component_gaussian_threshold, component_butterworth_threshold = _truncation_thresholds(
-        shaders / 'sys-component.slang', thresholds)
+        shaders / 'sys-ybr.slang', thresholds)
     yc_chroma_gaussian_threshold, yc_chroma_butterworth_threshold = _truncation_thresholds(
         shaders / 'sys-yc-chroma-filter.slang', thresholds)
     yc_luma_gaussian_threshold, yc_luma_butterworth_threshold = _truncation_thresholds(
         shaders / 'sys-yc-luma-filter.slang', thresholds)
-    composite_calls = _gaussian_thresholds(shaders / 'display-composite.slang', thresholds)
+    composite_calls = _gaussian_thresholds(shaders / 'display-cv.slang', thresholds)
     if len(composite_calls) != 1:
-        raise ValueError("Expected one Gaussian truncation threshold in display-composite.slang")
+        raise ValueError("Expected one Gaussian truncation threshold in display-cv.slang")
     composite_threshold = composite_calls[0][1]
 
     rgb_menu = menus / 'sys-rgb.inc'
@@ -368,7 +368,7 @@ def calculate_filter_taps(root):
             cutoff, 3.0, PIXEL_CLOCK_HZ, rgb_butterworth_threshold, eps,
             guarded_sigma=False, clamp_cutoff=False, bypass_zero=False))
 
-    component_menu = menus / 'sys-component.inc'
+    component_menu = menus / 'sys-ybr.inc'
     component_gaussian = []
     component_butterworth = []
     yc_chroma_gaussian = []
@@ -407,7 +407,7 @@ def calculate_filter_taps(root):
         trap_min_cutoff, attenuation, SYSTEM_DSP_HZ, yc_chroma_butterworth_threshold, eps,
         guarded_sigma=True, clamp_cutoff=True))
 
-    composite_menu = menus / 'display-composite.inc'
+    composite_menu = menus / 'display-cv.inc'
     bandwidth_min = _parameter(composite_menu, 'DISPLAY_BANDPASS_WIDTH')[0]
     if bandwidth_min <= 0.0:
         raise ValueError("Display bandpass width range must be positive")
@@ -416,12 +416,12 @@ def calculate_filter_taps(root):
         SYSTEM_DSP_HZ, composite_threshold)
 
     min_transition = _constant(shaders / 'window.inc', 'DISPLAY_MIN_TRANSITION_WIDTH_HZ')
-    display_component = shaders / 'display-component-filter.inc'
+    display_component = shaders / 'display-ypbpr-filter.inc'
     display_rgb = shaders / 'display-rgb-filter.inc'
     component_transition = min(
         _minimum_transition(menus / menu, 'DISPLAY_CUTOFF_' + channel,
                             'DISPLAY_STOPBAND_' + channel, min_transition)
-        for menu in ('display-component.inc', 'display-svideo.inc')
+        for menu in ('display-ypbpr.inc', 'display-yc.inc')
         for channel in ('Y', 'C'))
     rgb_transition = _minimum_transition(menus / 'display-rgb-filter.inc',
                                          'DISPLAY_CUTOFF', 'DISPLAY_STOPBAND', min_transition)
@@ -452,15 +452,15 @@ def calculate_filter_taps(root):
     return [
         ('sys-bandlimit.slang', 'SYS_BANDLIMIT_MAX_TAPS',
          {'Gaussian': rgb_gaussian, 'Butterworth': rgb_butterworth}),
-        ('sys-component.slang', 'SYS_COMPONENT_MAX_TAPS',
+        ('sys-ybr.slang', 'SYS_COMPONENT_MAX_TAPS',
          {'Gaussian': max(component_gaussian), 'Butterworth': max(component_butterworth)}),
         ('sys-yc-chroma-filter.slang', 'SYS_YC_CHROMA_FILTER_MAX_TAPS',
          {'Gaussian': max(yc_chroma_gaussian), 'Butterworth': max(yc_chroma_butterworth)}),
         ('sys-yc-luma-filter.slang', 'SYS_YC_LUMA_FILTER_MAX_TAPS',
          {'Gaussian': max(yc_luma_gaussian), 'Butterworth': max(yc_luma_butterworth)}),
-        ('display-composite.slang', 'DISPLAY_COMPOSITE_MAX_TAPS',
+        ('display-cv.slang', 'DISPLAY_COMPOSITE_MAX_TAPS',
          {'Gaussian': composite_gaussian}),
-        ('display-component-filter.inc', 'DISPLAY_COMPONENT_FILTER_MAX_TAPS',
+        ('display-ypbpr-filter.inc', 'DISPLAY_COMPONENT_FILTER_MAX_TAPS',
          {'Kaiser': component_kaiser}),
         ('display-rgb-filter.slang', 'DISPLAY_RGB_FILTER_MAX_TAPS',
          {'Kaiser': rgb_kaiser}),
@@ -491,8 +491,8 @@ def generate_filter_taps(root, output_dir=None):
     for shader, symbol, designs in results:
         cap = max(designs.values())
         detail = ', '.join(f'{name} {count}' for name, count in designs.items())
-        if shader == 'display-component-filter.inc':
-            detail += '; display-component.slang and display-svideo-filter.slang'
+        if shader == 'display-ypbpr-filter.inc':
+            detail += '; display-ypbpr.slang and display-yc-filter.slang'
         print(f"  {shader}: {cap} ({detail})", flush=True)
         lines.append(f'const int {symbol} = {cap};')
     threshold = _constant(Path(root) / 'shaders' / 'common.inc', 'FILTER_THRESHOLD_ANALOG')

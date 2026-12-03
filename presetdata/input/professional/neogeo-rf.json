@@ -4,8 +4,8 @@
   "title" : "Neo Geo AES RF shader set",
   "description" : "RF provided by external modulator",
   "pipelines" : [
-    "sys/rgb-yc-composite-iq.json",
-    "disp/crt-composite-sd.json",
+    "sys/rgb-ybr-cv-iq.json",
+    "disp/crt-cv-sd.json",
     "misc/post.json"
   ],
   "parameter_sets" : [

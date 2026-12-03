@@ -80,15 +80,15 @@ These tradeoffs explain why many decoders use hybrid pipelines instead of a sing
 
 ### Notch/Bandpass Model
 
-`shaders/composite-prefilter.slang` and shared support code in `shaders/bandlimit.inc` and `shaders/modulation.inc` implement a configurable analytical notch/bandpass stage. Modulated Gaussian kernels provide smooth attenuation around the color subcarrier while keeping user control over width and attenuation targets.
+`shaders/cv-prefilter.slang` and shared support code in `shaders/bandlimit.inc` and `shaders/modulation.inc` implement a configurable analytical notch/bandpass stage. Modulated Gaussian kernels provide smooth attenuation around the color subcarrier while keeping user control over width and attenuation targets.
 
 ### Comb Model
 
-`shaders/composite-prefilter.slang` also implements line-based comb behavior by sampling adjacent-line information, applying phase-aware correction, and combining taps according to selected decode mode (`COLOR_FILTER_MODE`). This mirrors physical delay-line concepts while retaining deterministic digital control over weights and phase handling.
+`shaders/cv-prefilter.slang` also implements line-based comb behavior by sampling adjacent-line information, applying phase-aware correction, and combining taps according to selected decode mode (`COLOR_FILTER_MODE`). This mirrors physical delay-line concepts while retaining deterministic digital control over weights and phase handling.
 
 ### Decoder Integration
 
-Comb and notch outputs are used as complementary tools in the broader composite decode path (`composite-prefilter.slang` -> `composite-demod.slang`), allowing users to tune between authenticity, artifact profile, and sharpness.
+Comb and notch outputs are used as complementary tools in the broader CV decode path (`cv-prefilter.slang` -> `cv-demod.slang`), allowing users to tune between authenticity, artifact profile, and sharpness.
 
 ## Design Perspective
 

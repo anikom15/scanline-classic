@@ -1,6 +1,6 @@
 #version 450
 
-// Filename: digital-component.slang
+// Filename: digital-ycbcr.slang
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -36,7 +36,7 @@
 #include "color.inc"
 #include "digital.inc"
 
-#include "menus/parameters/digital-component.inc"
+#include "menus/parameters/digital-ycbcr.inc"
 
 #pragma include_optional "../config/options.cfg"
 

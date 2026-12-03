@@ -4,8 +4,8 @@
   "title" : "Super Famicom RF",
   "description" : "NTSC-J variant",
   "pipelines" : [
-    "sys/rgb-component-composite-iq.json",
-    "disp/crt-composite-sd.json",
+    "sys/rgb-ybr-cv-iq.json",
+    "disp/crt-cv-sd.json",
     "misc/post.json"
   ],
   "parameter_sets" : [

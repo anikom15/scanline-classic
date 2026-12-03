@@ -1,10 +1,9 @@
 {
     "shaders" : {
-        "input": "display-composite",
         "sharpen" : "sharpen",
         "limiter-yc" : "limiter-yc",
-        "demod" : "display-svideo-demod",
-        "filter" : "display-svideo-filter",
+        "input" : "display-yc-demod",
+        "filter" : "display-yc-filter",
         "limiter-rgb" : "limiter-rgb",
         "amp" : "display-rgb-amp",
         "linear" : "crt-linear",

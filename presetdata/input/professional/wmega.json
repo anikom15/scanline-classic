@@ -5,7 +5,7 @@
   "description" : "S-Video output was available on the Wondermega, but not the American Xeye",
   "pipelines" : [
     "sys/rgb-yc.json",
-    "disp/crt-svideo-sd.json",
+    "disp/crt-yc-sd.json",
     "misc/post.json"
   ],
   "parameter_sets" : [

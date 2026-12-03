@@ -1,7 +1,7 @@
 {
     "rootpath" : "../../../share",
     "parameters" : {
-        "NTSC_CONVERSION" : 1.0,
+        "DISPLAY_CONVERSION" : 1.0,
         "LIMITER_COMPRESSION_POINT" : 85.0
     }
 }

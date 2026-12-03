@@ -311,9 +311,9 @@ int main() {
     def test_noise_pipelines_read_the_send_source_directly(self):
         root = ROOT / 'presetdata' / 'pipelines' / 'sys'
         pipelines = (
-            'rgb.json', 'rgb-vga.json', 'famicom-rgb.json', 'famicom-svideo.json',
-            'rgb-yc.json', 'rgb-yc-composite.json',
-            'rgb-component-yc.json', 'rgb-component-composite.json',
+            'rgb.json', 'rgb-vga.json', 'famicom-rgb.json', 'famicom-yc.json',
+            'rgb-yc.json', 'rgb-yc-cv.json',
+            'rgb-ybr-yc.json', 'rgb-ybr-cv.json',
         )
         for name in pipelines:
             with self.subTest(pipeline=name):
@@ -339,7 +339,7 @@ int main() {
 
     def test_iq_noise_uses_half_rate_packed_geometry(self):
         pipeline = json.loads((ROOT / 'presetdata' / 'pipelines' / 'sys'
-                               / 'rgb-component-composite-iq.json').read_text(encoding='utf-8'))
+                               / 'rgb-ybr-cv-iq.json').read_text(encoding='utf-8'))
         stages = list(pipeline['shaders'].items())
         index = stages.index(('cv-iq', 'cv-rf-iq'))
         self.assertEqual(stages[index - 1:index + 5], [
@@ -1181,8 +1181,9 @@ void run_case(float height, bool interlaced, float parity, int output_width, int
         }
         else if (delta && index>=start && index<end) { line=special_line-1; clock=index-start; }
         else { int normal=index-(delta && index>=end ? delta : 0); line=normal/width; clock=normal%width; }
+        float active_width = nominal + (source_width > nominal ? 0.0f : (source_width-nominal)*0.5f);
         float left=profile>=5 ? (profile==5 ? 3412 : width+(delta && line==special_line-1 ? delta : 0))-100
-                                    -(nominal+(source_width-nominal)*0.5f)*factor
+                                    -active_width*factor
                               : profile ? 252 : (width-source_width*factor)*0.5f;
         float sx=(clock-left-(profile ? 0 : (line*(width%factor))%factor))/factor;
         bool active=line>=top && line<top+active_height && sx>=0 && sx<source_width;

@@ -1,11 +1,11 @@
 {
     "shaders" : {
-        "component" : "digital-component",
-        "filter" : "digital-ycc-filter",
+        "component" : "digital-ycbcr",
+        "filter" : "digital-ycbcr-filter",
         "upsample" : "digital-upsample",
-        "mod" : "digital-svideo",
+        "mod" : "digital-yc",
         "dac" : "dac",
-        "svideo" : "display-svideo",
+        "yc" : "display-yc",
         "disp-bandlimit" : "display-rgb-bandlimit",
         "limiter" : "limiter"
     },

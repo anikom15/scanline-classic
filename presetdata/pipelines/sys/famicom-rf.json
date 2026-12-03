@@ -7,8 +7,8 @@
         "iq-filter" : "iq-filter",
         "iq-noise" : "iq-noise",
         "iq-demod" : "iq-demod",
-        "prefilter" : "composite-prefilter",
-        "demod" : "composite-demod",
+        "prefilter" : "cv-prefilter",
+        "demod" : "cv-demod",
         "disp-bandlimit" : "display-rgb-bandlimit",
         "limiter" : "limiter"
     },

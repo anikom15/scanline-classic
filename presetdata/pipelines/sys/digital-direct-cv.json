@@ -1,0 +1,12 @@
+{
+    "shaders" : {
+        "component" : "digital-ycbcr",
+        "filter" : "digital-ycbcr-filter",
+        "dac" : "dac",
+        "mod" : "cv-mod",
+        "prefilter" : "cv-prefilter",
+        "demod" : "cv-demod",
+        "disp-bandlimit" : "display-rgb-bandlimit",
+        "limiter" : "limiter"
+    }
+}

@@ -35,7 +35,7 @@
 #pragma include_optional "../config/options.cfg"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
-#include "menus/parameters/digital-component.inc"
+#include "menus/parameters/digital-ycbcr.inc"
 #include "menus/parameters/digital-chroma-subsample.inc"
 
 

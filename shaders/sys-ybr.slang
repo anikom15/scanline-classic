@@ -1,6 +1,6 @@
 #version 450
 
-// Filename: sys-component.slang
+// Filename: sys-ybr.slang
 //
 // Copyright (C) 2025-2026 W. M. Martinez
 //
@@ -20,10 +20,9 @@
 // System-level component amplifier and filter
 // -------------------------------------------
 // Input: Real RGB voltage with optional sync in alpha
-// Output: Real YCC voltage with sync on luma
+// Output: Real YBR (Y, B-Y, R-Y) voltage with sync on luma
 //
-// Encodes RGB into YCC (Y, B-Y, R-Y) and filters each component
-// YCC is not scaled; scaling factors depend on use case.
+// Encodes RGB into unscaled YBR (Y, B-Y, R-Y) and filters each component.
 
 #pragma name SysComponent
 #pragma format R16G16B16A16_SFLOAT
@@ -35,7 +34,7 @@
 #include "contract.inc"
 #include "dsp.inc"
 
-#include "menus/parameters/sys-component.inc"
+#include "menus/parameters/sys-ybr.inc"
 #pragma include_optional "../config/options.cfg"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
@@ -252,15 +251,15 @@ void main()
 
     if (SYS_COMPONENT_FILTER_BYPASS >= 1.0) {
         vec4 source_sample = texture(Source, vTexCoord);
-        vec3 yc = rgb_to_luma_chroma(source_sample.rgb);
-        yc.r += source_sample.a;
-        FragColor = vec4(yc, 0.0);
+        vec3 yuv = rgb_to_luma_chroma(source_sample.rgb);
+        yuv.r += source_sample.a;
+        FragColor = vec4(yuv, 0.0);
         return;
     }
 #endif  // OPTION_DEBUG
 
     int n_taps = int(Taps);
-    vec3 outycc = vec3(0.0);
+    vec3 outyuv = vec3(0.0);
 
     if (SYS_YC_FILTER_TYPE < 0.5) {
         vec3 accum = vec3(0.0);
@@ -275,12 +274,12 @@ void main()
                 gaussian(dt, sigma.z));
             vec4 rgbs = fetch_input_sample(Source, config.SourceSize.xy, output_index + dt, storage_width, ceil(DataLength) - 1.0);
 
-            vec3 ycc = rgb_to_luma_chroma(rgbs.rgb);
-            ycc.r += rgbs.a;
+            vec3 yuv = rgb_to_luma_chroma(rgbs.rgb);
+            yuv.r += rgbs.a;
 
-            accum += coeff * ycc;
+            accum += coeff * yuv;
         }
-        outycc = accum / kernelGain;
+        outyuv = accum / kernelGain;
     } else {
         vec3 filter_gain = vec3(0.0);
         vec3 accum = vec3(0.0);
@@ -300,14 +299,13 @@ void main()
                 fetch_input_sample(Source, config.SourceSize.xy, float(output_indices.x) - dt, storage_width, ceil(DataLength) - 1.0).a
                 );
 
-            vec3 ycc = rgb_to_luma_chroma(rgbs.rgb);
-            ycc.r += rgbs.a;
+            vec3 yuv = rgb_to_luma_chroma(rgbs.rgb);
+            yuv.r += rgbs.a;
 
-            accum += coeff * ycc;
+            accum += coeff * yuv;
             filter_gain += coeff;
         }
-        outycc = accum / vec3(max(filter_gain.x, EPS), max(filter_gain.y, EPS), max(filter_gain.z, EPS));
+        outyuv = accum / vec3(max(filter_gain.x, EPS), max(filter_gain.y, EPS), max(filter_gain.z, EPS));
     }
-
-    FragColor = vec4(outycc, 0.0);
+    FragColor = vec4(outyuv, 0.0);
 }

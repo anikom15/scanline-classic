@@ -1,6 +1,6 @@
 #version 450
 
-// Filename: composite-prefilter.slang
+// Filename: cv-prefilter.slang
 //
 // Copyright (C) 2025 W. M. Martinez
 //
@@ -30,7 +30,7 @@
 #include "window.inc"
 #include "zoh.inc"
 
-#include "menus/parameters/display-composite.inc"
+#include "menus/parameters/display-cv.inc"
 #pragma include_optional "../config/options.cfg"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"

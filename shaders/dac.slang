@@ -34,7 +34,7 @@
 #include "subframe.inc"
 #include "contract.inc"
 
-#include "menus/parameters/digital-component.inc"
+#include "menus/parameters/digital-ycbcr.inc"
 #pragma include_optional "../config/options.cfg"
 #include "region-select.inc"
 #include "menus/parameters/region-select.inc"

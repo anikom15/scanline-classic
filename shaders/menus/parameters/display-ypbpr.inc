@@ -1,4 +1,4 @@
-#pragma parameter DISPLAY_COMPONENT_HEADER " —— Display: Component Video Input —— " 0.0 0.0 0.0 0.0
+#pragma parameter DISPLAY_COMPONENT_HEADER " —— Display: YPbPr/Component Input —— " 0.0 0.0 0.0 0.0
 
 #pragma parameter BW_MODE "Monitor mode (off, Y, Pb, Pr, YPb, YPr, PbPr)" 0.0 0.0 6.0 1.0
 

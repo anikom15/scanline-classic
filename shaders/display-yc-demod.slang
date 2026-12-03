@@ -1,6 +1,6 @@
 #version 450
 
-// Filename: display-svideo-demod.slang
+// Filename: display-yc-demod.slang
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -33,7 +33,7 @@
 #include "dsp.inc"
 #include "comb.inc"
 
-#include "menus/parameters/display-svideo.inc"
+#include "menus/parameters/display-yc.inc"
 #pragma include_optional "../config/options.cfg"
 #include "region-select.inc"
 #include "menus/parameters/region-select.inc"

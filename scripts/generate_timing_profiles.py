@@ -16,6 +16,7 @@
 
 """Validate timing profile data and generate shared shader selection code."""
 
+import copy
 import json
 import math
 import re
@@ -190,11 +191,14 @@ def generate_source(data):
             if not isinstance(mode_name, str) or not re.fullmatch(r'[a-z][a-z0-9_]*', mode_name) or mode_name in local_names:
                 raise ValueError(f'Invalid or duplicate mode name in {name}: {mode_name}')
             local_names.add(mode_name)
-            standard = mode['standard']
+            mode = copy.deepcopy(mode)
+            standard = mode.get('standard', 'off')
             if (standard not in STANDARDS or
                     (standard == 'off' and 'subcarrier_hz' in mode) or
                     (standard != 'off' and mode.get('subcarrier_hz') != STANDARDS[standard][1])):
                 raise ValueError(f'Invalid standard or subcarrier for {name}/{mode_name}')
+            if 'standard' not in mode:
+                mode['standard'] = 'off'
             if ('pixel_clock_multiplier' in mode) == ('pixel_clock_hz' in mode):
                 raise ValueError(f'Exactly one pixel clock specification is required for {name}/{mode_name}')
             if 'pixel_clock_hz' in mode:
@@ -218,8 +222,21 @@ def generate_source(data):
                     or max(pair.values()) != mode['clocks_per_line']):
                 raise ValueError(f'Invalid alternating line clocks for {name}/{mode_name}')
             raster = mode['raster']
-            if _number(raster['interlace_height_threshold'], f'{name}/{mode_name} interlace height threshold') <= 0:
-                raise ValueError(f'Invalid interlace height threshold for {name}/{mode_name}')
+            if 'interlace_height_threshold' in raster:
+                if _number(raster['interlace_height_threshold'], f'{name}/{mode_name} interlace height threshold') <= 0:
+                    raise ValueError(f'Invalid interlace height threshold for {name}/{mode_name}')
+            else:
+                raster['interlace_height_threshold'] = 2147483647
+            progressive_lines = mode['field_lines'].get('progressive')
+            progressive_clocks = mode['field_clocks'].get('progressive')
+            if not isinstance(progressive_lines, dict) or set(progressive_lines) != {'even', 'odd'}:
+                raise ValueError(f'Missing progressive field lines for {name}/{mode_name}')
+            if not isinstance(progressive_clocks, dict) or set(progressive_clocks) != {'even', 'odd'}:
+                raise ValueError(f'Missing progressive field clocks for {name}/{mode_name}')
+            if 'interlaced' not in mode['field_lines']:
+                mode['field_lines']['interlaced'] = copy.deepcopy(progressive_lines)
+            if 'interlaced' not in mode['field_clocks']:
+                mode['field_clocks']['interlaced'] = copy.deepcopy(progressive_clocks)
             porch_keys = {'horizontal_front_porch_cycles', 'horizontal_back_porch_cycles'} & raster.keys()
             if len(porch_keys) != 1:
                 raise ValueError(f'Exactly one horizontal porch is required for {name}/{mode_name}')
@@ -302,16 +319,20 @@ def generate_source(data):
         for output in profile['output_modes']:
             size = output['size']
             targets = output['timing_modes']
+            interlaced = output.get('interlaced', False)
             if (not isinstance(size, list) or len(size) != 2 or
                     any(type(value) is not int or value <= 0 for value in size) or
-                    type(output['interlaced']) is not bool or
+                    type(interlaced) is not bool or
                     not isinstance(targets, list) or not targets or
                     any(not isinstance(target, str) for target in targets) or
                     len(set(targets)) != len(targets) or not set(targets) <= local_names):
                 raise ValueError(f'Invalid output mode in {name}')
             for target in targets:
                 mode = next(mode for mode in profile['modes'] if mode['name'] == target)
-                if output['interlaced'] != (size[1] > mode['raster']['interlace_height_threshold']):
+                mode_interlaced = 'interlace_height_threshold' in mode['raster']
+                if (not mode_interlaced and interlaced) or (
+                        mode_interlaced and interlaced !=
+                        (size[1] > mode['raster']['interlace_height_threshold'])):
                     raise ValueError(f'Output mode contradicts {name}/{target} field capacity')
                 key = (target, *size)
                 if key in output_modes:
@@ -578,7 +599,10 @@ def generate_source(data):
             reference_width = _glsl(mode['line_clocks']['odd']) if 'line_clocks' in mode else 'line_width'
             lines += [f"        return {reference_width} - {_glsl(raster['horizontal_front_porch_cycles'])}",
                       '            - (timing_profile_nominal_width(mode, source_width, source_width)',
-                      '               + (source_width - timing_profile_nominal_width(mode, source_width, source_width)) * 0.5) * clock_factor;']
+                      '               + (source_width > timing_profile_nominal_width(mode, source_width, source_width)',
+                      '                  ? 0.0',
+                      '                  : (source_width - timing_profile_nominal_width(mode, source_width, source_width)) * 0.5)',
+                      '              ) * clock_factor;']
         else:
             lines += ['        return legacy;']
     lines += ['    return uintBitsToFloat(0x7fc00000u);', '}', '']

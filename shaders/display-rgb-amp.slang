@@ -58,8 +58,9 @@ layout(push_constant) uniform Push
     float USER_BLUE_ONLY;
 
     // Color conversion circuitry (RGB matrix type)
-    float NTSC_CONVERSION;
-    float NTSC_CONVERSION_WEIGHT;
+    float DISPLAY_CONVERSION;
+    float CONVERSION_WEIGHT_60;
+    float CONVERSION_WEIGHT_50;
     float R_X;
     float R_Y;
     float G_X;
@@ -90,8 +91,9 @@ layout(push_constant) uniform Push
 #define USER_GAMMA config.USER_GAMMA
 #define USER_BLUE_ONLY config.USER_BLUE_ONLY
 
-#define NTSC_CONVERSION config.NTSC_CONVERSION
-#define NTSC_CONVERSION_WEIGHT config.NTSC_CONVERSION_WEIGHT
+#define DISPLAY_CONVERSION config.DISPLAY_CONVERSION
+#define CONVERSION_WEIGHT_60 config.CONVERSION_WEIGHT_60
+#define CONVERSION_WEIGHT_50 config.CONVERSION_WEIGHT_50
 #define R_X config.R_X
 #define R_Y config.R_Y
 #define G_X config.G_X
@@ -126,18 +128,20 @@ layout(location = 0) out vec2 vTexCoord;
 layout(location = 1) out flat vec3 rgbGain;
 layout(location = 2) out flat vec3 rgbBias;
 layout(location = 3) out flat mat3 correctionMatrix;
+layout(location = 6) out flat float conversionWeight;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
+    conversionWeight = (config.OriginalFPS > 55.0) ? CONVERSION_WEIGHT_60 : CONVERSION_WEIGHT_50;
 
     // Prepare NTSC conversion matrix if needed
     correctionMatrix = mat3(1.0);
 
 #ifdef OPTION_NOCOLOR
 #else
-    if (NTSC_CONVERSION > 0.5 && config.OriginalFPS > 55.0) {
+    if (DISPLAY_CONVERSION > 0.5) {
         // Set up reference conversion matrix (NTSC C)
         const Colorimetry reference = Colorimetry(
             vec2(0.670, 0.330),
@@ -188,9 +192,9 @@ void main()
         }
 
         // Modify colorimetry with a distance factor
-        colorimetry.red_xy = reference.red_xy + (colorimetry.red_xy - reference.red_xy) * NTSC_CONVERSION_WEIGHT;
-        colorimetry.green_xy = reference.green_xy + (colorimetry.green_xy - reference.green_xy) * NTSC_CONVERSION_WEIGHT;
-        colorimetry.blue_xy = reference.blue_xy + (colorimetry.blue_xy - reference.blue_xy) * NTSC_CONVERSION_WEIGHT;
+        colorimetry.red_xy = reference.red_xy + (colorimetry.red_xy - reference.red_xy) * conversionWeight;
+        colorimetry.green_xy = reference.green_xy + (colorimetry.green_xy - reference.green_xy) * conversionWeight;
+        colorimetry.blue_xy = reference.blue_xy + (colorimetry.blue_xy - reference.blue_xy) * conversionWeight;
 
         vec3 wout_XYZ = xyY_to_XYZ(vec3(colorimetry.white_xy.x, colorimetry.white_xy.y, 1.0));
         vec3 red_XYZ = xyY_to_XYZ(vec3(colorimetry.red_xy.x, colorimetry.red_xy.y, 1.0));
@@ -226,6 +230,7 @@ layout(location = 0) in vec2 vTexCoord;
 layout(location = 1) flat in vec3 rgbGain;
 layout(location = 2) flat in vec3 rgbBias;
 layout(location = 3) flat in mat3 correctionMatrix;
+layout(location = 6) flat in float conversionWeight;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 
@@ -241,7 +246,7 @@ void main()
 #endif  // OPTION_DEBUG
 
     // Apply NTSC conversion matrix
-    color = mix(color, correctionMatrix * color, NTSC_CONVERSION);
+    color = mix(color, correctionMatrix * color, conversionWeight);
 
     // Blue-only toggle
     color.rg *= vec2(1.0 - USER_BLUE_ONLY);

@@ -1,6 +1,6 @@
 #version 450
 
-// Filename: composite-demod.slang
+// Filename: cv-demod.slang
 //
 // Copyright (C) 2025 W. M. Martinez
 //
@@ -31,7 +31,7 @@
 #include "region-select.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
-#include "menus/parameters/display-composite.inc"
+#include "menus/parameters/display-cv.inc"
 
 
 #include "timing-profiles.inc"

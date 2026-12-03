@@ -34,7 +34,7 @@
 #include "digital.inc"
 #include "window.inc"
 
-#include "menus/parameters/digital-component.inc"
+#include "menus/parameters/digital-ycbcr.inc"
 #include "menus/parameters/digital-upsample.inc"
 
 #pragma include_optional "../config/options.cfg"
@@ -192,7 +192,7 @@ void main()
         if (sample_coord.x >= 0.0 && sample_coord.x <= 1.0) {
             color0 = texture(Source, sample_coord).rgb;
         } else {
-            // Out of bounds: use (0, 0.5, 0.5) for YCC, (0, 0, 0) for RGB
+            // Out of bounds: use (0, 0.5, 0.5) for YCbCr, (0, 0, 0) for RGB
             color0 = (UPSAMPLER_INPUT > 0.5) ? vec3(0.0, 0.5, 0.5) : vec3(0.0);
         }
 
@@ -225,7 +225,7 @@ void main()
             if (sample_coord.x >= 0.0 && sample_coord.x <= 1.0) {
                 color = texture(Source, sample_coord).rgb;
             } else {
-                // Out of bounds: use (0, 0.5, 0.5) for YCC, (0, 0, 0) for RGB
+                // Out of bounds: use (0, 0.5, 0.5) for YCbCr, (0, 0, 0) for RGB
                 color = (UPSAMPLER_INPUT > 0.5) ? vec3(0.0, 0.5, 0.5) : vec3(0.0);
             }
             if (UPSAMPLER_INPUT < 0.5)
@@ -241,7 +241,7 @@ void main()
             if (sample_coord.x >= 0.0 && sample_coord.x <= 1.0) {
                 color = texture(Source, sample_coord).rgb;
             } else {
-                // Out of bounds: use (0, 0.5, 0.5) for YCC, (0, 0, 0) for RGB
+                // Out of bounds: use (0, 0.5, 0.5) for YCbCr, (0, 0, 0) for RGB
                 color = (UPSAMPLER_INPUT > 0.5) ? vec3(0.0, 0.5, 0.5) : vec3(0.0);
             }
             if (UPSAMPLER_INPUT < 0.5)

@@ -697,6 +697,82 @@
         {"size": [320, 224], "interlaced": false, "timing_modes": ["mvs", "aes"]}
       ],
       "remaps": []
+    },
+    {
+      "id": 6,
+      "name": "pcengine",
+      "primary": "line262",
+      "default": "line262",
+      "reference": "https://www.scanlineclassic.com/theory/timings.html",
+      "modes": [
+        {
+          "name": "line262",
+          "standard": "ntsc",
+          "subcarrier_hz": 3579545,
+          "pixel_clock_multiplier": [6, 1],
+          "clocks_per_line": 1365,
+          "raster": {
+            "vertical_sync_lines": 3,
+            "vertical_back_porch_lines": 14,
+            "horizontal_sync_cycles": 237,
+            "horizontal_front_porch_cycles": 0,
+            "active_field_lines": 242,
+            "horizontal_modes": [
+              {"width": 282, "clock_factor": 4},
+              {"width": 376, "clock_factor": 3},
+              {"width": 564, "clock_factor": 2}
+            ]
+          },
+          "field_lines": {
+            "progressive": {"even": 262, "odd": 262}
+          },
+          "field_clocks": {
+            "progressive": {"even": 357630, "odd": 357630}
+          },
+          "line_overrides": [],
+          "first_field": "even",
+          "field_adjustment": false,
+          "initial_phase_degrees": 0
+        },
+        {
+          "name": "line263",
+          "standard": "ntsc",
+          "subcarrier_hz": 3579545,
+          "pixel_clock_multiplier": [6, 1],
+          "clocks_per_line": 1365,
+          "raster": {
+            "vertical_sync_lines": 3,
+            "vertical_back_porch_lines": 15,
+            "horizontal_sync_cycles": 237,
+            "horizontal_front_porch_cycles": 0,
+            "active_field_lines": 242,
+            "horizontal_modes": [
+              {"width": 282, "clock_factor": 4},
+              {"width": 376, "clock_factor": 3},
+              {"width": 564, "clock_factor": 2}
+            ]
+          },
+          "field_lines": {
+            "progressive": {"even": 263, "odd": 263}
+          },
+          "field_clocks": {
+            "progressive": {"even": 358995, "odd": 358995}
+          },
+          "line_overrides": [],
+          "first_field": "even",
+          "field_adjustment": false,
+          "initial_phase_degrees": 0
+        }
+      ],
+      "rules": [
+        {"priority": 1, "mode": "line263", "max_fps": 59.94}
+      ],
+      "output_modes": [
+        {"size": [282, 242], "timing_modes": ["line262", "line263"]},
+        {"size": [376, 242], "timing_modes": ["line262", "line263"]},
+        {"size": [564, 242], "timing_modes": ["line262", "line263"]}
+      ],
+      "remaps": []
     }
   ]
 }

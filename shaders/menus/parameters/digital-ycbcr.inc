@@ -1,4 +1,4 @@
-// Filename: digital-component.inc
+// Filename: digital-ycbcr.inc
 //
 // Copyright (C) 2026 W. M. Martinez
 //

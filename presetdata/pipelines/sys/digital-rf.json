@@ -1,16 +1,16 @@
 {
     "shaders" : {
-        "component" : "digital-component",
-        "filter" : "digital-ycc-filter",
+        "component" : "digital-ycbcr",
+        "filter" : "digital-ycbcr-filter",
         "upsample" : "digital-upsample",
-        "mod" : "digital-svideo",
+        "mod" : "digital-yc",
         "dac" : "dac",
         "composite-iq" : "composite-iq",
         "iq-filter" : "iq-filter",
         "iq-noise" : "iq-noise",
         "iq-demod" : "iq-demod",
-        "prefilter" : "composite-prefilter",
-        "demod" : "composite-demod",
+        "prefilter" : "cv-prefilter",
+        "demod" : "cv-demod",
         "disp-bandlimit" : "display-rgb-bandlimit",
         "limiter" : "limiter"
     },

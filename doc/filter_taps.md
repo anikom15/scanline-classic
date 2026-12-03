@@ -37,11 +37,11 @@ checks both the pixel-domain source and working-domain destination.
 ### Current Shaders
 
 `sys-bandlimit.slang` - Gaussian or BW polyphase lowpass
-`sys-component.slang` - Gaussian or BW lowpass
+`sys-ybr.slang` - Gaussian or BW lowpass
 `sys-yc-chroma-filter.slang` - Gaussian or BW chroma bandpass and Y trap
 `sys-yc-luma-filter.slang` - Gaussian or BW lowpass on Y
-`display-composite.slang` - Gaussian notch/bandpass and line-comb separation
-`display-svideo-demod.slang` - PAL simple, delay-line, or adaptive chroma decoding
+`display-cv.slang` - Gaussian notch/bandpass and line-comb separation
+`display-yc-demod.slang` - PAL simple, delay-line, or adaptive chroma decoding
 `sharpen.slang` - dual Gaussian luma bandpass enhancement
 `cv-iq.slang` / `iq-cv.slang` - half-rate analytic conversion and reconstruction
 `cv-rf-iq.slang` / `iq-rf-cv.slang` - half-rate RF-envelope conversion and coherent demodulation
@@ -95,7 +95,7 @@ produce magenta.
 
 ### Current Shaders
 
-`display-component-filter.inc` - Kaiser polyphase lowpass
+`display-ypbpr-filter.inc` - Kaiser polyphase lowpass
 `display-rgb-filter.slang` - Kaiser polyphase lowpass
 
 The Kaiser designs use a minimum effective transition width of 0.5 MHz.

@@ -1,6 +1,6 @@
 #version 450
 
-// Filename: digital-ycc-filter.slang
+// Filename: digital-ycbcr-filter.slang
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Digital YCC lowpass filter for baseband YCbCr
+// Digital YCbCr lowpass filter for baseband YCbCr
 // --------------------------------------------
 // Input: baseband YCbCr (Y in R, Cb in G, Cr in B)
 // Output: baseband YCbCr (filtered)
@@ -25,7 +25,7 @@
 // Applies Gaussian lowpass filters per channel with decimation-based
 // bandwidth control. Operates horizontally on already-demodulated data.
 
-#pragma name DigitalYCCFilter
+#pragma name DigitalYCbCrFilter
 #pragma format A2B10G10R10_UNORM_PACK32
 
 #include "common.inc"
@@ -36,15 +36,15 @@
 #pragma include_optional "../config/options.cfg"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
-#include "menus/parameters/digital-component.inc"
+#include "menus/parameters/digital-ycbcr.inc"
 
 
 #include "timing-profiles.inc"
 #define TIMING_PROFILE_MODE timingProfileMode
 
 #ifdef OPTION_DEBUG
-#pragma parameter DEBUG_DIGITAL_YCC_FILTER_HEADER " —— Debug Digital YCC Filter —— " 0.0 0.0 0.0 0.0
-#pragma parameter DIGITAL_YC_FILTER_BYPASS "Bypass digital YC filter" 0.0 0.0 1.0 1.0
+#pragma parameter DEBUG_DIGITAL_YCBCR_FILTER_HEADER " —— Debug Digital YCbCr Filter —— " 0.0 0.0 0.0 0.0
+#pragma parameter DIGITAL_YCBCR_FILTER_BYPASS "Bypass digital YCbCr filter" 0.0 0.0 1.0 1.0
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push
@@ -70,7 +70,7 @@ layout(push_constant) uniform Push
     float H_BLANK_FUZZ;
 
 #ifdef OPTION_DEBUG
-    float DIGITAL_YC_FILTER_BYPASS;
+    float DIGITAL_YCBCR_FILTER_BYPASS;
 #endif  // OPTION_DEBUG
 
     float PIXEL_CLOCK_FRAC11;
@@ -79,7 +79,7 @@ layout(push_constant) uniform Push
 } config;
 
 #ifdef OPTION_DEBUG
-#define DIGITAL_YC_FILTER_BYPASS config.DIGITAL_YC_FILTER_BYPASS
+#define DIGITAL_YCBCR_FILTER_BYPASS config.DIGITAL_YCBCR_FILTER_BYPASS
 #endif  // OPTION_DEBUG
 
 #define WORKING_BITS config.WORKING_BITS
@@ -166,7 +166,7 @@ void main()
 {
 
 #ifdef OPTION_DEBUG
-    if (DIGITAL_YC_FILTER_BYPASS > 0.5) {
+    if (DIGITAL_YCBCR_FILTER_BYPASS > 0.5) {
         FragColor = texture(Source, vTexCoord);
         return;
     }
@@ -240,7 +240,7 @@ void main()
         if (y_done && cb_done && cr_done)
             break;
 
-        // Sample with boundary checks - treat out-of-bounds as neutral (0.5 for YCC)
+        // Sample with boundary checks - treat out-of-bounds as neutral (0.5 for YCbCr)
         vec2 tex_right = Tex + nf * dx_vec;
         vec2 tex_left = Tex - nf * dx_vec;
 

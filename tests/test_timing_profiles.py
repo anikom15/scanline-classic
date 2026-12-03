@@ -52,6 +52,22 @@ class TimingProfileGenerationTests(unittest.TestCase):
             self.assertEqual((output / 'timing-profiles.inc').read_text(encoding='utf-8'),
                              generate_source(self.data))
 
+    def test_progressive_profile_may_omit_interlace_and_video_metadata(self):
+        profile = copy.deepcopy(self.data['profiles'][5])
+        for mode in profile['modes']:
+            mode.pop('standard')
+            mode.pop('subcarrier_hz')
+            mode.pop('pixel_clock_multiplier')
+            mode['pixel_clock_hz'] = 21477270
+            mode['raster'].pop('interlace_height_threshold', None)
+            mode['field_lines'].pop('interlaced', None)
+            mode['field_clocks'].pop('interlaced', None)
+        for output in profile['output_modes']:
+            output.pop('interlaced', None)
+        source = generate_source({'profiles': [profile]})
+        self.assertIn('timing_profile_select(', source)
+        self.assertIn('timing_profile_v_freq(', source)
+
     def test_sfc_timing_modes_cover_reference_output_modes(self):
         profile = self.data['profiles'][0]
         for region in REFERENCES:
@@ -182,12 +198,12 @@ class TimingProfileGenerationTests(unittest.TestCase):
             *(lambda data, value=value: data['profiles'][0]['modes'][0].update(pixel_clock_multiplier=value)
               for value in ([0, 1], [1, 0], [-1, 1], [True, 1], [1, 1.0], [1], [1, 2, 3],
                             [501, 1], [2**24 + 1, 65537], [1, 2**24 + 1])),
-            lambda data: data['profiles'][-1]['modes'][0].update(pixel_clock_hz=0),
-            lambda data: data['profiles'][-1]['modes'][0].update(pixel_clock_hz=500000001),
-            lambda data: data['profiles'][-1]['modes'][0].update(pixel_clock_hz=24000000.0),
-            lambda data: data['profiles'][-1]['modes'][0].update(pixel_clock_multiplier=[6, 1]),
-            lambda data: data['profiles'][-1]['modes'][0].pop('pixel_clock_hz'),
-            lambda data: data['profiles'][-1]['modes'][0].update(subcarrier_hz=3579545),
+            lambda data: data['profiles'][4]['modes'][0].update(pixel_clock_hz=0),
+            lambda data: data['profiles'][4]['modes'][0].update(pixel_clock_hz=500000001),
+            lambda data: data['profiles'][4]['modes'][0].update(pixel_clock_hz=24000000.0),
+            lambda data: data['profiles'][4]['modes'][0].update(pixel_clock_multiplier=[6, 1]),
+            lambda data: data['profiles'][4]['modes'][0].pop('pixel_clock_hz'),
+            lambda data: data['profiles'][4]['modes'][0].update(subcarrier_hz=3579545),
             lambda data: data['profiles'][0]['rules'][0].update(mode='missing'),
             lambda data: data['profiles'][0]['rules'].append(
                 {'priority': 1, 'mode': 'ntsc', 'min_fps': 60}),
@@ -396,6 +412,34 @@ int main() {
             with self.subTest(fps=fps):
                 self.assertEqual(self.run_selection(5, 320, 224, fps), (expected, 0, 0))
                 self.assertEqual(self.run_selection(5, 304, 224, fps, region_525=3), (expected, 0, 0))
+
+    def test_pcengine_selection_by_original_fps(self):
+        self.assertEqual(self.run_selection(6, 282, 242, 60.05444), (21, 0, 0))
+        self.assertEqual(self.run_selection(6, 376, 242, 60.0), (21, 0, 0))
+        self.assertEqual(self.run_selection(6, 564, 242, 59.82610), (22, 0, 0))
+
+    def test_pcengine_oversized_width_is_cropped_in_active_area(self):
+        compiler = shutil.which('g++')
+        if compiler is None:
+            self.skipTest('g++ is required to exercise shader functions')
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / 'pcengine-crop.cpp'
+            executable = Path(temp) / 'pcengine-crop'
+            source.write_text(CPP_HEADER + cpp_shader_source() + r'''
+#include <stdexcept>
+int main() {
+    for (int mode : {21, 22}) {
+        if (timing_profile_nominal_width(mode, 640, 640) != 564.0f ||
+            timing_profile_clock_factor(mode, 640, 0) != 2.0f ||
+            timing_profile_active_left(mode, 1365, 640, 2, 0) != 237.0f)
+            throw std::runtime_error("incorrect oversized-width crop");
+        if (timing_profile_active_left(mode, 1365, 376, 3, 0) != 237.0f)
+            throw std::runtime_error("incorrect nominal-width placement");
+    }
+}
+''', encoding='utf-8')
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
+            subprocess.run([str(executable)], check=True)
 
     def test_neogeo_geometry_and_exact_phase(self):
         compiler = shutil.which('g++')
@@ -1406,8 +1450,8 @@ class TimingProfilePresetTests(unittest.TestCase):
                         self.assertEqual(float(values['VGA_OUTPUT_FS']), expected)
 
     def test_signal_shaders_use_shared_standard_and_debug_parameter(self):
-        for name in ('display-svideo-demod.slang', 'composite-demod.slang',
-                     'composite-mod.slang', 'digital-svideo.slang', 'famicom-special.slang'):
+        for name in ('display-yc-demod.slang', 'cv-demod.slang',
+                     'cv-mod.slang', 'digital-yc.slang', 'famicom-special.slang'):
             source = (ROOT / 'shaders' / name).read_text(encoding='utf-8')
             with self.subTest(shader=name):
                 self.assertIn('#pragma parameter DEBUG_PAL ', source)
@@ -1416,12 +1460,12 @@ class TimingProfilePresetTests(unittest.TestCase):
                 vertex, fragment = source.split('#pragma stage vertex', 1)[1].split('#pragma stage fragment', 1)
                 self.assertIn('signal_pal(', vertex)
                 self.assertNotIn('signal_pal(', fragment)
-        common = (ROOT / 'shaders' / 'sys-component-yc-common.inc').read_text(encoding='utf-8')
+        common = (ROOT / 'shaders' / 'sys-ybr-yc-common.inc').read_text(encoding='utf-8')
         self.assertIn('signal_pal(TIMING_PROFILE_MODE, config.OriginalFPS, ', common)
         vertex, fragment = common.split('#pragma stage vertex', 1)[1].split('#pragma stage fragment', 1)
         self.assertIn('signal_pal(', vertex)
         self.assertNotIn('signal_pal(', fragment)
-        for name in ('sys-yc.slang', 'sys-component-yc.slang'):
+        for name in ('sys-yc.slang', 'sys-ybr-yc.slang'):
             source = (ROOT / 'shaders' / name).read_text(encoding='utf-8')
             self.assertIn('#pragma parameter DEBUG_PAL ', source)
 

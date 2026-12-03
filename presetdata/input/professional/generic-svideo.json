@@ -4,7 +4,7 @@
   "title" : "Generic S-Video shader set",
   "description" : "For use with any standard-definition TV-based system.",
   "pipelines" : [
-    "sys/rgb-component-yc.json",
+    "sys/rgb-ybr-yc.json",
     "disp/crt-rgb-sd.json",
     "misc/post.json"
   ],

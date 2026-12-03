@@ -1,13 +1,13 @@
 {
     "shaders" : {
         "frame" : "frameh",
-        "sync": "sys-sync",
+        "sync" : "sys-sync",
         "noise-dac" : "noise-dac",
         "noise-trace" : "noise-trace",
         "bandlimit" : "sys-bandlimit",
-        "component" : "sys-component",
-        "mod" : "sys-component-yc",
-        "amp" : "sys-cv-amp",
+        "component" : "sys-ybr",
+        "mod" : "sys-ybr-yc",
+        "amp" : "sys-yc-amp",
         "noise-txrx" : "noise-txrx-dsp"
     },
     "options" : {

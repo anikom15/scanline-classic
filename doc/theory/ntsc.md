@@ -47,11 +47,11 @@ where:
 - $f_{sc}$ is the color subcarrier frequency (3.579545 MHz)
 - $\phi$ is the subcarrier phase encoding hue information
 
-## Color Encoding (YIQ)
+## Legacy NTSC I/Q Color Encoding
 
 ### Colorspace Transformation
 
-NTSC converts RGB signals to YIQ colorspace to separate luminance from chrominance:
+Legacy 1953 NTSC uses YIQ component data. This is separate from PAL YUV, YPbPr, YBR, YCC, YC3, YDbDr, and YCbCr:
 
 $$
 \begin{bmatrix} Y \\ I \\ Q \end{bmatrix} = \begin{bmatrix}
@@ -280,12 +280,12 @@ RF output is the lowest-quality analog connection, exhibiting all composite arti
 The shader's NTSC simulation pipeline:
 
 1. **Encoding** (`composite-mod/prefilter.slang`, `composite-iq.slang`, `iq-*.slang`):
-   - RGB → YIQ colorspace conversion
+   - RGB → legacy NTSC I/Q conversion
    - Optional prefiltering to reduce cross-color
    - Quadrature modulation onto 3.579545 MHz subcarrier
    - RF modulation (optional, for RF simulation)
 
-2. **Decoding** (`composite.slang`, `composite-demod.slang`, `svideo.slang`):
+2. **Decoding** (`cv-prefilter.slang`, `cv-demod.slang`, `display-yc-demod.slang`):
    - Notch/comb filtering for Y/C separation (selectable modes)
    - Synchronous demodulation to recover I and Q
    - Optional feedback filtering to remove residual chroma from luma
