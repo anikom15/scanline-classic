@@ -717,6 +717,7 @@
             "horizontal_sync_cycles": 237,
             "horizontal_front_porch_cycles": 0,
             "active_field_lines": 242,
+            "horizontal_modes_fit": true,
             "horizontal_modes": [
               {"width": 282, "clock_factor": 4},
               {"width": 376, "clock_factor": 3},
@@ -746,6 +747,7 @@
             "horizontal_sync_cycles": 237,
             "horizontal_front_porch_cycles": 0,
             "active_field_lines": 242,
+            "horizontal_modes_fit": true,
             "horizontal_modes": [
               {"width": 282, "clock_factor": 4},
               {"width": 376, "clock_factor": 3},

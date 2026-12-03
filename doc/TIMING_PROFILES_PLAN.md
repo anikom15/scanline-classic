@@ -141,6 +141,13 @@ can therefore be misidentified as another mode. Interlace is inferred above
 is ambiguous. These pulse widths, positioning rules, and thresholds are profile
 assumptions, not comprehensive hardware measurements.
 
+PC Engine profile 6 uses horizontal widths 282, 376 and 564 as the maximum
+active widths at clock factors 4, 3 and 2. It selects the smallest width that
+fits the source, or 564 for larger sources, which are clipped. Cropped sources
+can be misidentified when their width also fits a lower-resolution mode.
+`horizontal_modes_fit` enables this inference; other profiles select the
+largest nominal width not exceeding the source width.
+
 This storage mapping describes integer-clock line overrides. Fractional field
 durations remain supported for phase calculations, but a general sub-clock
 storage representation has not been implemented.

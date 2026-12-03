@@ -234,6 +234,8 @@ class TimingProfileGenerationTests(unittest.TestCase):
             lambda data: data['profiles'][1]['modes'][0]['field_clocks']['progressive'].update(even=897488),
             lambda data: data['profiles'][1]['modes'][0]['raster'].update(horizontal_back_porch_cycles=100),
             lambda data: data['profiles'][1]['modes'][0]['raster']['horizontal_modes'][0].update(clock_factor=20),
+            lambda data: data['profiles'][5]['modes'][0]['raster'].update(horizontal_modes_fit='true'),
+            lambda data: data['profiles'][0]['modes'][0]['raster'].update(horizontal_modes_fit=True),
         )
         for mutate in mutations:
             data = copy.deepcopy(self.data)
@@ -435,6 +437,35 @@ int main() {
             throw std::runtime_error("incorrect oversized-width crop");
         if (timing_profile_active_left(mode, 1365, 376, 3, 0) != 237.0f)
             throw std::runtime_error("incorrect nominal-width placement");
+    }
+}
+''', encoding='utf-8')
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
+            subprocess.run([str(executable)], check=True)
+
+    def test_pcengine_horizontal_modes_fit_source_width(self):
+        compiler = shutil.which('g++')
+        if compiler is None:
+            self.skipTest('g++ is required to exercise shader functions')
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / 'pcengine-horizontal.cpp'
+            executable = Path(temp) / 'pcengine-horizontal'
+            source.write_text(CPP_HEADER + cpp_shader_source() + r'''
+#include <stdexcept>
+int main() {
+    for (int mode : {21, 22}) {
+        int widths[] = {256, 282, 283, 320, 343, 376, 377, 512, 564, 565, 640};
+        int nominal[] = {282, 282, 376, 376, 376, 376, 564, 564, 564, 564, 564};
+        int factors[] = {4, 4, 3, 3, 3, 3, 2, 2, 2, 2, 2};
+        for (int i = 0; i < 11; ++i) {
+            if (timing_profile_nominal_width(mode, widths[i], 0) != nominal[i] ||
+                timing_profile_clock_factor(mode, widths[i], 0) != factors[i])
+                throw std::runtime_error("PC Engine horizontal mode inference mismatch");
+        }
+        if (timing_profile_active_left(mode, 1365, 256, 4, 0) != 289.0f ||
+            timing_profile_active_left(mode, 1365, 343, 3, 0) != 286.5f ||
+            timing_profile_active_left(mode, 1365, 512, 2, 0) != 289.0f)
+            throw std::runtime_error("PC Engine active placement mismatch");
     }
 }
 ''', encoding='utf-8')

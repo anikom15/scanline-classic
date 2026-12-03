@@ -249,6 +249,10 @@ def generate_source(data):
             minimum_line = min(pair.values()) if pair else mode['clocks_per_line']
             if left_blank >= minimum_line:
                 raise ValueError(f'Left blanking exceeds line length for {name}/{mode_name}')
+            if ('horizontal_modes_fit' in raster and
+                    (type(raster['horizontal_modes_fit']) is not bool
+                     or 'horizontal_front_porch_cycles' not in raster)):
+                raise ValueError(f'Invalid horizontal mode selection for {name}/{mode_name}')
             if 'horizontal_front_porch_cycles' in raster:
                 horizontal_modes = raster['horizontal_modes']
                 if (type(raster['active_field_lines']) is not int or raster['active_field_lines'] <= 0
@@ -570,10 +574,13 @@ def generate_source(data):
             outputs = mode['raster'].get('horizontal_modes')
             lines += [f'    if (mode == {index}) {{']
             if outputs:
-                for output in reversed(outputs[1:]):
+                fit = mode['raster'].get('horizontal_modes_fit', False)
+                candidates = outputs[:-1] if fit else reversed(outputs[1:])
+                for output in candidates:
                     value = output['width' if prop == 'nominal_width' else 'clock_factor']
-                    lines += [f'        if (width >= {_glsl(output["width"])})', f'            return {_glsl(value)};']
-                value = outputs[0]['width' if prop == 'nominal_width' else 'clock_factor']
+                    comparison = '<=' if fit else '>='
+                    lines += [f'        if (width {comparison} {_glsl(output["width"])})', f'            return {_glsl(value)};']
+                value = outputs[-1 if fit else 0]['width' if prop == 'nominal_width' else 'clock_factor']
                 lines += [f'        return {_glsl(value)};']
             else:
                 lines += ['        return legacy;']
