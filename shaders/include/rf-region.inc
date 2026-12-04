@@ -15,6 +15,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+#include "region-select.inc"
+
 #ifndef RF_REGION_INC
 #define RF_REGION_INC
 
@@ -23,34 +25,45 @@
 // region selection returns a pair of NaNs. 525-line timing uses fixed defaults.
 vec2 rf_region_upper_parameters(float original_fps, float region_select_625)
 {
+    const float LINE_FAMILY_FPS_BOUNDARY = 55.0;
+    const float REGION_625_G = 0.0;
+    const float REGION_625_I = 1.0;
+    const float REGION_625_B = 2.0;
+    const float REGION_625_H = 3.0;
+    const float REGION_625_N = 4.0;
+    const float REGION_625_DK = 5.0;
+    const vec2 RF_UPPER_M_N = vec2(4.2, 0.55);
+    const vec2 RF_UPPER_B_G_H = vec2(5.0, 1.066);
+    const vec2 RF_UPPER_I = vec2(5.5, 1.25);
+    const vec2 RF_UPPER_DK = vec2(6.0, 0.57);
+
     float invalid = uintBitsToFloat(0x7fc00000u);
     if (!(original_fps > 0.0) || isinf(original_fps))
         return vec2(invalid, invalid);
-    if (original_fps > 55.0)
-        return vec2(4.2, 0.55);
+    if (original_fps > LINE_FAMILY_FPS_BOUNDARY)
+        return RF_UPPER_M_N;
     float region = region_resolve_625(region_select_625);
-    if (region < 0.0 || region > 5.0 || region != floor(region))
+    if (region < REGION_625_G || region > REGION_625_DK || region != floor(region))
         return vec2(invalid, invalid);
-    if (region < 0.5)
-        return vec2(5.0, 1.066);
-    if (region < 1.5)
-        return vec2(5.5, 1.25);
-    if (region < 3.5)
-        return vec2(5.0, 1.066);
-    if (region < 4.5)
-        return vec2(4.2, 0.55);
-    return vec2(6.0, 0.57);
+    if (region == REGION_625_G || region == REGION_625_B || region == REGION_625_H)
+        return RF_UPPER_B_G_H;
+    if (region == REGION_625_I)
+        return RF_UPPER_I;
+    if (region == REGION_625_N)
+        return RF_UPPER_M_N;
+    return RF_UPPER_DK;
 }
 
-// Reads explicit upper bandwidth/rolloff from global settings when region mode is
-// enabled; otherwise derives them from the refresh rate and selected 625-line region.
-// Returns the same (MHz, rolloff) pair as rf_region_upper_parameters; invalid
-// automatic region settings propagate as NaNs.
-vec2 iq_rf_upper_parameters(float original_fps)
+// Select explicit bandwidth/rolloff or derive them from timing and region.
+// Invalid automatic region settings propagate as NaNs.
+vec2 iq_rf_upper_parameters(
+    float original_fps, float region_select_625,
+    float region_mode, float upper_bandwidth, float upper_rolloff
+)
 {
-    if (global.IQ_RF_REGION_MODE > 0.5)
-        return vec2(global.IQ_RF_UPPER_BANDWIDTH, global.IQ_RF_UPPER_ROLLOFF);
-    vec2 region_values = rf_region_upper_parameters(original_fps, global.REGION_SELECT_625);
+    if (region_mode > 0.5)
+        return vec2(upper_bandwidth, upper_rolloff);
+    vec2 region_values = rf_region_upper_parameters(original_fps, region_select_625);
     return region_values;
 }
 

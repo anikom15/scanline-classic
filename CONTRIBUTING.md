@@ -280,10 +280,20 @@ When editing `shaders/*.slang` or `shaders/*.inc`, follow:
 - Place stage includes containing `main` in `shaders/`, and guard shared helper
   includes in `shaders/include/` with `#ifndef`/`#define`. Stage templates and
   parameter includes are not required to have guards.
+- Keep includes near the top of the file, before its own declarations; place
+  required options and variant macros before the includes that consume them.
+- Includes may depend on other includes, but must explicitly `#include` those
+  dependencies outside their include guards and all other preprocessor
+  conditional blocks.
 - `shaders/include/timing-profiles.inc` and `filter-taps.inc` are IDE-only
   prototypes. Keep their declarations in sync with their generators; the build
   excludes them and writes the generated runtime includes under
   `out/shaders/include/`.
+- Use the generated filter-tap caps and coefficients, and filter-design helpers
+  for runtime tap counts; do not hardcode filter tap counts or loop limits.
+  `tests/integration/test_filter_generation.py` checks prototype declarations
+  against generated output, and `tests/unit/test_generate_filter_taps.py` tests
+  the tap calculations.
 
 ## 7) Packaging and trim standards
 

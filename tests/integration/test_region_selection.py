@@ -42,6 +42,7 @@ class RegionSelectionIntegrationTests(unittest.TestCase):
             shader_function(region_source, 'float region_resolve_encoder_setup('),
             shader_function(region_source, 'float region_resolve_colorimetry('),
             shader_function(rf_source, 'vec2 rf_region_upper_parameters('),
+            shader_function(rf_source, 'vec2 iq_rf_upper_parameters('),
         ))
         temporary = tempfile.TemporaryDirectory()
         cls.addClassCleanup(temporary.cleanup)
@@ -68,6 +69,8 @@ int main() {
     float fps, region_525, region_625, carrier;
     while (std::cin >> fps >> region_525 >> region_625 >> carrier) {
         vec2 rf = rf_region_upper_parameters(fps, region_625);
+        vec2 automatic = iq_rf_upper_parameters(fps, region_625, 0.5f, 3.7f, 0.8f);
+        vec2 custom = iq_rf_upper_parameters(fps, region_625, 0.5001f, 3.7f, 0.8f);
         std::cout << region_resolve_decoder_setup(0.0f, fps, region_525) << ' '
                   << region_resolve_encoder_setup(0.0f, fps, region_525) << ' '
                   << region_resolve_colorimetry(0.0f, fps, region_525) << ' '
@@ -81,6 +84,8 @@ int main() {
                   << region_resolve_colorimetry(2.0f, fps, region_525) << ' '
                   << region_resolve_colorimetry(3.0f, fps, region_525) << ' '
                   << region_resolve_colorimetry(4.0f, fps, region_525) << ' '
+                  << automatic.x << ' ' << automatic.y << ' '
+                  << custom.x << ' ' << custom.y << ' '
                   << region_display_carrier_mode(fps, region_525, region_625) << ' '
                   << region_color_lock(carrier, fps, region_525, region_625) << '\n';
     }
@@ -121,6 +126,26 @@ int main() {
                         self.assertTrue(math.isnan(actual))
                     else:
                         self.assertAlmostEqual(actual, wanted, places=5)
+
+    def test_rf_upper_parameters_choose_automatic_or_custom(self):
+        cases = ((60, 0, (4.2, 0.55)), (50, 1, (5.0, 1.066)),
+                 (0, 0, (math.nan, math.nan)), (50, 7, (math.nan, math.nan)))
+        result = subprocess.run(
+            [str(self.executable)],
+            input=''.join(f'{fps} 0 {region} 0\n' for fps, region, _ in cases),
+            capture_output=True, text=True, check=True,
+        )
+        rows = [[float(value) for value in line.split()] for line in result.stdout.splitlines()]
+        self.assertEqual(len(rows), len(cases))
+        for row, (fps, region, expected) in zip(rows, cases):
+            with self.subTest(fps=fps, region=region):
+                for actual, wanted in zip(row[14:16], expected):
+                    if math.isnan(wanted):
+                        self.assertTrue(math.isnan(actual))
+                    else:
+                        self.assertAlmostEqual(actual, wanted, places=5)
+                self.assertAlmostEqual(row[16], 3.7, places=5)
+                self.assertAlmostEqual(row[17], 0.8, places=5)
 
     def test_color_lock_and_source_follow_at_region_boundaries(self):
         cases = []

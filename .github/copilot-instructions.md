@@ -21,11 +21,16 @@
   semantics require otherwise.
 - Keep stage includes containing `main` in `shaders/`, and shared helpers in
   `shaders/include/`.
+- Keep includes near the top of the file, before its own declarations; place
+  required options and variant macros before the includes that consume them.
 - `shaders/include/filter-taps.inc` and `shaders/include/timing-profiles.inc`
   are IDE-only prototypes. Update their declarations when the corresponding
   generator API changes; runtime includes are generated in `out/shaders/include/`
   and prototypes must not be copied into the output.
-- Keep included functions self-contained: avoid calling externally defined functions or accessing external variables and macros. Pass data through function parameters and compose dependent operations in the consumer; GLSL built-ins are fine.
+- Keep included functions' data dependencies explicit: pass shader state through
+  parameters rather than accessing external variables. Includes may depend on
+  other includes, but must explicitly `#include` their dependencies outside
+  their include guards and all other preprocessor conditional blocks.
 - Avoid the `*common.inc` pattern except for trivial shared code; prefer focused includes and explicit interfaces.
 - Favor structured designs and ordinary functions over preprocessor-based branching and macro-driven shader variants. Keep necessary compile-time decisions in consumers.
 - Before finalizing shader edits in `shaders/*.slang` or `shaders/*.inc`, run `<venv-python> scripts/lint_shaders.py` and address reported issues for touched files when feasible.

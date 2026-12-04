@@ -423,7 +423,7 @@ def calculate_filter_taps(root):
     iq_rf_menu = menus / 'rf-filter.inc'
     iq_rf_transition = min(_parameter(iq_rf_menu, 'IQ_RF_UPPER_ROLLOFF')[0],
                            _parameter(iq_rf_menu, 'IQ_RF_VESTIGE_ROLLOFF')[0])
-    iq_rf_taps = math.ceil(_constant(shaders / 'include' / 'rf-filter-common.inc',
+    iq_rf_taps = math.ceil(_constant(shaders / 'include' / 'rf-filter.inc',
                                     'IQ_RF_HAMMING_TRANSITION') *
                            (SYSTEM_DSP_HZ / 2.0e6) / iq_rf_transition) | 1
 
@@ -445,7 +445,7 @@ def calculate_filter_taps(root):
         ('sharpen.slang', 'SHARPEN_MAX_TAPS',
          {'primary Gaussian': primary, 'secondary Gaussian': secondary}),
         ('sys-cv-rf-iq.slang', 'CV_IQ_MAX_TAPS', {'Hilbert polyphase': len(iq_h)}),
-        ('rf-filter-common.inc', 'IQ_RF_FILTER_MAX_TAPS', {'Hamming': iq_rf_taps}),
+        ('rf-filter.inc', 'IQ_RF_FILTER_MAX_TAPS', {'Hamming': iq_rf_taps}),
     ]
 
 

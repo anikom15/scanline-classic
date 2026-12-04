@@ -69,6 +69,17 @@ class FilterGenerationIntegrationTests(unittest.TestCase):
         for value, offset in zip(values, sorted(h)):
             self.assertAlmostEqual(value, h[offset], places=11)
 
+    def test_rf_cap_tracks_filter_transition_estimate(self):
+        baseline = self.results()['rf-filter.inc']['Hamming']
+        filter_source = self.root / 'shaders' / 'include' / 'rf-filter.inc'
+        source = filter_source.read_text(encoding='utf-8')
+        changed, count = re.subn(
+            r'(IQ_RF_HAMMING_TRANSITION\s*=\s*)3\.3',
+            r'\g<1>4.4', source)
+        self.assertEqual(count, 1)
+        filter_source.write_text(changed, encoding='utf-8')
+        self.assertGreater(self.results()['rf-filter.inc']['Hamming'], baseline)
+
     def test_threshold_and_transition_width_change_caps(self):
         original = self.results()
         common = self.root / 'shaders' / 'include' / 'common.inc'

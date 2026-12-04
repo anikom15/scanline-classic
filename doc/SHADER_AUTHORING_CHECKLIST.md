@@ -7,9 +7,12 @@ Use this checklist for both human edits and Copilot-generated edits.
 - [ ] Keep `#version 450` as the first line of full shader files.
 - [ ] Include the full GPLv3 copyright and license boilerplate in substantial source files; an SPDX identifier alone is not a substitute.
 - [ ] `.inc` files are include-only and must not declare shader stages. Existing shared stage templates may use `// lint: allow-stage-template`; they must declare exactly one vertex stage followed by one fragment stage.
+- [ ] Keep includes near the top of the file, before its own declarations.
+- [ ] Explicitly `#include` an include file's dependencies outside its include guard and all other preprocessor conditional blocks. Pass shader state to shared procedures explicitly; procedures may compose included helpers.
 - [ ] Keep parameter-only includes under `menus/parameters/` when they provide menu metadata, even if the shader does not directly reference their parameters.
 - [ ] Load global options before `OPTION_*` checks, including checks in nested includes.
 - [ ] Place variant macros before the includes that consume them and preserve helper dependency order. Strict lint does not infer these dependencies or reorder headers.
+- [ ] Use generated filter-tap caps and coefficient arrays from `include/filter-taps.inc` and the relevant filter-design helpers for runtime tap counts; do not hardcode filter tap counts or loop limits. Update the generator and IDE prototype together when their API changes.
 
 ## Required section flow in `.slang`
 - [ ] Universal declarations appear first.
