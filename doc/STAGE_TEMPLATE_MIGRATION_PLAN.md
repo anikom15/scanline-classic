@@ -19,10 +19,15 @@ diagnostics and numerical behavior.
    rendering behavior.
 1. Pilot on the RF filter fragment and shared RF vertex stage. Cover TX and RX
    filters as well as composite-to-IQ and IQ-to-composite conversion.
-2. Migrate transmission noise: trace, pixel, DSP and IQ domains, including
-   debug paths. Adapt tests that extract the old fragment entry point.
-3. Migrate the system Y/C encoder and system bandlimit variants, preserving
+2. **Validated.** Migrate transmission noise:
+   trace, pixel, DSP and IQ domains, including debug paths. Adapt tests that
+   extract the old fragment entry point.
+3. **Validated.** Migrate the system Y/C encoder and system bandlimit variants, preserving
    pixel versus DSP domains and the filter-tap generator's source inputs.
+   YC3 represents digital modulation: it has no carrier leakage or IQ
+   gain/phase imbalance or differential gain/phase and carries B-Y and R-Y
+   without analog U/V coefficients. Setup scaling and carrier distortion
+   remain available.
 4. Migrate the display component and RGB filters, then beam geometry. Preserve
    SD/VGA behavior, conversion, deskew and stage interfaces.
 5. Once all families are migrated, remove the stage-template lint exception
@@ -42,9 +47,77 @@ entry point.
   both with and without `OPTION_DEBUG`. RF timing and filter semantics now use
   push constants instead of UBO members, changing the reflected block layout;
   their parameter metadata and shader stage interfaces remain unchanged.
-- That compilation used a temporary include-expansion adapter, not RetroArch's
-  shader loader. A reusable compile check and RetroArch reflection/rendering
-  verification remain open; do not treat this baseline as GPU validation.
+- RF shader path compilation and rendering have been validated. A reusable
+  compile check and RetroArch reflection verification remain open.
+- The trace, pixel, DSP and IQ noise shaders now own their stages, interfaces
+  and entry points. Frame bookkeeping, sampling, random streams and rendering
+  are shared explicit-input procedures; the former stage template is removed.
+  Production and debug rendering have separate entry points; debug controls and
+  their entry point are guarded by `OPTION_DEBUG` in `noise-render-debug.inc`.
+  Their timing and subframe semantics moved from the UBO to push constants.
+  Reflected push sizes are 100/120 bytes for trace and 92/112 bytes for the
+  other variants (without/with debug); reflected semantic types, parameter
+  metadata and stage interfaces match the original.
+- The four noise shaders compiled and linked with generated includes, debug
+  on/off and sample counts 1, 11 and 21. The completed migration has been
+  validated by the user. The standalone compile check used an include-expansion
+  adapter rather than RetroArch preprocessing.
+
+## Priority 2 status
+
+- [x] Migrate trace, pixel, DSP and IQ stages and remove the shared stage template.
+- [x] Separate production and debug rendering, preserving debug controls and defaults.
+- [x] Adapt and pass focused frame, sampling, trace, noise and debug behavior tests.
+- [x] Pass strict shader lint and standalone compilation/linking for all four
+  variants with debug on/off and sample counts 1, 11 and 21. Compare parameter
+  metadata, reflected semantic types and stage interfaces with the original.
+- [x] Rerun the strict lint-gated build after the production/debug entry-point split.
+- [x] User validation of the completed migration.
+
+The reusable compile check noted in priority 0 remains open separately.
+
+## Priority 3 status
+
+- [x] Migrate the RGB and component Y/C encoders, pixel YC3 encoder, and
+  RGB, CV and VGA bandlimit shaders; remove both stage templates.
+- [x] Keep analog Y/C distortion separate from digital YC3 modulation. YC3
+  does not consume S-video, leakage, imbalance or differential gain/phase
+  semantics; existing parameter metadata is retained.
+- [x] Move the bandlimit tap generator's threshold input to
+  `shaders/include/sys-bandlimit-filter.inc`; verify generated declarations
+  against the source prototype and test threshold changes.
+- [x] Pass focused modulation, filtering and tap-generation tests and the
+  strict lint-gated build. Compile and link encoder variants with debug on/off
+  and bandlimit variants with debug and crispy options on/off, using generated
+  includes and an include-expansion adapter.
+- [x] User reports priority 3 sufficiently validated after the PC Engine
+  pipeline changes.
+
+The encoder and bandlimit timing semantics moved to push constants. Standalone
+reflection reports 96/104-byte analog encoder, 72/80-byte YC3, and 92/96-byte
+bandlimit blocks without/with debug. YC3 removes unused analog semantics and
+varyings. Parameter metadata and the remaining stage declarations match the
+prior shaders.
+
+The YC3 shader expects Y, B-Y, and R-Y with separate sync in alpha (CSync or
+TTL); `sys-sync`'s sync-on-green mode is not suitable for YBR. The PC Engine
+composite and RF pipelines use `special-pce` to convert framed RGB to YBR
+before sync generation and YC3 modulation.
+
+## RF pilot decisions
+
+- Each shader owns its stages, interfaces, entry points and resource declarations.
+  Keep shared frame bookkeeping, filtering and interpolation in procedural
+  includes; do not introduce a replacement stage template.
+- Pass shader state to shared procedures explicitly. Includes may compose
+  helpers, but must explicitly include their dependencies outside their guards
+  and all other preprocessor conditional blocks. Keep includes near the top,
+  before the file's own declarations.
+- Avoid trivial common boilerplate includes. Consolidate helpers used together
+  when they form one cohesive API, as with `rf-filter.inc`.
+- Eligible RF semantics moved to push constants, changing reflected block layout
+  while preserving parameter metadata and stage interfaces. Check push-size
+  limits and reflection rather than assuming block layouts remain unchanged.
 
 ## Filter-tap contract
 

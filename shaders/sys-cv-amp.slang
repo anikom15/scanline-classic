@@ -31,7 +31,6 @@
 #include "include/common.inc"
 #include "include/decibel.inc"
 #include "menus/parameters/sys-cv.inc"
-#include "menus/parameters/noise-txrx.inc"
 
 #pragma include_optional "../config/options.cfg"
 

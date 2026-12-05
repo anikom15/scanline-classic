@@ -1,0 +1,183 @@
+#version 450
+
+// Filename: sys-ybr-yc3-pixel.slang
+//
+// Copyright (C) 2026 W. M. Martinez
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// Input: Y, B-Y, R-Y, and separate sync in alpha.
+// Output: Y, modulated B-Y, modulated R-Y, and sync in alpha.
+
+#pragma name SysYC3Pixel
+#pragma format R16G16B16A16_SFLOAT
+
+#include "include/common.inc"
+#include "include/dsp.inc"
+
+#pragma include_optional "../config/options.cfg"
+#include "include/contract.inc"
+
+#include "include/region-select.inc"
+#include "menus/parameters/region-select.inc"
+#include "menus/parameters/sys-encode.inc"
+#include "menus/parameters/sys-timing.inc"
+
+
+#include "include/timing-profiles.inc"
+#include "include/raster-mapping.inc"
+#include "include/signal-standard.inc"
+#include "include/sys-yc-modulate.inc"
+
+#define TIMING_PROFILE_MODE timingProfileMode
+
+#pragma parameter DEBUG_SYS_COMPONENT_YC_HEADER " —— Debug Sys component to YC Modulator —— " 0.0 0.0 0.0 0.0
+#pragma parameter DEBUG_SYS_COMPONENT_YC_BYPASS "Bypass Sys Y/C Modulator" 0.0 0.0 1.0 1.0
+#pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
+
+layout(push_constant) uniform Push
+{
+    vec4 OriginalSize;
+    vec4 OutputSize;
+    float OriginalFPS;
+    uint FrameCount;
+    float PHASE_ZERO;
+    float FIELD_ODD;
+
+    float ENCODER_SETUP;
+    float CARRIER_SHAPE;
+
+    float TIMING_PROFILE;
+    float TIMING_MODE;
+    float REGION_SELECT_525;
+    float REGION_SELECT_625;
+
+#ifdef OPTION_DEBUG
+    float DEBUG_SYS_COMPONENT_YC_BYPASS;
+    float DEBUG_PAL;
+#endif
+} config;
+
+#define FIELD_ODD config.FIELD_ODD
+
+
+#define ENCODER_SETUP region_resolve_encoder_setup(config.ENCODER_SETUP, config.OriginalFPS, config.REGION_SELECT_525)
+#define CARRIER_SHAPE config.CARRIER_SHAPE
+#ifdef OPTION_DEBUG
+#define DEBUG_PAL_VALUE config.DEBUG_PAL
+#else
+#define DEBUG_PAL_VALUE 0.0
+#endif
+
+#ifdef OPTION_DEBUG
+#define DEBUG_SYS_COMPONENT_YC_BYPASS config.DEBUG_SYS_COMPONENT_YC_BYPASS
+#endif
+
+layout(std140, set = 0, binding = 0) uniform UBO
+{
+    mat4 MVP;
+} global;
+
+#pragma stage vertex
+layout(location = 0) in vec4 Position;
+layout(location = 1) in vec2 TexCoord;
+layout(location = 0) out vec2 vTexCoord;
+layout(location = 1) flat out double FrameWidth;
+layout(location = 3) flat out float DataLength;
+layout(location = 4) flat out float InitialSubcarrierPhaseFrac;
+layout(location = 5) flat out float Fs;
+layout(location = 6) flat out float Fsc;
+layout(location = 10) flat out float StorageWidth;
+layout(location = 11) flat out float TextureFits;
+layout(location = 12) flat out vec4 vRasterPattern;
+layout(location = 13) flat out float PalMode;
+layout(location = 14) flat out ivec2 vRasterExceptions;
+
+void main()
+{
+    gl_Position = global.MVP * Position;
+    vTexCoord = TexCoord;
+
+    int timingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
+    timing_profile_raster_descriptor(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount,
+        FIELD_ODD, vRasterPattern, vRasterExceptions);
+    PalMode = signal_pal(TIMING_PROFILE_MODE, config.OriginalFPS, DEBUG_PAL_VALUE);
+    SysYCFrame frame = sys_yc_frame(timingProfileMode, config.OriginalSize.xy,
+        config.FrameCount, FIELD_ODD, config.PHASE_ZERO, true);
+    FrameWidth = frame.width;
+    DataLength = frame.data_length;
+    StorageWidth = contract_pixel_packed_width(DataLength);
+    TextureFits = contract_pixel_texture_fits(config.OutputSize.xy, DataLength, StorageWidth) ? 1.0 : 0.0;
+    InitialSubcarrierPhaseFrac = frame.phase;
+    Fs = frame.fs;
+    Fsc = frame.fsc;
+}
+
+#pragma stage fragment
+layout(location = 0) in vec2 vTexCoord;
+layout(location = 1) flat in double FrameWidth;
+layout(location = 3) flat in float DataLength;
+layout(location = 4) flat in float InitialSubcarrierPhaseFrac;
+layout(location = 5) flat in float Fs;
+layout(location = 6) flat in float Fsc;
+layout(location = 10) flat in float StorageWidth;
+layout(location = 11) flat in float TextureFits;
+layout(location = 12) flat in vec4 vRasterPattern;
+layout(location = 13) flat in float PalMode;
+layout(location = 14) flat in ivec2 vRasterExceptions;
+layout(location = 0) out vec4 FragColor;
+layout(set = 0, binding = 1) uniform sampler2D Source;
+
+void main()
+{
+    float storage_width = StorageWidth;
+    if (TextureFits < 0.5) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+#ifdef OPTION_DEBUG
+    if (DEBUG_SYS_COMPONENT_YC_BYPASS > 0.5) {
+        FragColor = texture(Source, vTexCoord);
+        return;
+    }
+#endif
+
+    if (isnan(InitialSubcarrierPhaseFrac) || isinf(InitialSubcarrierPhaseFrac)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+
+    vec2 UV = vTexCoord * config.OutputSize.xy;
+    float sample_x = floor(UV.x);
+    float sample_y = floor(UV.y);
+
+    if (sample_x >= storage_width) {
+        FragColor = vec4(0.0);
+        return;
+    }
+
+    float sample_index = sample_y * storage_width + sample_x;
+    if (sample_index >= DataLength) {
+        FragColor = vec4(0.0);
+        return;
+    }
+
+    vec4 ybrs = fetch_input_sample(Source, config.OutputSize.xy, sample_index, storage_width, ceil(DataLength) - 1.0);
+
+    vec2 raster = raster_position(vRasterPattern, vRasterExceptions, sample_index, FrameWidth);
+    vec3 yc3 = modulate_sys_component_yc3(
+        ybrs.rgb, sample_index, raster.y, Fsc, Fs, InitialSubcarrierPhaseFrac,
+        PalMode, ENCODER_SETUP, CARRIER_SHAPE);
+    FragColor = vec4(yc3, ybrs.a);
+}

@@ -22,7 +22,34 @@
 #pragma name Sum
 #pragma format R16_SFLOAT
 
+#pragma include_optional "../config/options.cfg"
+
+#include "menus/parameters/sum.inc"
+
 #include "include/common.inc"
+
+#pragma parameter DEBUG_SUM_HEADER " —— Debug Sum —— " 0.0 0.0 0.0 0.0
+#pragma parameter DEBUG_SUM_BYPASS "Bypass summing" 0.0 0.0 1.0 1.0
+
+layout(push_constant) uniform Push
+{
+    float SUM_RW;
+    float SUM_GW;
+    float SUM_BW;
+    float SUM_AW;
+#ifdef OPTION_DEBUG
+    float DEBUG_SUM_BYPASS;
+#endif
+} config;
+
+#define SUM_RW config.SUM_RW
+#define SUM_GW config.SUM_GW
+#define SUM_BW config.SUM_BW
+#define SUM_AW config.SUM_AW
+
+#ifdef OPTION_DEBUG
+#define DEBUG_SUM_BYPASS config.DEBUG_SUM_BYPASS
+#endif
 
 layout(std140, set = 0, binding = 0) uniform UBO
 {
@@ -33,20 +60,30 @@ layout(std140, set = 0, binding = 0) uniform UBO
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
+layout(location = 1) out vec4 vWeights;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
+    vWeights = vec4(SUM_RW, SUM_GW, SUM_BW, SUM_AW);
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
+layout(location = 1) in vec4 vWeights;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 2) uniform sampler2D Source;
 
 void main()
 {
     vec4 channels = texture(Source, vTexCoord);
-    FragColor = vec4(channels.r + channels.g + channels.b + channels.a, 0.0, 0.0, 1.0);
+#ifdef OPTION_DEBUG
+    if (DEBUG_SUM_BYPASS > 0.5) {
+        FragColor = vec4(channels.r, 0.0, 0.0, 0.0);
+        return;
+    }
+#endif
+    float sum = dot(channels, vWeights);
+    FragColor = vec4(sum, 0.0, 0.0, 0.0);
 }

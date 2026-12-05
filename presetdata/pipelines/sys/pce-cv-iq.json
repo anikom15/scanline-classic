@@ -1,10 +1,11 @@
 {
     "shaders" : {
         "frame" : "frameh",
+        "special" : "special-pce",
         "sync" : "sys-sync",
-        "yc3" : "sys-yc3-pixel",
         "noise-dac" : "noise-dac",
-        "sum" : "sum",
+        "yc3" : "sys-ybr-yc3-pixel",
+        "sum" : "sum-pce",
         "bandlimit" : "sys-bandlimit-cv",
         "amp" : "sys-cv-amp",
         "cv-iq" : "sys-cv-rf-iq",

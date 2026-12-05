@@ -202,15 +202,15 @@ void main()
 
     if (SYS_COMPONENT_FILTER_BYPASS >= 1.0) {
         vec4 source_sample = texture(Source, vTexCoord);
-        vec3 yuv = rgb_to_luma_chroma(source_sample.rgb);
-        yuv.r += source_sample.a;
-        FragColor = vec4(yuv, 0.0);
+        vec3 ybr = rgb_to_luma_chroma(source_sample.rgb);
+        ybr.r += source_sample.a;
+        FragColor = vec4(ybr, 0.0);
         return;
     }
 #endif  // OPTION_DEBUG
 
     int n_taps = int(Taps);
-    vec3 outyuv = vec3(0.0);
+    vec3 outybr = vec3(0.0);
 
     if (SYS_YC_FILTER_TYPE < 0.5) {
         vec3 accum = vec3(0.0);
@@ -225,12 +225,12 @@ void main()
                 gaussian(dt, sigma.z));
             vec4 rgbs = fetch_input_sample(Source, config.SourceSize.xy, output_index + dt, storage_width, ceil(DataLength) - 1.0);
 
-            vec3 yuv = rgb_to_luma_chroma(rgbs.rgb);
-            yuv.r += rgbs.a;
+            vec3 ybr = rgb_to_luma_chroma(rgbs.rgb);
+            ybr.r += rgbs.a;
 
-            accum += coeff * yuv;
+            accum += coeff * ybr;
         }
-        outyuv = accum / kernelGain;
+        outybr = accum / kernelGain;
     } else {
         vec3 filter_gain = vec3(0.0);
         vec3 accum = vec3(0.0);
@@ -250,13 +250,13 @@ void main()
                 fetch_input_sample(Source, config.SourceSize.xy, float(output_indices.x) - dt, storage_width, ceil(DataLength) - 1.0).a
                 );
 
-            vec3 yuv = rgb_to_luma_chroma(rgbs.rgb);
-            yuv.r += rgbs.a;
+            vec3 ybr = rgb_to_luma_chroma(rgbs.rgb);
+            ybr.r += rgbs.a;
 
-            accum += coeff * yuv;
+            accum += coeff * ybr;
             filter_gain += coeff;
         }
-        outyuv = accum / vec3(max(filter_gain.x, EPS), max(filter_gain.y, EPS), max(filter_gain.z, EPS));
+        outybr = accum / vec3(max(filter_gain.x, EPS), max(filter_gain.y, EPS), max(filter_gain.z, EPS));
     }
-    FragColor = vec4(outyuv, 0.0);
+    FragColor = vec4(outybr, 0.0);
 }

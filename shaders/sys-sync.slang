@@ -26,6 +26,8 @@
 //
 // Processes system sync signals
 // Supports RGBHV, CSync, TTL, and RGsB
+// Input color is black during sync; RGsB then adds sync to green.
+// Horizontal sync returns the sync output to its low reference during vertical sync.
 // Uses high for blanking-active and low for blanking-off
 // For Sync on Y, use sys-sync-y.slang
 // For CVBS, use sys-sync-cvbs.slang
@@ -212,16 +214,16 @@ void main()
     bool in_h_blanking_window = h_phase >= 0.0 && h_phase < BLANKING_APPROX_FRACTION;
     bool in_v_blanking_window = v_phase >= 0.0 && v_phase < BLANKING_APPROX_FRACTION;
 
-    float h_blanking_active = (!in_active_x && in_frame_x && in_h_blanking_window) ? 1.0 : 0.0;
-    float v_blanking_active = (!in_active_y && in_frame_y && in_v_blanking_window) ? 1.0 : 0.0;
-    float blanking_active = (h_blanking_active > 0.5 || v_blanking_active > 0.5) ? 1.0 : 0.0;
+    bool h_sync = !in_active_x && in_frame_x && in_h_blanking_window;
+    bool v_sync = !in_active_y && in_frame_y && in_v_blanking_window;
     if (TIMING_PROFILE_MODE > 0) {
-        bool h_sync = in_frame && base_x < SyncDimensions.x;
-        bool v_sync = in_frame && output_y < SyncDimensions.y;
-        blanking_active = (h_sync || v_sync) ? 1.0 : 0.0;
+        h_sync = in_frame && base_x < SyncDimensions.x;
+        v_sync = in_frame && output_y < SyncDimensions.y;
     }
+    bool blanking_active = h_sync || v_sync;
+    bool sync_pulse = h_sync != v_sync;
 
-    vec3 color = sample_in.rgb;
+    vec3 color = blanking_active ? vec3(0.0) : sample_in.rgb;
     float alpha = sample_in.a;
 
     const float sync_ref_low = 0.0;
@@ -230,13 +232,13 @@ void main()
 
     if (SYS_SYNC_TYPE < 0.5) {
         // CSync/RGBHV: Alpha channel carries sync information
-        alpha = blanking_active * sync_ref_csync;
+        alpha = sync_pulse ? sync_ref_csync : sync_ref_low;
     } else if (SYS_SYNC_TYPE < 1.5) {
         // TTL: Alpha channel carries sync information
-        alpha = blanking_active * sync_ref_ttl;
+        alpha = sync_pulse ? sync_ref_ttl : sync_ref_low;
     } else {
-        // RGsB: sync rides on green; alpha passes through unchanged.
-        color.g += blanking_active * sync_ref_csync;
+        // RGsB: sync rides on green; alpha is zero.
+        color.g += sync_pulse ? sync_ref_csync : sync_ref_low;
         alpha = sync_ref_low;
     }
 

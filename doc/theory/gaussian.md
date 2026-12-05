@@ -221,7 +221,7 @@ This is why Gaussians are preferred for video processing despite their gentle ro
 ## Further Reading
 
 - `shaders/include/gaussian.inc` - Gaussian response and sigma calculations
-- `shaders/sys-bandlimit.inc` - Gaussian filter design and convolution
+- `shaders/include/sys-bandlimit-filter.inc` - Gaussian filter design and convolution
 - `doc/theory/crt.md` - CRT display bandwidth characteristics
 - `doc/PARAMETERS.md` - User-facing parameter descriptions
 

@@ -102,6 +102,23 @@ class FilterGenerationIntegrationTests(unittest.TestCase):
         self.assertLess(self.results()['display-rgb-filter.slang']['Kaiser'],
                         original['display-rgb-filter.slang']['Kaiser'])
 
+    def test_bandlimit_cap_tracks_moved_filter_thresholds(self):
+        source = self.root / 'shaders' / 'include' / 'sys-bandlimit-filter.inc'
+        original = self.results()['sys-bandlimit.slang']
+        common = self.root / 'shaders' / 'include' / 'common.inc'
+        common_text = common.read_text(encoding='utf-8')
+        changed_common = common_text.replace(
+            'FILTER_THRESHOLD_DIGITAL = 1.0 / 256.0', 'FILTER_THRESHOLD_DIGITAL = 0.000001')
+        self.assertNotEqual(changed_common, common_text)
+        common.write_text(changed_common, encoding='utf-8')
+        text = source.read_text(encoding='utf-8')
+        self.assertEqual(text.count('FILTER_THRESHOLD_ANALOG'), 2)
+        source.write_text(text.replace('FILTER_THRESHOLD_ANALOG', 'FILTER_THRESHOLD_DIGITAL'),
+                          encoding='utf-8')
+        changed = self.results()['sys-bandlimit.slang']
+        self.assertGreater(changed['Gaussian'], original['Gaussian'])
+        self.assertGreater(changed['Butterworth'], original['Butterworth'])
+
     def test_shader_threshold_selection_and_invalid_threshold(self):
         common = self.root / 'shaders' / 'include' / 'common.inc'
         common_text = common.read_text(encoding='utf-8')

@@ -1,0 +1,23 @@
+{
+    "shaders" : {
+        "frame" : "frameh",
+        "special" : "special-pce",
+        "sync" : "sys-sync",
+        "noise-dac" : "noise-dac",
+        "yc3" : "sys-ybr-yc3-pixel",
+        "sum" : "sum-pce",
+        "bandlimit" : "sys-bandlimit-cv",
+        "amp" : "sys-cv-amp",
+        "noise-txrx" : "noise-txrx-dsp"
+    },
+    "options" : {
+        "frame" : {
+            "scale_type" : ["absolute", "absolute"],
+            "scale" : [2048.0, 2048.0]
+        },
+        "bandlimit" : {
+            "scale_type" : ["absolute", "absolute"],
+            "scale" : [1024.0, 1024.0]
+        }
+    }
+}

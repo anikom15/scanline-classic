@@ -314,7 +314,7 @@ def calculate_filter_taps(root):
     if any(not 0.0 < threshold < 1.0 for threshold in thresholds.values()) or eps <= 0.0:
         raise ValueError("Invalid filter threshold or EPS")
     rgb_gaussian_threshold, rgb_butterworth_threshold = _truncation_thresholds(
-        shaders / 'sys-bandlimit.inc', thresholds)
+        shaders / 'include' / 'sys-bandlimit-filter.inc', thresholds)
     component_gaussian_threshold, component_butterworth_threshold = _truncation_thresholds(
         shaders / 'sys-ybr.slang', thresholds)
     yc_chroma_gaussian_threshold, yc_chroma_butterworth_threshold = _truncation_thresholds(
