@@ -71,14 +71,18 @@ The float clock path uses the selected clock for frequency calculations;
 carrier phase uses the exact values. Profile 0 has bounded fallback values but
 does not define system timing.
 Neo Geo profile 5 uses fixed clocks of 24 MHz (MVS) and 24.167829 MHz (AES).
-MVS has no system subcarrier; AES uses an independent 3.579545 MHz subcarrier.
-Selection uses the midpoint of their field rates, approximately 59.392545 Hz:
-MVS at or below it, AES above it. A rounded 60 Hz report selects AES.
-Both modes have 1,536 clocks per line and 264 lines per field. Their 320 by
-224 active picture begins at clock 230 and line 25, after 112 sync clocks,
-118 back-porch clocks, 8 sync lines, and 16 back-porch lines. Cropped sources
-are centered in the active picture; heights over 264 trigger the standard
-interlace inference and are not documented Neo Geo output modes.
+MVS has no system subcarrier; AES uses independent NTSC and PAL subcarriers of
+3.579545 MHz and 4.433618750 MHz, respectively.
+At 55 Hz or below, AES PAL timing is selected; otherwise MVS is selected at or
+below the midpoint of the MVS/AES field rates, approximately 59.392545 Hz, and
+AES above it. A rounded 60 Hz report selects AES.
+All modes have 1,536 clocks per line. PAL AES has 312 lines per field and
+479,232 clocks per field, adding 48 lines to the 16-line front porch; MVS,
+NTSC AES retain 264 lines per field. Their 320 by 224 active picture begins at
+clock 230 and line 25, after 112 sync clocks, 118 back-porch clocks, 8 sync
+lines, and 16 back-porch lines. Cropped sources are centered in the active
+picture; heights over 264 trigger the standard interlace inference and are not
+documented Neo Geo output modes.
 The `raster` section specifies the interlace detection threshold. Storage
 uses the current field's line count; `FIELD_ODD` reverses field ordering.
 Neither physical line count nor a nominal width alone determines field

@@ -1,0 +1,17 @@
+{
+    "filename" : "pce",
+    "type" : "consumer",
+    "title" : "PC Engine RF",
+    "description" : "PC Engine originally featured only an RF output. An AV Booster with composite output was made available shortly after launch.",
+    "pipelines" : [
+        "sys/pce-cv-iq.json",
+        "disp/crt-cv-sd.json",
+        "misc/post.json"
+    ],
+    "parameter_sets" : [
+        "sys/pce/base.json",
+        "disp/tv.json",
+        "disp/consumer-color.json",
+        "disp/tvl-a-340.json"
+    ]
+}

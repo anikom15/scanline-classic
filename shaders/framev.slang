@@ -41,6 +41,9 @@
 #include "include/timing-profiles.inc"
 #define TIMING_PROFILE_MODE timingProfileMode
 
+#pragma parameter DEBUG_FRAMEV_HEADER " —— Debug FrameV —— " 0.0 0.0 0.0 0.0
+#pragma parameter DEBUG_ZERO_SCANLINE_BLANK_WEIGHT "Bypass scanlines" 0.0 0.0 1.0 1.0
+
 // Push constants
 layout(push_constant) uniform Push
 {
@@ -58,12 +61,19 @@ layout(push_constant) uniform Push
     float REGION_SELECT_625;
     float TIMING_MODE;
     float TIMING_PROFILE;
+#ifdef OPTION_DEBUG
+    float DEBUG_ZERO_SCANLINE_BLANK_WEIGHT;
+#endif  // OPTION_DEBUG
 } config;
 
 #define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD, 59.94)
 
 #define DOUBLE_REFRESH config.DOUBLE_REFRESH
+#ifdef OPTION_DEBUG
+#define SCANLINE_BLANK_WEIGHT (config.DEBUG_ZERO_SCANLINE_BLANK_WEIGHT > 0.5 ? 0.0 : config.SCANLINE_BLANK_WEIGHT)
+#else
 #define SCANLINE_BLANK_WEIGHT config.SCANLINE_BLANK_WEIGHT
+#endif  // OPTION_DEBUG
 
 // Subframe support
 #define CURRENT_SUBFRAME config.CurrentSubFrame

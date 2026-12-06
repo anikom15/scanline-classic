@@ -696,13 +696,42 @@
           "first_field": "even",
           "field_adjustment": false,
           "initial_phase_degrees": 0
+        },
+        {
+          "name": "aes_pal",
+          "standard": "pal",
+          "subcarrier_hz": 4433618.75,
+          "pixel_clock_hz": 24167829,
+          "clocks_per_line": 1536,
+          "raster": {
+            "interlace_height_threshold": 264,
+            "vertical_sync_lines": 8,
+            "vertical_back_porch_lines": 16,
+            "horizontal_sync_cycles": 112,
+            "horizontal_front_porch_cycles": 26,
+            "active_field_lines": 224,
+            "horizontal_modes": [{"width": 320, "clock_factor": 4}]
+          },
+          "field_lines": {
+            "progressive": {"even": 312, "odd": 312},
+            "interlaced": {"even": 312, "odd": 312}
+          },
+          "field_clocks": {
+            "progressive": {"even": 479232, "odd": 479232},
+            "interlaced": {"even": 479232, "odd": 479232}
+          },
+          "line_overrides": [],
+          "first_field": "even",
+          "field_adjustment": false,
+          "initial_phase_degrees": 0
         }
       ],
       "rules": [
-        {"priority": 1, "mode": "mvs", "max_fps": 59.39254483309659}
+        {"priority": 2, "mode": "mvs", "max_fps": 59.39254483309659},
+        {"priority": 1, "mode": "aes_pal", "max_fps": 55}
       ],
       "output_modes": [
-        {"size": [320, 224], "interlaced": false, "timing_modes": ["mvs", "aes"]}
+        {"size": [320, 224], "interlaced": false, "timing_modes": ["mvs", "aes", "aes_pal"]}
       ],
       "remaps": []
     },

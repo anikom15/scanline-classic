@@ -181,10 +181,31 @@ int main() {
         self.assertEqual(self.run_selection(4, 320, 224, 60, timing_mode=1)[0], 11)
         self.assertEqual(self.run_selection(4, 256, 224, 60, timing_mode=8)[0], 18)
         self.assertEqual(self.run_selection(5, 320, 224, 60, timing_mode=1)[0], 19)
-        for profile, mode in ((0, 1), (1, 5), (5, 3), (1, -1), (1, 1.5), (1, 9)):
+        self.assertEqual(self.run_selection(5, 320, 224, 60, timing_mode=3)[0], 21)
+        for profile, mode in ((0, 1), (1, 5), (5, 4), (5, 5), (1, -1), (1, 1.5), (1, 9)):
             with self.subTest(profile=profile, timing_mode=mode):
                 self.assertEqual(self.run_selection(profile, 256, 224, 60, timing_mode=mode)[0], -1)
 
+    def test_neogeo_pal_selection(self):
+        self.assertEqual(self.run_selection(5, 320, 224, 50)[0], 21)
+        self.assertEqual(self.run_selection(5, 320, 224, 59.185)[0], 19)
+        self.assertEqual(self.run_selection(5, 320, 224, 59.6)[0], 20)
+        self.assertEqual(self.run_selection(5, 320, 224, 59.6, region_525=3)[0], 20)
+
+    def test_neogeo_aes_regional_timing_data(self):
+        data = json.loads((ROOT / 'presetdata' / 'timing-profiles.json').read_text(encoding='utf-8'))
+        modes = {mode['name']: mode for mode in data['profiles'][4]['modes']}
+        aes, pal = modes['aes'], modes['aes_pal']
+
+        self.assertEqual((pal['subcarrier_hz'], pal['pixel_clock_hz']), (4433618.75, 24167829))
+        self.assertEqual(pal['field_lines']['progressive'], {'even': 312, 'odd': 312})
+        self.assertEqual(pal['field_clocks']['progressive'], {'even': 479232, 'odd': 479232})
+        self.assertEqual(
+            312 - pal['raster']['vertical_sync_lines'] - pal['raster']['vertical_back_porch_lines']
+            - pal['raster']['active_field_lines'],
+            64,
+        )
+        self.assertEqual(len(modes), 3)
 
     def test_configured_default_drives_auto_selection(self):
         source = re.sub(

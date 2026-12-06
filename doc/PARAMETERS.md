@@ -149,6 +149,8 @@ Represents controls available either through the service menu, from the back of 
 
   * SCANLINE_BLANK_WEIGHT - Blank scanline weight (%): Controls how much blank scanlines are darkened. Simulates how different beam spot sizes and TVL can affect blank scanline visibility
 
+  * DEBUG_ZERO_SCANLINE_BLANK_WEIGHT - Force blank scanline weight to zero: In debug mode, disables scanline darkening without changing the configured weight. Interlace feedback behavior remains unchanged.
+
 ### S-Video Input
 
   * DECODER_SETUP - Setup (auto, off, on): Auto enables setup only for NTSC-M; NTSC-J, PAL-M, and 625-line regions do not use setup. When enabled, the decoder pulls down luminance by 7.5 IRE and normalizes gain after processing
@@ -318,7 +320,7 @@ The following settings apply to the legacy RF pipeline:
 
 ### Timing
 
-  * TIMING_PROFILE - Timing reference: Selects the build-generated system timing profile. Profile 0 means not implemented; profiles 1–6 are SFC, PSX, canonical SD, Mega Drive, Neo Geo, and PC Engine. Neo Geo selects MVS at or below 59.392545 Hz and AES above it; a rounded 60 Hz report selects AES. Region selectors remap supported profiles to PAL-M or PAL-N where selected. See [the timing profile reference](https://www.scanlineclassic.com/theory/timings.html).
+  * TIMING_PROFILE - Timing reference: Selects the build-generated system timing profile. Profile 0 means not implemented; profiles 1–6 are SFC, PSX, canonical SD, Mega Drive, Neo Geo, and PC Engine. Neo Geo selects AES PAL timing at or below 55 Hz, then MVS at or below 59.392545 Hz and AES above it; a rounded 60 Hz report selects AES. Region selectors remap supported profiles to PAL-M or PAL-N where selected. See [the timing profile reference](https://www.scanlineclassic.com/theory/timings.html).
 
   Famicom pipelines can use profile 1 as an SFC-based timing estimate; it is
   not a separately measured Famicom timing profile.
