@@ -277,9 +277,9 @@ When editing `shaders/*.slang` or `shaders/*.inc`, follow:
 
 - Run `python scripts/lint_shaders.py` for touched shader/include files.
 - For structure-sensitive changes, run strict mode and build lint gate (`--strict-structure`).
-- Place stage includes containing `main` in `shaders/`, and guard shared helper
-  includes in `shaders/include/` with `#ifndef`/`#define`. Stage templates and
-  parameter includes are not required to have guards.
+- Each shader owns its stages and `main` functions; `.inc` files must not
+  declare either. Guard shared helper includes in `shaders/include/` with
+  `#ifndef`/`#define`; parameter includes are not required to have guards.
 - Keep includes near the top of the file, before its own declarations; place
   required options and variant macros before the includes that consume them.
 - Includes may depend on other includes, but must explicitly `#include` those

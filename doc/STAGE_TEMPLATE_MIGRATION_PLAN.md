@@ -31,7 +31,7 @@ diagnostics and numerical behavior.
 4. **Validated.** Migrate the display component
    and RGB filters, then beam geometry. Preserve SD/VGA behavior, conversion,
    deskew and stage interfaces.
-5. Once all families are migrated, remove the stage-template lint exception
+5. **Implemented.** Remove the stage-template lint exception
    and reject `main` in includes. Update authoring guidance and lint tests.
 
 Migrate one family at a time; do not introduce a new macro-driven stage
@@ -126,6 +126,21 @@ At migration validation, standalone reflection reported push sizes of 112/124 by
 88/96 for SD RGB, 92/100 for VGA RGB (without/with debug), and 124 bytes
 for both beam variants. The reflected semantic types and stage declarations
 match the original, but offsets and block membership have changed.
+
+## Priority 5 status
+
+- [x] Remove the stage-template exception. Normal and strict lint reject stage
+  declarations and `main` definitions or prototypes in `.inc` files.
+- [x] Remove the unused-include exemption for `.inc` files containing `main`;
+  retain it for full-shader wrappers that include `.slang` files.
+- [x] Update authoring guidance and lint regression tests; pass normal and
+  strict shader lint, the lint unit tests, and an isolated strict lint-gated build.
+
+## Finalization follow-up
+
+- [ ] Add the reusable shader compile check identified in priority 0.
+- [ ] Verify RF reflection in RetroArch; standalone reflection and validated
+  rendering do not independently establish its reflected block layout.
 
 ## RF pilot decisions
 

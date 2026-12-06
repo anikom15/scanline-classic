@@ -34,18 +34,18 @@ from scripts.lint_shaders import (
 
 
 class UnusedIncludeTests(unittest.TestCase):
-    def lint_include(self, include_source):
+    def lint_include(self, include_source, filename='unused.inc'):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             host_path = root / 'host.slang'
-            include_path = root / 'unused.inc'
+            include_path = root / filename
             include_path.write_text(include_source, encoding='utf-8')
 
             issues: list[LintIssue] = []
-            check_unused_includes(host_path, ['#include "unused.inc"'], issues)
+            check_unused_includes(host_path, [f'#include "{filename}"'], issues)
             return issues
 
-    def test_check_unused_includes_allows_main(self):
+    def test_check_unused_includes_does_not_exempt_include_main(self):
         issues = self.lint_include(
             '#pragma parameter Unused "Unused" 0.0 0.0 1.0 0.1\n'
             'void main()\n'
@@ -53,6 +53,13 @@ class UnusedIncludeTests(unittest.TestCase):
             '}\n'
         )
 
+        self.assertEqual(len(issues), 1)
+        self.assertIn('Unused include', issues[0].message)
+
+    def test_check_unused_includes_allows_shader_wrapper(self):
+        issues = self.lint_include(
+            '#pragma parameter Unused "Unused" 0.0 0.0 1.0 0.1\n'
+            'void main() {}\n', filename='wrapped.slang')
         self.assertEqual(issues, [])
 
     def test_check_unused_includes_reports_helper(self):
@@ -289,19 +296,46 @@ class ShaderLintHelperTests(unittest.TestCase):
         self.assertEqual(len(issues), 1)
         self.assertIn('not allowed in .inc files', issues[0].message)
 
-    def test_check_shader_stage_flow_accepts_templates(self):
+    def test_check_shader_stage_flow_rejects_template_directive(self):
         issues: list[LintIssue] = []
         check_shader_stage_flow(Path('shared.inc'), [
             '// lint: allow-stage-template', '#pragma stage vertex', '#pragma stage fragment',
+            '# pragma stage compute',
         ], issues)
-        self.assertEqual(issues, [])
+        self.assertEqual([issue.line for issue in issues], [2, 3, 4])
+        self.assertTrue(all('not allowed in .inc files' in issue.message for issue in issues))
 
-    def test_check_shader_stage_flow_rejects_malformed_template(self):
+    def test_check_shader_stage_flow_rejects_include_main(self):
         issues: list[LintIssue] = []
         check_shader_stage_flow(Path('shared.inc'), [
-            '// lint: allow-stage-template', '#pragma stage fragment', '#pragma stage vertex',
+            '// void main() {}', '/*', '#pragma stage vertex', 'void main() {}', '*/',
+            'void', 'main(', ')', '{', '}', 'void main();',
+            '#pragma parameter LABEL "void main() {}" 0.0 0.0 1.0 1.0',
+            'void/**/main() {}',
         ], issues)
-        self.assertTrue(any('vertex' in issue.message and 'fragment' in issue.message for issue in issues))
+        self.assertEqual([issue.line for issue in issues], [6, 11, 13])
+        self.assertTrue(all('main' in issue.message for issue in issues))
+
+    def test_lint_rejects_include_stages_and_main_in_both_modes(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / 'shared.inc'
+            path.write_text(
+                '// lint: allow-stage-template\n#pragma stage vertex\n'
+                '#if 0\nvoid main() {}\n#endif\n', encoding='utf-8')
+            for strict in (False, True):
+                with self.subTest(strict=strict):
+                    issues, _ = lint_one_file(path, False, strict, False, False)
+                    self.assertTrue(any('not allowed in .inc files' in issue.message for issue in issues))
+                    self.assertTrue(any('main' in issue.message for issue in issues))
+
+    def test_check_shader_stage_flow_distinguishes_strings_and_comments(self):
+        issues: list[LintIssue] = []
+        check_shader_stage_flow(Path('shared.inc'), [
+            '#pragma parameter LABEL "/* void main() {}" 0.0 0.0 1.0 1.0',
+            '/* " */ void main() {}',
+            '#pragma stage vertex',
+        ], issues)
+        self.assertEqual([issue.line for issue in issues], [3, 2])
 
     def test_check_shader_stage_flow_checks_included_order(self):
         with tempfile.TemporaryDirectory() as temp_dir:

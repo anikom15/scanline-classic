@@ -176,11 +176,16 @@ int main() {
         include = ROOT / 'shaders' / 'include'
         component = (include / 'display-component-filter.inc').read_text(encoding='utf-8')
         color = (include / 'color.inc').read_text(encoding='utf-8')
+        interpolation = (ROOT / 'shaders' / '3do-interpolation.slang').read_text(encoding='utf-8')
+        weights = re.findall(r'const vec3 RGB_TO_Y_(?:601|HV|709) = vec3\([^;]+\);', color)
+        self.assertEqual(len(weights), 3)
         yiq_matrix = re.search(r'mat3 YIQ_TO_RGB = mat3\([^;]+\);', color)
         self.assertIsNotNone(yiq_matrix)
         contract = (include / 'contract.inc').read_text(encoding='utf-8')
         beam = (include / 'beam-render.inc').read_text(encoding='utf-8')
         functions = '\n'.join((
+            *weights,
+            shader_function(interpolation, 'float get_luminance('),
             shader_function(component, 'vec3 display_component_to_ybr('),
             shader_function(component, 'vec3 display_ypbpr_luma_weights('),
             yiq_matrix.group(0),
@@ -213,6 +218,7 @@ struct vec3 {
     vec3(float a) : r(a), g(a), b(a) {}
     vec3(float a, float d, float c) : r(a), g(d), b(c) {}
 };
+float dot(vec3 a, vec3 b) { return a.r*b.r + a.g*b.g + a.b*b.b; }
 struct mat3 {
     float v[9];
     mat3(float a, float b, float c, float d, float e, float f, float g, float h, float i)
@@ -258,9 +264,25 @@ int main() {
     check_yq(sepia, 1.2f);
     gray = display_component_output(vec3(1.2f, -0.9f, 0.8f), w, 1.0f);
     near(gray.r, 1.2f); near(gray.g, 1.2f); near(gray.b, 1.2f);
-    near(display_ypbpr_luma_weights(1).g, 0.701f);
-    near(display_ypbpr_luma_weights(2).g, 0.7152f);
-    if (!std::isnan(display_ypbpr_luma_weights(3).r)) throw std::runtime_error("invalid mode");
+    const vec3 expected[] = {
+        vec3(0.299f, 0.587f, 0.114f),
+        vec3(0.212f, 0.701f, 0.087f),
+        vec3(0.2126f, 0.7152f, 0.0722f)
+    };
+    for (int mode = 0; mode < 3; ++mode) {
+        vec3 actual = display_ypbpr_luma_weights(float(mode));
+        near(actual.r, expected[mode].r);
+        near(actual.g, expected[mode].g);
+        near(actual.b, expected[mode].b);
+    }
+    for (float mode : {-1.0f, 0.5f, 3.0f}) {
+        vec3 invalid = display_ypbpr_luma_weights(mode);
+        if (!std::isnan(invalid.r) || !std::isnan(invalid.g) || !std::isnan(invalid.b))
+            throw std::runtime_error("invalid mode");
+    }
+    near(get_luminance(vec3(1, 0, 0)), 0.299f);
+    near(get_luminance(vec3(0, 1, 0)), 0.587f);
+    near(get_luminance(vec3(0, 0, 1)), 0.114f);
     near(contract_row_carry_sample_offset(3, 5, 7, 0.25f), 0.25f);
     near(contract_row_carry_sample_offset(3, 5, 0, 0.25f), 0);
     vec2 center = active_center_offset(100, 50, 40, 20, 2, 5, 10, false);

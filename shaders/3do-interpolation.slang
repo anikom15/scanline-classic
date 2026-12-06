@@ -19,6 +19,8 @@
 
 #pragma include_optional "../config/options.cfg"
 
+#include "include/color.inc"
+
 #pragma parameter INTERPOLATION_3DO_HEADER " —— 3DO Interpolation —— " 0.0 0.0 0.0 0.0
 #pragma parameter INTERPOLATION_MODE "Interpolation mode (nearest, bilinear, original)" 2.0 0.0 2.0 1.0
 #pragma parameter FAKE_CORNER_WEIGHTS "Simulate corner weights (off, on)" 1.0 0.0 1.0 1.0
@@ -118,7 +120,7 @@ void get_pixel_quadrant(vec2 f, out int topBottom, out int rightLeft)
 // Calculate luminance using standard coefficients
 float get_luminance(vec3 color)
 {
-    return dot(color, vec3(0.299, 0.587, 0.114));
+    return dot(color, RGB_TO_Y_601);
 }
 
 // texCoord is normalized source space. Compare center and four-neighbor

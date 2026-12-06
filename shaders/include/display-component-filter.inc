@@ -75,11 +75,11 @@ vec3 display_component_to_ybr(vec3 value, vec3 weights, bool ypbpr)
 vec3 display_ypbpr_luma_weights(float input_mode)
 {
     if (input_mode == 0.0)
-        return vec3(0.299, 0.587, 0.114);
+        return RGB_TO_Y_601;
     if (input_mode == 1.0)
-        return vec3(0.212, 0.701, 0.087);
+        return RGB_TO_Y_HV;
     if (input_mode == 2.0)
-        return vec3(0.2126, 0.7152, 0.0722);
+        return RGB_TO_Y_709;
     float invalid = uintBitsToFloat(0x7fc00000u);
     return vec3(invalid);
 }

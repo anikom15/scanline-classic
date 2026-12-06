@@ -82,10 +82,12 @@ BLOCK_MEMBER_PATTERN = re.compile(
 )
 COMMENT_BLOCK_PATTERN = re.compile(r"/\*.*?\*/", re.DOTALL)
 STAGE_PATTERN = re.compile(r"^\s*#pragma\s+stage\s+(vertex|fragment)\b")
+INCLUDE_STAGE_PATTERN = re.compile(r"^\s*#\s*pragma\s+stage\b")
 INCLUDE_PATTERN = re.compile(r'^\s*#include\s+"([^"]+)"')
 MAIN_FUNCTION_PATTERN = re.compile(r"\bvoid\s+main\s*\([^;{}]*\)\s*\{", re.DOTALL)
+MAIN_DECLARATION_PATTERN = re.compile(r"\bvoid\s+main\s*\([^;{}]*\)\s*(?:\{|;)", re.DOTALL)
+COMMENT_OR_STRING_PATTERN = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"', re.DOTALL)
 ALLOW_STAGE_LOCAL_DIRECTIVE = "lint: allow-stage-local"
-ALLOW_STAGE_TEMPLATE_DIRECTIVE = "lint: allow-stage-template"
 ALLOW_UNUSED_INCLUDE_DIRECTIVE = "lint: allow-unused-include"
 PRAGMA_PARAMETER_SYMBOL_PATTERN = re.compile(r'^\s*#pragma\s+parameter\s+(\w+)\b')
 DEFINE_EXPORT_PATTERN = re.compile(r'^\s*#define\s+(\w+)\b')
@@ -395,41 +397,44 @@ def check_shader_stage_flow(path: Path, lines: list[str], issues: list[LintIssue
 
     Invariants:
         Include-expanded .slang files must expose exactly one vertex and one
-        fragment marker in order. Include stage templates require an explicit
-        lint directive and the same marker sequence.
+        fragment marker in order. Includes cannot declare stages or main.
 
     Side effects:
         Reads direct includes while resolving effective stage markers and mutates
         ``issues`` only; it does not modify source files.
     """
-    stage_markers: list[tuple[int, str]] = []
-    for idx, line in enumerate(lines):
-        stage_match = STAGE_PATTERN.match(line)
-        if stage_match:
-            stage_markers.append((idx + 1, stage_match.group(1)))
-
     ext = path.suffix.lower()
+    if ext == ".inc":
+        source = COMMENT_OR_STRING_PATTERN.sub(
+            lambda match: " " + "\n" * match.group(0).count("\n"), "\n".join(lines))
+        cleaned_lines = source.split("\n")
+    else:
+        cleaned_lines = strip_comments_lines(lines)
 
     if ext == ".inc":
-        if any(ALLOW_STAGE_TEMPLATE_DIRECTIVE in line.lower() for line in lines):
-            if [stage for _, stage in stage_markers] != ["vertex", "fragment"]:
+        for idx, line in enumerate(cleaned_lines):
+            if INCLUDE_STAGE_PATTERN.match(line):
                 issues.append(LintIssue(
-                    path=path, line=stage_markers[0][0] if stage_markers else 1,
-                    message="Stage template must declare exactly one vertex stage followed by one fragment stage",
-                ))
-            return
-        for line_no, stage in stage_markers:
-            issues.append(
-                LintIssue(
                     path=path,
-                    line=line_no,
-                    message=f"Invalid stage declaration in include file: '#pragma stage {stage}' is not allowed in .inc files",
-                )
-            )
+                    line=idx + 1,
+                    message="Invalid stage declaration in include file: '#pragma stage' is not allowed in .inc files",
+                ))
+        for match in MAIN_DECLARATION_PATTERN.finditer(source):
+            issues.append(LintIssue(
+                path=path,
+                line=source.count("\n", 0, match.start()) + 1,
+                message="Invalid main declaration in include file: main is not allowed in .inc files",
+            ))
         return
 
     if ext != ".slang":
         return
+
+    stage_markers: list[tuple[int, str]] = []
+    for idx, line in enumerate(cleaned_lines):
+        stage_match = STAGE_PATTERN.match(line)
+        if stage_match:
+            stage_markers.append((idx + 1, stage_match.group(1)))
 
     effective_markers = collect_effective_stage_markers(path, lines)
     effective_vertex = [(p, line) for p, line, stage in effective_markers if stage == "vertex"]
@@ -494,7 +499,6 @@ def check_shader_stage_flow(path: Path, lines: list[str], issues: list[LintIssue
         )
         return
 
-    cleaned_lines = strip_comments_lines(lines)
     vertex_text = "\n".join(cleaned_lines[vertex_line: fragment_line - 1])
     fragment_text = "\n".join(cleaned_lines[fragment_line:])
 
@@ -2131,7 +2135,7 @@ def include_has_main_function(include_path: Path) -> bool:
 
 
 def check_unused_includes(path: Path, lines: list[str], issues: list[LintIssue]) -> None:
-    """Flag direct #include directives whose exports are unused and define no main function.
+    """Flag direct #include directives whose exports are unused.
 
     Only runs on .slang files outside of the menus/ subdirectory. Menu shaders
     aggregate #pragma parameter directives for RetroArch by design and are exempt.
@@ -2140,6 +2144,7 @@ def check_unused_includes(path: Path, lines: list[str], issues: list[LintIssue])
     need not be referenced directly in the shader. A comment containing
     'lint: allow-unused-include' on the line immediately
     preceding the include suppresses the diagnostic for that include.
+    Full-shader wrappers that include a .slang file with main are also exempt.
 
     Args:
         path: Shader file being checked.
@@ -2150,7 +2155,7 @@ def check_unused_includes(path: Path, lines: list[str], issues: list[LintIssue])
         ``None``.
 
     Side effects:
-        Reads directly included files to inspect exports and main functions.
+        Reads directly included files to inspect exports and shader entry points.
         Appends findings only; it does not modify source.
     """
     if path.suffix.lower() != ".slang":
@@ -2179,7 +2184,7 @@ def check_unused_includes(path: Path, lines: list[str], issues: list[LintIssue])
         if ALLOW_UNUSED_INCLUDE_DIRECTIVE in directive_window:
             continue
 
-        if include_has_main_function(include_path):
+        if include_path.suffix.lower() == ".slang" and include_has_main_function(include_path):
             continue
 
         parts = include_path.parts
@@ -2296,10 +2301,11 @@ def lint_one_file(
 
     check_control_kr_braces(path, lines, issues)
     check_unconditional_preprocessor_directives(path, lines, issues)
+    if strict_structure or path.suffix.lower() == ".inc":
+        check_shader_stage_flow(path, lines, issues)
     if strict_structure:
         check_transitive_options_order(path, lines, issues)
         check_header_section_order(path, lines, issues)
-        check_shader_stage_flow(path, lines, issues)
         check_unused_includes(path, lines, issues)
     else:
         check_options_include_requirement(path, lines, issues)
