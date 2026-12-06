@@ -110,6 +110,16 @@ float contract_hsync_sample_offset(
         - double(stored_line_start));
 }
 
+// Convert a row's wrapped integer-clock carry to samples at the output rate.
+float contract_row_carry_sample_offset(int row, float line_carry_clocks,
+    float clock_factor, float sample_ratio)
+{
+    int carry = int(line_carry_clocks);
+    int factor = int(clock_factor);
+    int row_carry = (factor > 0) ? (row * carry) % factor : 0;
+    return float(row_carry) * sample_ratio;
+}
+
 // Returns the framed-signal sample rate emitted by `frameh.slang`.
 float contract_fs_original(int mode)
 {

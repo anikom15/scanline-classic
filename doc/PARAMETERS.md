@@ -31,7 +31,7 @@ Represents controls accessible to an end user.
 
   * USER_TINT - Tint (°): Controls tint, can be calibrated with blue toggle; should be set to 0 for PAL
 
-  * USER_MONOCHROME - Monochrome toggle (off, standard, sepia): Disables color for black-and-white presentation; sepia biases the monochrome image toward a warm brown tone
+  * USER_MONOCHROME - Monochrome toggle (off, standard, sepia): For composite, S-Video, and YPbPr inputs, standard outputs the decoded luma equally on RGB; sepia converts YIQ with that luma, I = 0.33 × Y, and Q = 0 to RGB. The control is applied after component gain, bias, and monitor-mode selection, before the RGB limiter and amplifier. The full component-stage debug bypass bypasses it.
 
 ### Professional Controls
 

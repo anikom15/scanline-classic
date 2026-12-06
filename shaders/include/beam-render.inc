@@ -1,4 +1,4 @@
-// Filename: beam.slang
+// Filename: beam-render.inc
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -13,122 +13,30 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// CRT beam simulation (geometry + resample)
-// ------------------------------------------------
-// Input: Linear YrYgYb signal
-// Output: Linear YrYgYb signal
+#include "common.inc"
+#include "dsp.inc"
+#include "geometry.inc"
+#include "texture.inc"
+#include "contract.inc"
+#include "timing-profiles.inc"
 
-// lint: allow-stage-template
-#pragma name CRTBeam
-#pragma format R16G16B16A16_SFLOAT
+#ifndef BEAM_RENDER_INC
+#define BEAM_RENDER_INC
 
-#include "include/common.inc"
-#include "include/dsp.inc"
-#include "include/geometry.inc"
-#include "include/texture.inc"
-
-#pragma include_optional "../config/options.cfg"
-#include "include/contract.inc"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
-#include "menus/parameters/factory-geometry.inc"
-#include "menus/parameters/scanraster.inc"
-#include "menus/parameters/service-geometry.inc"
-#include "menus/parameters/user-uncommon.inc"
-
-#include "include/timing-profiles.inc"
-#define TIMING_PROFILE_MODE timingProfileMode
-
-layout(push_constant) uniform Push
-{
-    vec4 SourceSize;     // xy = input size in pixels
-    vec4 OriginalSize;   // xy = input size in pixels
-    float OriginalAspect;
-#ifdef VGA_RATE_DOMAIN
-    float VGA_OUTPUT_FS;
-#endif
-    float BEAM_FOCUS;
-    float CORNER_CORRECTION;      // %
-    float DEFLECTION_ANGLE; // degrees
-    float MAGNETIC_CORRECTION;    // % (0..100)
-    float TRAPEZOIDAL_CORRECTION; // %
-    float UNDERSCAN;        // %
-    float USER_H_POS;            // % (50 = center)
-    float USER_H_SIZE;            // % (50 = 1.0)
-    float USER_UNDERSCAN_TOGGLE; // toggle
-    float USER_V_POS;            // % (50 = center)
-    float USER_V_SIZE;            // % (50 = 1.0)
-    float S_CORRECTION_H;   // %
-    float S_CORRECTION_V;   // %
-    float ASPECT;
-} config;
-
-#ifdef VGA_RATE_DOMAIN
-#define DSP_WORKING_FS 0.0
-#define DSP_OUTPUT_FS config.VGA_OUTPUT_FS
-#else
-#define DSP_WORKING_FS (DSP_SD_WORKING_FS / 1.0e6)
-#define DSP_OUTPUT_FS (DSP_SD_OUTPUT_FS / 1.0e6)
-#endif
-#define BEAM_FOCUS config.BEAM_FOCUS
-#define USER_H_SIZE config.USER_H_SIZE
-#define USER_V_SIZE config.USER_V_SIZE
-#define TRAPEZOIDAL_CORRECTION config.TRAPEZOIDAL_CORRECTION
-#define CORNER_CORRECTION config.CORNER_CORRECTION
-#define MAGNETIC_CORRECTION config.MAGNETIC_CORRECTION
-#define USER_H_POS config.USER_H_POS
-#define USER_V_POS config.USER_V_POS
-#define USER_UNDERSCAN_TOGGLE config.USER_UNDERSCAN_TOGGLE
-#define DEFLECTION_ANGLE config.DEFLECTION_ANGLE
-#define UNDERSCAN config.UNDERSCAN
-#define ASPECT config.ASPECT
-#define S_CORRECTION_H config.S_CORRECTION_H
-#define S_CORRECTION_V config.S_CORRECTION_V
-
-layout(std140, set = 0, binding = 0) uniform UBO {
-    float FIELD_ODD;
-    float TIMING_PROFILE;
-    float TIMING_MODE;
-    float REGION_SELECT_525;
-    float REGION_SELECT_625;
-    mat4 MVP;
-    // Factory/service geometry controls needed here
-
-    uint FrameCount;
-    float OriginalFPS;
-    float BEAM_BLOOM;
-
-#ifdef OPTION_DEBUG
-    // Debug-only stage bypass / diagnostics controls
-    float GEOMETRY_BYPASS;
-    float BEAM_FILTER_TYPE;
-#endif  // OPTION_DEBUG
-
-} global;
-
-#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, global.FrameCount, global.FIELD_ODD, 59.94)
-
-#define BEAM_BLOOM global.BEAM_BLOOM
-
-// Geometry macro bindings
-
-#ifdef OPTION_DEBUG
-#define GEOMETRY_BYPASS global.GEOMETRY_BYPASS
-#define BEAM_FILTER_TYPE global.BEAM_FILTER_TYPE
-#endif // OPTION_DEBUG
-
-#pragma stage vertex
-layout(location = 0) in vec4 Position;
-layout(location = 1) in vec2 TexCoord;
-layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) flat out float maskAR;
-layout(location = 2) flat out float OriginalFrameWidth;
-layout(location = 3) flat out float OriginalFrameHeight;
-layout(location = 4) flat out float OriginalFullFrameHeight;
-layout(location = 5) flat out float IsInterlaced;
-layout(location = 6) flat out float OutputFrameWidth;
-layout(location = 7) flat out float OutputFrameHeight;
-layout(location = 8) flat out vec2 ActiveCenterOffset;
+struct BeamGeometry {
+    float deflection_angle;
+    float magnetic_correction;
+    float user_h_size;
+    float user_v_size;
+    float user_h_pos;
+    float user_v_pos;
+    float user_underscan_toggle;
+    float underscan;
+    float trapezoidal_correction;
+    float corner_correction;
+    float s_correction_h;
+    float s_correction_v;
+};
 
 // width/height are output dimensions; source_width/source_height and the active
 // left/top offsets use source-pixel units. clock_factor converts active source
@@ -144,65 +52,52 @@ vec2 active_center_offset(
                 (top_full + source_height * 0.5) / full_height - 0.5);
 }
 
-void main()
+void beam_frame(int mode, vec4 original_size, vec4 source_size, uint frame_count,
+    float field_odd, float working_fs, float output_fs, float aspect, out float maskAR,
+    out float OriginalFrameWidth, out float OriginalFrameHeight, out float OriginalFullFrameHeight,
+    out float IsInterlaced, out float OutputFrameWidth, out float OutputFrameHeight,
+    out vec2 ActiveCenterOffset)
 {
-    gl_Position = global.MVP * Position;
-    vTexCoord = TexCoord;
-    int timingProfileMode = timing_profile_select(global.TIMING_PROFILE, config.OriginalSize.xy, global.OriginalFPS, global.REGION_SELECT_525, global.REGION_SELECT_625, global.TIMING_MODE);
-
     // Selected target aspect ratio for framing
-    maskAR = (ASPECT < 0.5) ? (4.0 / 3.0)
-        : (ASPECT < 1.5) ? (16.0 / 9.0)
-        : (ASPECT < 2.5) ? (5.0 / 4.0)
+    maskAR = (aspect < 0.5) ? (4.0 / 3.0)
+        : (aspect < 1.5) ? (16.0 / 9.0)
+        : (aspect < 2.5) ? (5.0 / 4.0)
         : (16.0 / 10.0);
 
-    OriginalFrameWidth = TIMING_PROFILE_MODE < 0 ? uintBitsToFloat(0x7fc00000u) : 1.0;
+    OriginalFrameWidth = mode < 0 ? uintBitsToFloat(0x7fc00000u) : 1.0;
 
-    double FrameWidth = contract_output_frame_width(TIMING_PROFILE_MODE, DSP_WORKING_FS, DSP_OUTPUT_FS);
+    double FrameWidth = contract_output_frame_width(mode, working_fs, output_fs);
 
-    OriginalFrameHeight = contract_frame_height(TIMING_PROFILE_MODE, config.OriginalSize.y, global.FrameCount, global.FIELD_ODD);
+    OriginalFrameHeight = contract_frame_height(mode, original_size.y, frame_count, field_odd);
 
-    OriginalFullFrameHeight = contract_full_frame_height(TIMING_PROFILE_MODE, config.OriginalSize.y, global.FrameCount, global.FIELD_ODD);
+    OriginalFullFrameHeight = contract_full_frame_height(mode, original_size.y, frame_count, field_odd);
 
-    IsInterlaced = contract_is_interlaced(TIMING_PROFILE_MODE, config.OriginalSize.y);
+    IsInterlaced = contract_is_interlaced(mode, original_size.y);
     if (IsInterlaced > 0.5)
         OriginalFrameHeight = OriginalFullFrameHeight * 0.5;
 
     float presentation_height = (IsInterlaced > 0.5) ? OriginalFullFrameHeight : OriginalFrameHeight;
-    float frame_scale = max(floor(config.SourceSize.y / max(presentation_height, 1.0)), 1.0);
+    float frame_scale = max(floor(source_size.y / max(presentation_height, 1.0)), 1.0);
     OutputFrameWidth = float(FrameWidth);
     OutputFrameHeight = presentation_height * frame_scale;
 
     ActiveCenterOffset = vec2(0.0);
-    if (TIMING_PROFILE_MODE > 0) {
-        float clocks_per_line = contract_clocks_per_line(TIMING_PROFILE_MODE);
-        float clock_factor = timing_profile_clock_factor(TIMING_PROFILE_MODE, config.OriginalSize.x);
+    if (mode > 0) {
+        float clocks_per_line = contract_clocks_per_line(mode);
+        float clock_factor = timing_profile_clock_factor(mode, original_size.x);
         OriginalFrameWidth = clocks_per_line / clock_factor;
-        float source_field_height = config.OriginalSize.y / (IsInterlaced > 0.5 ? 2.0 : 1.0);
-        float top = timing_profile_active_top(TIMING_PROFILE_MODE, source_field_height,
-            timing_profile_top_blank_lines(TIMING_PROFILE_MODE, 0.0));
-        float left = timing_profile_left_blank_cycles(TIMING_PROFILE_MODE, 0.0);
-        if (timing_profile_centered_overscan(TIMING_PROFILE_MODE, 0.0) > 0.5) {
-            left = timing_profile_active_left(TIMING_PROFILE_MODE, clocks_per_line, config.OriginalSize.x, clock_factor, left);
+        float source_field_height = original_size.y / (IsInterlaced > 0.5 ? 2.0 : 1.0);
+        float top = timing_profile_active_top(mode, source_field_height,
+            timing_profile_top_blank_lines(mode, 0.0));
+        float left = timing_profile_left_blank_cycles(mode, 0.0);
+        if (timing_profile_centered_overscan(mode, 0.0) > 0.5) {
+            left = timing_profile_active_left(mode, clocks_per_line, original_size.x, clock_factor, left);
         }
         ActiveCenterOffset = active_center_offset(
-            clocks_per_line, OriginalFrameHeight, config.OriginalSize.x, config.OriginalSize.y,
+            clocks_per_line, OriginalFrameHeight, original_size.x, original_size.y,
             clock_factor, top, left, IsInterlaced > 0.5);
     }
 }
-
-#pragma stage fragment
-layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) flat in float maskAR;
-layout(location = 2) flat in float OriginalFrameWidth;
-layout(location = 3) flat in float OriginalFrameHeight;
-layout(location = 4) flat in float OriginalFullFrameHeight;
-layout(location = 5) flat in float IsInterlaced;
-layout(location = 6) flat in float OutputFrameWidth;
-layout(location = 7) flat in float OutputFrameHeight;
-layout(location = 8) flat in vec2 ActiveCenterOffset;
-layout(location = 0) out vec4 FragColor;
-layout(set = 0, binding = 1) uniform sampler2D Source;
 
 // ---- Local geometry helpers (subset; barrel handled later stage) ----
 // Parameterized pincushion (electrostatic/linear) using anisotropic angles (radians)
@@ -264,6 +159,7 @@ vec2 pincushion_nl_theta(vec2 uv, const float theta_h, const float theta_v)
 void apply_geometry_pipeline(
     vec2 uv,
     float dar,
+    BeamGeometry g,
     out vec2 input_tex)
 {
     // Start in full-video square space
@@ -271,33 +167,33 @@ void apply_geometry_pipeline(
     vec2 sq = vec2(uv_screen.x, uv_screen.y / dar);
 
     // --- Physical distortions (pincushion and magnetic) ---
-    float theta_defl = radians(DEFLECTION_ANGLE / 4.0);
-    if (DEFLECTION_ANGLE > 4.0) {
-        if (DEFLECTION_ANGLE <= 60.0) {
+    float theta_defl = radians(g.deflection_angle / 4.0);
+    if (g.deflection_angle > 4.0) {
+        if (g.deflection_angle <= 60.0) {
             sq = pincushion_theta(sq, theta_defl, theta_defl);
         } else {
             sq = pincushion_nl_theta(sq, theta_defl, theta_defl);
         }
     }
-    float mag_corr = MAGNETIC_CORRECTION * 0.01;
+    float mag_corr = g.magnetic_correction * 0.01;
     if (mag_corr > 0.0) {
         sq = magnetic_correction(sq, mag_corr, 2.0 * theta_defl);
     }
 
     // --- Electronic positioning/sizing and service corrections (all in square space) ---
-    float sx = USER_H_SIZE / 50.0;
-    float sy = USER_V_SIZE / 50.0;
-    float ox = (USER_H_POS - 50.0) / 50.0;
-    float oy = (USER_V_POS - 50.0) / 50.0;
-    float underscan_scale = (USER_UNDERSCAN_TOGGLE > 0.5) ? (1.0 - (UNDERSCAN * 0.01)) : 1.0;
+    float sx = g.user_h_size / 50.0;
+    float sy = g.user_v_size / 50.0;
+    float ox = (g.user_h_pos - 50.0) / 50.0;
+    float oy = (g.user_v_pos - 50.0) / 50.0;
+    float underscan_scale = (g.user_underscan_toggle > 0.5) ? (1.0 - (g.underscan * 0.01)) : 1.0;
     // Offset/scale in display-geometry units (dar for X)
     sq = (sq - vec2(ox * dar, oy)) / (vec2(sx, sy) * underscan_scale);
 
     // Electronic service corrections (trapezoid, corner, S-corrections)
-    float trap = TRAPEZOIDAL_CORRECTION * 0.01;
-    float corner = CORNER_CORRECTION * 0.01;
-    float s_h = S_CORRECTION_H * 0.01;
-    float s_v = S_CORRECTION_V * 0.01;
+    float trap = g.trapezoidal_correction * 0.01;
+    float corner = g.corner_correction * 0.01;
+    float s_h = g.s_correction_h * 0.01;
+    float s_v = g.s_correction_v * 0.01;
     if (abs(trap) > 0.0001 || abs(corner) > 0.0001 || abs(s_h) > 0.0001 || abs(s_v) > 0.0001) {
         sq = geometric_correction(sq, trap, corner, s_h, s_v);
     }
@@ -312,17 +208,18 @@ void apply_geometry_pipeline(
 void apply_geometry_pipeline_nodistort(
     vec2 uv,
     float dar,
+    BeamGeometry g,
     out vec2 input_tex)
 {
     vec2 uv_screen = uv * 2.0 - 1.0;
     vec2 sq = vec2(uv_screen.x, uv_screen.y / dar);
 
     // --- Electronic positioning/sizing and service corrections (all in square space) ---
-    float sx = USER_H_SIZE / 50.0;
-    float sy = USER_V_SIZE / 50.0;
-    float ox = (USER_H_POS - 50.0) / 50.0;
-    float oy = (USER_V_POS - 50.0) / 50.0;
-    float underscan_scale = (USER_UNDERSCAN_TOGGLE > 0.5) ? (1.0 - (UNDERSCAN * 0.01)) : 1.0;
+    float sx = g.user_h_size / 50.0;
+    float sy = g.user_v_size / 50.0;
+    float ox = (g.user_h_pos - 50.0) / 50.0;
+    float oy = (g.user_v_pos - 50.0) / 50.0;
+    float underscan_scale = (g.user_underscan_toggle > 0.5) ? (1.0 - (g.underscan * 0.01)) : 1.0;
     // Offset/scale in display-geometry units (dar for X)
     sq = (sq - vec2(ox * dar, oy)) / (vec2(sx, sy) * underscan_scale);
 
@@ -330,7 +227,12 @@ void apply_geometry_pipeline_nodistort(
     input_tex = uv_full * 0.5 + 0.5;
 }
 
-void main()
+vec4 beam_render(sampler2D source, vec4 source_size, vec4 original_size,
+    float original_aspect, vec2 uv, float maskAR, float OriginalFrameWidth,
+    float OriginalFrameHeight, float OriginalFullFrameHeight, float IsInterlaced,
+    float OutputFrameWidth, float OutputFrameHeight, vec2 ActiveCenterOffset,
+    BeamGeometry g, float beam_bloom, float beam_focus, float geometry_bypass,
+    float beam_filter_type)
 {
     // Canonical full-frame dimensions from the timing contract.
     float FrameHeight = max(
@@ -338,13 +240,13 @@ void main()
         1.0);
 
     // Aspect ratios for full video
-    float original_dar = config.OriginalAspect;
-    float original_sar = config.OriginalSize.x * config.OriginalSize.w;
+    float original_dar = original_aspect;
+    float original_sar = original_size.x * original_size.w;
     float original_par = original_dar / max(original_sar, EPS);
 
     float full_dar = original_par * OriginalFrameWidth / FrameHeight;
 
-    vec2 active_uv = vTexCoord;
+    vec2 active_uv = uv;
 
     // Fill to mask border (zoom): scale so the smaller axis fills the mask border
     vec2 uv_zoom = 2.0 * active_uv - 1.0;
@@ -369,17 +271,19 @@ void main()
     apply_geometry_pipeline_nodistort(
         active_uv,
         maskAR,
+        g,
         geometry_uv);
 #else
 
 #ifdef OPTION_DEBUG
-    if (GEOMETRY_BYPASS > 0.5) {
+    if (geometry_bypass > 0.5) {
         geometry_uv = active_uv;
     } else {
 #endif  // OPTION_DEBUG
     apply_geometry_pipeline(
         active_uv,
         maskAR,
+        g,
         geometry_uv);
 #ifdef OPTION_DEBUG
     }
@@ -390,7 +294,7 @@ void main()
     // Remap from geometry UVs to the packed source texture. Data starts at
     // (0,0) in the source texture. Shift geometry_uv to centre, scale into
     // the data region, then shift back to the data centre.
-    vec2 source_tex_size = max(config.SourceSize.xy, vec2(1.0));
+    vec2 source_tex_size = max(source_size.xy, vec2(1.0));
     vec2 stored_frame_size = min(vec2(OutputFrameWidth, OutputFrameHeight), source_tex_size);
     vec2 frame_uv_scale = stored_frame_size / source_tex_size;
     vec2 data_center = frame_uv_scale * 0.5;
@@ -400,14 +304,14 @@ void main()
     // Derive integrated field power from the terminal mip level (full-field average).
 
     geometry_uv = 2.0 * geometry_uv - 1.0;
-    float bloom = BEAM_BLOOM * 0.07;
+    float bloom = beam_bloom * 0.07;
     float integrated_bloom = 0.0;
-    int n_lod = textureQueryLevels(Source);
+    int n_lod = textureQueryLevels(source);
     for (int i = 0; i < n_lod; ++i) {
-        vec3 field_mean_rgb = textureLod(Source, input_uv, i).rgb;
+        vec3 field_mean_rgb = textureLod(source, input_uv, i).rgb;
 
         // Correct for non-information lines
-        field_mean_rgb *= config.SourceSize.y / OriginalFrameHeight;
+        field_mean_rgb *= source_size.y / OriginalFrameHeight;
 
         float field_drive = dot(field_mean_rgb, vec3(1.0 / 3.0)) / TARGET_NITS;
         float bloom_scale = bloom * field_drive / pow(2.0, float(n_lod - (i + 1)));
@@ -418,27 +322,29 @@ void main()
 
     input_uv = clamp01((geometry_uv - 0.5 + ActiveCenterOffset) * frame_uv_scale + data_center);
 
-    // Bicubic resample from input texture using BEAM_FOCUS
-    float focus = clamp(BEAM_FOCUS * 0.01, 0.0, 1.0);
+    // Bicubic resample from input texture using beam_focus
+    float focus = clamp(beam_focus * 0.01, 0.0, 1.0);
     float C = -1.0 / 3.0 * focus * focus + 5.0 / 6.0 * focus;
     float B = 1.0 - 2.0 * C;
 
     vec3 color;
-    float alpha = texture(Source, input_uv).a;
+    float alpha = texture(source, input_uv).a;
 
 #ifdef OPTION_DEBUG
-    if (BEAM_FILTER_TYPE < 0.5) {
+    if (beam_filter_type < 0.5) {
 #endif  // OPTION_DEBUG
 
-    color = sample_bicubic_fast(Source, input_uv, config.SourceSize.zw, B, C);
+    color = sample_bicubic_fast(source, input_uv, source_size.zw, B, C);
 
 #ifdef OPTION_DEBUG
-    } else if (BEAM_FILTER_TYPE < 1.5) {
-        color = sample_bicubic(Source, input_uv, config.SourceSize.zw, B, C);
+    } else if (beam_filter_type < 1.5) {
+        color = sample_bicubic(source, input_uv, source_size.zw, B, C);
     } else {
-        color = texture(Source, input_uv).rgb;
+        color = texture(source, input_uv).rgb;
     }
 #endif  // OPTION_DEBUG
 
-    FragColor = vec4(max(color, 0.0), alpha);
+    return vec4(max(color, 0.0), alpha);
 }
+
+#endif  // BEAM_RENDER_INC

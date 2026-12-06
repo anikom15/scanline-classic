@@ -394,8 +394,8 @@ def calculate_filter_taps(root):
         SYSTEM_DSP_HZ, composite_threshold)
 
     min_transition = _constant(shaders / 'include' / 'window.inc', 'DISPLAY_MIN_TRANSITION_WIDTH_HZ')
-    display_component = shaders / 'display-ybr-filter.inc'
-    display_rgb = shaders / 'display-rgb-filter.inc'
+    display_component = shaders / 'include' / 'display-component-filter.inc'
+    display_rgb = shaders / 'include' / 'display-rgb-resample.inc'
     component_transition = min(
         _minimum_transition(menus / menu, 'DISPLAY_CUTOFF_' + channel,
                             'DISPLAY_STOPBAND_' + channel, min_transition)
@@ -438,7 +438,7 @@ def calculate_filter_taps(root):
          {'Gaussian': max(yc_luma_gaussian), 'Butterworth': max(yc_luma_butterworth)}),
         ('display-cv.slang', 'DISPLAY_COMPOSITE_MAX_TAPS',
          {'Gaussian': composite_gaussian}),
-        ('display-ybr-filter.inc', 'DISPLAY_COMPONENT_FILTER_MAX_TAPS',
+        ('display-component-filter.inc', 'DISPLAY_COMPONENT_FILTER_MAX_TAPS',
          {'Kaiser': component_kaiser}),
         ('display-rgb-filter.slang', 'DISPLAY_RGB_FILTER_MAX_TAPS',
          {'Kaiser': rgb_kaiser}),
@@ -470,7 +470,7 @@ def generate_filter_taps(root, output_dir=None):
     for shader, symbol, designs in results:
         cap = max(designs.values())
         detail = ', '.join(f'{name} {count}' for name, count in designs.items())
-        if shader == 'display-ybr-filter.inc':
+        if shader == 'display-component-filter.inc':
             detail += '; display-ypbpr.slang and display-yc-filter.slang'
         print(f"  {shader}: {cap} ({detail})", flush=True)
         lines.append(f'const int {symbol} = {cap};')

@@ -28,8 +28,9 @@ diagnostics and numerical behavior.
    gain/phase imbalance or differential gain/phase and carries B-Y and R-Y
    without analog U/V coefficients. Setup scaling and carrier distortion
    remain available.
-4. Migrate the display component and RGB filters, then beam geometry. Preserve
-   SD/VGA behavior, conversion, deskew and stage interfaces.
+4. **Validated.** Migrate the display component
+   and RGB filters, then beam geometry. Preserve SD/VGA behavior, conversion,
+   deskew and stage interfaces.
 5. Once all families are migrated, remove the stage-template lint exception
    and reject `main` in includes. Update authoring guidance and lint tests.
 
@@ -103,6 +104,28 @@ The YC3 shader expects Y, B-Y, and R-Y with separate sync in alpha (CSync or
 TTL); `sys-sync`'s sync-on-green mode is not suitable for YBR. The PC Engine
 composite and RF pipelines use `special-pce` to convert framed RGB to YBR
 before sync generation and YC3 modulation.
+
+## Priority 4 status
+
+- [x] Move component/S-Video and SD/VGA RGB filter stages into their shaders,
+  with explicit-input filtering and frame procedures. Keep YPbPr conversion
+  distinct from S-Video color lock, and retain the separate filter designs.
+- [x] Move SD/VGA beam stages into their shaders, with explicit geometry
+  controls and sampling procedures. Remove all three stage templates.
+- [x] Update tap-generator sources and documentation; test moved attenuation
+  inputs, component conversion, row carry, and active/flat geometry.
+- [x] Pass focused tests, strict lint and an isolated strict lint-gated build.
+  Compile and link all six shaders with generated includes and debug on/off;
+  cover crispy on/off for the filters and flat on/off for the beam. Compared
+  parameter metadata/order, stage declarations and reflected semantic types
+  against the original using a standalone include-expansion adapter.
+- [x] User reports priority 4 validation successful.
+
+Semantics moved from UBOs to push constants to satisfy strict layout checks.
+At migration validation, standalone reflection reported push sizes of 112/124 bytes for component,
+88/96 for SD RGB, 92/100 for VGA RGB (without/with debug), and 124 bytes
+for both beam variants. The reflected semantic types and stage declarations
+match the original, but offsets and block membership have changed.
 
 ## RF pilot decisions
 

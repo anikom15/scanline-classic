@@ -84,8 +84,8 @@ produce magenta.
 
 ### Current Shaders
 
-`shaders/display-ybr-filter.inc` - Kaiser polyphase lowpass
-`display-rgb-filter.slang` - Kaiser polyphase lowpass
+`shaders/include/display-component-filter.inc` - Kaiser polyphase lowpass
+`shaders/include/display-rgb-resample.inc` - Kaiser polyphase lowpass
 
 The Kaiser designs use a minimum effective transition width of 0.5 MHz.
 If the requested stopband is less than 0.5 MHz above the cutoff, the

@@ -34,19 +34,16 @@
 #pragma name DisplaySVideo
 #pragma format R16G16B16A16_SFLOAT
 
-#include "include/common.inc"
 #include "include/color.inc"
-#include "include/dsp.inc"
-#include "include/window.inc"
-#include "include/zoh.inc"
-
 #include "menus/parameters/display-yc.inc"
 #include "menus/parameters/display-rgb-amp.inc"
 #pragma include_optional "../config/options.cfg"
+#include "include/display-component-filter.inc"
 #include "include/contract.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 #include "menus/parameters/user-uncommon.inc"
+#include "menus/parameters/user-monochrome.inc"
 
 
 #pragma parameter DEBUG_DISPLAY_SVIDEO_FILTER_HEADER " —— Debug Display S-Video Filter —— " 0.0 0.0 0.0 0.0
@@ -56,9 +53,138 @@
 #ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
-#define SVIDEO_INPUT
+layout(push_constant) uniform Push
+{
+    vec4 OriginalSize;
+    vec4 SourceSize;
+    vec4 OutputSize;
+    uint FrameCount;
+    float OriginalFPS;
+    float DISPLAY_CUTOFF_Y;
+    float DISPLAY_CUTOFF_C;
+    float DISPLAY_STOPBAND_Y;
+    float USER_BLUE_ONLY;
 
-#define DISPLAY_LUMA_WEIGHTS RGB_TO_Y_601
-#define DISPLAY_TO_YBR(sample, weights) (sample)
+    float BW_MODE;
+    float FIELD_ODD;
+    float TIMING_PROFILE;
+    float TIMING_MODE;
+    float REGION_SELECT_525;
+    float REGION_SELECT_625;
+    float DISPLAY_STOPBAND_C;
+    float DISPLAY_GAIN_Y;
+    float DISPLAY_GAIN_C;
+    float DISPLAY_BIAS_Y;
+    float USER_MONOCHROME;
+#ifdef OPTION_DEBUG
+    float DISPLAY_COMPONENT_FILTER_BYPASS;
+    float DISPLAY_COMPONENT_BYPASS;
+    float DESKEW_BYPASS;
+#endif
+} config;
 
-#include "display-ybr-filter.inc"
+#define DISPLAY_CUTOFF_Y config.DISPLAY_CUTOFF_Y
+#define DISPLAY_CUTOFF_C config.DISPLAY_CUTOFF_C
+#define DISPLAY_STOPBAND_Y config.DISPLAY_STOPBAND_Y
+#define USER_BLUE_ONLY config.USER_BLUE_ONLY
+
+#define BW_MODE config.BW_MODE
+
+layout(std140, set = 0, binding = 0) uniform UBO
+{
+    mat4 MVP;
+    float DISPLAY_BIAS_C;
+
+} global;
+
+#ifdef OPTION_DEBUG
+#define DISPLAY_COMPONENT_FILTER_BYPASS config.DISPLAY_COMPONENT_FILTER_BYPASS
+#define DISPLAY_COMPONENT_BYPASS config.DISPLAY_COMPONENT_BYPASS
+#define DESKEW_BYPASS config.DESKEW_BYPASS
+#endif  // OPTION_DEBUG
+
+#define DISPLAY_STOPBAND_C config.DISPLAY_STOPBAND_C
+
+#define DISPLAY_GAIN_Y config.DISPLAY_GAIN_Y
+#define DISPLAY_GAIN_C config.DISPLAY_GAIN_C
+#define DISPLAY_BIAS_Y config.DISPLAY_BIAS_Y
+#define DISPLAY_BIAS_C global.DISPLAY_BIAS_C
+
+#pragma stage vertex
+layout(location = 0) in vec4 Position;
+layout(location = 1) in vec2 TexCoord;
+layout(location = 0) out vec2 vTexCoord;
+layout(location = 2) flat out KaiserFilter yfilt;
+layout(location = 6) flat out KaiserFilter cfilt;
+layout(location = 10) flat out PolyphaseFilter pfilt;
+layout(location = 11) flat out float OutputFrameHeight;
+layout(location = 12) flat out float InputDataLength;
+layout(location = 13) flat out float OutputDataLength;
+layout(location = 14) flat out double InputFrameWidth;
+layout(location = 15) flat out double OutputFrameWidth;
+layout(location = 16) flat out vec3 componentGain;
+layout(location = 17) flat out vec3 componentBias;
+layout(location = 18) flat out float DeskewSampleRatio;
+layout(location = 19) flat out float LineCarryClocksOut;
+layout(location = 20) flat out float ClockFactorOut;
+layout(location = 21) flat out float InputPackedWidth;
+layout(location = 22) flat out float InputTextureFits;
+layout(location = 23) flat out float BaseFrameWidthOut;
+layout(location = 24) flat out vec4 vRasterPattern;
+layout(location = 25) flat out ivec2 vRasterExceptions;
+
+void main()
+{
+    gl_Position = global.MVP * Position;
+    vTexCoord = TexCoord;
+    int timingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
+    display_component_frame(timingProfileMode, config.OriginalSize, config.SourceSize, config.OutputSize,
+        config.FrameCount, config.FIELD_ODD, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625,
+        DISPLAY_CUTOFF_Y, DISPLAY_STOPBAND_Y, DISPLAY_CUTOFF_C, DISPLAY_STOPBAND_C,
+        DISPLAY_GAIN_Y, DISPLAY_GAIN_C, DISPLAY_BIAS_Y, DISPLAY_BIAS_C, true,
+        yfilt, cfilt, pfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
+        InputFrameWidth, OutputFrameWidth, componentGain, componentBias, DeskewSampleRatio,
+        LineCarryClocksOut, ClockFactorOut, InputPackedWidth, InputTextureFits,
+        BaseFrameWidthOut, vRasterPattern, vRasterExceptions);
+}
+
+#pragma stage fragment
+layout(location = 0) in vec2 vTexCoord;
+layout(location = 2) flat in KaiserFilter yfilt;
+layout(location = 6) flat in KaiserFilter cfilt;
+layout(location = 10) flat in PolyphaseFilter pfilt;
+layout(location = 11) flat in float OutputFrameHeight;
+layout(location = 12) flat in float InputDataLength;
+layout(location = 13) flat in float OutputDataLength;
+layout(location = 14) flat in double InputFrameWidth;
+layout(location = 15) flat in double OutputFrameWidth;
+layout(location = 16) flat in vec3 componentGain;
+layout(location = 17) flat in vec3 componentBias;
+layout(location = 18) flat in float DeskewSampleRatio;
+layout(location = 19) flat in float LineCarryClocksOut;
+layout(location = 20) flat in float ClockFactorOut;
+layout(location = 21) flat in float InputPackedWidth;
+layout(location = 22) flat in float InputTextureFits;
+layout(location = 23) flat in float BaseFrameWidthOut;
+layout(location = 24) flat in vec4 vRasterPattern;
+layout(location = 25) flat in ivec2 vRasterExceptions;
+layout(location = 0) out vec4 FragColor;
+layout(set = 0, binding = 1) uniform sampler2D Source;
+
+void main()
+{
+    float component_bypass = 0.0;
+    float filter_bypass = 0.0;
+    float deskew_bypass = 0.0;
+#ifdef OPTION_DEBUG
+    component_bypass = DISPLAY_COMPONENT_BYPASS;
+    filter_bypass = DISPLAY_COMPONENT_FILTER_BYPASS;
+    deskew_bypass = DESKEW_BYPASS;
+#endif
+    FragColor = display_component_sample(Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
+        yfilt, cfilt, pfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
+        InputFrameWidth, OutputFrameWidth, componentGain, componentBias, DeskewSampleRatio,
+        LineCarryClocksOut, ClockFactorOut, InputPackedWidth, InputTextureFits, BaseFrameWidthOut,
+        vRasterPattern, vRasterExceptions, RGB_TO_Y_601, false, true,
+        BW_MODE, config.USER_MONOCHROME, component_bypass, filter_bypass, deskew_bypass);
+}

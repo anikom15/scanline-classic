@@ -102,6 +102,24 @@ class FilterGenerationIntegrationTests(unittest.TestCase):
         self.assertLess(self.results()['display-rgb-filter.slang']['Kaiser'],
                         original['display-rgb-filter.slang']['Kaiser'])
 
+    def test_component_cap_tracks_moved_attenuation(self):
+        source = self.root / 'shaders' / 'include' / 'display-component-filter.inc'
+        original = self.results()['display-component-filter.inc']['Kaiser']
+        text = source.read_text(encoding='utf-8')
+        changed = text.replace('KAISER_ATTEN_DB = 40.0', 'KAISER_ATTEN_DB = 60.0')
+        self.assertNotEqual(changed, text)
+        source.write_text(changed, encoding='utf-8')
+        self.assertGreater(self.results()['display-component-filter.inc']['Kaiser'], original)
+
+    def test_rgb_cap_tracks_moved_attenuation(self):
+        source = self.root / 'shaders' / 'include' / 'display-rgb-resample.inc'
+        original = self.results()['display-rgb-filter.slang']['Kaiser']
+        text = source.read_text(encoding='utf-8')
+        changed = text.replace('KAISER_ATTEN_DB = 40.0', 'KAISER_ATTEN_DB = 60.0')
+        self.assertNotEqual(changed, text)
+        source.write_text(changed, encoding='utf-8')
+        self.assertGreater(self.results()['display-rgb-filter.slang']['Kaiser'], original)
+
     def test_bandlimit_cap_tracks_moved_filter_thresholds(self):
         source = self.root / 'shaders' / 'include' / 'sys-bandlimit-filter.inc'
         original = self.results()['sys-bandlimit.slang']
