@@ -54,7 +54,7 @@ layout(std140, set = 0, binding = 0) uniform UBO
 } global;
 
 #include "include/rf-region.inc"
-#include "include/rf-filter.inc"
+#include "include/rf-filter-receive.inc"
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;

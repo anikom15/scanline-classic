@@ -26,7 +26,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from timing import test_contract_timings as contract_timings
-from scripts.generate_timing_profiles import generate_source, generate_timing_profiles
+from scripts.generate_timing_profiles import generate_source, generate_source_parts, generate_timing_profiles
 from timing.test_contract_timings import (
     CPP_HEADER, CPP_MAIN, FIELD_COUNTS, ROOT,
     cpp_profile_source, cpp_shader_source, phase_distance,
@@ -42,11 +42,14 @@ class TimingProfileGenerationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / 'out' / 'shaders'
             generate_timing_profiles(ROOT, output)
-            self.assertEqual((output / 'timing-profiles.inc').read_text(encoding='utf-8'),
-                             generate_source(self.data))
+            _, parts = generate_source_parts(self.data)
+            for name, content in parts.items():
+                self.assertEqual((output / name).read_text(encoding='utf-8'), content)
 
     def test_ide_prototypes_match_generated_api(self):
-        prototype = (ROOT / 'shaders' / 'include' / 'timing-profiles.inc').read_text(encoding='utf-8')
+        prototype = '\n'.join((ROOT / 'shaders' / 'include' / name).read_text(encoding='utf-8')
+                              for name in ('timing-profiles.inc', 'timing-raster-position.inc',
+                                           'timing-presentation.inc'))
         generated = generate_source(self.data)
         signature = r'(?m)^(\w+\s+\w+\s*\([^;{}]*\))\s*(?=%s)'
         normalize = lambda matches: {' '.join(match.split()) for match in matches}
@@ -54,6 +57,21 @@ class TimingProfileGenerationTests(unittest.TestCase):
                          normalize(re.findall(signature % r'\{', generated)))
         constant = r'(?m)^const\s+(\w+)\s+(\w+)(?:\[[^]]*\])?\s*='
         self.assertEqual(set(re.findall(constant, prototype)), set(re.findall(constant, generated)))
+
+    def test_expensive_raster_helpers_are_only_in_their_generated_parts(self):
+        complete, parts = generate_source_parts(self.data)
+        signatures = {
+            'timing-raster-position.inc': ('vec2 timing_profile_raster_position(',),
+            'timing-presentation.inc': ('vec2 timing_profile_line_range(',
+                                        'bool timing_profile_presentation_fits('),
+        }
+        for owner, functions in signatures.items():
+            for signature in functions:
+                self.assertEqual(shader_function(parts[owner], signature),
+                                 shader_function(complete, signature))
+                for other in parts:
+                    if other != owner:
+                        self.assertNotIn(signature, parts[other])
 
     def test_invalid_profiles_are_rejected(self):
         mutations = (

@@ -25,6 +25,7 @@
 #include "contract.inc"
 #include "region-select.inc"
 #include "timing-profiles.inc"
+#include "timing-presentation.inc"
 #include "raster-mapping.inc"
 
 #ifndef DISPLAY_COMPONENT_FILTER_INC

@@ -32,7 +32,8 @@
 #include "include/timing-profiles.inc"
 #include "include/rf-frame.inc"
 #include "include/rf-region.inc"
-#include "include/rf-filter.inc"
+#include "include/rf-filter-transmit.inc"
+#include "include/rf-cheb-filter.inc"
 
 layout(push_constant) uniform Push
 {

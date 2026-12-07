@@ -22,6 +22,7 @@
 #include "filter-taps.inc"
 #include "contract.inc"
 #include "timing-profiles.inc"
+#include "timing-presentation.inc"
 #include "raster-mapping.inc"
 
 #ifndef DISPLAY_RGB_RESAMPLE_INC

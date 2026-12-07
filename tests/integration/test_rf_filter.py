@@ -208,15 +208,20 @@ class RfFilterIntegrationTests(unittest.TestCase):
             generate_filter_taps(ROOT, temp)
         include = ROOT / 'shaders' / 'include'
         rf_filter = (include / 'rf-filter.inc').read_text(encoding='utf-8')
+        transmit = (include / 'rf-filter-transmit.inc').read_text(encoding='utf-8')
+        receive = (include / 'rf-filter-receive.inc').read_text(encoding='utf-8')
+        cheb_filter = (include / 'rf-cheb-filter.inc').read_text(encoding='utf-8')
         functions = '\n'.join(
             re.findall(r'(?m)^const (?:int IQ_RF_KIND|float IQ_TX_FILTER)_\w+ = [\d.]+;$', rf_filter) +
             [shader_function(rf_filter, signature) for signature in (
-                'bool rf_filter_design(', 'vec2 rf_filter_tap(',
-                'vec4 rf_filter_transmit_sample(', 'vec4 rf_filter_receive_sample(')] +
-            [shader_function(rf_filter, signature) for signature in (
+                'bool rf_filter_design(', 'vec2 rf_filter_tap(')] +
+            [shader_function(transmit, 'vec4 rf_filter_transmit_sample('),
+             shader_function(receive, 'vec4 rf_filter_receive_sample(')] +
+            [shader_function(cheb_filter, signature) for signature in (
                 'vec2 rf_cheb_tap(', 'vec2 rf_cheb_response(', 'float rf_cheb_interpolation_weight(',
                 'bool rf_cheb_alignment(', 'vec4 rf_cheb_consumer_sample(')])
-        taps = (temp / 'rf-taps.inc').read_text(encoding='utf-8')
+        taps = '\n'.join((temp / name).read_text(encoding='utf-8')
+                         for name in ('rf-taps.inc', 'rf-cheb-taps.inc'))
         source = temp / 'rf-filter.cpp'
         cls.executable = temp / 'rf-filter-test'
         source.write_text(HARNESS + glsl_to_cpp(taps) +

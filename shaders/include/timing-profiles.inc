@@ -56,12 +56,6 @@ dvec4 timing_profile_field_clock_numerators(int mode);
 dvec4 timing_profile_field_clock_denominators(int mode);
 float timing_profile_storage_length(int mode, float height, uint frame_count, float field_odd,
                                     double width, float legacy);
-vec2 timing_profile_raster_position(int mode, float height, uint frame_count, float field_odd,
-                                    float sample_index, double width);
-vec2 timing_profile_line_range(int mode, float height, uint frame_count, float field_odd,
-                               float line, double width);
-bool timing_profile_presentation_fits(int mode, float height, uint frame_count, float field_odd,
-                                      double width, float base_width, float field_height, vec2 texture_size);
 dvec2 timing_profile_pixel_ratio(int mode);
 
 #endif  // TIMING_PROFILES_INC

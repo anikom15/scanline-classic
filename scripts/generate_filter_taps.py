@@ -448,7 +448,7 @@ def calculate_filter_taps(root):
 
 
 def generate_filter_taps(root, output_dir=None):
-    """Generate ``filter-taps.inc`` and ``rf-taps.inc`` and print a tap-cap summary.
+    """Generate filter and RF tap includes and print a tap-cap summary.
 
     Args:
         root: Repository root used to calculate caps and locate shader sources.
@@ -479,10 +479,10 @@ def generate_filter_taps(root, output_dir=None):
     lines.append('#endif  // FILTER_TAPS_INC')
     output_dir = Path(output_dir) if output_dir is not None else Path(root) / 'out' / 'shaders' / 'include'
     output_dir.mkdir(parents=True, exist_ok=True)
-    rf_content, rf_summary = render_rf_taps(SYSTEM_DSP_HZ / 2.0, threshold)
+    rf_sources, rf_summary = render_rf_taps(SYSTEM_DSP_HZ / 2.0, threshold)
     print("  rf-taps.inc: " + ', '.join(f'{name} {count}' for name, count in rf_summary.items()),
           flush=True)
-    for name, content in (('filter-taps.inc', '\n'.join(lines) + '\n'), ('rf-taps.inc', rf_content)):
+    for name, content in [('filter-taps.inc', '\n'.join(lines) + '\n'), *rf_sources.items()]:
         output = output_dir / name
         if not output.exists() or output.read_text(encoding='utf-8') != content:
             output.write_text(content, encoding='utf-8', newline='\n')

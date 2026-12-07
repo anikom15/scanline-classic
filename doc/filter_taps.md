@@ -139,7 +139,9 @@ frequency by about 46 dB.
 `build.py` calculates and reports the worst-case tap caps before packaging.
 It generates `out/shaders/include/filter-taps.inc` from the reference rates, UI parameter
 ranges, common truncation thresholds and shader design constants, and
-`out/shaders/include/rf-taps.inc` from the fixed RF channel table. The build
+`out/shaders/include/rf-taps.inc` and `out/shaders/include/rf-cheb-taps.inc`
+from the fixed RF channel table. The receiver does not include the
+transmitter-only Chebyshev tables. The build
 rejects unrecognized truncation thresholds in the in-scope Gaussian and
 Butterworth designs. Run
 `python scripts/generate_filter_taps.py` to regenerate the output include separately.

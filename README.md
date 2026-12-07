@@ -31,7 +31,11 @@ Version 10.1
 
 Generated presets are written to `out/presets/` (for example `out/presets/arcade`, `out/presets/consumer`, and `out/presets/professional`).
 The build generates `out/shaders/include/timing-profiles.inc`,
-`out/shaders/include/filter-taps.inc`, and `out/shaders/include/rf-taps.inc`.
+`out/shaders/include/filter-taps.inc`, `out/shaders/include/rf-taps.inc`, and
+`out/shaders/include/rf-cheb-taps.inc`.
+The generated timing API is split across `timing-profiles.inc`,
+`timing-raster-position.inc`, and `timing-presentation.inc`; shaders include
+only the parts they use.
 The matching source includes are IDE-only
 prototypes, not runtime output; update their declarations when the generators'
 interfaces change.
