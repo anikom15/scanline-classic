@@ -92,7 +92,12 @@ and RX output are single-channel, and the TX and noise outputs are I/Q pairs.
 The debug consumer TX Chebyshev-II option uses independently designed upper
 and lower edges (55 dB design, 0.5 dB at the passband edge) and a causal
 tracking approximation. The modest order limits passband group-delay
-dispersion, which otherwise smears the causal impulse response. Its impulse responses are simulated at build time and baked as
+dispersion, which otherwise smears the causal impulse response. A cascade of
+three complex first-order all-pass sections, fitted per channel at 50%
+tracking, flattens the group delay from 0.25 MHz inside the vestige edge to
+0.75 MHz inside the upper passband edge. That removes the pre-edge step dip
+while the band edges stay dispersed, so their ringing trails the edge. The
+all-pass is normalized to unit real carrier gain. Its impulse responses are simulated at build time and baked as
 a causal FIR per channel, truncated where the worst-case tail's L1 norm falls to
 the analog threshold. The generator fails unless every channel keeps that
 rejection at 0%, 50% and 100% tracking. Missing frame-start history is zero.

@@ -17,6 +17,7 @@
 import contextlib
 import io
 import json
+import math
 import re
 import shutil
 import sys
@@ -34,7 +35,14 @@ from scripts.generate_filter_taps import (
     calculate_filter_taps,
     generate_filter_taps,
 )
-from scripts.rf_taps import RF_REGION_SETS, chebyshev_tables, render_rf_taps
+from scripts.rf_taps import (
+    RF_REGION_SETS,
+    chebyshev_impulse,
+    chebyshev_tables,
+    equalizer_band,
+    group_delay,
+    render_rf_taps,
+)
 from scripts.generate_timing_profiles import generate_timing_profiles
 
 
@@ -95,6 +103,34 @@ class FilterGenerationIntegrationTests(unittest.TestCase):
         self.assertGreater(tighter, length)
         with self.assertRaisesRegex(ValueError, 'rejection below threshold'):
             chebyshev_tables(fs_mhz, 1.0e-5)
+
+    def test_rf_chebyshev_equalizer_flattens_luma_delay(self):
+        fs_mhz = SYSTEM_DSP_HZ / 2.0e6
+
+        def pre_edge_dip(taps):
+            real = [value.real for value in taps]
+            total, step = sum(real), []
+            for value in real:
+                step.append((step[-1] if step else 0.0) + value / total)
+            middle = next(n for n, value in enumerate(step) if value >= 0.5)
+            return -min(step[:middle] + [0.0])
+
+        _, tables = chebyshev_tables(fs_mhz, 0.01)
+        for region, table in zip(RF_REGION_SETS, tables):
+            with self.subTest(region=region.name):
+                base, shelf = chebyshev_impulse(region, fs_mhz, 2048)
+                raw = [b + s for b, s in zip(base, shelf)]
+                equalized = [b + s for b, s in table]
+                low, high = equalizer_band(region)
+                omegas = [2.0 * math.pi * (low + (high - low) * i / 16) / fs_mhz for i in range(17)]
+
+                def spread(taps):
+                    delays = [group_delay(taps, omega) for omega in omegas]
+                    return max(delays) - min(delays)
+
+                self.assertLess(spread(equalized), 0.5 * spread(raw))
+                self.assertLess(pre_edge_dip(equalized), 0.015)
+                self.assertGreater(pre_edge_dip(raw), 0.05)
 
     def test_threshold_and_transition_width_change_caps(self):
         original = self.results()

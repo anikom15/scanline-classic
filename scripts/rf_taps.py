@@ -30,6 +30,14 @@ MAX_TRACKING = 100.0 * TRACKING_SCALE
 # 55 dB per edge still leaves margin over the 40 dB truncated-rejection floor.
 CHEB_PASS_DB = 0.5
 CHEB_STOP_DB = 55.0
+# A causal all-pass flattens group delay through the luma band only; the edges
+# stay dispersed, so their ringing still trails the edge instead of leading it.
+# The band ends these margins inside the vestige and upper passband edges.
+CHEB_EQ_SECTIONS = 3
+CHEB_EQ_VESTIGE_MARGIN_MHZ = 0.25
+CHEB_EQ_UPPER_MARGIN_MHZ = 0.75
+CHEB_EQ_POINTS = 33
+CHEB_EQ_MAX_RADIUS = 0.9
 _DESIGN_EPS = 1.0e-6
 
 
@@ -216,6 +224,107 @@ def chebyshev_impulse(region, fs_mhz, length):
     return base, shelf
 
 
+def equalizer_band(region):
+    """Return the ``(low, high)`` baseband MHz range the all-pass flattens."""
+    low = -(region.vestige - 0.5 * region.vestige_rolloff - CHEB_EQ_VESTIGE_MARGIN_MHZ)
+    high = region.upper - 0.5 * region.upper_rolloff - CHEB_EQ_UPPER_MARGIN_MHZ
+    return low, high
+
+
+def group_delay(taps, omega, step=1.0e-4):
+    """Group delay in samples of causal complex taps at ``omega``."""
+    return -cmath.phase(response(taps, omega + step) / response(taps, omega - step)) / (2.0 * step)
+
+
+def _allpass_delay(pole, omega):
+    r = abs(pole)
+    return (1.0 - r * r) / (1.0 - 2.0 * r * math.cos(omega - cmath.phase(pole)) + r * r)
+
+
+def _solve(matrix, vector):
+    """Solve a small dense linear system by Gaussian elimination."""
+    n = len(vector)
+    rows = [row[:] + [value] for row, value in zip(matrix, vector)]
+    for col in range(n):
+        pivot = max(range(col, n), key=lambda i: abs(rows[i][col]))
+        rows[col], rows[pivot] = rows[pivot], rows[col]
+        for i in range(col + 1, n):
+            factor = rows[i][col] / rows[col][col]
+            for j in range(col, n + 1):
+                rows[i][j] -= factor * rows[col][j]
+    result = [0.0] * n
+    for i in range(n - 1, -1, -1):
+        result[i] = (rows[i][n] - sum(rows[i][j] * result[j] for j in range(i + 1, n))) / rows[i][i]
+    return result
+
+
+def chebyshev_equalizer(taps, region, fs_mhz):
+    """Fit complex first-order all-pass poles that flatten the luma-band delay.
+
+    Levenberg-Marquardt minimizes the spread of the total group delay over
+    ``equalizer_band``; poles stay within ``CHEB_EQ_MAX_RADIUS``.
+    """
+    low, high = equalizer_band(region)
+    if not low < high:
+        raise ValueError(f"RF region set {region.name} has no equalizer band")
+    omegas = [2.0 * math.pi * (low + (high - low) * i / (CHEB_EQ_POINTS - 1)) / fs_mhz
+              for i in range(CHEB_EQ_POINTS)]
+    delays = [group_delay(taps, w) for w in omegas]
+
+    def poles(x):
+        return [cmath.rect(CHEB_EQ_MAX_RADIUS / (1.0 + math.exp(-x[2 * i])), x[2 * i + 1])
+                for i in range(CHEB_EQ_SECTIONS)]
+
+    def residuals(x):
+        total = [d + sum(_allpass_delay(p, w) for p in poles(x)) for d, w in zip(delays, omegas)]
+        mean = sum(total) / len(total)
+        return [t - mean for t in total]
+
+    x = []
+    for i in range(CHEB_EQ_SECTIONS):
+        x += [0.5, omegas[0] + (omegas[-1] - omegas[0]) * (i + 0.5) / CHEB_EQ_SECTIONS]
+    damping = 1.0e-3
+    error = residuals(x)
+    cost = sum(e * e for e in error)
+    for _ in range(200):
+        jacobian = []
+        for k in range(len(x)):
+            shifted = x[:]
+            shifted[k] += 1.0e-6
+            jacobian.append([(a - b) / 1.0e-6 for a, b in zip(residuals(shifted), error)])
+        normal = [[sum(a * b for a, b in zip(jk, jl)) for jl in jacobian] for jk in jacobian]
+        gradient = [sum(a * e for a, e in zip(jk, error)) for jk in jacobian]
+        for k in range(len(x)):
+            normal[k][k] *= 1.0 + damping
+        trial = [v - d for v, d in zip(x, _solve(normal, gradient))]
+        trial_error = residuals(trial)
+        trial_cost = sum(e * e for e in trial_error)
+        if trial_cost < cost:
+            converged = cost - trial_cost < 1.0e-12 * (1.0 + cost)
+            x, error, cost = trial, trial_error, trial_cost
+            damping *= 0.3
+            if converged:
+                break
+        else:
+            damping *= 10.0
+    return poles(x)
+
+
+def apply_equalizer(taps, poles):
+    """Filter causal taps through the all-pass poles with unit carrier gain."""
+    for pole in poles:
+        previous_in = previous_out = 0j
+        output = []
+        for value in taps:
+            previous_out = -pole.conjugate() * value + previous_in + pole * previous_out
+            previous_in = value
+            output.append(previous_out)
+        # A complex all-pass rotates the carrier; restore its real unit gain.
+        rotation = (1.0 - pole) / (1.0 - pole.conjugate())
+        taps = [value * rotation for value in output]
+    return taps
+
+
 def response(taps, omega):
     """DTFT of causal complex taps at ``omega`` radians per sample."""
     step = cmath.exp(-1j * omega)
@@ -249,6 +358,10 @@ def chebyshev_tables(fs_mhz, threshold):
     length = 1
     for region in RF_REGION_SETS:
         base, shelf = chebyshev_impulse(region, fs_mhz, long_length)
+        # Equalize at the default 50% tracking; the shelf shares the all-pass.
+        nominal = [b + 0.5 * MAX_TRACKING * s for b, s in zip(base[:1024], shelf[:1024])]
+        poles = chebyshev_equalizer(nominal, region, fs_mhz)
+        base, shelf = apply_equalizer(base, poles), apply_equalizer(shelf, poles)
         tail = 0.0
         cut = long_length
         for n in range(long_length - 1, -1, -1):
