@@ -30,8 +30,9 @@ Version 10.1
 3. Build with strict shader-structure gate: `python build.py --lint-shaders --strict-structure`
 
 Generated presets are written to `out/presets/` (for example `out/presets/arcade`, `out/presets/consumer`, and `out/presets/professional`).
-The build generates `out/shaders/include/timing-profiles.inc` and
-`out/shaders/include/filter-taps.inc`. The matching source includes are IDE-only
+The build generates `out/shaders/include/timing-profiles.inc`,
+`out/shaders/include/filter-taps.inc`, and `out/shaders/include/rf-taps.inc`.
+The matching source includes are IDE-only
 prototypes, not runtime output; update their declarations when the generators'
 interfaces change.
 It also reports the reference-domain tap caps used by the packaged filters;

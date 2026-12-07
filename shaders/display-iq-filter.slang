@@ -18,7 +18,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #pragma name DisplayIqFilter
-#pragma format R16G16_SFLOAT
+#pragma format R16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
 
@@ -45,12 +45,7 @@ layout(push_constant) uniform Push
     float REGION_SELECT_525;
     float REGION_SELECT_625;
     float IQ_TX_FILTER_MODE;
-    float IQ_RF_REGION_MODE;
     float IQ_RF_TRACKING;
-    float IQ_RF_UPPER_BANDWIDTH;
-    float IQ_RF_VESTIGE_BANDWIDTH;
-    float IQ_RF_UPPER_ROLLOFF;
-    float IQ_RF_VESTIGE_ROLLOFF;
 } config;
 
 layout(std140, set = 0, binding = 0) uniform UBO
@@ -85,10 +80,8 @@ void main()
     CVWidth = frame.cv_width;
     IQWidth = frame.iq_width;
     TextureFits = frame.texture_fits;
-    vec2 upper = iq_rf_upper_parameters(config.OriginalFPS, config.REGION_SELECT_625,
-        config.IQ_RF_REGION_MODE, config.IQ_RF_UPPER_BANDWIDTH, config.IQ_RF_UPPER_ROLLOFF);
-    if (!rf_filter_design(upper, config.IQ_RF_VESTIGE_BANDWIDTH,
-                          config.IQ_RF_VESTIGE_ROLLOFF, config.IQ_RF_TRACKING, false, false, RFDesign))
+    int set = rf_region_filter_set(config.OriginalFPS, config.REGION_SELECT_625);
+    if (!rf_filter_design(set, config.IQ_RF_TRACKING, false, false, RFDesign))
         TextureFits = 0.0;
 }
 
@@ -105,12 +98,8 @@ layout(set = 0, binding = 1) uniform sampler2D Source;
 
 void main()
 {
-    FragColor = rf_filter_sample(
+    FragColor = rf_filter_receive_sample(
         Source, config.SourceSize.xy, floor(vTexCoord * config.OutputSize.xy),
-        IQWidth, IQLength, TextureFits, RFDesign,
-        iq_rf_upper_parameters(
-            config.OriginalFPS, config.REGION_SELECT_625, config.IQ_RF_REGION_MODE,
-            config.IQ_RF_UPPER_BANDWIDTH, config.IQ_RF_UPPER_ROLLOFF),
-        config.IQ_RF_VESTIGE_BANDWIDTH, config.IQ_RF_TRACKING, false
+        IQWidth, IQLength, TextureFits, RFDesign
     );
 }

@@ -30,7 +30,6 @@ const int DISPLAY_COMPONENT_FILTER_MAX_TAPS = 1;
 const int DISPLAY_RGB_FILTER_MAX_TAPS = 1;
 const int SHARPEN_MAX_TAPS = 1;
 const int CV_IQ_MAX_TAPS = 1;
-const int IQ_RF_FILTER_MAX_TAPS = 1;
 const float CV_IQ_H[] = float[](0.0);
 
 #endif  // FILTER_TAPS_INC

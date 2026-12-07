@@ -76,7 +76,7 @@ def prepare_out_folder(verbose=False):
                 print(f"Copying {src} to {dst}")
             def ignore_prototypes(directory, names):
                 if dirname == 'shaders' and directory == os.path.join(src, 'include'):
-                    return {'filter-taps.inc', 'timing-profiles.inc'}.intersection(names)
+                    return {'filter-taps.inc', 'rf-taps.inc', 'timing-profiles.inc'}.intersection(names)
                 return set()
 
             shutil.copytree(src, dst, dirs_exist_ok=True, ignore=ignore_prototypes)

@@ -285,7 +285,8 @@ When editing `shaders/*.slang` or `shaders/*.inc`, follow:
 - Includes may depend on other includes, but must explicitly `#include` those
   dependencies outside their include guards and all other preprocessor
   conditional blocks.
-- `shaders/include/timing-profiles.inc` and `filter-taps.inc` are IDE-only
+- `shaders/include/timing-profiles.inc`, `filter-taps.inc`, and `rf-taps.inc`
+  are IDE-only
   prototypes. Keep their declarations in sync with their generators; the build
   excludes them and writes the generated runtime includes under
   `out/shaders/include/`.

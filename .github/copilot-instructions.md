@@ -23,7 +23,8 @@
   `shaders/include/`.
 - Keep includes near the top of the file, before its own declarations; place
   required options and variant macros before the includes that consume them.
-- `shaders/include/filter-taps.inc` and `shaders/include/timing-profiles.inc`
+- `shaders/include/filter-taps.inc`, `shaders/include/rf-taps.inc`, and
+  `shaders/include/timing-profiles.inc`
   are IDE-only prototypes. Update their declarations when the corresponding
   generator API changes; runtime includes are generated in `out/shaders/include/`
   and prototypes must not be copied into the output.

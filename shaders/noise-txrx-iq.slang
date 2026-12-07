@@ -18,7 +18,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #pragma name SysDisplayNoiseTxRxIq
-#pragma format R16G16B16A16_SFLOAT
+#pragma format R16G16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
 

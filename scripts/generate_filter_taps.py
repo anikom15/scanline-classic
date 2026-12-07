@@ -22,6 +22,11 @@ import operator
 import re
 from pathlib import Path
 
+if __package__:
+    from .rf_taps import render_rf_taps
+else:
+    from rf_taps import render_rf_taps
+
 
 PIXEL_CLOCK_HZ = 64.0e6
 SYSTEM_DSP_HZ = 32.0e6
@@ -420,12 +425,6 @@ def calculate_filter_taps(root):
         _sigma(_constant(sharpener, 'SHARPNESS_SECONDARY_BANDWIDTH_HZ'), sharpener_attenuation),
         SYSTEM_DSP_HZ, sharpener_thresholds['emphasis2_sigma'])
     iq_h = _iq_hilbert_coefficients(thresholds['FILTER_THRESHOLD_ANALOG'])
-    iq_rf_menu = menus / 'rf-filter.inc'
-    iq_rf_transition = min(_parameter(iq_rf_menu, 'IQ_RF_UPPER_ROLLOFF')[0],
-                           _parameter(iq_rf_menu, 'IQ_RF_VESTIGE_ROLLOFF')[0])
-    iq_rf_taps = math.ceil(_constant(shaders / 'include' / 'rf-filter.inc',
-                                    'IQ_RF_HAMMING_TRANSITION') *
-                           (SYSTEM_DSP_HZ / 2.0e6) / iq_rf_transition) | 1
 
     return [
         ('sys-bandlimit.slang', 'SYS_BANDLIMIT_MAX_TAPS',
@@ -445,19 +444,18 @@ def calculate_filter_taps(root):
         ('sharpen.slang', 'SHARPEN_MAX_TAPS',
          {'primary Gaussian': primary, 'secondary Gaussian': secondary}),
         ('sys-cv-rf-iq.slang', 'CV_IQ_MAX_TAPS', {'Hilbert polyphase': len(iq_h)}),
-        ('rf-filter.inc', 'IQ_RF_FILTER_MAX_TAPS', {'Hamming': iq_rf_taps}),
     ]
 
 
 def generate_filter_taps(root, output_dir=None):
-    """Generate ``filter-taps.inc`` and print a concise tap-cap summary.
+    """Generate ``filter-taps.inc`` and ``rf-taps.inc`` and print a tap-cap summary.
 
     Args:
         root: Repository root used to calculate caps and locate shader sources.
         output_dir: Destination directory. If omitted, uses ``root/out/shaders/include``.
 
     Side effects:
-        Creates ``output_dir`` and writes ``filter-taps.inc`` only when its content
+        Creates ``output_dir`` and writes each include only when its content
         differs, avoiding timestamp-only updates.
         Also prints the calculated per-shader cap and component design counts.
     """
@@ -481,10 +479,13 @@ def generate_filter_taps(root, output_dir=None):
     lines.append('#endif  // FILTER_TAPS_INC')
     output_dir = Path(output_dir) if output_dir is not None else Path(root) / 'out' / 'shaders' / 'include'
     output_dir.mkdir(parents=True, exist_ok=True)
-    output = output_dir / 'filter-taps.inc'
-    content = '\n'.join(lines) + '\n'
-    if not output.exists() or output.read_text(encoding='utf-8') != content:
-        output.write_text(content, encoding='utf-8', newline='\n')
+    rf_content, rf_summary = render_rf_taps(SYSTEM_DSP_HZ / 2.0, threshold)
+    print("  rf-taps.inc: " + ', '.join(f'{name} {count}' for name, count in rf_summary.items()),
+          flush=True)
+    for name, content in (('filter-taps.inc', '\n'.join(lines) + '\n'), ('rf-taps.inc', rf_content)):
+        output = output_dir / name
+        if not output.exists() or output.read_text(encoding='utf-8') != content:
+            output.write_text(content, encoding='utf-8', newline='\n')
 
 
 if __name__ == '__main__':

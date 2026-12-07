@@ -29,10 +29,12 @@ from shader_test_support import ROOT
 
 import build
 from scripts.generate_filter_taps import (
+    SYSTEM_DSP_HZ,
     _iq_hilbert_coefficients,
     calculate_filter_taps,
     generate_filter_taps,
 )
+from scripts.rf_taps import RF_REGION_SETS, chebyshev_tables, render_rf_taps
 from scripts.generate_timing_profiles import generate_timing_profiles
 
 
@@ -69,16 +71,30 @@ class FilterGenerationIntegrationTests(unittest.TestCase):
         for value, offset in zip(values, sorted(h)):
             self.assertAlmostEqual(value, h[offset], places=11)
 
-    def test_rf_cap_tracks_filter_transition_estimate(self):
-        baseline = self.results()['rf-filter.inc']['Hamming']
-        filter_source = self.root / 'shaders' / 'include' / 'rf-filter.inc'
-        source = filter_source.read_text(encoding='utf-8')
-        changed, count = re.subn(
-            r'(IQ_RF_HAMMING_TRANSITION\s*=\s*)3\.3',
-            r'\g<1>4.4', source)
-        self.assertEqual(count, 1)
-        filter_source.write_text(changed, encoding='utf-8')
-        self.assertGreater(self.results()['rf-filter.inc']['Hamming'], baseline)
+    def test_rf_tables_are_written_with_placeholder_declarations(self):
+        with contextlib.redirect_stdout(io.StringIO()) as log:
+            generate_filter_taps(self.root)
+        generated = (self.root / 'out' / 'shaders' / 'include' / 'rf-taps.inc').read_text(encoding='utf-8')
+        prototype = (self.root / 'shaders' / 'include' / 'rf-taps.inc').read_text(encoding='utf-8')
+        constant = r'(?m)^const\s+(\w+)\s+(\w+)(?:\[[^]]*\])?\s*='
+        self.assertEqual(set(re.findall(constant, prototype)), set(re.findall(constant, generated)))
+        _, summary = render_rf_taps(SYSTEM_DSP_HZ / 2.0, 0.01)
+        half = re.search(r'const int IQ_RF_HALF_TAPS = (\d+);', generated)
+        cheb = re.search(r'const int RF_CHEB_TAPS = (\d+);', generated)
+        self.assertEqual(int(half.group(1)), summary['Hamming half taps'])
+        self.assertEqual(int(cheb.group(1)), summary['Chebyshev causal taps'])
+        self.assertIn(f"IQ_RF_TAPS[{len(RF_REGION_SETS) * 3 * int(half.group(1))}]", generated)
+        self.assertIn(f"RF_CHEB_RESPONSE[{len(RF_REGION_SETS) * int(cheb.group(1))}]", generated)
+        self.assertLess(generated.index('#ifdef OPTION_DEBUG'), generated.index('RF_CHEB_TAPS'))
+        self.assertIn('rf-taps.inc: Hamming half taps', log.getvalue())
+
+    def test_rf_chebyshev_length_follows_threshold_and_rejection(self):
+        fs_mhz = SYSTEM_DSP_HZ / 2.0e6
+        length, _ = chebyshev_tables(fs_mhz, 0.01)
+        tighter, _ = chebyshev_tables(fs_mhz, 0.007)
+        self.assertGreater(tighter, length)
+        with self.assertRaisesRegex(ValueError, 'rejection below threshold'):
+            chebyshev_tables(fs_mhz, 1.0e-5)
 
     def test_threshold_and_transition_width_change_caps(self):
         original = self.results()
@@ -242,7 +258,7 @@ class FilterGenerationIntegrationTests(unittest.TestCase):
                 patch.object(sys, 'argv', ['build.py']), \
                 contextlib.redirect_stdout(log):
             build.main()
-        for name in ('filter-taps.inc', 'timing-profiles.inc'):
+        for name in ('filter-taps.inc', 'rf-taps.inc', 'timing-profiles.inc'):
             generated = output / 'shaders' / 'include' / name
             prototype = self.root / 'shaders' / 'include' / name
             self.assertTrue(generated.is_file())
@@ -260,7 +276,7 @@ class FilterGenerationIntegrationTests(unittest.TestCase):
                 patch.object(build, 'top_files', []):
             build.prepare_out_folder()
         self.assertTrue((output / 'shaders' / 'include' / 'common.inc').is_file())
-        for name in ('filter-taps.inc', 'timing-profiles.inc'):
+        for name in ('filter-taps.inc', 'rf-taps.inc', 'timing-profiles.inc'):
             self.assertFalse((output / 'shaders' / 'include' / name).exists())
 
     def test_presetgen_preserves_generated_includes(self):
@@ -283,7 +299,7 @@ class FilterGenerationIntegrationTests(unittest.TestCase):
             generate_filter_taps(self.root, include)
         generate_timing_profiles(ROOT, include)
         expected = {name: (include / name).read_text(encoding='utf-8')
-                    for name in ('filter-taps.inc', 'timing-profiles.inc')}
+                    for name in ('filter-taps.inc', 'rf-taps.inc', 'timing-profiles.inc')}
         with patch.object(build, 'OUT', str(output)), \
                 patch.object(build, 'PRESETDATA', str(presetdata)):
             build.run_presetgen()

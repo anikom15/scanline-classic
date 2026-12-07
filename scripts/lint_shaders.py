@@ -1882,7 +1882,7 @@ def generated_shader_includes() -> dict[str, list[str]]:
             generate_timing_profiles(ROOT, output)
         return {
             name: (output / name).read_text(encoding="utf-8").splitlines()
-            for name in ("filter-taps.inc", "timing-profiles.inc")
+            for name in ("filter-taps.inc", "rf-taps.inc", "timing-profiles.inc")
         }
 
 
@@ -1917,7 +1917,7 @@ def check_transitive_options_order(path: Path, lines: list[str], issues: list[Li
                 include_path = (current.parent / target).resolve()
                 include_lines: list[str]
                 if (include_path.parent == shader_root / "include" and
-                        include_path.name in ("filter-taps.inc", "timing-profiles.inc")):
+                        include_path.name in ("filter-taps.inc", "rf-taps.inc", "timing-profiles.inc")):
                     include_lines = generated_shader_includes()[include_path.name]
                 elif include_path.is_file():
                     include_lines = include_path.read_text(encoding="utf-8").splitlines()

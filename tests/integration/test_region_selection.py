@@ -21,7 +21,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from scripts.rf_taps import RF_REGION_SETS
 from shader_test_support import ROOT, shader_function
+
+RF_SET = {region.name: index for index, region in enumerate(RF_REGION_SETS)}
 
 
 class RegionSelectionIntegrationTests(unittest.TestCase):
@@ -41,9 +44,9 @@ class RegionSelectionIntegrationTests(unittest.TestCase):
             shader_function(region_source, 'float region_resolve_decoder_setup('),
             shader_function(region_source, 'float region_resolve_encoder_setup('),
             shader_function(region_source, 'float region_resolve_colorimetry('),
-            shader_function(rf_source, 'vec2 rf_region_upper_parameters('),
-            shader_function(rf_source, 'vec2 iq_rf_upper_parameters('),
+            shader_function(rf_source, 'int rf_region_filter_set('),
         ))
+        rf_sets = ''.join(f'const int IQ_RF_SET_{name} = {index};\n' for name, index in RF_SET.items())
         temporary = tempfile.TemporaryDirectory()
         cls.addClassCleanup(temporary.cleanup)
         source = Path(temporary.name) / 'region-selection.cpp'
@@ -58,34 +61,25 @@ float uintBitsToFloat(unsigned int bits) {
     value.integer = bits;
     return value.floating;
 }
-struct vec2 {
-    float x, y;
-    vec2(float a, float b) : x(a), y(b) {}
-};
 #define OPTION_DEFAULT_REGION_525 1
 #define OPTION_DEFAULT_REGION_625 5
-''' + functions + r'''
+''' + rf_sets + functions + r'''
 int main() {
     float fps, region_525, region_625, carrier;
     while (std::cin >> fps >> region_525 >> region_625 >> carrier) {
-        vec2 rf = rf_region_upper_parameters(fps, region_625);
-        vec2 automatic = iq_rf_upper_parameters(fps, region_625, 0.5f, 3.7f, 0.8f);
-        vec2 custom = iq_rf_upper_parameters(fps, region_625, 0.5001f, 3.7f, 0.8f);
         std::cout << region_resolve_decoder_setup(0.0f, fps, region_525) << ' '
                   << region_resolve_encoder_setup(0.0f, fps, region_525) << ' '
                   << region_resolve_colorimetry(0.0f, fps, region_525) << ' '
                   << region_resolve_decoder_setup(1.0f, fps, region_525) << ' '
                   << region_resolve_decoder_setup(2.0f, fps, region_525) << ' '
                   << region_resolve_colorimetry(5.0f, fps, region_525) << ' '
-                  << rf.x << ' ' << rf.y << ' '
+                  << rf_region_filter_set(fps, region_625) << ' '
                   << region_resolve_encoder_setup(1.0f, fps, region_525) << ' '
                   << region_resolve_encoder_setup(2.0f, fps, region_525) << ' '
                   << region_resolve_colorimetry(1.0f, fps, region_525) << ' '
                   << region_resolve_colorimetry(2.0f, fps, region_525) << ' '
                   << region_resolve_colorimetry(3.0f, fps, region_525) << ' '
                   << region_resolve_colorimetry(4.0f, fps, region_525) << ' '
-                  << automatic.x << ' ' << automatic.y << ' '
-                  << custom.x << ' ' << custom.y << ' '
                   << region_display_carrier_mode(fps, region_525, region_625) << ' '
                   << region_color_lock(carrier, fps, region_525, region_625) << '\n';
     }
@@ -94,21 +88,23 @@ int main() {
         subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(cls.executable)], check=True)
 
     def test_display_and_rf_defaults_follow_region_selection(self):
+        M, BG, H, I, DK = (RF_SET[name] for name in ('M_N', 'B_G', 'H', 'I', 'D_K'))
+        nan = math.nan
         cases = [
-            (60, 0, 0, (1, 1, 1, 0, 1, 4, 4.2, 0.55)),
-            (60, 1, 0, (0, 0, 2, 0, 1, 4, 4.2, 0.55)),
-            (60, 2, 0, (1, 1, 1, 0, 1, 4, 4.2, 0.55)),
-            (60, 3, 0, (0, 0, 1, 0, 1, 4, 4.2, 0.55)),
-            (50, 0, 0, (0, 0, 3, 0, 1, 4, 6.0, 0.57)),
-            (50, 0, 1, (0, 0, 3, 0, 1, 4, 5.0, 1.066)),
-            (50, 0, 2, (0, 0, 3, 0, 1, 4, 5.5, 1.25)),
-            (50, 0, 3, (0, 0, 3, 0, 1, 4, 5.0, 1.066)),
-            (50, 0, 4, (0, 0, 3, 0, 1, 4, 5.0, 1.066)),
-            (50, 0, 5, (0, 0, 3, 0, 1, 4, 4.2, 0.55)),
-            (50, 0, 6, (0, 0, 3, 0, 1, 4, 6.0, 0.57)),
-            (0, 0, 0, (math.nan, math.nan, math.nan, 0, 1, 4, math.nan, math.nan)),
-            (60, 4, 0, (math.nan, math.nan, math.nan, 0, 1, 4, 4.2, 0.55)),
-            (50, 0, 7, (0, 0, 3, 0, 1, 4, math.nan, math.nan)),
+            (60, 0, 0, (1, 1, 1, 0, 1, 4, M)),
+            (60, 1, 0, (0, 0, 2, 0, 1, 4, M)),
+            (60, 2, 0, (1, 1, 1, 0, 1, 4, M)),
+            (60, 3, 0, (0, 0, 1, 0, 1, 4, M)),
+            (50, 0, 0, (0, 0, 3, 0, 1, 4, DK)),
+            (50, 0, 1, (0, 0, 3, 0, 1, 4, BG)),
+            (50, 0, 2, (0, 0, 3, 0, 1, 4, I)),
+            (50, 0, 3, (0, 0, 3, 0, 1, 4, BG)),
+            (50, 0, 4, (0, 0, 3, 0, 1, 4, H)),
+            (50, 0, 5, (0, 0, 3, 0, 1, 4, M)),
+            (50, 0, 6, (0, 0, 3, 0, 1, 4, DK)),
+            (0, 0, 0, (nan, nan, nan, 0, 1, 4, -1)),
+            (60, 4, 0, (nan, nan, nan, 0, 1, 4, M)),
+            (50, 0, 7, (0, 0, 3, 0, 1, 4, -1)),
         ]
         result = subprocess.run(
             [str(self.executable)],
@@ -120,32 +116,12 @@ int main() {
         self.assertEqual(len(rows), len(cases))
         for row, (fps, region_525, region_625, expected) in zip(rows, cases):
             with self.subTest(fps=fps, region_525=region_525, region_625=region_625):
-                self.assertEqual(row[8:14], [0, 1, 0, 1, 2, 3])
+                self.assertEqual(row[7:13], [0, 1, 0, 1, 2, 3])
                 for actual, wanted in zip(row, expected):
                     if math.isnan(wanted):
                         self.assertTrue(math.isnan(actual))
                     else:
                         self.assertAlmostEqual(actual, wanted, places=5)
-
-    def test_rf_upper_parameters_choose_automatic_or_custom(self):
-        cases = ((60, 0, (4.2, 0.55)), (50, 1, (5.0, 1.066)),
-                 (0, 0, (math.nan, math.nan)), (50, 7, (math.nan, math.nan)))
-        result = subprocess.run(
-            [str(self.executable)],
-            input=''.join(f'{fps} 0 {region} 0\n' for fps, region, _ in cases),
-            capture_output=True, text=True, check=True,
-        )
-        rows = [[float(value) for value in line.split()] for line in result.stdout.splitlines()]
-        self.assertEqual(len(rows), len(cases))
-        for row, (fps, region, expected) in zip(rows, cases):
-            with self.subTest(fps=fps, region=region):
-                for actual, wanted in zip(row[14:16], expected):
-                    if math.isnan(wanted):
-                        self.assertTrue(math.isnan(actual))
-                    else:
-                        self.assertAlmostEqual(actual, wanted, places=5)
-                self.assertAlmostEqual(row[16], 3.7, places=5)
-                self.assertAlmostEqual(row[17], 0.8, places=5)
 
     def test_color_lock_and_source_follow_at_region_boundaries(self):
         cases = []

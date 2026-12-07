@@ -57,8 +57,25 @@ The `rgb-ybr-cv-iq` pipeline uses `sys-cv-rf-iq`, TX filtering,
 `noise-txrx-iq`, RX filtering and `display-cv-rf-iq`. The conversion anti-aliases the
 32 MHz composite stream before forming a real 16 MHz envelope; reconstruction
 interpolates its in-phase component. Both use a halfband derived from the
-generated Hilbert window. The RF filters use Hamming-windowed complex FIRs;
-their cap is generated for the minimum supported 0.25 MHz transition.
+generated Hilbert window. The RF filters use Hamming-windowed complex FIRs
+whose taps are generated per RF channel in `out/shaders/include/rf-taps.inc`
+by `scripts/rf_taps.py`; the shaders only read the tables. The channel follows
+the active timing and region:
+
+| Channel | Regions | Upper edge / roll-off (MHz) | Vestige edge / roll-off (MHz) |
+| --- | --- | --- | --- |
+| M/N | 525-line, 625 N | 4.2 / 0.55 | 0.75 / 0.5 |
+| B/G | 625 B, G | 5.0 / 1.066 | 0.75 / 0.5 |
+| H | 625 H | 5.0 / 1.066 | 1.25 / 0.5 |
+| I | 625 I | 5.5 / 1.25 | 1.25 / 0.5 |
+| D/K | 625 D/K | 6.0 / 0.57 | 0.75 / 0.5 |
+
+Vestige widths follow ITU-R BT.470, with the -20 dB point about 0.5 MHz past
+each vestige edge. Each kernel stores only offsets 0 through the half length:
+the real part is even and the imaginary part odd, so mirrored samples share one
+tap. The TX input is real and the RX output keeps only its real part, so each
+pair costs two multiplies. Tracking is linear in the taps, so each consumer tap
+is stored as a base plus a shelf term, with a per-channel gain renormalization.
 The TX mode defaults to an asymmetric consumer bandpass with an upper-sideband
 shelf 0.15 MHz above the vestigial edge. This preserves carrier gain while
 compensating chroma attenuation for the NTSC and PAL RF parameter sets.
@@ -66,10 +83,24 @@ Tracking controls shelf strength from 0% (unboosted bandpass) through 50%
 (default compensation) to 100% (extra boost); VSB and RX ignore it. VSB mode
 retains the upper sideband at twice the carrier gain and the lower vestige at
 carrier gain.
-The RX filter is always an asymmetric bandpass. Bandwidths are the half-gain
-edge frequencies relative to the picture carrier, and roll-offs are transition
-widths. Both stages share the RF bandwidth settings. Invalid bandwidth or
-roll-off combinations and undersized textures produce magenta.
+The RX filter is always an asymmetric bandpass. Edges are the half-gain
+frequencies relative to the picture carrier, and roll-offs are transition
+widths. Both stages share the channel. Invalid timing or region selections and
+undersized textures produce magenta.
+The intermediate textures carry only what the next stage reads: the TX input
+and RX output are single-channel, and the TX and noise outputs are I/Q pairs.
+The debug consumer TX Chebyshev-II option uses independently designed upper
+and lower edges (55 dB design, 0.5 dB at the passband edge) and a causal
+tracking approximation. The modest order limits passband group-delay
+dispersion, which otherwise smears the causal impulse response. Its impulse responses are simulated at build time and baked as
+a causal FIR per channel, truncated where the worst-case tail's L1 norm falls to
+the analog threshold. The generator fails unless every channel keeps that
+rejection at 0%, 50% and 100% tracking. Missing frame-start history is zero.
+Its phase-correcting raster advance uses lookahead and fractional
+interpolation, so the overall output is not strictly causal; the advance is
+the color-phase-correct position nearest the low-frequency luma group delay.
+The vertex stage computes the advance and interpolation weights from the baked
+taps.
 
 ## SD Display DSP domain
 
@@ -100,7 +131,8 @@ frequency by about 46 dB.
 
 `build.py` calculates and reports the worst-case tap caps before packaging.
 It generates `out/shaders/include/filter-taps.inc` from the reference rates, UI parameter
-ranges, common truncation thresholds and shader design constants. The build
+ranges, common truncation thresholds and shader design constants, and
+`out/shaders/include/rf-taps.inc` from the fixed RF channel table. The build
 rejects unrecognized truncation thresholds in the in-scope Gaussian and
 Butterworth designs. Run
 `python scripts/generate_filter_taps.py` to regenerate the output include separately.

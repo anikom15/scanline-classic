@@ -18,7 +18,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // Composite to a real, half-rate RF envelope, with anti-alias filtering.
 #pragma name SysCvRfIq
-#pragma format R16G16_SFLOAT
+#pragma format R16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
 
