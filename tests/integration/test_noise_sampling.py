@@ -108,10 +108,10 @@ int main() {
         for channels in ('gba', 'rba', 'rga', 'rgb'):
             combine = combine.replace(f'noise_delta.{channels}', 'vec3(' + ','.join(
                 f'noise_delta.{channel}' for channel in channels) + ')')
-        main = main.replace('return noise_render_combine(sample_signal, mag_delta, sample_index_i, p, 1.0);',
+        main = main.replace('return noise_render_combine(sample_signal, mag_delta, p, 1.0);',
                             'return mag_delta;')
         debug_main = debug_main.replace(
-            'return noise_render_combine(sample_signal, mag_delta, sample_index_i, p, noise_debug.gain);',
+            'return noise_render_combine(sample_signal, mag_delta, p, noise_debug.gain);',
             'return mag_delta;')
         render_input = shader_function(render, 'bool noise_render_input(').replace(
             'out vec4 sample_signal', 'vec4 &sample_signal').replace('out int sample_index_i', 'int &sample_index_i')
@@ -440,8 +440,7 @@ int main() {
     vec4 magnitude=FragColor;
     check(render_full(false, false),value(37)+magnitude);
     check(render_full(false, false, 2),value(37)+magnitude*2);
-    float polarity=txrx_noise_polarity(37,global.FrameCount,global.CurrentSubFrame,global.TotalSubFrames);
-    check(render_full(true, false),value(37)+magnitude*polarity);
+    check(render_full(true, false),value(37)+magnitude);
     vec4 cross(magnitude.g+magnitude.b+magnitude.a, magnitude.r+magnitude.b+magnitude.a,
                magnitude.r+magnitude.g+magnitude.a, magnitude.r+magnitude.g+magnitude.b);
     check(render_full(false, true),value(37)+cross);
@@ -580,7 +579,6 @@ vec4 render_trace_defaults(bool production) {
         code = '\n'.join((constants, shader_function(dsp, 'int dyadic_max_lod('), fetch,
                           shader_function(random, 'uint hash_u32('),
                           shader_function(noise, 'uint noise_frame_tick('),
-                          shader_function(noise, 'float txrx_noise_polarity('),
                           shader_function(noise, 'int stochastic_delta_v_span('), wrapper,
                           shader_function(noise, 'vec4 sample_noise_input('),
                           shader_function(noise, 'vec4 sample_noise_delta_v_level('),

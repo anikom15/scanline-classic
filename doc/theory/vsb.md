@@ -15,7 +15,9 @@ Scanline Classic's legacy RF path approximates VSB in an analytic I/Q path.
 
 The new DSP RF path uses a complex RF envelope rather than the legacy
 analytic-IQ approximation described below. `sys-cv-rf-iq` anti-aliases and
-downsamples composite to a real envelope; `sys-iq-filter` applies a causal
+downsamples composite and encodes negative modulation with envelope amplitude
+$A(CV) = 1 - 0.9CV$; `display-cv-rf-iq` applies the inverse mapping after
+coherent demodulation. `sys-iq-filter` applies a causal
 Chebyshev-II consumer asymmetric bandpass (default), a complementary broadcast
 VSB response, or the legacy centered Hamming consumer bandpass;
 `noise-txrx-iq` adds channel noise; `display-iq-filter` applies the consumer

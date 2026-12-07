@@ -73,14 +73,6 @@ float trace_mean_delta_v_span(int lod_i, float sampling)
         ((half_span - 1.0) * (2.0 * half_span - 1.0)) / (6.0 * half_span);
 }
 
-// Random polarity keeps the rectified IQ envelope from introducing a DC offset.
-float txrx_noise_polarity(int sample_index, uint frame_count, uint current_subframe, uint total_subframes)
-{
-    uint tick = noise_frame_tick(frame_count, current_subframe, total_subframes);
-    uint seed = hash_u32(uint(sample_index) ^ hash_u32(tick ^ 0xD3ADB33Fu));
-    return (seed & 1u) == 0u ? -1.0 : 1.0;
-}
-
 // Fetch one packed signal sample, clamping look-behind to the field start.
 vec4 sample_noise_input(
     sampler2D source, vec2 source_size, int sample_index,

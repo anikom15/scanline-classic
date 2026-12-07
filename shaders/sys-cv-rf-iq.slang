@@ -31,6 +31,7 @@
 #include "include/timing-profiles.inc"
 #include "include/rf-frame.inc"
 #include "include/rf-interpolation.inc"
+#include "include/rf-modulation.inc"
 
 layout(push_constant) uniform Push
 {
@@ -109,5 +110,6 @@ void main()
         odd += rf_iq_interpolation_tap(k) * fetch_input_sample(
             Source, config.SourceSize.xy, center - offset, CVWidth, CVLength - 1.0).r;
     }
-    FragColor = vec4(0.5 * (even + odd / InterpGain), 0.0, 0.0, 1.0);
+    float cv = 0.5 * (even + odd / InterpGain);
+    FragColor = vec4(rf_cv_modulation_amplitude(cv), 0.0, 0.0, 1.0);
 }

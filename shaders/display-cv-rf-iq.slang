@@ -31,6 +31,7 @@
 #include "include/timing-profiles.inc"
 #include "include/rf-frame.inc"
 #include "include/rf-interpolation.inc"
+#include "include/rf-modulation.inc"
 
 layout(push_constant) uniform Push
 {
@@ -112,5 +113,5 @@ void main()
         }
         value /= InterpGain;
     }
-    FragColor = vec4(value, 0.0, 0.0, 1.0);
+    FragColor = vec4(rf_cv_demodulate_amplitude(value), 0.0, 0.0, 1.0);
 }

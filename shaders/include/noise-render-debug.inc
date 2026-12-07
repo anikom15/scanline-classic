@@ -48,7 +48,7 @@ vec4 noise_render_debug(sampler2D source, vec2 tex_coord, NoiseRenderParameters 
     }
     vec4 mag_delta = noise_render_magnitude(source, sample_index_i, line_start, p,
         noise_debug.sampling, noise_debug.exponent);
-    return noise_render_combine(sample_signal, mag_delta, sample_index_i, p, noise_debug.gain);
+    return noise_render_combine(sample_signal, mag_delta, p, noise_debug.gain);
 }
 #endif  // OPTION_DEBUG
 
