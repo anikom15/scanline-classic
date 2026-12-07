@@ -93,7 +93,7 @@ class FilterGenerationIntegrationTests(unittest.TestCase):
         self.assertEqual(int(cheb.group(1)), summary['Chebyshev causal taps'])
         self.assertIn(f"IQ_RF_TAPS[{len(RF_REGION_SETS) * 3 * int(half.group(1))}]", generated)
         self.assertIn(f"RF_CHEB_RESPONSE[{len(RF_REGION_SETS) * int(cheb.group(1))}]", generated)
-        self.assertLess(generated.index('#ifdef OPTION_DEBUG'), generated.index('RF_CHEB_TAPS'))
+        self.assertNotIn('OPTION_DEBUG', generated)
         self.assertIn('rf-taps.inc: Hamming half taps', log.getvalue())
 
     def test_rf_chebyshev_length_follows_threshold_and_rejection(self):

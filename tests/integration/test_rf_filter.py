@@ -115,9 +115,9 @@ int main() {
             data.assign(I(), vec4(0, 0, 0, 1));
             for (vec4& v : data) { v.x = F(); v.y = F(); }
         } else if (cmd == "design") {
-            int set = I(); float pct = F(); int tx = I(); int vsb = I();
+            int set = I(); float pct = F(); int tx = I(); float filter = F();
             vec4 d;
-            std::printf("%d ", int(rf_filter_design(set, pct, tx, vsb, d)));
+            std::printf("%d ", int(rf_filter_design(set, pct, tx, filter, d)));
             emit(d);
         } else if (cmd == "align") {
             int set = I(); float tracking = F(), color = F(), rate = F();
@@ -133,8 +133,8 @@ int main() {
             if (kind == "cheb") {
                 c = read_cheb();
             } else {
-                int set = I(); float pct = F(); int vsb = I();
-                rf_filter_design(set, pct, kind == "tx", vsb, design);
+                int set = I(); float pct = F(); float filter = F();
+                rf_filter_design(set, pct, kind == "tx", filter, design);
             }
             std::string mode; std::cin >> mode;
             if (mode == "run") {
@@ -208,19 +208,18 @@ class RfFilterIntegrationTests(unittest.TestCase):
             generate_filter_taps(ROOT, temp)
         include = ROOT / 'shaders' / 'include'
         rf_filter = (include / 'rf-filter.inc').read_text(encoding='utf-8')
-        rf_cheb = (include / 'rf-chebyshev.inc').read_text(encoding='utf-8')
         functions = '\n'.join(
-            re.findall(r'(?m)^const int IQ_RF_KIND_\w+ = \d+;$', rf_filter) +
+            re.findall(r'(?m)^const (?:int IQ_RF_KIND|float IQ_TX_FILTER)_\w+ = [\d.]+;$', rf_filter) +
             [shader_function(rf_filter, signature) for signature in (
                 'bool rf_filter_design(', 'vec2 rf_filter_tap(',
                 'vec4 rf_filter_transmit_sample(', 'vec4 rf_filter_receive_sample(')] +
-            [shader_function(rf_cheb, signature) for signature in (
+            [shader_function(rf_filter, signature) for signature in (
                 'vec2 rf_cheb_tap(', 'vec2 rf_cheb_response(', 'float rf_cheb_interpolation_weight(',
                 'bool rf_cheb_alignment(', 'vec4 rf_cheb_consumer_sample(')])
         taps = (temp / 'rf-taps.inc').read_text(encoding='utf-8')
         source = temp / 'rf-filter.cpp'
         cls.executable = temp / 'rf-filter-test'
-        source.write_text(HARNESS + '#define OPTION_DEBUG\n' + glsl_to_cpp(taps) +
+        source.write_text(HARNESS + glsl_to_cpp(taps) +
                           glsl_to_cpp(functions) + MAIN, encoding='utf-8')
         subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(cls.executable)],
                        check=True)
@@ -257,7 +256,8 @@ class RfFilterIntegrationTests(unittest.TestCase):
             for percent, vsb in ((0, 0), (37, 0), (100, 0), (100, 1)):
                 with self.subTest(set=region.name, tracking=percent, vsb=vsb):
                     taps = full_hamming(region, bool(vsb), 0.0 if vsb else percent * MAX_TRACKING / 100)
-                    rows = self.run_harness([self.data(real_input), f'tx {index} {percent} {vsb} run {WIDTH}'])
+                    mode = 1 if vsb else 2
+                    rows = self.run_harness([self.data(real_input), f'tx {index} {percent} {mode} run {WIDTH}'])
                     for row, wanted in zip(rows, convolve(taps, real_input)):
                         self.assertAlmostEqual(row[0], wanted.real, delta=2e-5)
                         self.assertAlmostEqual(row[1], wanted.imag, delta=2e-5)
@@ -281,18 +281,25 @@ class RfFilterIntegrationTests(unittest.TestCase):
 
     def test_design_and_sample_guards(self):
         nan = 'nan'
-        cases = [(0, 50, 1, 0, 1), (4, 100, 1, 0, 1), (0, 0, 1, 1, 1), (0, 101, 0, 0, 1),
-                 (0, 101, 1, 1, 1), (-1, 50, 1, 0, 0), (5, 50, 0, 0, 0), (0, 101, 1, 0, 0),
-                 (0, -1, 1, 0, 0), (0, nan, 1, 0, 0)]
-        rows = self.run_harness([f'design {s} {p} {tx} {vsb}' for s, p, tx, vsb, _ in cases])
-        for row, (set_index, percent, tx, vsb, ok) in zip(rows, cases):
-            with self.subTest(set=set_index, tracking=percent, tx=tx, vsb=vsb):
+        # Transmitter filter modes: 0 consumer (Chebyshev), 1 broadcast (VSB), 2 legacy.
+        cases = [(0, 50, 1, 2, 1), (4, 100, 1, 2, 1), (0, 0, 1, 1, 1), (0, 101, 0, 0, 1),
+                 (0, 101, 1, 1, 1), (-1, 50, 1, 2, 0), (5, 50, 0, 0, 0), (0, 101, 1, 2, 0),
+                 (0, -1, 1, 2, 0), (0, nan, 1, 2, 0), (3, 50, 1, 0, 1), (0, 101, 1, 0, 0),
+                 (0, 50, 1, 3, 0), (0, 50, 1, 0.5, 0), (0, 50, 1, -1, 0), (0, 50, 1, nan, 0),
+                 (0, 50, 0, 7, 1)]
+        rows = self.run_harness([f'design {s} {p} {tx} {mode}' for s, p, tx, mode, _ in cases])
+        for row, (set_index, percent, tx, mode, ok) in zip(rows, cases):
+            with self.subTest(set=set_index, tracking=percent, tx=tx, mode=mode):
                 self.assertEqual(row[0], ok)
                 if not ok:
                     self.assertEqual(row[1:], [0, 0, 0, 0])
+                elif not (tx and mode == 0):
+                    self.assertEqual(row[4], -1)
         self.assertEqual(rows[0][2], 50 * MAX_TRACKING / 100)
         self.assertEqual(rows[3][2:4], [0, 1])
-        for prefix in ('tx 0 50 0', 'rx 0 0 0', self.cheb_args(0, 1.0, 0.0, DELTA)):
+        self.assertEqual(rows[10][2], 50 * MAX_TRACKING / 100)
+        self.assertEqual(rows[10][4], 3)
+        for prefix in ('tx 0 50 2', 'rx 0 0 0', self.cheb_args(0, 1.0, 0.0, DELTA)):
             with self.subTest(stage=prefix.split()[0]):
                 rows = self.run_harness([self.data([1.0] * 64), f'{prefix} at 16 64 0 0 0',
                                          f'{prefix} at 16 64 1 0 4', f'{prefix} at 16 64 1 16 0'])

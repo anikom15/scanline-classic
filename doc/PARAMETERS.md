@@ -279,23 +279,22 @@ These settings apply to the system, i.e. everything that happens before the sign
 
 New DSP RF pipelines use the following shared TX/RX channel settings:
 
-  * IQ_TX_FILTER_MODE - Transmitter filter: Selects the default consumer bandpass or complementary VSB shaping
+  * IQ_TX_FILTER_MODE - Transmitter filter: Selects consumer (0, default),
+    broadcast (1) or legacy (2) shaping. Consumer is a causal Chebyshev-II
+    asymmetric bandpass whose ringing trails edges. Its output is advanced to
+    the color-phase-correct position nearest the low-frequency luma delay;
+    residual raster displacement can be up to half a color-subcarrier cycle.
+    Missing frame-start history and frame-end lookahead are treated as zero.
+    Its tracking shelf is an upper-sideband approximation. Broadcast is the
+    complementary VSB response. Legacy is the centered (non-causal) Hamming
+    consumer bandpass. Other values produce magenta.
 
-  * IQ_RF_TRACKING - Tracking (%): Adjusts consumer transmitter preemphasis from an unboosted bandpass (0%) through the standard compensation (50%, default) to extra boost (100%); ignored by VSB and RX
+  * IQ_RF_TRACKING - Tracking (%): Adjusts consumer and legacy transmitter preemphasis from an unboosted bandpass (0%) through the standard compensation (50%, default) to extra boost (100%); ignored by broadcast and RX
 
 The RF channel is fixed by the active timing and region: 525-line timing and
 625-line N use System M/N; B and G share one channel; H, I, and D/K each have
 their own. Each channel defines its upper and vestigial half-gain edges and
 roll-offs (see `doc/filter_taps.md`); all filters are generated at build time.
-
-  * IQ_TX_CHEBYSHEV - Debug only: use a causal truncated Chebyshev-II consumer
-    transmitter filter. Its output is advanced to the color-phase-correct
-    position nearest the low-frequency luma delay; residual raster displacement
-    can be up to half a color-subcarrier cycle. Missing frame-start history and
-    frame-end lookahead are treated as zero. Its tracking shelf is an
-    upper-sideband approximation; VSB and the receiver are unchanged. Enable
-    `OPTION_DEBUG` in `config/options.cfg` to use it. Its causal response is
-    baked at build time but is longer than the standard filter.
 
   In automatic mode, 525-line regions use 4.2 MHz bandwidth and 0.55 MHz
   roll-off. 625-line PAL-B/G/H use 5.0 MHz and 1.066 MHz, PAL-I uses 5.5 MHz

@@ -81,7 +81,7 @@ void main()
     IQWidth = frame.iq_width;
     TextureFits = frame.texture_fits;
     int set = rf_region_filter_set(config.OriginalFPS, config.REGION_SELECT_625);
-    if (!rf_filter_design(set, config.IQ_RF_TRACKING, false, false, RFDesign))
+    if (!rf_filter_design(set, config.IQ_RF_TRACKING, false, 0.0, RFDesign))
         TextureFits = 0.0;
 }
 

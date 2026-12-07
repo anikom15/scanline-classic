@@ -76,20 +76,22 @@ the real part is even and the imaginary part odd, so mirrored samples share one
 tap. The TX input is real and the RX output keeps only its real part, so each
 pair costs two multiplies. Tracking is linear in the taps, so each consumer tap
 is stored as a base plus a shelf term, with a per-channel gain renormalization.
-The TX mode defaults to an asymmetric consumer bandpass with an upper-sideband
-shelf 0.15 MHz above the vestigial edge. This preserves carrier gain while
-compensating chroma attenuation for the NTSC and PAL RF parameter sets.
-Tracking controls shelf strength from 0% (unboosted bandpass) through 50%
-(default compensation) to 100% (extra boost); VSB and RX ignore it. VSB mode
-retains the upper sideband at twice the carrier gain and the lower vestige at
-carrier gain.
+The TX filter mode is consumer (default), broadcast or legacy. Consumer and
+legacy are asymmetric bandpasses with an upper-sideband shelf 0.15 MHz above
+the vestigial edge. This preserves carrier gain while compensating chroma
+attenuation for the NTSC and PAL RF parameter sets. Consumer uses the causal
+Chebyshev-II design below; legacy uses the centered Hamming taps. Tracking
+controls shelf strength from 0% (unboosted bandpass) through 50% (default
+compensation) to 100% (extra boost); broadcast and RX ignore it. Broadcast
+(VSB) mode retains the upper sideband at twice the carrier gain and the lower
+vestige at carrier gain.
 The RX filter is always an asymmetric bandpass. Edges are the half-gain
 frequencies relative to the picture carrier, and roll-offs are transition
 widths. Both stages share the channel. Invalid timing or region selections and
 undersized textures produce magenta.
 The intermediate textures carry only what the next stage reads: the TX input
 and RX output are single-channel, and the TX and noise outputs are I/Q pairs.
-The debug consumer TX Chebyshev-II option uses independently designed upper
+The consumer TX Chebyshev-II filter uses independently designed upper
 and lower edges (55 dB design, 0.5 dB at the passband edge) and a causal
 tracking approximation. The modest order limits passband group-delay
 dispersion, which otherwise smears the causal impulse response. A cascade of

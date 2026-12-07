@@ -26,9 +26,6 @@
 #include "menus/parameters/sys-timing.inc"
 #include "menus/parameters/rf-filter.inc"
 
-#pragma parameter DEBUG_SYS_RF_FILTER_HEADER " —— Debug System RF Filter —— " 0.0 0.0 0.0 0.0
-#pragma parameter IQ_TX_CHEBYSHEV "Chebyshev consumer transmitter filter" 0.0 0.0 1.0 1.0
-
 #include "include/common.inc"
 #include "include/dsp.inc"
 #include "include/contract.inc"
@@ -36,7 +33,6 @@
 #include "include/rf-frame.inc"
 #include "include/rf-region.inc"
 #include "include/rf-filter.inc"
-#include "include/rf-chebyshev.inc"
 
 layout(push_constant) uniform Push
 {
@@ -52,9 +48,6 @@ layout(push_constant) uniform Push
     float REGION_SELECT_625;
     float IQ_TX_FILTER_MODE;
     float IQ_RF_TRACKING;
-#ifdef OPTION_DEBUG
-    float IQ_TX_CHEBYSHEV;
-#endif
 } config;
 
 layout(std140, set = 0, binding = 0) uniform UBO
@@ -72,12 +65,9 @@ layout(location = 3) flat out float CVWidth;
 layout(location = 4) flat out float IQWidth;
 layout(location = 5) flat out float TextureFits;
 layout(location = 6) flat out vec4 RFDesign;
-#ifdef OPTION_DEBUG
 layout(location = 7) flat out float ChebWhole;
 layout(location = 8) flat out vec4 ChebWeightsLow;
 layout(location = 9) flat out vec4 ChebWeightsHigh;
-layout(location = 10) flat out int ChebSet;
-#endif
 
 void main()
 {
@@ -92,23 +82,18 @@ void main()
     CVWidth = frame.cv_width;
     IQWidth = frame.iq_width;
     TextureFits = frame.texture_fits;
-    bool vsb = config.IQ_TX_FILTER_MODE > 0.5;
     int set = rf_region_filter_set(config.OriginalFPS, config.REGION_SELECT_625);
-    if (!rf_filter_design(set, config.IQ_RF_TRACKING, true, vsb, RFDesign))
+    if (!rf_filter_design(set, config.IQ_RF_TRACKING, true, config.IQ_TX_FILTER_MODE, RFDesign))
         TextureFits = 0.0;
-#ifdef OPTION_DEBUG
-    ChebSet = -1;
     ChebWhole = 0.0;
     ChebWeightsLow = vec4(0.0, 0.0, 0.0, 1.0);
     ChebWeightsHigh = vec4(0.0);
-    if (TextureFits > 0.5 && config.IQ_TX_CHEBYSHEV > 0.5 && !vsb) {
+    if (TextureFits > 0.5 && RFDesign.w >= 0.0) {
         float sample_rate = 0.5 * contract_working_sample_rate(mode, DSP_SD_WORKING_FS / 1.0e6);
-        ChebSet = set;
         if (!rf_cheb_alignment(set, RFDesign.y, contract_subcarrier_freq_hz(mode), sample_rate,
                                ChebWhole, ChebWeightsLow, ChebWeightsHigh))
             TextureFits = 0.0;
     }
-#endif
 }
 
 #pragma stage fragment
@@ -119,27 +104,22 @@ layout(location = 3) flat in float CVWidth;
 layout(location = 4) flat in float IQWidth;
 layout(location = 5) flat in float TextureFits;
 layout(location = 6) flat in vec4 RFDesign;
-#ifdef OPTION_DEBUG
 layout(location = 7) flat in float ChebWhole;
 layout(location = 8) flat in vec4 ChebWeightsLow;
 layout(location = 9) flat in vec4 ChebWeightsHigh;
-layout(location = 10) flat in int ChebSet;
-#endif
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 
 void main()
 {
-#ifdef OPTION_DEBUG
-    if (ChebSet >= 0) {
+    if (RFDesign.w >= 0.0) {
         FragColor = rf_cheb_consumer_sample(
             Source, config.SourceSize.xy, floor(vTexCoord * config.OutputSize.xy),
-            IQWidth, IQLength, TextureFits, ChebSet, RFDesign.y, ChebWhole,
+            IQWidth, IQLength, TextureFits, int(RFDesign.w), RFDesign.y, ChebWhole,
             ChebWeightsLow, ChebWeightsHigh
         );
         return;
     }
-#endif
     FragColor = rf_filter_transmit_sample(
         Source, config.SourceSize.xy, floor(vTexCoord * config.OutputSize.xy),
         IQWidth, IQLength, TextureFits, RFDesign

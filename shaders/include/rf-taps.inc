@@ -36,12 +36,10 @@ const vec4 IQ_RF_TAPS[15] = vec4[](
     vec4(1.0, 0.0, 0.0, 0.0), vec4(1.0, 0.0, 0.0, 0.0), vec4(1.0, 0.0, 0.0, 0.0),
     vec4(1.0, 0.0, 0.0, 0.0), vec4(1.0, 0.0, 0.0, 0.0), vec4(1.0, 0.0, 0.0, 0.0),
     vec4(1.0, 0.0, 0.0, 0.0), vec4(1.0, 0.0, 0.0, 0.0), vec4(1.0, 0.0, 0.0, 0.0));
-#ifdef OPTION_DEBUG
 const int RF_CHEB_TAPS = 1;
 const vec2 RF_CHEB_DELAY[IQ_RF_SETS] = vec2[](vec2(0.0), vec2(0.0), vec2(0.0), vec2(0.0), vec2(0.0));
 const vec4 RF_CHEB_RESPONSE[IQ_RF_SETS] = vec4[](
     vec4(1.0, 0.0, 0.0, 0.0), vec4(1.0, 0.0, 0.0, 0.0), vec4(1.0, 0.0, 0.0, 0.0),
     vec4(1.0, 0.0, 0.0, 0.0), vec4(1.0, 0.0, 0.0, 0.0));
-#endif  // OPTION_DEBUG
 
 #endif  // RF_TAPS_INC

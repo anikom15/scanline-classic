@@ -410,7 +410,6 @@ def render_rf_taps(fs_hz, threshold):
                for kinds in hamming for kind in kinds for b, s in kind]
     lines.append(f'const vec4 IQ_RF_TAPS[{len(entries)}] = vec4[](\n    '
                  + ',\n    '.join(entries) + ');')
-    lines.append('#ifdef OPTION_DEBUG')
     lines.append(f'const int RF_CHEB_TAPS = {cheb_length};')
     # Group delay of the real output at DC is Re(sum n h[n]) for unit carrier gain.
     delays = [f'vec2({sum(n * b.real for n, (b, _) in enumerate(taps)):.9e}, '
@@ -419,7 +418,6 @@ def render_rf_taps(fs_hz, threshold):
     entries = [_vec4((b.real, b.imag, s.real, s.imag)) for taps in cheb for b, s in taps]
     lines.append(f'const vec4 RF_CHEB_RESPONSE[{len(entries)}] = vec4[](\n    '
                  + ',\n    '.join(entries) + ');')
-    lines.append('#endif  // OPTION_DEBUG')
     lines.append('#endif  // RF_TAPS_INC')
     summary = {'Hamming half taps': radius + 1, 'Chebyshev causal taps': cheb_length}
     return '\n'.join(lines) + '\n', summary
