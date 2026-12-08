@@ -30,6 +30,7 @@
 
 #pragma parameter DEBUG_CLAMP_RGB_HEADER " —— Debug RGB Clamp —— " 0.0 0.0 0.0 0.0
 #pragma parameter CLAMP_RGB_BYPASS "Bypass RGB clamp" 0.0 0.0 1.0 1.0
+#pragma parameter CLAMP_RGB_HORIZONTAL_SAMPLES "RGB clamp: horizontal samples" 16.0 1.0 32.0 1.0
 
 layout(push_constant) uniform Push
 {
@@ -45,6 +46,7 @@ layout(push_constant) uniform Push
     float REGION_SELECT_625;
 #ifdef OPTION_DEBUG
     float CLAMP_RGB_BYPASS;
+    float CLAMP_RGB_HORIZONTAL_SAMPLES;
 #endif  // OPTION_DEBUG
 } config;
 
@@ -81,9 +83,12 @@ layout(set = 0, binding = 2) uniform sampler2D ClampInputFeedback;
 void main()
 {
     bool bypass = false;
+    float horizontal_count = 16.0;
 #ifdef OPTION_DEBUG
     bypass = config.CLAMP_RGB_BYPASS > 0.5;
+    horizontal_count = clamp(floor(config.CLAMP_RGB_HORIZONTAL_SAMPLES + 0.5), 1.0, 32.0);
 #endif  // OPTION_DEBUG
     FragColor = clamp_sample(Source, ClampInputFeedback, config.SourceSize.xy,
-        vTexCoord * config.OutputSize.xy, vClampState, vTimingMode, config.OriginalSize.xy, config.FrameCount, bypass, false);
+        vTexCoord * config.OutputSize.xy, vClampState, vTimingMode, config.OriginalSize.xy, config.FrameCount,
+        bypass, false, horizontal_count);
 }

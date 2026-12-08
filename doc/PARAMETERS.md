@@ -160,6 +160,8 @@ preceding Y/C pass `ClampInput`.
 
   * CLAMP_YC_BYPASS - With `OPTION_DEBUG`, bypass the Y/C clamp. Undersized textures and packed padding retain their normal handling.
 
+  * CLAMP_YC_HORIZONTAL_SAMPLES - With `OPTION_DEBUG`, set the maximum adjacent samples per horizontal estimate from 1 to 32. Defaults to 16; narrow windows use fewer.
+
   * DECODER_SETUP - Setup (auto, off, on): Auto enables setup only for NTSC-M; NTSC-J, PAL-M, and 625-line regions do not use setup. When enabled, the decoder pulls down luminance by 7.5 IRE and normalizes gain after processing
 
   * PAL_DECODER_MODE - PAL Decoder Mode (simple, delay-line, adaptive): Selects the PAL line decoding method. The decoder follows the system timing profile, or the source refresh rate for legacy systems; `DEBUG_PAL` forces PAL phase alternation in debug mode.
@@ -216,34 +218,33 @@ separation pass supplies its `ClampInput` feedback.
 These controls affect the translation of color to the electron guns.
 
 The RGB input clamp subtracts a separate DC estimate from each RGB and sync
-channel before limiting. It averages vertical-porch samples from the current
-and previous fields with horizontal-porch samples from the current and
-previous lines. Custom pipelines must alias the preceding signal pass
+channel before limiting. It averages horizontal-porch samples from the current
+and previous lines. Custom pipelines must alias the preceding signal pass
 `ClampInput` so its previous-field feedback is available.
 The SD clamp uses a 32 MHz working rate; the VGA clamp uses the timing
 profile's pixel clock.
-Each vertical point averages up to 32 adjacent samples and each horizontal
-point averages up to eight, within its sync-safe window;
-narrower windows use each available sample once. Each horizontal contribution
+Each horizontal point averages up to 16 adjacent samples by default within its
+sync-safe window; narrower windows use each available sample once. Each horizontal contribution
 also averages the matching physical raster position from the previous field,
 introducing temporal lag. On the first field, or where a previous-field line
 or position is unavailable, the horizontal contribution uses the current
-field alone. The first field's previous vertical contribution is zero.
-The vertical range is bounded by the centered source boundary in both fields.
+field alone.
 The horizontal range is bounded by the framed source's left edge, the profile's
-clamp porch limit, and 6 microseconds. Both ranges are at least half the
-corresponding sync width, so they can extend into borders or active content;
-the horizontal minimum takes precedence over the 6-microsecond limit. During
-vertical sync, horizontal samples use the DC interval where H-sync normally
-occurs. Upstream filtering can also spread border color into porch samples.
+clamp porch limit, and 6 microseconds. Guard bands separate the sampled region
+from H-sync and the border or active picture: 0.1 microseconds on each side in
+SD, or 8 pixel clocks on each side in VGA. During vertical sync, horizontal
+samples use the DC interval where H-sync normally occurs, with the same guard
+bands at its edges. Upstream filtering can also spread border color into porch samples.
 The Mega Drive profile's clamp porch limit uses the conservative 240-clock
 back porch shared by its 192-line and H320 modes. If a sync-safe window
-cannot provide the minimum, the clamp signals invalid geometry in magenta.
+contains no samples after applying the guards, the clamp signals invalid geometry in magenta.
 
 Previous-field geometry is reconstructed using the current timing settings;
 the first field after a timing or source-size change may therefore be misaligned.
 
   * CLAMP_RGB_BYPASS - With `OPTION_DEBUG`, bypass RGB and sync clamping in both SD and VGA pipelines. Defaults off; undersized textures and packed padding retain their normal handling.
+
+  * CLAMP_RGB_HORIZONTAL_SAMPLES - With `OPTION_DEBUG`, set the maximum adjacent samples per horizontal estimate in the SD and VGA RGB clamps from 1 to 32. Defaults to 16; narrow windows use fewer.
 
   * DISPLAY_BIAS_R, DISPLAY_BIAS_G, DISPLAY_BIAS_B - Bias R/G/B (IRE): Adjust gun black level for each channel
 
