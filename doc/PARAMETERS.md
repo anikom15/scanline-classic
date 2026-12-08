@@ -76,7 +76,7 @@ Output-adaptation policy is configured globally in `config/options.cfg` using:
 
   * OPTION_OUTPUT_GAMUT_SELECT - Output gamut (BT.709, BT.2020, DCI-P3): Selects the target output gamut container for SDR/WCG operation
 
-  * OPTION_OUTPUT_COLOR_BIT_DEPTH - Output color bit depth (8, 10): Selects SDR output dither target bit depth in the final bezel/output stage
+  * OPTION_OUTPUT_COLOR_BIT_DEPTH - Output color bit depth (8, 10): Selects SDR output dither target bit depth in the final bezel/output stage. Output dither is TPDF with a range of ±1 output LSB; output is clipped afterward.
 
 ### Bezel
 
@@ -205,6 +205,36 @@ Represents controls available either through the service menu, from the back of 
 
 These controls affect the translation of color to the electron guns.
 
+The RGB input clamp subtracts a separate DC estimate from each RGB and sync
+channel before limiting. It averages vertical-porch samples from the current
+and previous fields with horizontal-porch samples from the current and
+previous lines. Custom pipelines must alias the preceding signal pass
+`ClampInput` so its previous-field feedback is available.
+The SD clamp uses a 32 MHz working rate; the VGA clamp uses the timing
+profile's pixel clock.
+Each vertical point averages up to 32 adjacent samples and each horizontal
+point averages up to eight, within its sync-safe window;
+narrower windows use each available sample once. Each horizontal contribution
+also averages the matching physical raster position from the previous field,
+introducing temporal lag. On the first field, or where a previous-field line
+or position is unavailable, the horizontal contribution uses the current
+field alone. The first field's previous vertical contribution is zero.
+The vertical range is bounded by the centered source boundary in both fields.
+The horizontal range is bounded by the framed source's left edge, the profile's
+clamp porch limit, and 6 microseconds. Both ranges are at least half the
+corresponding sync width, so they can extend into borders or active content;
+the horizontal minimum takes precedence over the 6-microsecond limit. During
+vertical sync, horizontal samples use the DC interval where H-sync normally
+occurs. Upstream filtering can also spread border color into porch samples.
+The Mega Drive profile's clamp porch limit uses the conservative 240-clock
+back porch shared by its 192-line and H320 modes. If a sync-safe window
+cannot provide the minimum, the clamp signals invalid geometry in magenta.
+
+Previous-field geometry is reconstructed using the current timing settings;
+the first field after a timing or source-size change may therefore be misaligned.
+
+  * CLAMP_RGB_BYPASS - With `OPTION_DEBUG`, bypass RGB and sync clamping in both SD and VGA pipelines. Defaults off; undersized textures and packed padding retain their normal handling.
+
   * DISPLAY_BIAS_R, DISPLAY_BIAS_G, DISPLAY_BIAS_B - Bias R/G/B (IRE): Adjust gun black level for each channel
 
   * DISPLAY_GAIN_R, DISPLAY_GAIN_G, DISPLAY_GAIN_B - Drive R/G/B (dB): Adjust gun gain for each channel
@@ -274,6 +304,12 @@ These settings represent design parameters that are fixed to the display and can
 ## System Settings
 
 These settings apply to the system, i.e. everything that happens before the signal gets to the simulated display.
+
+### DAC Noise
+
+  * DAC_NOISE_BLUE - With `OPTION_DEBUG`, replace Gaussian DAC noise with
+    1D blue-noise-like noise on RGB and sync. It defaults off and uses the same
+    average per-channel noise power; jitter is unchanged.
 
 ### RF Modulator
 

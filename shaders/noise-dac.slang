@@ -17,10 +17,10 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// DAC-stage RGB noise injection in the pixel-clock domain
+// DAC-stage RGB and sync noise injection in the pixel-clock domain
 // ------------------------------------------------------
-// Input: RGB voltage
-// Output: RGB voltage
+// Input: RGB and sync voltages
+// Output: RGB and sync voltages
 //
 // Covered effects:
 //  - broadband AWGN
@@ -48,8 +48,7 @@
 
 #pragma parameter DEBUG_DAC_NOISE_HEADER " —— Debug DAC Noise —— " 0.0 0.0 0.0 0.0
 #pragma parameter DAC_NOISE_BYPASS "Bypass DAC noise" 0.0 0.0 1.0 1.0
-#ifdef OPTION_DEBUG
-#endif  // OPTION_DEBUG
+#pragma parameter DAC_NOISE_BLUE "DAC noise (Gaussian, blue)" 0.0 0.0 1.0 1.0
 
 layout(push_constant) uniform Push
 {
@@ -69,6 +68,7 @@ layout(push_constant) uniform Push
     float TIMING_PROFILE;
 #ifdef OPTION_DEBUG
     float DAC_NOISE_BYPASS;
+    float DAC_NOISE_BLUE;
 #endif
 } config;
 
@@ -174,6 +174,22 @@ float compute_jitter_samples(float sample_index, int output_y_i, uint frame, flo
     return line_jitter + 0.5 * fine_jitter;
 }
 
+vec4 compute_dac_noise(uvec2 coord, uint frame)
+{
+#ifdef OPTION_DEBUG
+    if (config.DAC_NOISE_BLUE > 0.5) {
+        vec2 position = vec2(coord);
+        // The 1D high-pass has variance 1/24 for independent uniform inputs.
+        return sqrt(24.0) * vec4(
+            tpdf_blue_noise_1x(position, frame, hash_u32(0xD3ADB33Fu ^ 0u)),
+            tpdf_blue_noise_1x(position, frame, hash_u32(0xD3ADB33Fu ^ 1u)),
+            tpdf_blue_noise_1x(position, frame, hash_u32(0xD3ADB33Fu ^ 2u)),
+            tpdf_blue_noise_1x(position, frame, hash_u32(0xD3ADB33Fu ^ 3u)));
+    }
+#endif  // OPTION_DEBUG
+    return gaussian_noise4(coord, frame, 0xD3ADB33Fu);
+}
+
 void main()
 {
     vec2 UV = vTexCoord * config.OutputSize.xy;
@@ -219,12 +235,9 @@ void main()
 
     vec4 jittered_sample = sample_signal_linear(jittered_index, vNoiseState);
 
-    vec4 awgn_noise = gaussian_noise4(
-        uvec2(uint(raster.x), uint(raster_y_i)),
-        frame,
-        0xD3ADB33Fu);
+    vec4 awgn_noise = compute_dac_noise(uvec2(uint(raster.x), uint(raster_y_i)), frame);
     float awgn_sigma = db_to_linear(awgn_db);
 
-    vec4 color_sync = vec4(jittered_sample.rgb + awgn_sigma * awgn_noise.rgb, jittered_sample.a);
+    vec4 color_sync = jittered_sample + awgn_sigma * awgn_noise;
     FragColor = color_sync;
 }

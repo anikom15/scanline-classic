@@ -401,6 +401,7 @@
             "vertical_back_porch_lines": 13,
             "horizontal_sync_cycles": 260,
             "horizontal_front_porch_cycles": 350,
+            "horizontal_clamp_back_porch_cycles": 240,
             "active_field_lines": 224,
             "horizontal_modes": [{"width": 256, "clock_factor": 10}]
           },
@@ -429,6 +430,7 @@
             "vertical_back_porch_lines": 13,
             "horizontal_sync_cycles": 332,
             "horizontal_front_porch_cycles": 184,
+            "horizontal_clamp_back_porch_cycles": 240,
             "active_field_lines": 224,
             "horizontal_modes": [{"width": 320, "clock_factor": 8}]
           },
@@ -457,6 +459,7 @@
             "vertical_back_porch_lines": 13,
             "horizontal_sync_cycles": 260,
             "horizontal_front_porch_cycles": 350,
+            "horizontal_clamp_back_porch_cycles": 240,
             "active_field_lines": 240,
             "horizontal_modes": [{"width": 256, "clock_factor": 10}]
           },
@@ -485,6 +488,7 @@
             "vertical_back_porch_lines": 13,
             "horizontal_sync_cycles": 332,
             "horizontal_front_porch_cycles": 184,
+            "horizontal_clamp_back_porch_cycles": 240,
             "active_field_lines": 240,
             "horizontal_modes": [{"width": 320, "clock_factor": 8}]
           },
@@ -513,6 +517,7 @@
             "vertical_back_porch_lines": 13,
             "horizontal_sync_cycles": 260,
             "horizontal_front_porch_cycles": 350,
+            "horizontal_clamp_back_porch_cycles": 240,
             "active_field_lines": 224,
             "horizontal_modes": [{"width": 256, "clock_factor": 10}]
           },
@@ -541,6 +546,7 @@
             "vertical_back_porch_lines": 13,
             "horizontal_sync_cycles": 332,
             "horizontal_front_porch_cycles": 184,
+            "horizontal_clamp_back_porch_cycles": 240,
             "active_field_lines": 224,
             "horizontal_modes": [{"width": 320, "clock_factor": 8}]
           },
@@ -569,6 +575,7 @@
             "vertical_back_porch_lines": 13,
             "horizontal_sync_cycles": 260,
             "horizontal_front_porch_cycles": 350,
+            "horizontal_clamp_back_porch_cycles": 240,
             "active_field_lines": 240,
             "horizontal_modes": [{"width": 256, "clock_factor": 10}]
           },
@@ -597,6 +604,7 @@
             "vertical_back_porch_lines": 13,
             "horizontal_sync_cycles": 332,
             "horizontal_front_porch_cycles": 184,
+            "horizontal_clamp_back_porch_cycles": 240,
             "active_field_lines": 240,
             "horizontal_modes": [{"width": 320, "clock_factor": 8}]
           },
@@ -751,8 +759,9 @@
           "raster": {
             "vertical_sync_lines": 3,
             "vertical_back_porch_lines": 14,
-            "horizontal_sync_cycles": 237,
+            "horizontal_sync_cycles": 119,
             "horizontal_front_porch_cycles": 0,
+            "horizontal_clamp_back_porch_cycles": 118,
             "active_field_lines": 242,
             "horizontal_modes_fit": true,
             "horizontal_modes": [
@@ -781,8 +790,9 @@
           "raster": {
             "vertical_sync_lines": 3,
             "vertical_back_porch_lines": 15,
-            "horizontal_sync_cycles": 237,
+            "horizontal_sync_cycles": 119,
             "horizontal_front_porch_cycles": 0,
+            "horizontal_clamp_back_porch_cycles": 118,
             "active_field_lines": 242,
             "horizontal_modes_fit": true,
             "horizontal_modes": [

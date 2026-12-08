@@ -1,6 +1,7 @@
 {
     "shaders" : {
         "frame" : "frameh",
+        "sync" : "sys-sync",
         "noise" : "noise-dac",
         "noise-trace" : "noise-trace"
     },
@@ -8,6 +9,9 @@
         "frame" : {
             "scale_type" : ["absolute", "absolute"],
             "scale" : [4096.0, 1024.0]
+        },
+        "noise-trace" : {
+            "alias" : "ClampInput"
         }
     }
 }

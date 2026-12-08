@@ -254,6 +254,13 @@ def generate_source_parts(data):
             minimum_line = min(pair.values()) if pair else mode['clocks_per_line']
             if left_blank >= minimum_line:
                 raise ValueError(f'Left blanking exceeds line length for {name}/{mode_name}')
+            clamp_porch = raster.get('horizontal_clamp_back_porch_cycles')
+            if 'horizontal_clamp_back_porch_cycles' in raster and (
+                    type(clamp_porch) is not int or clamp_porch < 0
+                    or raster['horizontal_sync_cycles'] + clamp_porch >= minimum_line
+                    or ('horizontal_back_porch_cycles' in raster
+                        and clamp_porch > raster['horizontal_back_porch_cycles'])):
+                raise ValueError(f'Invalid clamp back porch for {name}/{mode_name}')
             if ('horizontal_modes_fit' in raster and
                     (type(raster['horizontal_modes_fit']) is not bool
                      or 'horizontal_modes' not in raster)):
@@ -559,6 +566,9 @@ def generate_source_parts(data):
          if 'horizontal_back_porch_cycles' in mode['raster'] else 'legacy'),
         ('vertical_sync_lines', lambda mode: _glsl(mode['raster']['vertical_sync_lines'])),
         ('horizontal_sync_cycles', lambda mode: _glsl(mode['raster']['horizontal_sync_cycles'])),
+        ('horizontal_clamp_porch_end', lambda mode: _glsl(
+            mode['raster']['horizontal_sync_cycles'] + mode['raster']['horizontal_clamp_back_porch_cycles'])
+         if 'horizontal_clamp_back_porch_cycles' in mode['raster'] else 'legacy'),
         ('first_field_odd', lambda mode: '1.0' if mode['first_field'] == 'odd' else '0.0'),
         ('initial_phase', lambda mode: _glsl(mode['initial_phase_degrees'])),
         ('pal', lambda mode: '1.0' if mode['standard'] in ('pal', 'palm', 'paln') else '0.0'),

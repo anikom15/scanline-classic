@@ -39,6 +39,7 @@ float timing_profile_top_blank_lines(int mode, float legacy);
 float timing_profile_left_blank_cycles(int mode, float legacy);
 float timing_profile_vertical_sync_lines(int mode, float legacy);
 float timing_profile_horizontal_sync_cycles(int mode, float legacy);
+float timing_profile_horizontal_clamp_porch_end(int mode, float legacy);
 float timing_profile_first_field_odd(int mode, float legacy);
 float timing_profile_initial_phase(int mode, float legacy);
 float timing_profile_pal(int mode, float legacy);

@@ -154,6 +154,8 @@ PC Engine profile 6 uses horizontal widths 282, 376 and 564 as the maximum
 active widths at clock factors 4, 3 and 2. It selects the smallest width that
 fits the source, or 564 for larger sources, which are clipped. Cropped sources
 can be misidentified when their width also fits a lower-resolution mode.
+Its 237-clock horizontal blanking gate is modeled as an estimated 119-clock
+sync and 118-clock back porch; the actual transition is not measured.
 `horizontal_modes_fit` enables this inference; other profiles with explicit
 horizontal modes select the largest nominal width not exceeding the source
 width. The canonical profile estimates the factor from 82.8% of line clocks,

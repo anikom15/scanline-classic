@@ -18,6 +18,9 @@
         "bandlimit" : {
             "scale_type" : ["absolute", "absolute"],
             "scale" : [1024.0, 1024.0]
+        },
+        "noise-txrx" : {
+            "alias" : "ClampInput"
         }
     }
 }

@@ -100,6 +100,11 @@ class TimingProfileGenerationTests(unittest.TestCase):
             lambda data: data['profiles'][0]['modes'][0]['raster'].update(vertical_sync_lines=-1),
             lambda data: data['profiles'][0]['modes'][0]['raster'].update(vertical_back_porch_lines=259),
             lambda data: data['profiles'][0]['modes'][0]['raster'].update(horizontal_back_porch_cycles=1264),
+            *(lambda data, value=value: data['profiles'][3]['modes'][0]['raster'].update(
+                horizontal_clamp_back_porch_cycles=value)
+              for value in (None, True, -1, 1.5, 3420)),
+            lambda data: data['profiles'][0]['modes'][0]['raster'].update(
+                horizontal_clamp_back_porch_cycles=1264),
             lambda data: data['profiles'][0]['modes'][0]['raster'].update(horizontal_sync_cycles=1.5),
             lambda data: data['profiles'][0]['modes'][0]['field_lines']['interlaced'].update(even=0),
             lambda data: data['profiles'][0]['modes'][0]['field_lines']['progressive'].update(odd=True),

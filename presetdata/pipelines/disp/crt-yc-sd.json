@@ -1,5 +1,6 @@
 {
     "shaders" : {
+        "clamp" : "clamp-cv",
         "sharpen" : "sharpen",
         "limiter-yc" : "limiter-yc",
         "input" : "display-yc-demod",

@@ -1,5 +1,6 @@
 {
     "shaders" : {
+        "clamp" : "clamp-rgb-vga",
         "limiter" : "limiter-rgb",
         "input" : "display-rgb-vga-filter",
         "amp" : "display-rgb-amp",

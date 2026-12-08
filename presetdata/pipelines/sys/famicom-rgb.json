@@ -5,13 +5,20 @@
         "sync" : "sys-sync",
         "noise-dac" : "noise-dac",
         "amp" : "sys-rgb-amp",
-        "noise-txrx" : "noise-txrx-pixel",
-        "bandlimit" : "sys-bandlimit"
+        "bandlimit" : "sys-bandlimit",
+        "noise-txrx" : "noise-txrx-dsp"
     },
     "options" : {
         "frame" : {
             "scale_type" : ["absolute", "absolute"],
             "scale" : [2048.0, 2048.0]
+        },
+        "bandlimit" : {
+            "scale_type" : ["absolute", "absolute"],
+            "scale" : [1024.0, 1024.0]
+        },
+        "noise-txrx" : {
+            "alias" : "ClampInput"
         }
     }
 }

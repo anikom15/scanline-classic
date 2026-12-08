@@ -5,13 +5,17 @@
         "noise-dac" : "noise-dac",
         "noise-trace" : "noise-trace",
         "amp" : "sys-rgb-amp",
-        "noise-txrx" : "noise-txrx-pixel",
-        "bandlimit" : "sys-bandlimit-vga"
+        "bandlimit" : "sys-bandlimit-vga",
+        "noise-txrx" : "noise-txrx-dsp"
+
     },
     "options" : {
         "frame" : {
             "scale_type" : ["absolute", "absolute"],
             "scale" : [2048.0, 2048.0]
+        },
+        "noise-txrx" : {
+            "alias" : "ClampInput"
         }
     }
 }

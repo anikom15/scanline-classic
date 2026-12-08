@@ -166,6 +166,25 @@ vec3 unlimit_ycbcr(vec3 ycbcr, int bits)
     return vec3(y, cb, cr);
 }
 
+float dither_pow5(float value)
+{
+    float square = value * value;
+    return square * square * value;
+}
+
+// Compose the lower-half CDF of the five-uniform filter with the inverse TPDF
+// CDF, assuming independent uniform hashes; symmetry supplies the upper half.
+float tpdf_from_blue_noise(float noise)
+{
+    float s = max(1.0 - 2.0 * abs(noise), 0.0);
+    float tail = (256.0 / 120.0) * (dither_pow5(s)
+        - 4.0 * dither_pow5(max(s - 0.25, 0.0))
+        + 6.0 * dither_pow5(max(s - 0.5, 0.0))
+        - 4.0 * dither_pow5(max(s - 0.75, 0.0)));
+    float magnitude = 1.0 - sqrt(2.0 * clamp(tail, 0.0, 0.5));
+    return noise < 0.0 ? -magnitude : magnitude;
+}
+
 // Apply TPDF noise dithering before quantization
 // Input: value, working and output bit depths, coordinates, frame and stream salt
 // Output: dithered value
@@ -179,7 +198,7 @@ float apply_dither(float value, int working_bits, int output_bits, vec2 coord, u
     // Dither amplitude
     float dither_amount;
 
-    // Noise is LSB of output bit depth (blue noise range is [-0.5, 0.5])
+    // One LSB of the output bit depth.
     if (output_bits == 6) {
         dither_amount = 1.0 / 63.0;
     } else if (output_bits == 8) {
@@ -191,7 +210,7 @@ float apply_dither(float value, int working_bits, int output_bits, vec2 coord, u
     }
 
     // Add TPDF dither (integer pixel + frame-seeded)
-    float dither = tpdf_noise(coord, frame, salt) * dither_amount;
+    float dither = 2.0 * tpdf_noise(coord, frame, salt) * dither_amount;
     return value + dither;
 }
 
@@ -208,7 +227,7 @@ float apply_dither_blue(float value, int working_bits, int output_bits, vec2 coo
     // Dither amplitude
     float dither_amount;
 
-    // Noise is LSB of output bit depth (blue noise range is [-0.5, 0.5])
+    // One LSB of the output bit depth.
     if (output_bits == 6) {
         dither_amount = 1.0 / 63.0;
     } else if (output_bits == 8) {
@@ -220,7 +239,7 @@ float apply_dither_blue(float value, int working_bits, int output_bits, vec2 coo
     }
 
     // Add blue-noise-like TPDF dither (integer pixel + frame-seeded)
-    float dither = tpdf_blue_noise(coord, frame, salt) * dither_amount;
+    float dither = tpdf_from_blue_noise(tpdf_blue_noise(coord, frame, salt)) * dither_amount;
     return value + dither;
 }
 
@@ -237,7 +256,7 @@ float apply_dither_blue_1x(float value, int working_bits, int output_bits, vec2 
     // Dither amplitude
     float dither_amount;
 
-    // Noise is LSB of output bit depth (blue noise range is [-0.5, 0.5])
+    // One LSB of the output bit depth.
     if (output_bits == 6) {
         dither_amount = 1.0 / 63.0;
     } else if (output_bits == 8) {
@@ -249,7 +268,7 @@ float apply_dither_blue_1x(float value, int working_bits, int output_bits, vec2 
     }
 
     // Add 1D blue-noise-like TPDF dither (integer pixel + frame-seeded)
-    float dither = tpdf_blue_noise_1x(coord, frame, salt) * dither_amount;
+    float dither = 2.0 * tpdf_blue_noise_1x(coord, frame, salt) * dither_amount;
     return value + dither;
 }
 

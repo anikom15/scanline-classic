@@ -102,46 +102,32 @@ float tpdf_noise(vec2 coord, uint frame, uint salt)
     return 0.5 * (u1 - u2);
 }
 
-// Lightweight blue-noise-like TPDF dither from spatial and temporal high-pass filtering.
+// Lightweight blue-noise-like dither from a symmetric spatial high-pass filter.
 float tpdf_blue_noise(vec2 coord, uint frame, uint salt)
 {
     uvec2 p = uvec2(ivec2(floor(coord)));
-    uvec2 pL = uvec2((p.x > 0u) ? (p.x - 1u) : 0u, p.y);
-    uvec2 pU = uvec2(p.x, (p.y > 0u) ? (p.y - 1u) : 0u);
+    uint t = hash_u32(hash_u32(frame ^ 0x6D2B79F5u) ^ salt) ^ 0xA511E9B3u;
+    uint y = p.y * 0x85EBCA6Bu ^ t;
+    float u = hash_float(uvec2(p.x, y));
+    float uL = hash_float(uvec2(p.x - 1u, y));
+    float uR = hash_float(uvec2(p.x + 1u, y));
+    float uU = hash_float(uvec2(p.x, (p.y - 1u) * 0x85EBCA6Bu ^ t));
+    float uD = hash_float(uvec2(p.x, (p.y + 1u) * 0x85EBCA6Bu ^ t));
 
-    uint f0 = frame;
-    uint f1 = (frame > 0u) ? (frame - 1u) : 0u;
-    uint t0 = hash_u32(hash_u32(f0 ^ 0x6D2B79F5u) ^ salt);
-    uint t1 = hash_u32(hash_u32(f1 ^ 0x6D2B79F5u) ^ salt);
-
-    uint h  = hash_u32((p.x  * 0x9E3779B9u) ^ (p.y  * 0x85EBCA6Bu) ^ t0 ^ 0xA511E9B3u);
-    uint hL = hash_u32((pL.x * 0x9E3779B9u) ^ (pL.y * 0x85EBCA6Bu) ^ t0 ^ 0xA511E9B3u);
-    uint hU = hash_u32((pU.x * 0x9E3779B9u) ^ (pU.y * 0x85EBCA6Bu) ^ t0 ^ 0xA511E9B3u);
-    uint hT = hash_u32((p.x  * 0x9E3779B9u) ^ (p.y  * 0x85EBCA6Bu) ^ t1 ^ 0xA511E9B3u);
-
-    float u  = float(h)  * (1.0 / 4294967295.0);
-    float uL = float(hL) * (1.0 / 4294967295.0);
-    float uU = float(hU) * (1.0 / 4294967295.0);
-    float uT = float(hT) * (1.0 / 4294967295.0);
-
-    float d = u - (uL + uU + uT) * (1.0 / 3.0);
-    bool even = (((p.x + p.y + f0) & 1u) == 0u);
-    return 0.5 * (even ? d : -d);
+    return 0.5 * (u - 0.25 * (uL + uR + uU + uD));
 }
 
 // Lightweight 1D blue-noise-like TPDF dither from a left-neighbor high-pass filter.
 float tpdf_blue_noise_1x(vec2 coord, uint frame, uint salt)
 {
     uvec2 p = uvec2(ivec2(floor(coord)));
-    uvec2 pL = uvec2((p.x > 0u) ? (p.x - 1u) : 0u, p.y);
+    uvec2 pL = uvec2(p.x - 1u, p.y);
     uint t = hash_u32(hash_u32(frame ^ 0x6D2B79F5u) ^ salt);
     uint h  = hash_u32((p.x  * 0x9E3779B9u) ^ (p.y  * 0x85EBCA6Bu) ^ t ^ 0xA511E9B3u);
     uint hL = hash_u32((pL.x * 0x9E3779B9u) ^ (pL.y * 0x85EBCA6Bu) ^ t ^ 0xA511E9B3u);
     float u  = float(h)  * (1.0 / 4294967295.0);
     float uL = float(hL) * (1.0 / 4294967295.0);
-    float d = u - uL;
-    bool even = ((p.x & 1u) == 0u);
-    return 0.5 * (even ? d : -d);
+    return 0.5 * (u - uL);
 }
 
 #endif  // RANDOM_INC
