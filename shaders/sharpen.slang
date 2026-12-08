@@ -25,7 +25,7 @@
 // aligned with the center luma sample.
 
 #pragma name Sharpen
-#pragma format R16G16B16A16_SFLOAT
+#pragma format R16G16_SFLOAT
 
 #include "include/common.inc"
 #include "include/decibel.inc"

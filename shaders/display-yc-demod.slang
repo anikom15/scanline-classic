@@ -225,9 +225,10 @@ void main()
     }
 
     vec2 yc = fetch_input_sample(Source, config.OutputSize.xy, sample_index, storage_width, ceil(DataLength) - 1.0).rg;
+    float setup_gain = mix(1.0, 1.0 / 0.925, DECODER_SETUP);
 
     if (ColorLock < 0.5) {
-        float y = mix(yc.r, (yc.r - 0.075) / 0.925, DECODER_SETUP);
+        float y = setup_gain * yc.r;
         FragColor = vec4(y, 0.0, 0.0, 1.0);
         return;
     }
@@ -288,9 +289,8 @@ void main()
         }
     }
 
-    float setup_gain = mix(1.0, 1.0 / 0.925, DECODER_SETUP);
     vec3 component = vec3(
-        mix(yc.r, (yc.r - 0.075) / 0.925, DECODER_SETUP),
+        setup_gain * yc.r,
         setup_gain * chroma_components * c_gain
     );
 

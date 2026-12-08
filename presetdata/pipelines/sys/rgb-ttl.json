@@ -9,9 +9,6 @@
         "frame" : {
             "scale_type" : ["absolute", "absolute"],
             "scale" : [4096.0, 1024.0]
-        },
-        "noise-trace" : {
-            "alias" : "ClampInput"
         }
     }
 }

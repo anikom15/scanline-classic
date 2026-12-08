@@ -154,15 +154,14 @@ Represents controls available either through the service menu, from the back of 
 ### S-Video Input
 
 The Y/C input clamp removes DC from luma, including its embedded sync, without
-changing chroma. It uses the same porch sampling and input feedback as the
-SD RGB clamp described below. Custom pipelines must alias the immediately
-preceding Y/C pass `ClampInput`.
+changing chroma. It uses the same porch sampling as the SD RGB clamp
+described below. The clamp targets zero regardless of setup.
 
   * CLAMP_YC_BYPASS - With `OPTION_DEBUG`, bypass the Y/C clamp. Undersized textures and packed padding retain their normal handling.
 
   * CLAMP_YC_HORIZONTAL_SAMPLES - With `OPTION_DEBUG`, set the maximum adjacent samples per horizontal estimate from 1 to 32. Defaults to 16; narrow windows use fewer.
 
-  * DECODER_SETUP - Setup (auto, off, on): Auto enables setup only for NTSC-M; NTSC-J, PAL-M, and 625-line regions do not use setup. When enabled, the decoder pulls down luminance by 7.5 IRE and normalizes gain after processing
+  * DECODER_SETUP - Setup (auto, off, on): Auto enables setup only for NTSC-M; NTSC-J, PAL-M, and 625-line regions do not use setup. When enabled, the decoder compensates for setup's reduced signal amplitude; the clamp removes the pedestal.
 
   * PAL_DECODER_MODE - PAL Decoder Mode (simple, delay-line, adaptive): Selects the PAL line decoding method. The decoder follows the system timing profile, or the source refresh rate for legacy systems; `DEBUG_PAL` forces PAL phase alternation in debug mode.
 
@@ -178,8 +177,7 @@ preceding Y/C pass `ClampInput`.
 
 ### Composite Input
 
-Composite input is separated into luma and chroma before the Y/C clamp; the
-separation pass supplies its `ClampInput` feedback.
+Composite input is separated into luma and chroma before the Y/C clamp.
 
   * DECODER_SETUP - Setup (auto, off, on): See S-Video Input
 
@@ -219,16 +217,11 @@ These controls affect the translation of color to the electron guns.
 
 The RGB input clamp subtracts a separate DC estimate from each RGB and sync
 channel before limiting. It averages horizontal-porch samples from the current
-and previous lines. Custom pipelines must alias the preceding signal pass
-`ClampInput` so its previous-field feedback is available.
+and previous lines of the current field.
 The SD clamp uses a 32 MHz working rate; the VGA clamp uses the timing
 profile's pixel clock.
 Each horizontal point averages up to 16 adjacent samples by default within its
-sync-safe window; narrower windows use each available sample once. Each horizontal contribution
-also averages the matching physical raster position from the previous field,
-introducing temporal lag. On the first field, or where a previous-field line
-or position is unavailable, the horizontal contribution uses the current
-field alone.
+sync-safe window; narrower windows use each available sample once.
 The horizontal range is bounded by the framed source's left edge, the profile's
 clamp porch limit, and 6 microseconds. Guard bands separate the sampled region
 from H-sync and the border or active picture: 0.1 microseconds on each side in
@@ -309,6 +302,19 @@ These settings represent design parameters that are fixed to the display and can
   * LIMITER_MAX_OUTPUT - Maximum output (IRE): The absolute IRE level that is allowed when the soft knee is used. Higher levels will be clipped
 
 ### RF Input
+
+RF paths apply composite AGC after demodulation, before composite separation.
+It averages guarded sync and porch samples from the current and previous lines
+of the current field, as for the clamp. It scales composite voltage so
+sync minus porch is -0.4 without decoder setup or -0.475 with setup. During
+vertical sync, the sync and porch sample intervals swap to follow the inverted
+sync pulse. An invalid sampling window or non-negative or near-zero measured
+sync amplitude produces an error signal.
+Non-finite or unrepresentable AGC results also produce an error signal.
+
+  * AGC_BYPASS - With `OPTION_DEBUG`, bypass RF AGC.
+
+  * AGC_HORIZONTAL_SAMPLES - With `OPTION_DEBUG`, set the maximum adjacent samples per horizontal estimate from 1 to 32. Defaults to 16; narrow windows use fewer.
 
   * IQ_DEMOD_Q_WEIGHT - Vestigial weight: Has a minor effect on restoring luminance after RF demodulation
 

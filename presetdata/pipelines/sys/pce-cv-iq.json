@@ -12,7 +12,8 @@
         "iq-tx-filter" : "sys-iq-filter",
         "noise-txrx" : "noise-txrx-iq",
         "iq-rx-filter" : "display-iq-filter",
-        "iq-cv" : "display-cv-rf-iq"
+        "iq-cv" : "display-cv-rf-iq",
+        "agc" : "agc"
     },
     "options" : {
         "frame" : {

@@ -16,9 +16,6 @@
         "curve" : "curve"
     },
     "options" : {
-        "input" : {
-            "alias" : "ClampInput"
-        },
         "filter" : {
             "scale_type" : ["absolute", "absolute"],
             "scale" : [2048.0, 512.0]
