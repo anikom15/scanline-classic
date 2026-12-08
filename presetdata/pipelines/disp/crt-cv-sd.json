@@ -1,7 +1,7 @@
 {
     "shaders" : {
-        "clamp" : "clamp-cv",
         "input" : "display-cv",
+        "clamp" : "clamp-yc",
         "sharpen" : "sharpen",
         "limiter-yc" : "limiter-yc",
         "demod" : "display-yc-demod",
@@ -16,6 +16,9 @@
         "curve" : "curve"
     },
     "options" : {
+        "input" : {
+            "alias" : "ClampInput"
+        },
         "filter" : {
             "scale_type" : ["absolute", "absolute"],
             "scale" : [2048.0, 512.0]

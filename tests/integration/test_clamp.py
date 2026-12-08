@@ -27,7 +27,7 @@ from shader_test_support import ROOT, shader_function, timing_profile_source
 from timing.test_contract_timings import CPP_HEADER, cpp_shader_source
 
 
-class ClampRGBTests(unittest.TestCase):
+class ClampTests(unittest.TestCase):
     def test_pipelines_use_domain_specific_clamps_and_raw_history(self):
         for pipeline, shader in (('crt-rgb-sd', 'clamp-rgb'), ('crt-rgb-vga', 'clamp-rgb-vga')):
             data = json.loads((ROOT / 'presetdata' / 'pipelines' / 'disp' / f'{pipeline}.json')
@@ -35,11 +35,19 @@ class ClampRGBTests(unittest.TestCase):
             stages = list(data['shaders'].items())
             self.assertEqual(stages[0], ('clamp', shader))
             self.assertNotIn('CLAMP_RGB_PIXEL_DOMAIN', data.get('parameters', {}))
-        for pipeline in ('rgb', 'rgb-vga', 'rgb-ttl', 'rgb-ybr-yc'):
+        for pipeline in ('rgb', 'rgb-vga', 'rgb-ttl', 'famicom-rgb', 'famicom-rgb-ttl',
+                         'rgb-ybr-yc', 'rgb-yc', 'famicom-yc'):
             data = json.loads((ROOT / 'presetdata' / 'pipelines' / 'sys' / f'{pipeline}.json')
                               .read_text(encoding='utf-8'))
             final_stage = list(data['shaders'])[-1]
             self.assertEqual(data['options'][final_stage]['alias'], 'ClampInput')
+        yc = json.loads((ROOT / 'presetdata' / 'pipelines' / 'disp' / 'crt-yc-sd.json')
+                        .read_text(encoding='utf-8'))
+        self.assertEqual(list(yc['shaders'].items())[0], ('clamp', 'clamp-yc'))
+        cv = json.loads((ROOT / 'presetdata' / 'pipelines' / 'disp' / 'crt-cv-sd.json')
+                        .read_text(encoding='utf-8'))
+        self.assertEqual(list(cv['shaders'].items())[:2], [('input', 'display-cv'), ('clamp', 'clamp-yc')])
+        self.assertEqual(cv['options']['input']['alias'], 'ClampInput')
 
     def test_clamp_shader_compiles(self):
         compiler = shutil.which('glslangValidator')
@@ -53,10 +61,13 @@ class ClampRGBTests(unittest.TestCase):
             return re.sub(r'(?m)^#include "([^"]+)"\s*$',
                           lambda match: expand(path.parent / match.group(1)), text)
 
-        for name in ('clamp-rgb', 'clamp-rgb-vga'):
+        for name in ('clamp-rgb', 'clamp-rgb-vga', 'clamp-yc'):
             source = expand(ROOT / 'shaders' / f'{name}.slang')
-            self.assertRegex(source, r'#pragma parameter CLAMP_RGB_BYPASS "[^"]+" 0\.0 0\.0 1\.0 1\.0')
-            self.assertIn('bypass = config.CLAMP_RGB_BYPASS > 0.5;', source)
+            parameter = 'CLAMP_YC_BYPASS' if name == 'clamp-yc' else 'CLAMP_RGB_BYPASS'
+            self.assertRegex(source, rf'#pragma parameter {parameter} "[^"]+" \S+ 0\.0 1\.0 1\.0')
+            self.assertIn(f'bypass = config.{parameter} > 0.5;', source)
+            self.assertIn('config.FrameCount, bypass, true);' if name == 'clamp-yc'
+                          else 'config.FrameCount, bypass, false);', source)
             self.assertNotIn('CLAMP_RGB_WIDE_VERTICAL', source)
             common, stages = source.split('#pragma stage vertex', 1)
             vertex, fragment = stages.split('#pragma stage fragment', 1)
@@ -76,14 +87,36 @@ class ClampRGBTests(unittest.TestCase):
                                    check=True)
 
     def test_generated_presets_alias_the_actual_clamp_input(self):
-        for name, shader in ((('professional', 'psx-rgb.json'), 'clamp-rgb.slang'),
-                             (('professional', 'md2-rgb.json'), 'clamp-rgb.slang'),
-                             (('professional', 'generic-svideo.json'), 'clamp-rgb.slang'),
-                             (('computer', 'teradrive.json'), 'clamp-rgb-vga.slang'),
-                             (('computer', 'pckd863g.json'), 'clamp-rgb-vga.slang')):
-            with self.subTest(preset=name), tempfile.TemporaryDirectory() as temp:
+        displays = {
+            'rgb': 'crt-rgb-sd', 'famicom-rgb': 'crt-rgb-sd', 'famicom-rgb-ttl': 'crt-rgb-sd',
+            'rgb-vga': 'crt-rgb-vga', 'rgb-ttl': 'crt-rgb-vga',
+            'rgb-yc': 'crt-yc-sd', 'rgb-ybr-yc': 'crt-yc-sd', 'famicom-yc': 'crt-yc-sd',
+            'rgb-yc-cv': 'crt-cv-sd', 'rgb-yc-cv-iq': 'crt-cv-sd',
+            'rgb-ybr-cv': 'crt-cv-sd', 'rgb-ybr-cv-iq': 'crt-cv-sd',
+            'pce-cv': 'crt-cv-sd', 'pce-cv-iq': 'crt-cv-sd',
+        }
+        shaders = {'crt-rgb-sd': 'clamp-rgb.slang', 'crt-rgb-vga': 'clamp-rgb-vga.slang',
+                   'crt-yc-sd': 'clamp-yc.slang', 'crt-cv-sd': 'clamp-yc.slang'}
+        combinations = {}
+        for path in (ROOT / 'presetdata' / 'input').rglob('*.json'):
+            data = json.loads(path.read_text(encoding='utf-8'))
+            pipelines = data.get('pipelines', [])
+            systems = [Path(p).stem for p in pipelines if p.startswith('sys/')]
+            display = [Path(p).stem for p in pipelines if p.startswith('disp/')]
+            if not systems or not display:
+                continue
+            with self.subTest(preset=path):
+                self.assertEqual(len(systems), 1)
+                self.assertEqual(len(display), 1)
+                self.assertIn(systems[0], displays)
+                self.assertEqual(display[0], displays[systems[0]])
+            combinations.setdefault((systems[0], display[0]), path)
+        self.assertTrue(combinations)
+        for (_, display), path in combinations.items():
+            shader = shaders[display]
+            with self.subTest(preset=path), tempfile.TemporaryDirectory() as temp:
                 subprocess.run([sys.executable, str(ROOT / 'external' / 'presetgen' / 'presetgen.py'),
-                                '--input', str((ROOT / 'presetdata' / 'input').joinpath(*name)),
+                                '--input', str(path),
                                 '--output', temp, '--config', str(ROOT / 'presetdata' / 'presetgen.json')],
                                check=True, capture_output=True, text=True)
                 presets = list(Path(temp).rglob('*.slangp'))
@@ -92,6 +125,7 @@ class ClampRGBTests(unittest.TestCase):
                 clamp = next(int(re.match(r'shader(\d+)\s*=', line).group(1))
                              for line in lines if line.startswith('shader') and shader in line)
                 self.assertIn(f'alias{clamp - 1} = ClampInput', lines)
+                self.assertEqual(sum(' = ClampInput' in line for line in lines), 1)
 
     def test_sampling_and_geometry(self):
         compiler = shutil.which('g++')
@@ -102,8 +136,8 @@ class ClampRGBTests(unittest.TestCase):
         contract = (include / 'contract.inc').read_text(encoding='utf-8')
         raster = (include / 'raster-mapping.inc').read_text(encoding='utf-8')
         random = (include / 'random.inc').read_text(encoding='utf-8')
-        clamp = (include / 'clamp-rgb.inc').read_text(encoding='utf-8')
-        state = re.search(r'struct ClampRGBState \{.*?\};', clamp, re.DOTALL).group()
+        clamp = (include / 'clamp.inc').read_text(encoding='utf-8')
+        state = re.search(r'struct ClampState \{.*?\};', clamp, re.DOTALL).group()
         functions = '\n'.join(
             [shader_function(contract, signature) for signature in (
                 'float contract_data_length(', 'float contract_pixel_packed_width(',
@@ -117,11 +151,13 @@ class ClampRGBTests(unittest.TestCase):
                 'bool clamp_in_vertical_sync(',
                 'vec2 clamp_horizontal_window(',
                 'float clamp_vertical_line(', 'vec2 clamp_sample_window(', 'float clamp_choose_sample(',
-                'vec2 clamp_sample_taps(', 'ClampRGBState clamp_rgb_state(',
+                'vec2 clamp_sample_taps(', 'ClampState clamp_state(',
                 'vec4 clamp_read_samples(', 'vec4 clamp_horizontal_sample(')]
         )
-        sample = shader_function(clamp, 'vec4 clamp_rgb_sample(').replace(
-            'vec2(textureSize(previous, 0))', 'texture_size(previous)')
+        sample = shader_function(clamp, 'vec4 clamp_sample(').replace(
+            'vec2(textureSize(previous, 0))', 'texture_size(previous)').replace(
+            'vec4(input_value.r - offset.r, input_value.gba)',
+            'vec4(input_value.x - offset.x, input_value.y, input_value.z, input_value.w)')
         catalog = json.loads((ROOT / 'presetdata' / 'timing-profiles.json').read_text(encoding='utf-8'))
         cases = []
         mode_id = 0
@@ -197,9 +233,13 @@ vec4 fetch_input_sample(int sampler, vec2, float index, float width, float limit
 }
 '''
         checks = r'''
-vec4 clamp_rgb_sample(int source, int previous, vec2 size, vec2 pixel, ClampRGBState state,
+vec4 clamp_sample(int source, int previous, vec2 size, vec2 pixel, ClampState state,
+                      int mode, vec2 original, uint frame, bool bypass) {
+    return clamp_sample(source, previous, size, pixel, state, mode, original, frame, bypass, false);
+}
+vec4 clamp_sample(int source, int previous, vec2 size, vec2 pixel, ClampState state,
                       int mode, vec2 original, uint frame) {
-    return clamp_rgb_sample(source, previous, size, pixel, state, mode, original, frame, false);
+    return clamp_sample(source, previous, size, pixel, state, mode, original, frame, false, false);
 }
 void near(float a, float b) {
     if (std::abs(a-b) > 0.0001f) throw std::runtime_error("clamp mismatch");
@@ -210,16 +250,16 @@ void check_vec(vec4 a, vec4 b) {
 bool inside(float index, vec2 window, float length) {
     return index >= window.x && index < min(window.y, length);
 }
-float vertical_line(ClampRGBState state) {
+float vertical_line(ClampState state) {
     return raster_position(state.pattern,state.exceptions,state.vertical_taps.x,state.width).y;
 }
-float vertical_start(ClampRGBState state, int mode, float source_width) {
+float vertical_start(ClampState state, int mode, float source_width) {
     float left=clamp_active_left(state,mode,source_width,vertical_line(state));
     vec2 h=clamp_horizontal_window(state.horizontal_sync,min(left,state.horizontal_porch_end),
                                    state.maximum_porch_clocks,false,mode==0);
     return max(left,h.y);
 }
-void check_sample_windows(ClampRGBState state, int mode, float source_width, float line) {
+void check_sample_windows(ClampState state, int mode, float source_width, float line) {
     for (unsigned i=0;i+1<fetches.size();++i) {
         Fetch f=fetches[i];
         bool history=f.sampler==2;
@@ -280,7 +320,7 @@ int main() {
         fixture_left = source_width == 256 ? 510 : 676;
         for (float fs : {0.0f, 32.0f}) {
             for (uint frame = 0; frame < 32; ++frame) {
-                ClampRGBState t = clamp_rgb_state(md, vec2(source_width,240), vec2(2048,2048),
+                ClampState t = clamp_state(md, vec2(source_width,240), vec2(2048,2048),
                                                  vec2(2048,2048), frame, 0, fs);
                 if (t.valid < 0.5f || vertical_line(t) < 3 || vertical_line(t) >= 8)
                     throw std::runtime_error("vertical sample includes centered border");
@@ -297,7 +337,7 @@ int main() {
                 vec2 pixel(index - floor(index / t.packed_width) * t.packed_width,
                            floor(index / t.packed_width));
                 fetches.clear();
-                check_vec(clamp_rgb_sample(1,2,vec2(2048,2048),pixel,t,md,vec2(source_width,240),frame),
+                check_vec(clamp_sample(1,2,vec2(2048,2048),pixel,t,md,vec2(source_width,240),frame),
                           vec4(0.25f, 0.5f, 0.75f, 1.0f));
                 check_sample_windows(t,md,source_width,30);
                 border_fixture = false;
@@ -307,7 +347,7 @@ int main() {
 
     int md_interlaced = timing_profile_select(4, vec2(348,481), 60, 0, 0, 0);
     for (uint frame = 0; frame < 32; ++frame) {
-        ClampRGBState t = clamp_rgb_state(md_interlaced, vec2(348,481), vec2(2048,2048),
+        ClampState t = clamp_state(md_interlaced, vec2(348,481), vec2(2048,2048),
                                          vec2(2048,2048), frame, 0, 32);
         if (t.valid < 0.5f || vertical_line(t) < 3 || vertical_line(t) >= 7)
             throw std::runtime_error("vertical sample includes an interlaced field's border");
@@ -315,7 +355,7 @@ int main() {
     bool previous_field_edge_tested = false;
     for (uint frame = 1; frame < 100000; frame += 2) {
         if (clamp_walk(frame, 0x8359u) < 0.8f) continue;
-        ClampRGBState t = clamp_rgb_state(md_interlaced, vec2(348,481), vec2(2048,2048),
+        ClampState t = clamp_state(md_interlaced, vec2(348,481), vec2(2048,2048),
                                          vec2(2048,2048), frame, 0, 32);
         if (t.valid < 0.5f || vertical_line(t) >= 7)
             throw std::runtime_error("vertical sample includes previous field border");
@@ -327,7 +367,7 @@ int main() {
     int md_overscan = timing_profile_select(4, vec2(348,248), 60, 0, 0, 0);
     bool vertical_spill = false;
     for (uint frame = 0; frame < 32; ++frame) {
-        ClampRGBState t = clamp_rgb_state(md_overscan, vec2(348,248), vec2(2048,2048),
+        ClampState t = clamp_state(md_overscan, vec2(348,248), vec2(2048,2048),
                                          vec2(2048,2048), frame, 0, 32);
         if (t.valid < 0.5f || vertical_line(t) < 3 || vertical_line(t) >= 5)
             throw std::runtime_error("vertical minimum crosses sync or exceeds its window");
@@ -346,7 +386,7 @@ int main() {
             int pce = timing_profile_select(6, vec2(source_width,243), fps, 0, 0, 0);
             for (float fs : {0.0f, 32.0f}) {
                 for (uint frame = 0; frame < 32; ++frame) {
-                    ClampRGBState t = clamp_rgb_state(pce, vec2(source_width,243), vec2(4096,1024),
+                    ClampState t = clamp_state(pce, vec2(source_width,243), vec2(4096,1024),
                                                      vec2(4096,1024), frame, 0, fs);
                     if (t.valid < 0.5f) throw std::runtime_error("invalid PC Engine state");
                     near(t.horizontal_sync, 119); near(t.horizontal_porch_end, 237);
@@ -358,7 +398,7 @@ int main() {
                         vec2 pixel(index - floor(index / t.packed_width) * t.packed_width,
                                    floor(index / t.packed_width));
                         fetches.clear();
-                        vec4 result = clamp_rgb_sample(1,2,vec2(4096,1024),pixel,t,pce,
+                        vec4 result = clamp_sample(1,2,vec2(4096,1024),pixel,t,pce,
                                                        vec2(source_width,243),frame);
                         if (fetches.empty())
                             throw std::runtime_error("invalid PC Engine sample");
@@ -371,7 +411,7 @@ int main() {
         }
     }
 
-    ClampRGBState generic = clamp_rgb_state(0, vec2(256,54), vec2(4096,1024),
+    ClampState generic = clamp_state(0, vec2(256,54), vec2(4096,1024),
                                            vec2(4096,1024), 0, 0, 0);
     if (generic.valid < 0.5f || !clamp_in_vertical_sync(generic, 0, 2)
         || clamp_in_vertical_sync(generic, 0, 3))
@@ -382,18 +422,18 @@ int main() {
         vec2 pixel(index - floor(index / generic.packed_width) * generic.packed_width,
                    floor(index / generic.packed_width));
         fetches.clear();
-        clamp_rgb_sample(1,2,vec2(4096,1024),pixel,generic,0,vec2(256,54),0);
+        clamp_sample(1,2,vec2(4096,1024),pixel,generic,0,vec2(256,54),0);
         if (fetches.empty()) throw std::runtime_error("invalid legacy sample");
         check_sample_windows(generic,0,256,float(line));
     }
     for (float width : {780.0f, 820.0f}) {
-        generic = clamp_rgb_state(0, vec2(width,10), vec2(4096,1024), vec2(4096,1024), 0, 0, 0);
+        generic = clamp_state(0, vec2(width,10), vec2(4096,1024), vec2(4096,1024), 0, 0, 0);
         vec2 range = raster_line_range(generic.pattern, generic.exceptions, 1, generic.width);
         float index = range.x + 300;
         vec2 pixel(index - floor(index / generic.packed_width) * generic.packed_width,
                    floor(index / generic.packed_width));
         fetches.clear();
-        vec4 result = clamp_rgb_sample(1,2,vec2(4096,1024),pixel,generic,0,vec2(width,10),0);
+        vec4 result = clamp_sample(1,2,vec2(4096,1024),pixel,generic,0,vec2(width,10),0);
         if (width == 820) {
             if (!fetches.empty()) throw std::runtime_error("sampled undersized legacy DC interval");
             check_vec(result, vec4(1,0,1,1));
@@ -408,7 +448,7 @@ int main() {
     for (const Case& c : cases) {
         for (float fs : {0.0f, 32.0f}) {
             for (uint frame : {0u, 1u}) {
-                ClampRGBState t = clamp_rgb_state(c.mode, vec2(c.width,c.height), vec2(4096,4096),
+                ClampState t = clamp_state(c.mode, vec2(c.width,c.height), vec2(4096,4096),
                                                  vec2(4096,4096), frame, 0, fs);
                 if (t.valid < 0.5f) {
                     std::cerr << "invalid profile " << c.mode << " size " << c.width << "x"
@@ -422,7 +462,7 @@ int main() {
                     vec2 pixel(index - floor(index / t.packed_width) * t.packed_width,
                                floor(index / t.packed_width));
                     fetches.clear();
-                    vec4 result = clamp_rgb_sample(1,2,vec2(4096,4096),pixel,t,c.mode,
+                    vec4 result = clamp_sample(1,2,vec2(4096,4096),pixel,t,c.mode,
                                                    vec2(c.width,c.height),frame);
                     if (fetches.empty()) {
                         std::cerr << "invalid sample profile " << c.mode << " line " << line
@@ -437,7 +477,7 @@ int main() {
     }
 
     int mode = timing_profile_select(1, vec2(256,224), 60, 0, 0, 0);
-    ClampRGBState state = clamp_rgb_state(mode,vec2(256,224),vec2(2048,2048),vec2(2048,2048),2,0,32);
+    ClampState state = clamp_state(mode,vec2(256,224),vec2(2048,2048),vec2(2048,2048),2,0,32);
     for (float center : {10.0f, 11.0f, 12.0f}) {
         vec2 taps=clamp_sample_taps(vec2(10,13),center,32);
         near(taps.x,10); near(taps.y,3);
@@ -452,13 +492,21 @@ int main() {
     float index=range.x+300;
     vec2 pixel(index-floor(index/state.packed_width)*state.packed_width,floor(index/state.packed_width));
     constant_fixture=true;
-    check_vec(clamp_rgb_sample(1,2,vec2(2048,2048),pixel,state,mode,vec2(256,224),2),vec4(0));
+    check_vec(clamp_sample(1,2,vec2(2048,2048),pixel,state,mode,vec2(256,224),2),vec4(0));
     constant_fixture=false;
     fetches.clear();
-    vec4 result=clamp_rgb_sample(1,2,vec2(2048,2048),pixel,state,mode,vec2(256,224),2);
+    vec4 result=clamp_sample(1,2,vec2(2048,2048),pixel,state,mode,vec2(256,224),2);
     check_vec(result,vec4(17.562748f,35.1254959f,-52.6882477f,70.2509918f));
     check_sample_windows(state,mode,256,30);
     if (fetches.size()!=97) throw std::runtime_error("wrong fixed clamp sample count");
+    fetches.clear();
+    vec4 yc=clamp_sample(1,2,vec2(2048,2048),pixel,state,mode,vec2(256,224),2,false,true);
+    vec4 raw=signal(1,index);
+    near(yc.x,result.x);
+    if (yc.y!=raw.y || yc.z!=raw.z || yc.w!=raw.w)
+        throw std::runtime_error("Y/C clamp changed chroma or metadata");
+    if (fetches.size()!=97) throw std::runtime_error("Y/C clamp did not use fixed sampling");
+    check_sample_windows(state,mode,256,30);
     vec4 sums[6]={vec4(0),vec4(0),vec4(0),vec4(0),vec4(0),vec4(0)};
     int counts[6]={};
     for (unsigned i=0;i+1<fetches.size();++i) {
@@ -479,7 +527,7 @@ int main() {
     check_vec(result,signal(1,index)-(sums[0]+sums[1]+(sums[2]+sums[3])*0.5f
                                       +(sums[4]+sums[5])*0.5f)*0.25f);
 
-    ClampRGBState first_state=clamp_rgb_state(mode,vec2(256,224),vec2(2048,2048),
+    ClampState first_state=clamp_state(mode,vec2(256,224),vec2(2048,2048),
                                               vec2(2048,2048),0,0,32);
     range=raster_line_range(first_state.pattern,first_state.exceptions,30,first_state.width);
     index=range.x+300;
@@ -487,14 +535,21 @@ int main() {
                floor(index/first_state.packed_width));
     fetches.clear();
     constant_fixture=true;
-    vec4 first_result=clamp_rgb_sample(1,2,vec2(2048,2048),pixel,first_state,mode,vec2(256,224),0);
+    vec4 first_result=clamp_sample(1,2,vec2(2048,2048),pixel,first_state,mode,vec2(256,224),0);
     check_vec(first_result,vec4(0.0625f));
     if (fetches.size()!=49) throw std::runtime_error("wrong first-field sample count");
     for (Fetch f : fetches) if (f.sampler!=1) throw std::runtime_error("first field read history");
     constant_fixture=false;
     fetches.clear();
-    first_result=clamp_rgb_sample(1,2,vec2(2048,2048),pixel,first_state,mode,vec2(256,224),0);
+    first_result=clamp_sample(1,2,vec2(2048,2048),pixel,first_state,mode,vec2(256,224),0);
     check_vec(first_result,vec4(25.3618736f,50.9737473f,-76.0856323f,100.947495f));
+    fetches.clear();
+    yc=clamp_sample(1,2,vec2(2048,2048),pixel,first_state,mode,vec2(256,224),0,false,true);
+    raw=signal(1,index);
+    near(yc.x,first_result.x);
+    if (yc.y!=raw.y || yc.z!=raw.z || yc.w!=raw.w || fetches.size()!=49)
+        throw std::runtime_error("first-field Y/C clamp differs from RGB luma sampling");
+    for (Fetch f : fetches) if (f.sampler!=1) throw std::runtime_error("first-field Y/C clamp read history");
 
     fetches.clear();
     clamp_read_samples(1,vec2(2048,2048),state.packed_width,state.data_length,
@@ -507,7 +562,7 @@ int main() {
         index=range.x+300;
         pixel=vec2(index-floor(index/state.packed_width)*state.packed_width,floor(index/state.packed_width));
         fetches.clear();
-        clamp_rgb_sample(1,2,vec2(2048,2048),pixel,state,mode,vec2(256,224),2);
+        clamp_sample(1,2,vec2(2048,2048),pixel,state,mode,vec2(256,224),2);
         if (fetches.size()<vertical_fetches.size())
             throw std::runtime_error("vertical samples depend on the output line");
         for (unsigned i=0;i<vertical_fetches.size();++i)
@@ -549,7 +604,7 @@ int main() {
     vec2 porch=clamp_horizontal_window(state.horizontal_sync,min(left,state.horizontal_porch_end),
                                         state.maximum_porch_clocks,false,false);
     vec2 window=clamp_sample_window(state.pattern,state.exceptions,line,state.width,state.base_width,porch.x,porch.y);
-    ClampRGBState partial=state;
+    ClampState partial=state;
     vec2 previous_window=clamp_sample_window(state.previous_pattern,state.previous_exceptions,line,state.width,
                                               state.base_width,porch.x,porch.y);
     partial.previous_length=previous_window.x+2;
@@ -578,7 +633,7 @@ int main() {
     check_vec(partial_result,(current_sum*(1.0f/8)+history_sum*0.5f)*0.5f);
 
     int interlaced=timing_profile_select(1,vec2(256,448),60,0,0,0);
-    ClampRGBState longer=clamp_rgb_state(interlaced,vec2(256,448),vec2(2048,2048),
+    ClampState longer=clamp_state(interlaced,vec2(256,448),vec2(2048,2048),
                                         vec2(2048,2048),2,0,32);
     float last=ceil(contract_frame_height(interlaced,448,2,0))-1;
     for (float current_line : {last,last-1}) {
@@ -603,7 +658,7 @@ int main() {
     noise_fixture=true;
     for (uint frame=2;frame<1026;++frame) {
         noise_frame=frame;
-        ClampRGBState v=clamp_rgb_state(mode,vec2(256,224),vec2(2048,2048),vec2(2048,2048),frame,0,32);
+        ClampState v=clamp_state(mode,vec2(256,224),vec2(2048,2048),vec2(2048,2048),frame,0,32);
         double estimate[2]={};
         for (int i=0;i<32;++i) {
             double value=signal(1,v.vertical_taps.x+i).x+signal(2,v.vertical_taps.z+i).x;
@@ -620,27 +675,33 @@ int main() {
     if (std::sqrt(change_squares[0]/change_squares[1])>0.65)
         throw std::runtime_error("fixed vertical averaging did not reduce field flicker");
 
-    ClampRGBState s = clamp_rgb_state(mode, vec2(256,224), vec2(1,1), vec2(1,1), 0, 0, 32);
-    check_vec(clamp_rgb_sample(1,2,vec2(1,1),vec2(0,0),s,mode,vec2(256,224),0), vec4(1,0,1,1));
-    s = clamp_rgb_state(mode, vec2(256,224), vec2(2048,2048), vec2(2048,2048), 1, 0, 32);
+    ClampState s = clamp_state(mode, vec2(256,224), vec2(1,1), vec2(1,1), 0, 0, 32);
+    check_vec(clamp_sample(1,2,vec2(1,1),vec2(0,0),s,mode,vec2(256,224),0), vec4(1,0,1,1));
+    s = clamp_state(mode, vec2(256,224), vec2(2048,2048), vec2(2048,2048), 1, 0, 32);
     history_size = 1;
-    check_vec(clamp_rgb_sample(1,2,vec2(2048,2048),vec2(0,0),s,mode,vec2(256,224),1), vec4(1,0,1,1));
+    check_vec(clamp_sample(1,2,vec2(2048,2048),vec2(0,0),s,mode,vec2(256,224),1), vec4(1,0,1,1));
+    check_vec(clamp_sample(1,2,vec2(2048,2048),vec2(0,0),s,mode,vec2(256,224),1,false,true),
+              vec4(1,0,1,1));
+    check_vec(clamp_sample(1,2,vec2(2048,2048),vec2(3,0),s,mode,vec2(256,224),1,true,true),
+              signal(1,3));
+    check_vec(clamp_sample(1,2,vec2(2048,2048),vec2(s.packed_width,0),s,mode,vec2(256,224),1,true,true),
+              vec4(0));
     fetches.clear();
-    check_vec(clamp_rgb_sample(1,2,vec2(2048,2048),vec2(3,0),s,mode,vec2(256,224),1,true),
+    check_vec(clamp_sample(1,2,vec2(2048,2048),vec2(3,0),s,mode,vec2(256,224),1,true),
               signal(1,3));
     if (fetches.size()!=1 || fetches[0].sampler!=1 || fetches[0].index!=3)
         throw std::runtime_error("clamp bypass did not read only the source sample");
     fetches.clear();
-    check_vec(clamp_rgb_sample(1,2,vec2(2048,2048),vec2(s.packed_width,0),s,mode,vec2(256,224),1,true),
+    check_vec(clamp_sample(1,2,vec2(2048,2048),vec2(s.packed_width,0),s,mode,vec2(256,224),1,true),
               vec4(0));
     if (!fetches.empty()) throw std::runtime_error("clamp bypass read packed padding");
     s.valid = 0;
-    check_vec(clamp_rgb_sample(1,2,vec2(2048,2048),vec2(3,0),s,mode,vec2(256,224),1,true),
+    check_vec(clamp_sample(1,2,vec2(2048,2048),vec2(3,0),s,mode,vec2(256,224),1,true),
               signal(1,3));
     if (fetches.size()!=1) throw std::runtime_error("clamp bypass depends on porch geometry");
     fetches.clear();
     s.texture_fits = 0;
-    check_vec(clamp_rgb_sample(1,2,vec2(2048,2048),vec2(0,0),s,mode,vec2(256,224),1,true),
+    check_vec(clamp_sample(1,2,vec2(2048,2048),vec2(0,0),s,mode,vec2(256,224),1,true),
               vec4(1,0,1,1));
     if (!fetches.empty()) throw std::runtime_error("clamp bypass read undersized texture");
 }

@@ -21,10 +21,47 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from shader_test_support import ROOT, shader_function
+from shader_test_support import ROOT, shader_function, timing_profile_source
 
 
 class NoiseSamplingIntegrationTests(unittest.TestCase):
+    def test_txrx_awgn_parameters_and_shader_compilation(self):
+        non_rf = (ROOT / 'shaders' / 'menus' / 'parameters' / 'noise-txrx.inc').read_text(encoding='utf-8')
+        rf = (ROOT / 'shaders' / 'menus' / 'parameters' / 'noise-txrx-iq.inc').read_text(encoding='utf-8')
+        self.assertIn('#pragma parameter TXRX_NOISE_AWGN_DB ', non_rf)
+        self.assertIn('#pragma parameter RF_TXRX_NOISE_AWGN_DB ', rf)
+        compiler = shutil.which('glslangValidator')
+        if compiler is None:
+            self.skipTest('glslangValidator is required to compile shader stages')
+
+        def expand(path):
+            if path.name == 'timing-profiles.inc':
+                return timing_profile_source()
+            return re.sub(r'(?m)^#include "([^"]+)"\s*$',
+                          lambda match: expand(path.parent / match.group(1)),
+                          path.read_text(encoding='utf-8'))
+
+        for name, parameter in (('noise-txrx-pixel', 'TXRX_NOISE_AWGN_DB'),
+                                ('noise-txrx-dsp', 'TXRX_NOISE_AWGN_DB'),
+                                ('noise-txrx-iq', 'RF_TXRX_NOISE_AWGN_DB'),
+                                ('noise-trace', None)):
+            with self.subTest(shader=name), tempfile.TemporaryDirectory() as temp:
+                source = expand(ROOT / 'shaders' / f'{name}.slang')
+                if parameter:
+                    self.assertIn(f'p.awgn_sigma = db_to_linear(config.{parameter});', source)
+                else:
+                    self.assertIn('p.awgn_sigma = 0.0;', source)
+                common, stages = source.split('#pragma stage vertex', 1)
+                vertex, fragment = stages.split('#pragma stage fragment', 1)
+                common = re.sub(r'(?m)^#pragma (?:parameter|include_optional).*\n', '', common)
+                paths = [Path(temp) / f'{name}.{stage}' for stage in ('vert', 'frag')]
+                for path, body in zip(paths, (vertex, fragment)):
+                    path.write_text(common + body, encoding='utf-8')
+                for debug in (False, True):
+                    options = ['-DOPTION_DEBUG=1'] if debug else []
+                    subprocess.run([compiler, '-V', *options, '-l', '-o', str(Path(temp) / 'shader.spv'),
+                                    *(str(path) for path in paths)], check=True)
+
     def test_txrx_span_streams_are_distinct(self):
         compiler = shutil.which('g++')
         if compiler is None:
@@ -108,10 +145,10 @@ int main() {
         for channels in ('gba', 'rba', 'rga', 'rgb'):
             combine = combine.replace(f'noise_delta.{channels}', 'vec3(' + ','.join(
                 f'noise_delta.{channel}' for channel in channels) + ')')
-        main = main.replace('return noise_render_combine(sample_signal, mag_delta, p, 1.0);',
+        main = main.replace('return noise_render_combine(sample_signal, mag_delta, p, 1.0, sample_index_i);',
                             'return mag_delta;')
         debug_main = debug_main.replace(
-            'return noise_render_combine(sample_signal, mag_delta, p, noise_debug.gain);',
+            'return noise_render_combine(sample_signal, mag_delta, p, noise_debug.gain, sample_index_i);',
             'return mag_delta;')
         render_input = shader_function(render, 'bool noise_render_input(').replace(
             'out vec4 sample_signal', 'vec4 &sample_signal').replace('out int sample_index_i', 'int &sample_index_i')
@@ -129,12 +166,15 @@ int main() {
 #include <vector>
 using std::ceil; using std::floor; using std::max; using std::min;
 using std::exp2; using std::isnan; using std::isinf; using std::pow;
+using std::cos; using std::log; using std::sin; using std::sqrt;
 using uint = unsigned int;
 float clamp(float x, float a, float b) { return std::clamp(x,a,b); }
 uint clamp(uint x, uint a, uint b) { return std::clamp(x,a,b); }
 int clamp(int x, int a, int b) { return std::clamp(x,a,b); }
 struct vec2 { float x,y; vec2(float a=0,float b=0): x(a),y(b) {} };
 vec2 operator*(vec2 a,vec2 b) { return {a.x*b.x,a.y*b.y}; }
+vec2 max(vec2 a,vec2 b) { return {max(a.x,b.x),max(a.y,b.y)}; }
+struct uvec2 { uint x,y; uvec2(uint a,uint b): x(a),y(b) {} };
 struct vec3 { float x,y,z; vec3(float a=0): x(a),y(a),z(a) {}
     vec3(float a,float b,float c): x(a),y(b),z(c) {} };
 float dot(vec3 a,vec3 b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
@@ -173,7 +213,7 @@ struct NoiseRenderParameters {
     vec2 output_size;
     vec4 raster_pattern;
     ivec2 raster_exceptions;
-    float carrier_present, feedback_db, crosstalk_db;
+    float carrier_present, feedback_db, crosstalk_db, awgn_sigma;
     uint frame_count, current_subframe, total_subframes, stream;
     int sample_count;
     bool trace, iq, check_carrier;
@@ -456,6 +496,58 @@ int main() {
     check(render_trace(0,0,0),value(37)+vec4(1.0f+0.5f+1.0f/3.0f));
     if (trace_calls != 3) throw std::runtime_error("trace levels not sampled");
     check(render_trace_defaults(true),render_trace_defaults(false));
+
+    for (uint stream : {NOISE_STREAM_PIXEL,NOISE_STREAM_DSP,NOISE_STREAM_IQ}) {
+        double sum[4]={}, squares[4]={}, cross[4][4]={}, adjacent[4]={};
+        constexpr int count=32768;
+        NoiseRenderParameters p{};
+        p.feedback_db=p.crosstalk_db=-1000;
+        p.awgn_sigma=1;
+        p.stream=stream;
+        p.frame_count=7; p.current_subframe=1; p.total_subframes=2;
+        vec4 prior(0);
+        for (int i=0;i<count;++i) {
+            vec4 value=noise_render_combine(vec4(0),vec4(0),p,1,i);
+            double a[]={value.x,value.y,value.z,value.w};
+            double b[]={prior.x,prior.y,prior.z,prior.w};
+            for (int c=0;c<4;++c) {
+                sum[c]+=a[c]; squares[c]+=a[c]*a[c];
+                if (i) adjacent[c]+=a[c]*b[c];
+                for (int d=c+1;d<4;++d) cross[c][d]+=a[c]*a[d];
+            }
+            prior=value;
+        }
+        for (int c=0;c<4;++c) {
+            double mean=sum[c]/count, variance=squares[c]/count-mean*mean;
+            if (std::abs(mean)>0.03 || std::abs(variance-1)>0.04 ||
+                std::abs(adjacent[c]/(count-1))>0.04)
+                throw std::runtime_error("TX/RX noise is not white with unit variance");
+            for (int d=c+1;d<4;++d)
+                if (std::abs(cross[c][d]/count)>0.04)
+                    throw std::runtime_error("TX/RX channels are correlated");
+        }
+        vec4 n=noise_render_combine(vec4(0),vec4(0),p,1,37);
+        check(n,gaussian_noise4(uvec2(37,0),noise_frame_tick(7,1,2),stream^0xB5297A4Du));
+        p.awgn_sigma=0.25f;
+        check(noise_render_combine(vec4(0),vec4(0),p,1,37),n*0.25f);
+        p.current_subframe=2;
+        vec4 next=noise_render_combine(vec4(0),vec4(0),p,1,37);
+        if (next.x==n.x*0.25f) throw std::runtime_error("AWGN did not change across subframes");
+        p.trace=true;
+        check(noise_render_combine(vec4(1),vec4(0),p,1,37),vec4(1));
+    }
+    global={23u,1u,1u};
+    current_test_index=37;
+    vTexCoord=vec2((5.5f)/16,(4.5f)/512);
+    vec4 expected_noise=gaussian_noise4(uvec2(37,0),23,NOISE_STREAM_DSP^0xB5297A4Du);
+    check(render_awgn(false,0,0),value(37)+expected_noise*0.25f);
+    check(render_awgn(true,0,0),value(37)+expected_noise*0.25f);
+    check(render_awgn(true,1,0),value(37));
+    check(render_awgn(true,0,1),expected_stage(37,1));
+    vNoiseState.carrier_present=0;
+    vec4 monochrome=value(37)+expected_noise*0.25f;
+    monochrome.g=0;
+    check(render_awgn(false,0,0),monochrome);
 }
 '''
         checks = checks.replace('DEBUG_SAMPLING_DEFAULT', debug_sampling_default)
@@ -574,10 +666,33 @@ vec4 render_trace_defaults(bool production) {
     return production ? noise_render_full(Source, vTexCoord, p)
                       : noise_render_debug_full(Source, vTexCoord, p, noise_debug);
 }
+vec4 render_awgn(bool debug, float bypass, float view) {
+    NoiseRenderParameters p{};
+    NoiseRenderDebugParameters noise_debug{};
+    p.frame=vNoiseState;
+    p.trace_state.source_size=config.SourceSize.xy;
+    p.output_size=config.OutputSize.xy;
+    p.carrier_present=vNoiseState.carrier_present;
+    p.check_carrier=true;
+    p.feedback_db=p.crosstalk_db=-1000;
+    p.awgn_sigma=0.25f;
+    p.frame_count=global.FrameCount;
+    p.current_subframe=global.CurrentSubFrame;
+    p.total_subframes=global.TotalSubFrames;
+    p.stream=NOISE_STREAM_DSP;
+    p.sample_count=1;
+    noise_debug.bypass=bypass;
+    noise_debug.view_delta=view;
+    return debug ? noise_render_debug_full(Source,vTexCoord,p,noise_debug)
+                 : noise_render_full(Source,vTexCoord,p);
+}
 '''
         render_wrapper = render_wrapper.replace('SAMPLING_DEFAULT', sampling_default)
         code = '\n'.join((constants, shader_function(dsp, 'int dyadic_max_lod('), fetch,
                           shader_function(random, 'uint hash_u32('),
+                          shader_function(random, 'float hash_float('),
+                          shader_function(random, 'vec2 box_muller('),
+                          shader_function(random, 'vec4 gaussian_noise4('),
                           shader_function(noise, 'uint noise_frame_tick('),
                           shader_function(noise, 'int stochastic_delta_v_span('), wrapper,
                           shader_function(noise, 'vec4 sample_noise_input('),

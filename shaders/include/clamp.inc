@@ -1,4 +1,4 @@
-// Filename: clamp-rgb.inc
+// Filename: clamp.inc
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -22,10 +22,10 @@
 #include "raster-mapping.inc"
 #include "random.inc"
 
-#ifndef CLAMP_RGB_INC
-#define CLAMP_RGB_INC
+#ifndef CLAMP_INC
+#define CLAMP_INC
 
-struct ClampRGBState {
+struct ClampState {
     double width;
     float base_width;
     float data_length;
@@ -66,7 +66,7 @@ float clamp_walk(uint frame, uint stream)
     return min(sum / total, 0.999999);
 }
 
-float clamp_active_left_raster(ClampRGBState state, int mode, float source_width, float line,
+float clamp_active_left_raster(ClampState state, int mode, float source_width, float line,
     vec4 pattern, ivec2 exceptions)
 {
     float left = state.active_left;
@@ -80,12 +80,12 @@ float clamp_active_left_raster(ClampRGBState state, int mode, float source_width
     return left;
 }
 
-float clamp_active_left(ClampRGBState state, int mode, float source_width, float line)
+float clamp_active_left(ClampState state, int mode, float source_width, float line)
 {
     return clamp_active_left_raster(state, mode, source_width, line, state.pattern, state.exceptions);
 }
 
-bool clamp_in_vertical_sync(ClampRGBState state, int mode, float line)
+bool clamp_in_vertical_sync(ClampState state, int mode, float line)
 {
     return line < state.vertical_sync && (mode != 0
         || line < state.active_top || line >= state.active_top + state.active_height);
@@ -130,10 +130,10 @@ vec2 clamp_sample_taps(vec2 window, float index, float maximum_count)
     return vec2(clamp(index - floor((count - 1.0) * 0.5), window.x, window.y - count), count);
 }
 
-ClampRGBState clamp_rgb_state(int mode, vec2 original_size, vec2 source_size, vec2 output_size,
+ClampState clamp_state(int mode, vec2 original_size, vec2 source_size, vec2 output_size,
     uint frame, float field_odd, float working_fs)
 {
-    ClampRGBState state;
+    ClampState state;
     state.base_width = contract_frame_width(mode);
     state.width = contract_working_frame_width(mode, working_fs);
     float height = contract_frame_height(mode, original_size.y, frame, field_odd);
@@ -229,7 +229,7 @@ vec4 clamp_read_samples(sampler2D source, vec2 source_size, float packed_width,
 }
 
 vec4 clamp_horizontal_sample(sampler2D source, sampler2D previous, vec2 source_size, vec2 previous_size,
-    ClampRGBState state, int mode, float source_width, uint frame, float line, float index,
+    ClampState state, int mode, float source_width, uint frame, float line, float index,
     vec2 window, vec2 clocks)
 {
     vec4 current = clamp_read_samples(source, source_size, state.packed_width, state.data_length,
@@ -261,8 +261,8 @@ vec4 clamp_horizontal_sample(sampler2D source, sampler2D previous, vec2 source_s
     return (current + history) * 0.5;
 }
 
-vec4 clamp_rgb_sample(sampler2D source, sampler2D previous, vec2 source_size, vec2 pixel,
-    ClampRGBState state, int mode, vec2 original_size, uint frame, bool bypass)
+vec4 clamp_sample(sampler2D source, sampler2D previous, vec2 source_size, vec2 pixel,
+    ClampState state, int mode, vec2 original_size, uint frame, bool bypass, bool luma_only)
 {
     if ((bypass ? state.texture_fits : state.valid) < 0.5)
         return vec4(1.0, 0.0, 1.0, 1.0);
@@ -310,7 +310,8 @@ vec4 clamp_rgb_sample(sampler2D source, sampler2D previous, vec2 source_size, ve
     vec4 horizontal_previous = clamp_horizontal_sample(source, previous, source_size, previous_size, state, mode,
         original_size.x, frame, previous_line, hp_index, hp_window, hp_clocks);
     vec4 input_value = fetch_input_sample(source, source_size, index, state.packed_width, state.data_length - 1.0);
-    return input_value - (vertical + vertical_previous + horizontal + horizontal_previous) * 0.25;
+    vec4 offset = (vertical + vertical_previous + horizontal + horizontal_previous) * 0.25;
+    return luma_only ? vec4(input_value.r - offset.r, input_value.gba) : input_value - offset;
 }
 
-#endif  // CLAMP_RGB_INC
+#endif  // CLAMP_INC

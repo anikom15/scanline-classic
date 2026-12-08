@@ -7,8 +7,6 @@
         "YC_IQ_PHASE_IMBALANCE" : 0.0,
         "CV_DIFFERENTIAL_GAIN" : 1.0,
         "CV_DIFFERENTIAL_PHASE" : 1.0,
-        "TXRX_NOISE_FEEDBACK_DB" : -50.0,
-        "TXRX_NOISE_XTALK_DB" : -62.0,
         "IQ_TX_FILTER_MODE" : 1.0,
         "TRACE_NOISE_XTALK_DB" : -50.0
     }

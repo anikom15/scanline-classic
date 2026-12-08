@@ -14,7 +14,8 @@
         },
         "bandlimit" : {
             "scale_type" : ["absolute", "absolute"],
-            "scale" : [1024.0, 1024.0]
+            "scale" : [1024.0, 1024.0],
+            "alias" : "ClampInput"
         }
     }
 }

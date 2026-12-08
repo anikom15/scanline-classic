@@ -26,7 +26,7 @@
 
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
-#include "include/clamp-rgb.inc"
+#include "include/clamp.inc"
 
 #pragma parameter DEBUG_CLAMP_RGB_HEADER " —— Debug RGB Clamp —— " 0.0 0.0 0.0 0.0
 #pragma parameter CLAMP_RGB_BYPASS "Bypass RGB clamp" 0.0 0.0 1.0 1.0
@@ -57,7 +57,7 @@ layout(std140, set = 0, binding = 0) uniform UBO
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) flat out ClampRGBState vClampState;
+layout(location = 1) flat out ClampState vClampState;
 layout(location = 24) flat out int vTimingMode;
 
 void main()
@@ -66,13 +66,13 @@ void main()
     vTexCoord = TexCoord;
     vTimingMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS,
         config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-    vClampState = clamp_rgb_state(vTimingMode, config.OriginalSize.xy, config.SourceSize.xy,
+    vClampState = clamp_state(vTimingMode, config.OriginalSize.xy, config.SourceSize.xy,
         config.OutputSize.xy, config.FrameCount, config.FIELD_ODD, 0.0);
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) flat in ClampRGBState vClampState;
+layout(location = 1) flat in ClampState vClampState;
 layout(location = 24) flat in int vTimingMode;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
@@ -84,6 +84,6 @@ void main()
 #ifdef OPTION_DEBUG
     bypass = config.CLAMP_RGB_BYPASS > 0.5;
 #endif  // OPTION_DEBUG
-    FragColor = clamp_rgb_sample(Source, ClampInputFeedback, config.SourceSize.xy,
-        vTexCoord * config.OutputSize.xy, vClampState, vTimingMode, config.OriginalSize.xy, config.FrameCount, bypass);
+    FragColor = clamp_sample(Source, ClampInputFeedback, config.SourceSize.xy,
+        vTexCoord * config.OutputSize.xy, vClampState, vTimingMode, config.OriginalSize.xy, config.FrameCount, bypass, false);
 }

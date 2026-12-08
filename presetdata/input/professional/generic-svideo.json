@@ -5,7 +5,7 @@
   "description" : "For use with any standard-definition TV-based system.",
   "pipelines" : [
     "sys/rgb-ybr-yc.json",
-    "disp/crt-rgb-sd.json",
+    "disp/crt-yc-sd.json",
     "misc/post.json"
   ],
   "parameter_sets" : [

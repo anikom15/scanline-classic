@@ -25,7 +25,7 @@ from shader_test_support import ROOT, shader_function, timing_profile_source
 
 
 class DacNoiseFunctionTests(unittest.TestCase):
-    def test_blue_noise_switch_power_and_independent_channels(self):
+    def test_blue_noise_power_and_independent_channels(self):
         compiler = shutil.which('g++')
         if compiler is None:
             self.skipTest('g++ is required to exercise shader functions')
@@ -67,7 +67,7 @@ vec4 operator*(float s, vec4 v) { return {s*v.x,s*v.y,s*v.z,s*v.w}; }
 vec4 operator+(vec4 a, vec4 b) { return {a.x+b.x,a.y+b.y,a.z+b.z,a.w+b.w}; }
 struct Size { vec2 xy; };
 struct {
-    float DAC_NOISE_BLUE=0, DAC_NOISE_BYPASS=0, DAC_NOISE_AWGN_DB=0, DAC_NOISE_JITTER_UI=0;
+    float DAC_NOISE_BYPASS=0, DAC_NOISE_AWGN_DB=0, DAC_NOISE_JITTER_UI=0;
     uint FrameCount=0, CurrentSubFrame=0, TotalSubFrames=1;
     Size OutputSize{{16,16}}, SourceSize{{16,16}};
 } config;
@@ -98,17 +98,8 @@ int main() {
     for (uint frame=0;frame<64;++frame) for (uint y=0;y<16;++y)
         for (uint x=0;x<256;++x) {
             uvec2 p(x,y);
-            config.DAC_NOISE_BLUE=0;
-            vec4 normal=compute_dac_noise(p,frame);
-            vec4 original=gaussian_noise4(p,frame,0xD3ADB33Fu);
-            if (normal.x!=original.x || normal.y!=original.y || normal.z!=original.z || normal.w!=original.w)
-                throw std::runtime_error("default Gaussian noise changed");
-            config.DAC_NOISE_BLUE=1;
+            vec4 normal=gaussian_noise4(p,frame,0xD3ADB33Fu);
             vec4 v=compute_dac_noise(p,frame);
-#ifndef OPTION_DEBUG
-            if (v.x!=normal.x || v.y!=normal.y || v.z!=normal.z || v.w!=normal.w)
-                throw std::runtime_error("non-debug build changed Gaussian noise");
-#else
             vec4 left=compute_dac_noise(uvec2(x-1u,y),frame);
             double a[4]={v.x,v.y,v.z,v.w}, l[4]={left.x,left.y,left.z,left.w};
             double g[4]={normal.x,normal.y,normal.z,normal.w};
@@ -119,9 +110,7 @@ int main() {
                 adjacent[c]+=a[c]*l[c];
             }
             ++count;
-#endif
         }
-#ifdef OPTION_DEBUG
     for (int c=0;c<4;++c) {
         double mean=sum[c]/count, variance=sq[c]/count-mean*mean;
         double gaussian_mean=gaussian_sum[c]/count;
@@ -134,18 +123,14 @@ int main() {
             if (std::abs(cross[c][d]/count)>0.03)
                 throw std::runtime_error("DAC noise channels are correlated");
     }
-#endif
     config.FrameCount=7;
-    for (float blue : {0.0f,1.0f}) {
-        config.DAC_NOISE_BLUE=blue;
-        DAC_NOISE_AWGN_DB=0.25f;
-        render();
-        vec4 expected=jittered+0.25f*compute_dac_noise(uvec2(3,2),7);
-        if (FragColor.x!=expected.x || FragColor.y!=expected.y ||
-            FragColor.z!=expected.z || FragColor.w!=expected.w ||
-            FragColor.w==jittered.w)
-            throw std::runtime_error("DAC noise did not affect all four signal channels");
-    }
+    DAC_NOISE_AWGN_DB=0.25f;
+    render();
+    vec4 expected=jittered+0.25f*compute_dac_noise(uvec2(3,2),7);
+    if (FragColor.x!=expected.x || FragColor.y!=expected.y ||
+        FragColor.z!=expected.z || FragColor.w!=expected.w ||
+        FragColor.w==jittered.w)
+        throw std::runtime_error("DAC noise did not affect all four signal channels");
 #ifdef OPTION_DEBUG
     DAC_NOISE_BYPASS=1;
     render();

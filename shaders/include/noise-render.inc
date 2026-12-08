@@ -33,6 +33,7 @@ struct NoiseRenderParameters
     float carrier_present;
     float feedback_db;
     float crosstalk_db;
+    float awgn_sigma;
     uint frame_count;
     uint current_subframe;
     uint total_subframes;
@@ -118,7 +119,8 @@ vec4 noise_render_magnitude(sampler2D source, int sample_index_i, int line_start
     return mag_delta;
 }
 
-vec4 noise_render_combine(vec4 sample_signal, vec4 mag_delta, NoiseRenderParameters p, float gain)
+vec4 noise_render_combine(vec4 sample_signal, vec4 mag_delta, NoiseRenderParameters p, float gain,
+    int sample_index_i)
 {
     vec4 noise_delta = mag_delta;
     float feedback_gain = db_to_linear(p.feedback_db);
@@ -134,6 +136,9 @@ vec4 noise_render_combine(vec4 sample_signal, vec4 mag_delta, NoiseRenderParamet
     );
     vec4 crosstalk = crosstalk_gain * crosstalk_drive;
     vec4 out_signal = sample_signal + gain * (feedback + crosstalk);
+    uint tick = noise_frame_tick(p.frame_count, p.current_subframe, p.total_subframes);
+    out_signal += p.awgn_sigma * gaussian_noise4(uvec2(uint(sample_index_i), 0u), tick,
+        p.stream ^ 0xB5297A4Du);
     if (p.check_carrier && p.carrier_present < 0.5)
         out_signal.g = 0.0;
     return out_signal;
@@ -151,7 +156,7 @@ vec4 noise_render(sampler2D source, vec2 tex_coord, NoiseRenderParameters p)
         return vec4(1.0, 0.0, 1.0, 1.0);
     float sampling = p.trace ? 0.0 : 2.0;
     vec4 mag_delta = noise_render_magnitude(source, sample_index_i, line_start, p, sampling, 1.0);
-    return noise_render_combine(sample_signal, mag_delta, p, 1.0);
+    return noise_render_combine(sample_signal, mag_delta, p, 1.0, sample_index_i);
 }
 
 #endif  // NOISE_RENDER_INC

@@ -153,6 +153,13 @@ Represents controls available either through the service menu, from the back of 
 
 ### S-Video Input
 
+The Y/C input clamp removes DC from luma, including its embedded sync, without
+changing chroma. It uses the same porch sampling and input feedback as the
+SD RGB clamp described below. Custom pipelines must alias the immediately
+preceding Y/C pass `ClampInput`.
+
+  * CLAMP_YC_BYPASS - With `OPTION_DEBUG`, bypass the Y/C clamp. Undersized textures and packed padding retain their normal handling.
+
   * DECODER_SETUP - Setup (auto, off, on): Auto enables setup only for NTSC-M; NTSC-J, PAL-M, and 625-line regions do not use setup. When enabled, the decoder pulls down luminance by 7.5 IRE and normalizes gain after processing
 
   * PAL_DECODER_MODE - PAL Decoder Mode (simple, delay-line, adaptive): Selects the PAL line decoding method. The decoder follows the system timing profile, or the source refresh rate for legacy systems; `DEBUG_PAL` forces PAL phase alternation in debug mode.
@@ -168,6 +175,9 @@ Represents controls available either through the service menu, from the back of 
   * DISPLAY_CUTOFF_ATTEN_C - Display cutoff attenuation C (dB): Cutoff slope strength for the chroma channel
 
 ### Composite Input
+
+Composite input is separated into luma and chroma before the Y/C clamp; the
+separation pass supplies its `ClampInput` feedback.
 
   * DECODER_SETUP - Setup (auto, off, on): See S-Video Input
 
@@ -307,9 +317,16 @@ These settings apply to the system, i.e. everything that happens before the sign
 
 ### DAC Noise
 
-  * DAC_NOISE_BLUE - With `OPTION_DEBUG`, replace Gaussian DAC noise with
-    1D blue-noise-like noise on RGB and sync. It defaults off and uses the same
-    average per-channel noise power; jitter is unchanged.
+  * DAC_NOISE_AWGN_DB - DAC noise level (dB): Controls 1D blue-noise-like
+    noise on RGB and sync. The parameter retains its historical name for
+    compatibility with existing presets.
+
+### Transmission Noise
+
+  * TXRX_NOISE_AWGN_DB - Independent Gaussian noise level per channel (dB),
+    including sync; defaults to -62 dB.
+  * RF_TXRX_NOISE_AWGN_DB - Independent Gaussian noise level per IQ component
+    (dB); defaults to -50 dB.
 
 ### RF Modulator
 

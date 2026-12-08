@@ -144,6 +144,7 @@ void main()
     p.carrier_present = 1.0;
     p.feedback_db = config.TRACE_NOISE_FEEDBACK_DB;
     p.crosstalk_db = config.TRACE_NOISE_XTALK_DB;
+    p.awgn_sigma = 0.0;
     p.frame_count = 0u;
     p.current_subframe = 0u;
     p.total_subframes = 0u;

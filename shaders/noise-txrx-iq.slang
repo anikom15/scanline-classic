@@ -56,6 +56,7 @@ layout(push_constant) uniform Push
     float OriginalFPS;
     float RF_TXRX_NOISE_FEEDBACK_DB;
     float RF_TXRX_NOISE_XTALK_DB;
+    float RF_TXRX_NOISE_AWGN_DB;
     uint FrameCount;
     float FIELD_ODD;
     float TIMING_PROFILE;
@@ -134,6 +135,7 @@ void main()
     p.carrier_present = 1.0;
     p.feedback_db = config.RF_TXRX_NOISE_FEEDBACK_DB;
     p.crosstalk_db = config.RF_TXRX_NOISE_XTALK_DB;
+    p.awgn_sigma = db_to_linear(config.RF_TXRX_NOISE_AWGN_DB);
     p.frame_count = config.FrameCount;
     p.current_subframe = config.CurrentSubFrame;
     p.total_subframes = config.TotalSubFrames;
