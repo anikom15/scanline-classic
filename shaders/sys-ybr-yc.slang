@@ -128,7 +128,8 @@ void main()
     int timingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
     timing_profile_raster_descriptor(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount,
         FIELD_ODD, vRasterPattern, vRasterExceptions);
-    PalMode = signal_pal(TIMING_PROFILE_MODE, config.OriginalFPS, DEBUG_PAL_VALUE);
+    PalMode = signal_pal(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount,
+        FIELD_ODD, config.OriginalFPS, DEBUG_PAL_VALUE);
     SysYCFrame frame = sys_yc_frame(timingProfileMode, config.OriginalSize.xy,
         config.FrameCount, FIELD_ODD, config.PHASE_ZERO, false);
     FrameWidth = frame.width;

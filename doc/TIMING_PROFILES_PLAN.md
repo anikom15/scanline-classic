@@ -183,6 +183,13 @@ video area. The initial SFC implementation assumes the documented dimensions
 and nominal 50/60 Hz rates, including rates rounded to two decimal places; the
 profile supplies the actual clocks rather than deriving them from those rates.
 
+Rate-dependent shader behavior must use contract/profile operations derived
+from the selected mode and current field. Shaders must not interpret
+`OriginalFPS` or `FrameTimeDelta` directly as timing values; `OriginalFPS` is
+only an input to profile selection, region handling, or a profile-0 fallback.
+Subframe effects use the profile's current field rate multiplied by the shader
+subframe count.
+
 Region selection is independent of the profile's timing detection. The source
 refresh rate selects the 525- or 625-line family; `REGION_SELECT_525` then
 chooses NTSC-J, NTSC-M or PAL-M, while `REGION_SELECT_625` chooses the PAL

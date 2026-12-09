@@ -130,8 +130,11 @@ FrameVState compute_framev_state(int timingProfileMode)
     // Use integer vertical scaling and anchor the signal to the top-left so
     // any unused space remains only at the bottom / right edges.
     state.v_scale = max(floor(config.OutputSize.y / max(state.full_height, 1.0)), 1.0);
+    float field_rate = contract_subframe_field_rate(TIMING_PROFILE_MODE,
+        config.OriginalSize.y, config.FrameCount, config.FIELD_ODD, 1u,
+        config.OriginalFPS);
     state.effective_double_refresh = (DOUBLE_REFRESH > 1.5
-        || (DOUBLE_REFRESH > 0.5 && config.OriginalFPS <= 55.0)) ? 1.0 : 0.0;
+        || (DOUBLE_REFRESH > 0.5 && field_rate <= 55.0)) ? 1.0 : 0.0;
 
     state.subframe_field_offset = 0.0;
     if (state.is_interlaced > 0.5 && HAS_SUBFRAMES && state.effective_double_refresh > 0.5)

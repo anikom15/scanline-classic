@@ -133,7 +133,8 @@ void main()
 #ifdef OPTION_DEBUG
     debug_pal = config.DEBUG_PAL;
 #endif
-    DecoderPal = region_display_pal(signal_pal(TIMING_PROFILE_MODE, config.OriginalFPS, debug_pal),
+    DecoderPal = region_display_pal(signal_pal(TIMING_PROFILE_MODE, config.OriginalSize.y,
+        config.FrameCount, FIELD_ODD, config.OriginalFPS, debug_pal),
         config.OriginalFPS, config.REGION_SELECT_525);
     float display_carrier_mode = region_display_carrier_mode(
         config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625);

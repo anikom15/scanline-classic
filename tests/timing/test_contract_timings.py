@@ -15,6 +15,7 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -82,6 +83,7 @@ def cpp_shader_source(profile_source=None):
     common = (ROOT / 'shaders' / 'include' / 'common.inc').read_text(encoding='utf-8')
     modulation = (ROOT / 'shaders' / 'include' / 'modulation.inc').read_text(encoding='utf-8')
     contract = (ROOT / 'shaders' / 'include' / 'contract.inc').read_text(encoding='utf-8')
+    signal_standard = (ROOT / 'shaders' / 'include' / 'signal-standard.inc').read_text(encoding='utf-8')
     declarations = []
     for source, name in (
         (common, 'EPS'), (modulation, 'PAL_M_FSC'), (modulation, 'PAL_N_FSC'),
@@ -108,9 +110,11 @@ def cpp_shader_source(profile_source=None):
             'float contract_clocks_per_line(', 'float contract_frame_width(',
             'float contract_frame_height(', 'float contract_full_frame_height(',
             'float contract_is_interlaced(', 'float contract_field_parity(',
+            'float contract_subframe_field_rate(',
             'float contract_initial_subcarrier_phase_frac(',
         )
     )
+    functions.append(shader_function(signal_standard, 'float signal_pal('))
     profiles = cpp_profile_source(profile_source if profile_source is not None else timing_profile_source())
     source = '\n'.join(declarations + [profiles] + functions)
     source = re.sub(r'\bout (float|int|bool)\s+(\w+)', r'\1& \2', source)
@@ -199,6 +203,23 @@ int main() {
 }
 '''
 
+CPP_SUBFRAME_RATE_MAIN = r'''
+int main() {
+    float profile, width, height, fps, region_525, region_625, timing_mode;
+    float field_odd, legacy_field_rate;
+    uint frame_count, total_subframes;
+    while (std::cin >> profile >> width >> height >> fps >> region_525 >> region_625
+                     >> timing_mode >> frame_count >> field_odd >> total_subframes
+                     >> legacy_field_rate) {
+        int mode = timing_profile_select(profile, vec2{width, height}, fps,
+            region_525, region_625, timing_mode);
+        std::cout << std::setprecision(17) << mode << ' '
+                  << contract_subframe_field_rate(mode, height, frame_count, field_odd,
+                      total_subframes, legacy_field_rate) << '\n';
+    }
+}
+'''
+
 
 def reference_phase(region, interlaced, field_count, phase_zero=0, reverse=False, shorten=True):
     reference = REFERENCES[region]
@@ -260,6 +281,58 @@ class SfcContractTimingTests(unittest.TestCase):
         if len(values) != 9 + 2 * len(FIELD_COUNTS):
             raise ValueError(f'Unexpected contract output for {region} {mode}: {output!r}')
         return values
+
+    def test_subframe_field_rate_uses_profile_clocks_parity_and_count(self):
+        compiler = shutil.which('g++')
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / 'subframe-rate.cpp'
+            executable = Path(temp) / 'subframe-rate'
+            source.write_text(
+                CPP_HEADER + cpp_shader_source() + CPP_SUBFRAME_RATE_MAIN,
+                encoding='utf-8',
+            )
+            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
+
+            cases = (
+                ('ntsc', 224, 60, 0, 0, 1),
+                ('ntsc', 224, 60, 1, 0, 2),
+                ('ntsc', 448, 60, 0, 0, 1),
+                ('pal', 478, 50, 0, 0, 2),
+                ('pal', 478, 50, 0, 1, 3),
+            )
+            inputs = []
+            expected_rates = []
+            for region, height, fps, frame, field_odd, subframes in cases:
+                region_525 = 3 if region == 'palm' else 0
+                inputs.append(
+                    f'1 256 {height} {fps} {region_525} 0 0 {frame} {field_odd} {subframes} 1\n'
+                )
+                interlaced = height > 300
+                first_odd = region == 'pal'
+                odd = (frame % 2 + int(first_odd) + field_odd) % 2
+                field_index = 0 if odd == int(first_odd) else 1
+                field_clocks = REFERENCES[region]['field_clocks'][interlaced][field_index]
+                expected_rates.append(
+                    REFERENCES[region]['clock_hz'] / field_clocks * subframes
+                )
+
+            # Profile 0 retains the legacy source rate when no profile timing exists.
+            inputs.append('0 256 224 50 0 0 0 0 0 2 50\n')
+            expected_rates.append(100.0)
+            # Invalid mode and zero subframes must not produce a plausible rate.
+            inputs.append('99 256 224 60 0 0 0 0 0 1 60\n')
+            inputs.append('1 256 224 60 0 0 0 0 0 0 60\n')
+
+            result = subprocess.run(
+                [str(executable)], input=''.join(inputs), text=True, capture_output=True, check=True,
+            )
+        rows = [tuple(map(float, line.split())) for line in result.stdout.splitlines()]
+        self.assertEqual(len(rows), len(expected_rates) + 2)
+        for row, expected in zip(rows, expected_rates):
+            with self.subTest(expected=expected):
+                self.assertAlmostEqual(row[1], expected, places=5)
+        self.assertTrue(math.isnan(rows[-2][1]))
+        self.assertTrue(math.isnan(rows[-1][1]))
 
 
 

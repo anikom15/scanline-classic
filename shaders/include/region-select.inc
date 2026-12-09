@@ -166,4 +166,12 @@ float region_resolve_colorimetry(float preset, float original_fps, float region_
     return 3.0;
 }
 
+// Selects the display conversion weight for the source's 525/625-line family.
+float region_resolve_conversion_weight(float original_fps, float weight_525, float weight_625)
+{
+    if (!(original_fps > 0.0) || isinf(original_fps))
+        return uintBitsToFloat(0x7fc00000u);
+    return original_fps > 55.0 ? weight_525 : weight_625;
+}
+
 #endif  // REGION_SELECT_INC

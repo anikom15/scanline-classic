@@ -44,6 +44,7 @@ class RegionSelectionIntegrationTests(unittest.TestCase):
             shader_function(region_source, 'float region_resolve_decoder_setup('),
             shader_function(region_source, 'float region_resolve_encoder_setup('),
             shader_function(region_source, 'float region_resolve_colorimetry('),
+            shader_function(region_source, 'float region_resolve_conversion_weight('),
             shader_function(rf_source, 'int rf_region_filter_set('),
         ))
         rf_sets = ''.join(f'const int IQ_RF_SET_{name} = {index};\n' for name, index in RF_SET.items())
@@ -81,7 +82,8 @@ int main() {
                   << region_resolve_colorimetry(3.0f, fps, region_525) << ' '
                   << region_resolve_colorimetry(4.0f, fps, region_525) << ' '
                   << region_display_carrier_mode(fps, region_525, region_625) << ' '
-                  << region_color_lock(carrier, fps, region_525, region_625) << '\n';
+                  << region_color_lock(carrier, fps, region_525, region_625) << ' '
+                  << region_resolve_conversion_weight(fps, 0.8f, 0.2f) << '\n';
     }
 }
 ''', encoding='utf-8')
@@ -122,6 +124,11 @@ int main() {
                         self.assertTrue(math.isnan(actual))
                     else:
                         self.assertAlmostEqual(actual, wanted, places=5)
+                expected_weight = math.nan if fps <= 0 else (0.8 if fps > 55 else 0.2)
+                if math.isnan(expected_weight):
+                    self.assertTrue(math.isnan(row[-1]))
+                else:
+                    self.assertAlmostEqual(row[-1], expected_weight, places=5)
 
     def test_color_lock_and_source_follow_at_region_boundaries(self):
         cases = []
@@ -145,10 +152,10 @@ int main() {
         self.assertEqual(len(rows), len(cases))
         for row, (fps, r525, r625, hz, expected) in zip(rows, cases):
             with self.subTest(fps=fps, region_525=r525, region_625=r625, carrier=hz):
-                lock = float(row[-1])
+                lock = float(row[-2])
                 if math.isnan(expected):
                     self.assertTrue(math.isnan(lock))
                 else:
-                    self.assertEqual(float(row[-2]), -1)
+                    self.assertEqual(float(row[-3]), -1)
                     self.assertEqual(lock, expected)
 

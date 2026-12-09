@@ -32,7 +32,7 @@ class ClampTests(unittest.TestCase):
     """Verify clamp compilation and signal-processing behavior."""
 
     def test_clamp_shader_compiles(self):
-        """Compile and link clamp-related shaders with and without debug."""
+        """Compile and link affected timing and clamp shaders with and without debug."""
         compiler = shutil.which('glslangValidator')
         if compiler is None:
             self.skipTest('glslangValidator is required to compile shader stages')
@@ -48,7 +48,9 @@ class ClampTests(unittest.TestCase):
         for name in ('display-clamp-rgb', 'display-clamp-rgb-vga', 'display-clamp-yc',
                      'display-clamp-ybr', 'sys-clamp',
                      'agc', 'display-yc-demod', 'display-ybr-filter', 'display-ypbpr',
-                     'display-yc-sharpen-amp'):
+                     'display-yc-sharpen-amp', 'phosphor-trichrome', 'framev',
+                     'display-rgb-amp', 'famicom-special', 'sys-yc', 'sys-ybr-yc',
+                     'sys-ybr-yc3-pixel'):
             source = expand(ROOT / 'shaders' / f'{name}.slang')
             common, stages = source.split('#pragma stage vertex', 1)
             vertex, fragment = stages.split('#pragma stage fragment', 1)

@@ -135,7 +135,8 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    conversionWeight = (config.OriginalFPS > 55.0) ? CONVERSION_WEIGHT_60 : CONVERSION_WEIGHT_50;
+    conversionWeight = region_resolve_conversion_weight(config.OriginalFPS,
+        CONVERSION_WEIGHT_60, CONVERSION_WEIGHT_50);
 
     // Prepare NTSC conversion matrix if needed
     correctionMatrix = mat3(1.0);

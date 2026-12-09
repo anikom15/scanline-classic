@@ -19,6 +19,8 @@
 // Public API rule: each getter is independent and can be called directly.
 // `contract_*` helpers must not call other `contract_*` helpers; use profile
 // values or derive the result directly.
+// Shader timing calculations must use these profile-based operations instead
+// of interpreting frontend frame-rate or frame-delta uniforms themselves.
 // `contract_field()` intentionally returns the unbounded frame count as float.
 // `contract_initial_subcarrier_phase_frac()` describes field-dependent carrier
 // phase for downstream reconstruction only; it must not be
@@ -82,6 +84,42 @@ float contract_field_parity(int mode, uint frame_count, float field_odd)
 float contract_frame_height(int mode, float source_height, uint frame_count, float field_odd)
 {
     return timing_profile_v_freq(mode, source_height, frame_count, field_odd, 59.94);
+}
+
+// Returns the current field rate multiplied by the number of shader subframes.
+// Mode 0 uses the supplied legacy field rate; invalid modes or subframe counts
+// return NaN.
+float contract_subframe_field_rate(
+    int mode, float source_height, uint frame_count, float field_odd,
+    uint total_subframes, float legacy_field_rate)
+{
+    float invalid = uintBitsToFloat(0x7fc00000u);
+    if (total_subframes == 0u)
+        return invalid;
+    if (mode == 0)
+        return legacy_field_rate > 0.0 && !isinf(legacy_field_rate)
+            ? legacy_field_rate * float(total_subframes) : invalid;
+    if (mode < 0)
+        return invalid;
+
+    float scan_mode = timing_profile_v_mode(mode, source_height, 5.0);
+    float first_odd = timing_profile_first_field_odd(mode, 0.0);
+    if (!(scan_mode == 5.0 || scan_mode == 6.0)
+        || !(first_odd == 0.0 || first_odd == 1.0))
+        return invalid;
+
+    uint odd = (frame_count % 2u + uint(first_odd)
+        + (field_odd > 0.5 ? 1u : 0u)) % 2u;
+    dvec4 numerators = timing_profile_field_clock_numerators(mode);
+    dvec4 denominators = timing_profile_field_clock_denominators(mode);
+    double field_clocks = scan_mode > 5.5
+        ? (odd != 0u ? numerators.w / denominators.w : numerators.z / denominators.z)
+        : (odd != 0u ? numerators.y / denominators.y : numerators.x / denominators.x);
+    double pixel_clock = timing_profile_pixel_clock_exact_hz(mode);
+    if (!(field_clocks > 0.0lf && pixel_clock > 0.0lf))
+        return invalid;
+
+    return float(pixel_clock / field_clocks * double(total_subframes));
 }
 
 // Returns the stored clock-domain line width in samples.

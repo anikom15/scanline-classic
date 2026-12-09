@@ -20,14 +20,20 @@
 
 // Returns the timing profile's PAL value as 0/1. Negative mode delegates with
 // fallback 0 and takes precedence over debug_pal; otherwise debug_pal > 0.5
-// forces PAL, and fps <= 55 selects PAL as the profile fallback.
-float signal_pal(int mode, float fps, float debug_pal)
+// forces PAL. Profile field rate is used when available, with legacy FPS only
+// supplying the fallback for profile 0.
+float signal_pal(int mode, float source_height, uint frame_count, float field_odd,
+                 float legacy_field_rate, float debug_pal)
 {
     if (mode < 0)
         return timing_profile_pal(mode, 0.0);
     if (debug_pal > 0.5)
         return 1.0;
-    return timing_profile_pal(mode, fps <= 55.0 ? 1.0 : 0.0);
+    float field_rate = contract_subframe_field_rate(
+        mode, source_height, frame_count, field_odd, 1u, legacy_field_rate);
+    if (!(field_rate > 0.0) || isinf(field_rate))
+        return uintBitsToFloat(0x7fc00000u);
+    return timing_profile_pal(mode, field_rate <= 55.0 ? 1.0 : 0.0);
 }
 
 #endif  // SIGNAL_STANDARD_INC

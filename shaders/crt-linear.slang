@@ -41,7 +41,6 @@ layout(push_constant) uniform Push
     vec4 OriginalSize;
     vec4 OutputSize;
     uint FrameCount;
-    float OriginalFPS;
 
     // User settings
     float USER_PICTURE;

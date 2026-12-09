@@ -85,7 +85,8 @@ void main()
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
     vTimingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-    PalMode = signal_pal(TIMING_PROFILE_MODE, config.OriginalFPS, DEBUG_PAL_VALUE);
+    PalMode = signal_pal(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount,
+        config.FIELD_ODD, config.OriginalFPS, DEBUG_PAL_VALUE);
     if (TIMING_PROFILE_MODE < 0) {
         TextureFits = 0.0;
         return;

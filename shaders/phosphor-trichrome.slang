@@ -27,8 +27,10 @@
 #include "include/color.inc"
 
 #pragma include_optional "../config/options.cfg"
+#include "include/contract.inc"
 #include "include/region-select.inc"
 #include "menus/parameters/region-select.inc"
+#include "menus/parameters/sys-timing.inc"
 #include "menus/parameters/colorimetry.inc"
 #include "menus/parameters/phosphor.inc"
 
@@ -40,7 +42,12 @@
 
 layout(push_constant) uniform Push
 {
+    vec4 OriginalSize;
+    uint FrameCount;
     float OriginalFPS;
+    float FIELD_ODD;
+    float TIMING_PROFILE;
+    float TIMING_MODE;
     uint TotalSubFrames;
     float PHOSPHOR_DECAY_10_R;
     float PHOSPHOR_DECAY_10_G;
@@ -133,9 +140,13 @@ void main()
     vtau = t10 / (pow(vec3(10.0), 1.0 / vn) - 1.0);
 
     // Use per-subframe time step for smoother decay
-    float fps = max(config.OriginalFPS, 1.0);
-    float subframes = max(float(TOTAL_SUBFRAMES), 1.0);
-    vtau = vtau * fps * subframes;
+    int timingProfileMode = timing_profile_select(config.TIMING_PROFILE,
+        config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525,
+        config.REGION_SELECT_625, config.TIMING_MODE);
+    float subframeFieldRate = contract_subframe_field_rate(timingProfileMode,
+        config.OriginalSize.y, config.FrameCount, config.FIELD_ODD,
+        TOTAL_SUBFRAMES, config.OriginalFPS);
+    vtau = vtau * subframeFieldRate;
 
     mat3 RGB_to_XYZ;
 
