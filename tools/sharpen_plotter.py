@@ -19,7 +19,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 
-# Match constants and behavior in shaders/include/common.inc and shaders/sharpen.slang
+# Match constants and behavior in shaders/include/common.inc and
+# shaders/display-yc-sharpen-amp.slang
 PI = np.pi
 FILTER_THRESHOLD_ANALOG = 0.01
 
@@ -135,7 +136,8 @@ def freq_response_db(h: np.ndarray, sample_rate_mhz: float, n_fft: int = 16384) 
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Plot exact frequency response of shaders/sharpen.slang")
+    parser = argparse.ArgumentParser(
+        description="Plot exact frequency response of shaders/display-yc-sharpen-amp.slang")
     parser.add_argument("--samplerate", type=float, default=32.0, help="Sample rate in MHz (default: 32)")
     parser.add_argument("--sharpness", type=float, default=50.0, help="Sharpness percent 0..100 (default: 50)")
     parser.add_argument("--nfft", type=int, default=16384, help="FFT size for response resolution")

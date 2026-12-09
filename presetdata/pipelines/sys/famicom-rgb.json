@@ -4,8 +4,9 @@
         "special" : "famicom-rgb",
         "sync" : "sys-sync",
         "noise-dac" : "noise-dac",
-        "amp" : "sys-rgb-amp",
+        "noise-trace" : "noise-trace",
         "bandlimit" : "sys-bandlimit",
+        "amp" : "sys-rgb-amp",
         "noise-txrx" : "noise-txrx-dsp"
     },
     "options" : {

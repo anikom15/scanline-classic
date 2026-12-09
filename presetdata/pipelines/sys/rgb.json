@@ -4,8 +4,8 @@
         "sync" : "sys-sync",
         "noise-dac" : "noise-dac",
         "noise-trace" : "noise-trace",
-        "amp" : "sys-rgb-amp",
         "bandlimit" : "sys-bandlimit",
+        "amp" : "sys-rgb-amp",
         "noise-txrx" : "noise-txrx-dsp"
     },
     "options" : {

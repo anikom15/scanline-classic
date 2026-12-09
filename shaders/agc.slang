@@ -18,6 +18,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // Normalize RF-demodulated composite gain from the sync-to-porch amplitude.
+// EXPERIMENTAL reference shader; excluded from release preset pipelines.
 
 #pragma name AGC
 #pragma format R16_SFLOAT
@@ -32,7 +33,7 @@
 #pragma parameter DECODER_SETUP "Setup (auto, off, on)" 0.0 0.0 2.0 1.0
 #pragma parameter DEBUG_AGC_HEADER " —— Debug AGC —— " 0.0 0.0 0.0 0.0
 #pragma parameter AGC_BYPASS "Bypass RF AGC" 0.0 0.0 1.0 1.0
-#pragma parameter AGC_HORIZONTAL_SAMPLES "Horizontal samples" 32.0 1.0 64.0 1.0
+#pragma parameter AGC_HORIZONTAL_SAMPLES "Horizontal samples" 64.0 1.0 64.0 1.0
 
 layout(push_constant) uniform Push
 {
@@ -88,10 +89,11 @@ layout(set = 0, binding = 1) uniform sampler2D Source;
 void main()
 {
     bool bypass = false;
-    float horizontal_count = 16.0;
 #ifdef OPTION_DEBUG
     bypass = config.AGC_BYPASS > 0.5;
-    horizontal_count = clamp(floor(config.AGC_HORIZONTAL_SAMPLES + 0.5), 1.0, 64.0);
+    float horizontal_count = clamp(floor(config.AGC_HORIZONTAL_SAMPLES + 0.5), 1.0, 64.0);
+#else
+    const float horizontal_count = 64.0;
 #endif  // OPTION_DEBUG
     FragColor = agc_sample(Source, config.SourceSize.xy,
         vTexCoord * config.OutputSize.xy, vClampState, vTimingMode, config.OriginalSize.xy, config.FrameCount,

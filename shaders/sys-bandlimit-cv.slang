@@ -26,7 +26,7 @@
 
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
-#include "menus/parameters/sys-rgb.inc"
+#include "menus/parameters/sys-bandlimit.inc"
 #include "include/common.inc"
 #include "include/dsp.inc"
 #include "include/contract.inc"

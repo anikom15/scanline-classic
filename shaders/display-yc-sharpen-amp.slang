@@ -1,6 +1,6 @@
 #version 450
 
-// Filename: sharpen.slang
+// Filename: display-yc-sharpen-amp.slang
 //
 // Copyright (C) 2025 W. M. Martinez
 //
@@ -17,14 +17,15 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Sharpness enhancement via dual bandpass filters
-// ------------------------------------------------
+// YC sharpness enhancement and display amplification
+// --------------------------------------------------
 // Input and output: luma in R, modulated chroma in G.
 //
 // Applies two zero-phase Gaussian bandpass filters to luma. Chroma remains
-// aligned with the center luma sample.
+// aligned with the center luma sample. Display gain and bias are applied to
+// both components after sharpening.
 
-#pragma name Sharpen
+#pragma name DisplayYCSharpenAmp
 #pragma format R16G16_SFLOAT
 
 #include "include/common.inc"
@@ -36,9 +37,11 @@
 
 #pragma include_optional "../config/options.cfg"
 #include "include/contract.inc"
+#include "include/region-select.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 #include "menus/parameters/user-common.inc"
+#include "menus/parameters/display-yc-amp.inc"
 
 
 #include "include/timing-profiles.inc"
@@ -56,6 +59,8 @@ layout(push_constant) uniform Push
     vec4 OutputSize;
     float OriginalFPS;
     float USER_SHARPNESS;
+    float DISPLAY_GAIN_Y;
+    float DISPLAY_GAIN_C;
     uint FrameCount;
     float FIELD_ODD;
     float REGION_SELECT_525;
@@ -74,6 +79,8 @@ layout(push_constant) uniform Push
 layout(std140, set = 0, binding = 0) uniform UBO
 {
     mat4 MVP;
+    float DISPLAY_BIAS_Y;
+    float DISPLAY_BIAS_C;
 
 } global;
 
@@ -92,6 +99,7 @@ layout(location = 3) out flat vec4 sharpness_params;  // (tap_count1, gain1, tap
 layout(location = 6) out flat float DataLength;
 layout(location = 7) out flat float StorageWidth;
 layout(location = 8) out flat float TextureFits;
+layout(location = 9) out flat vec2 ComponentGain;
 
 const float SHARPNESS_MAX_TAPS = float(SHARPEN_MAX_TAPS);
 const float SHARPNESS_PRIMARY_BANDWIDTH_HZ = 3.0e6;
@@ -112,6 +120,11 @@ void main()
     StorageWidth = contract_pixel_packed_width(DataLength);
     TextureFits = contract_pixel_texture_fits(config.SourceSize.xy, DataLength, StorageWidth) &&
         contract_pixel_texture_fits(config.OutputSize.xy, DataLength, StorageWidth) ? 1.0 : 0.0;
+    float chroma_color_lock = timingProfileMode < 0 ? uintBitsToFloat(0x7fc00000u)
+        : region_color_lock(contract_subcarrier_freq_hz(timingProfileMode), config.OriginalFPS,
+            config.REGION_SELECT_525, config.REGION_SELECT_625);
+    ComponentGain = vec2(db_to_linear(config.DISPLAY_GAIN_Y),
+        db_to_linear(config.DISPLAY_GAIN_C) * chroma_color_lock);
 
 #ifdef OPTION_CRISPY
     sharpness_filters = vec4(0.0);
@@ -162,8 +175,16 @@ layout(location = 3) flat in vec4 sharpness_params;  // (tap_count1, gain1, tap_
 layout(location = 6) flat in float DataLength;
 layout(location = 7) flat in float StorageWidth;
 layout(location = 8) flat in float TextureFits;
+layout(location = 9) flat in vec2 ComponentGain;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 2) uniform sampler2D Source;
+
+vec4 apply_display_yc_amp(vec4 sample_value)
+{
+    sample_value.r = ComponentGain.x * (sample_value.r + global.DISPLAY_BIAS_Y * 0.01);
+    sample_value.g = ComponentGain.y * (sample_value.g + global.DISPLAY_BIAS_C * 0.01);
+    return sample_value;
+}
 
 void main()
 {
@@ -183,13 +204,13 @@ void main()
     vec4 center_sample = fetch_input_sample(Source, config.SourceSize.xy, sample_index, storage_width, data_limit);
 
 #ifdef OPTION_CRISPY
-    FragColor = center_sample;
+    FragColor = apply_display_yc_amp(center_sample);
     return;
 #endif  // OPTION_CRISPY
 
 #ifdef OPTION_DEBUG
     if (DEBUG_SHARPEN_BYPASS >= 0.5) {
-        FragColor = center_sample;
+        FragColor = apply_display_yc_amp(center_sample);
         return;
     }
 #endif  // OPTION_DEBUG
@@ -254,5 +275,5 @@ void main()
     luma += bp_primary_gain * band_luma;
     luma += bp_secondary_gain * band2_luma;
 
-    FragColor = vec4(luma, center_sample.gba);
+    FragColor = apply_display_yc_amp(vec4(luma, center_sample.gba));
 }

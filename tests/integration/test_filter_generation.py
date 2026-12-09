@@ -220,20 +220,20 @@ class FilterGenerationIntegrationTests(unittest.TestCase):
             self.results()
 
     def test_sharpener_caps_follow_each_design_and_threshold(self):
-        shader = self.root / 'shaders' / 'sharpen.slang'
-        original = self.results()['sharpen.slang']
+        shader = self.root / 'shaders' / 'display-yc-sharpen-amp.slang'
+        original = self.results()['display-yc-sharpen-amp.slang']
         text = shader.read_text(encoding='utf-8')
         shader.write_text(text.replace(
             'SHARPNESS_PRIMARY_BANDWIDTH_HZ = 3.0e6',
             'SHARPNESS_PRIMARY_BANDWIDTH_HZ = 1.5e6'), encoding='utf-8')
-        changed = self.results()['sharpen.slang']
+        changed = self.results()['display-yc-sharpen-amp.slang']
         self.assertGreater(changed['primary Gaussian'], original['primary Gaussian'])
         self.assertEqual(changed['secondary Gaussian'], original['secondary Gaussian'])
         switched = text.replace(
             'gaussian_decay_time(emphasis2_sigma, FILTER_THRESHOLD_ANALOG)',
             'gaussian_decay_time(emphasis2_sigma, FILTER_THRESHOLD_DIGITAL)')
         shader.write_text(switched, encoding='utf-8')
-        changed = self.results()['sharpen.slang']
+        changed = self.results()['display-yc-sharpen-amp.slang']
         self.assertEqual(changed['primary Gaussian'], original['primary Gaussian'])
         self.assertGreater(changed['secondary Gaussian'], original['secondary Gaussian'])
         first = 'gaussian_decay_time(emphasis_sigma, FILTER_THRESHOLD_ANALOG)'
@@ -242,7 +242,7 @@ class FilterGenerationIntegrationTests(unittest.TestCase):
         self.assertEqual(switched.count(second), 1)
         swapped = switched.replace(first, 'TEMPORARY_CALL').replace(second, first)
         shader.write_text(swapped.replace('TEMPORARY_CALL', second), encoding='utf-8')
-        self.assertEqual(self.results()['sharpen.slang'], changed)
+        self.assertEqual(self.results()['display-yc-sharpen-amp.slang'], changed)
         shader.write_text(text.replace(
             'gaussian_decay_time(emphasis2_sigma, FILTER_THRESHOLD_ANALOG)',
             'gaussian_decay_time(emphasis2_sigma, 0.001)'), encoding='utf-8')
@@ -250,11 +250,11 @@ class FilterGenerationIntegrationTests(unittest.TestCase):
             self.results()
 
     def test_sharpener_cap_uses_working_not_display_reference(self):
-        baseline = self.results()['sharpen.slang']
+        baseline = self.results()['display-yc-sharpen-amp.slang']
         with patch('scripts.generate_filter_taps.DISPLAY_DSP_HZ', 16.0e6):
-            self.assertEqual(self.results()['sharpen.slang'], baseline)
+            self.assertEqual(self.results()['display-yc-sharpen-amp.slang'], baseline)
         with patch('scripts.generate_filter_taps.SYSTEM_DSP_HZ', 16.0e6):
-            changed = self.results()['sharpen.slang']
+            changed = self.results()['display-yc-sharpen-amp.slang']
         self.assertLess(changed['primary Gaussian'], baseline['primary Gaussian'])
         self.assertLess(changed['secondary Gaussian'], baseline['secondary Gaussian'])
 

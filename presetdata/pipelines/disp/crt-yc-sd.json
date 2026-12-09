@@ -1,13 +1,13 @@
 {
     "shaders" : {
-        "clamp-y" : "clamp-yc",
-        "sharpen" : "sharpen",
+        "clamp-y" : "display-clamp-yc",
+        "sharpen" : "display-yc-sharpen-amp",
         "limiter-yc" : "limiter-yc",
         "input" : "display-yc-demod",
-        "clamp-br" : "clamp-ybr",
+        "clamp-br" : "display-clamp-ybr",
         "filter" : "display-ybr-filter",
-        "limiter-rgb" : "limiter-rgb",
         "amp" : "display-rgb-amp",
+        "limiter-rgb" : "limiter-rgb",
         "linear" : "crt-linear",
         "frame" : "framev",
         "phosphor" : "phosphor-trichrome",

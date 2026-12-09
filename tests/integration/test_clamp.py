@@ -29,33 +29,30 @@ from timing.test_contract_timings import CPP_HEADER, cpp_shader_source
 
 class ClampTests(unittest.TestCase):
     def test_pipelines_use_domain_specific_clamps_without_feedback_aliases(self):
-        for pipeline, shader in (('crt-rgb-sd', 'clamp-rgb'), ('crt-rgb-vga', 'clamp-rgb-vga')):
+        for pipeline, shader in (('crt-rgb-sd', 'display-clamp-rgb'),
+                                 ('crt-rgb-vga', 'display-clamp-rgb-vga')):
             data = json.loads((ROOT / 'presetdata' / 'pipelines' / 'disp' / f'{pipeline}.json')
                               .read_text(encoding='utf-8'))
             stages = list(data['shaders'].items())
             self.assertEqual(stages[0], ('clamp', shader))
             self.assertNotIn('CLAMP_RGB_PIXEL_DOMAIN', data.get('parameters', {}))
+        for path in (ROOT / 'presetdata' / 'pipelines' / 'sys').glob('*.json'):
+            data = json.loads(path.read_text(encoding='utf-8'))
+            self.assertNotIn('sys-clamp', data['shaders'].values(), path.name)
+            self.assertNotIn('agc', data['shaders'].values(), path.name)
         yc = json.loads((ROOT / 'presetdata' / 'pipelines' / 'disp' / 'crt-yc-sd.json')
                         .read_text(encoding='utf-8'))
-        self.assertEqual(list(yc['shaders'].items())[0], ('clamp-y', 'clamp-yc'))
-        self.assertEqual(yc['shaders']['clamp-br'], 'clamp-ybr')
+        self.assertEqual(list(yc['shaders'].items())[0], ('clamp-y', 'display-clamp-yc'))
+        self.assertEqual(yc['shaders']['clamp-br'], 'display-clamp-ybr')
         self.assertLess(list(yc['shaders']).index('input'), list(yc['shaders']).index('clamp-br'))
         self.assertLess(list(yc['shaders']).index('clamp-br'), list(yc['shaders']).index('filter'))
         cv = json.loads((ROOT / 'presetdata' / 'pipelines' / 'disp' / 'crt-cv-sd.json')
                         .read_text(encoding='utf-8'))
-        self.assertEqual(list(cv['shaders'].items())[:2], [('input', 'display-cv'), ('clamp-y', 'clamp-yc')])
-        self.assertEqual(cv['shaders']['clamp-br'], 'clamp-ybr')
+        self.assertEqual(list(cv['shaders'].items())[:2],
+                         [('input', 'display-cv'), ('clamp-y', 'display-clamp-yc')])
+        self.assertEqual(cv['shaders']['clamp-br'], 'display-clamp-ybr')
         self.assertLess(list(cv['shaders']).index('demod'), list(cv['shaders']).index('clamp-br'))
         self.assertLess(list(cv['shaders']).index('clamp-br'), list(cv['shaders']).index('filter'))
-        for pipeline in ('rgb-ybr-cv-iq', 'rgb-yc-cv-iq', 'pce-cv-iq'):
-            data = json.loads((ROOT / 'presetdata' / 'pipelines' / 'sys' / f'{pipeline}.json')
-                              .read_text(encoding='utf-8'))
-            self.assertEqual(list(data['shaders'].items())[-2:],
-                             [('iq-cv', 'display-cv-rf-iq'), ('agc', 'agc')])
-        for pipeline in ('rgb-ybr-cv', 'rgb-yc-cv', 'pce-cv'):
-            data = json.loads((ROOT / 'presetdata' / 'pipelines' / 'sys' / f'{pipeline}.json')
-                              .read_text(encoding='utf-8'))
-            self.assertNotIn('agc', data['shaders'])
 
     def test_clamp_shader_compiles(self):
         compiler = shutil.which('glslangValidator')
@@ -69,8 +66,10 @@ class ClampTests(unittest.TestCase):
             return re.sub(r'(?m)^#include "([^"]+)"\s*$',
                           lambda match: expand(path.parent / match.group(1)), text)
 
-        for name in ('clamp-rgb', 'clamp-rgb-vga', 'clamp-yc', 'clamp-ybr',
-                     'agc', 'display-yc-demod', 'display-ybr-filter', 'display-ypbpr'):
+        for name in ('display-clamp-rgb', 'display-clamp-rgb-vga', 'display-clamp-yc',
+                     'display-clamp-ybr', 'sys-clamp',
+                     'agc', 'display-yc-demod', 'display-ybr-filter', 'display-ypbpr',
+                     'display-yc-sharpen-amp'):
             source = expand(ROOT / 'shaders' / f'{name}.slang')
             if name != 'display-yc-demod':
                 self.assertNotIn('ClampInputFeedback', source)
@@ -101,8 +100,9 @@ class ClampTests(unittest.TestCase):
             'rgb-ybr-cv': 'crt-cv-sd', 'rgb-ybr-cv-iq': 'crt-cv-sd',
             'pce-cv': 'crt-cv-sd', 'pce-cv-iq': 'crt-cv-sd',
         }
-        shaders = {'crt-rgb-sd': 'clamp-rgb.slang', 'crt-rgb-vga': 'clamp-rgb-vga.slang',
-                   'crt-yc-sd': 'clamp-yc.slang', 'crt-cv-sd': 'clamp-yc.slang'}
+        shaders = {'crt-rgb-sd': 'display-clamp-rgb.slang',
+                   'crt-rgb-vga': 'display-clamp-rgb-vga.slang',
+                   'crt-yc-sd': 'display-clamp-yc.slang', 'crt-cv-sd': 'display-clamp-yc.slang'}
         combinations = {}
         for path in (ROOT / 'presetdata' / 'input').rglob('*.json'):
             data = json.loads(path.read_text(encoding='utf-8'))
@@ -129,10 +129,11 @@ class ClampTests(unittest.TestCase):
                 self.assertEqual(len(presets), 1)
                 lines = presets[0].read_text(encoding='utf-8').splitlines()
                 self.assertTrue(any(line.startswith('shader') and shader in line for line in lines))
+                self.assertFalse(any(line.startswith('shader') and 'sys-clamp.slang' in line
+                                     for line in lines))
+                self.assertFalse(any(line.startswith('shader') and 'agc.slang' in line
+                                     for line in lines))
                 self.assertFalse(any(' = ClampInput' in line for line in lines))
-                if system.endswith('-iq'):
-                    self.assertTrue(any(line.startswith('shader') and 'agc.slang' in line for line in lines))
-                    self.assertFalse(any(' = AgcInput' in line for line in lines))
 
     def test_decoder_setup_compensates_gain_without_shifting_black(self):
         compiler = shutil.which('g++')

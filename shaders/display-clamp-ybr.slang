@@ -1,6 +1,6 @@
 #version 450
 
-// Filename: clamp-rgb-vga.slang
+// Filename: display-clamp-ybr.slang
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -17,9 +17,9 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Correct the independent RGB and sync DC offsets in a pixel-clock field.
+// Remove B-Y and R-Y offsets while passing luma through unchanged.
 
-#pragma name ClampRGBVGA
+#pragma name DisplayClampYBR
 #pragma format R16G16B16A16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
@@ -28,9 +28,9 @@
 #include "menus/parameters/sys-timing.inc"
 #include "include/clamp.inc"
 
-#pragma parameter DEBUG_CLAMP_RGB_HEADER " —— Debug RGB Clamp —— " 0.0 0.0 0.0 0.0
-#pragma parameter CLAMP_RGB_BYPASS "Bypass RGB clamp" 0.0 0.0 1.0 1.0
-#pragma parameter CLAMP_RGB_HORIZONTAL_SAMPLES "Horizontal samples" 16.0 1.0 32.0 1.0
+#pragma parameter DEBUG_CLAMP_YBR_HEADER " —— Debug YBR Clamp —— " 0.0 0.0 0.0 0.0
+#pragma parameter CLAMP_YBR_BYPASS "Bypass YBR clamp" 0.0 0.0 1.0 1.0
+#pragma parameter CLAMP_YBR_HORIZONTAL_SAMPLES "Horizontal samples" 16.0 1.0 32.0 1.0
 
 layout(push_constant) uniform Push
 {
@@ -45,8 +45,8 @@ layout(push_constant) uniform Push
     float REGION_SELECT_525;
     float REGION_SELECT_625;
 #ifdef OPTION_DEBUG
-    float CLAMP_RGB_BYPASS;
-    float CLAMP_RGB_HORIZONTAL_SAMPLES;
+    float CLAMP_YBR_BYPASS;
+    float CLAMP_YBR_HORIZONTAL_SAMPLES;
 #endif  // OPTION_DEBUG
 } config;
 
@@ -69,7 +69,7 @@ void main()
     vTimingMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS,
         config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
     vClampState = clamp_state(vTimingMode, config.OriginalSize.xy, config.SourceSize.xy,
-        config.OutputSize.xy, config.FrameCount, config.FIELD_ODD, 0.0);
+        config.OutputSize.xy, config.FrameCount, config.FIELD_ODD, DSP_SD_WORKING_FS / 1.0e6);
 }
 
 #pragma stage fragment
@@ -84,10 +84,10 @@ void main()
     bool bypass = false;
     float horizontal_count = 16.0;
 #ifdef OPTION_DEBUG
-    bypass = config.CLAMP_RGB_BYPASS > 0.5;
-    horizontal_count = clamp(floor(config.CLAMP_RGB_HORIZONTAL_SAMPLES + 0.5), 1.0, 32.0);
+    bypass = config.CLAMP_YBR_BYPASS > 0.5;
+    horizontal_count = clamp(floor(config.CLAMP_YBR_HORIZONTAL_SAMPLES + 0.5), 1.0, 32.0);
 #endif  // OPTION_DEBUG
-    FragColor = clamp_sample(Source, config.SourceSize.xy,
+    FragColor = clamp_chroma_sample(Source, config.SourceSize.xy,
         vTexCoord * config.OutputSize.xy, vClampState, vTimingMode, config.OriginalSize.xy, config.FrameCount,
-        bypass, false, horizontal_count);
+        bypass, horizontal_count);
 }

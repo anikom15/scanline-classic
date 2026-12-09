@@ -42,7 +42,7 @@ checks both the pixel-domain source and working-domain destination.
 `sys-yc-luma-filter.slang` - Gaussian or BW lowpass on Y
 `display-cv.slang` - Gaussian notch/bandpass and line-comb separation
 `display-yc-demod.slang` - PAL simple, delay-line, or adaptive chroma decoding
-`sharpen.slang` - dual Gaussian luma bandpass enhancement
+`display-yc-sharpen-amp.slang` - dual Gaussian luma bandpass enhancement and YC amplification
 `sys-cv-rf-iq.slang` / `display-cv-rf-iq.slang` - half-rate RF-envelope conversion and coherent demodulation
 `sys-iq-filter.slang` / `display-iq-filter.slang` - complex RF-envelope channel filters
 

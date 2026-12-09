@@ -331,9 +331,9 @@ def calculate_filter_taps(root):
         raise ValueError("Expected one Gaussian truncation threshold in display-cv.slang")
     composite_threshold = composite_calls[0][1]
 
-    rgb_menu = menus / 'sys-rgb.inc'
-    attenuation = _parameter(rgb_menu, 'SYS_FILTER_ATTEN')[1]
-    compensation = _parameter(rgb_menu, 'COMPENSATE_SINC_ROLLOFF')[0]
+    sys_bandlimit_menu = menus / 'sys-bandlimit.inc'
+    attenuation = _parameter(sys_bandlimit_menu, 'SYS_FILTER_ATTEN')[1]
+    compensation = _parameter(sys_bandlimit_menu, 'COMPENSATE_SINC_ROLLOFF')[0]
     if compensation < 0.0:
         raise ValueError("Invalid system RGB filter parameter range")
     cutoff = 0.5 * PIXEL_CLOCK_HZ
@@ -346,7 +346,7 @@ def calculate_filter_taps(root):
                                         rgb_butterworth_threshold, eps,
                                         guarded_sigma=False, clamp_cutoff=False,
                                         bypass_zero=False)
-    if _parameter(rgb_menu, 'SYS_FILTER_ATTEN')[0] + zoh_gain_db * compensation <= 3.0:
+    if _parameter(sys_bandlimit_menu, 'SYS_FILTER_ATTEN')[0] + zoh_gain_db * compensation <= 3.0:
         rgb_butterworth = max(rgb_butterworth, _butterworth_taps(
             cutoff, 3.0, PIXEL_CLOCK_HZ, rgb_butterworth_threshold, eps,
             guarded_sigma=False, clamp_cutoff=False, bypass_zero=False))
@@ -412,7 +412,7 @@ def calculate_filter_taps(root):
                                     _constant(display_component, 'KAISER_ATTEN_DB'))
     rgb_kaiser = _kaiser_taps(DISPLAY_DSP_HZ, rgb_transition,
                               _constant(display_rgb, 'KAISER_ATTEN_DB'))
-    sharpener = shaders / 'sharpen.slang'
+    sharpener = shaders / 'display-yc-sharpen-amp.slang'
     sharpener_calls = _gaussian_thresholds(sharpener, thresholds)
     sharpener_thresholds = dict(sharpener_calls)
     if len(sharpener_calls) != 2 or set(sharpener_thresholds) != {'emphasis_sigma', 'emphasis2_sigma'}:
@@ -441,7 +441,7 @@ def calculate_filter_taps(root):
          {'Kaiser': component_kaiser}),
         ('display-rgb-filter.slang', 'DISPLAY_RGB_FILTER_MAX_TAPS',
          {'Kaiser': rgb_kaiser}),
-        ('sharpen.slang', 'SHARPEN_MAX_TAPS',
+        ('display-yc-sharpen-amp.slang', 'SHARPEN_MAX_TAPS',
          {'primary Gaussian': primary, 'secondary Gaussian': secondary}),
         ('sys-cv-rf-iq.slang', 'CV_IQ_MAX_TAPS', {'Hilbert polyphase': len(iq_h)}),
     ]

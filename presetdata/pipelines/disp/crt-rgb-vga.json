@@ -1,9 +1,9 @@
 {
     "shaders" : {
-        "clamp" : "clamp-rgb-vga",
-        "limiter" : "limiter-rgb",
+        "clamp" : "display-clamp-rgb-vga",
         "input" : "display-rgb-vga-filter",
         "amp" : "display-rgb-amp",
+        "limiter" : "limiter-rgb",
         "linear" : "crt-linear",
         "frame" : "framev",
         "phosphor" : "phosphor-trichrome",
@@ -13,8 +13,8 @@
     },
     "options" : {
         "input" : {
-            "scale_type" : ["absolute", "source"],
-            "scale" : [2048, 1.0]
+            "scale_type" : ["absolute", "absolute"],
+            "scale" : [2048.0, 512.0]
         },
         "frame" : {
             "scale_type" : ["source", "absolute"],

@@ -4,6 +4,7 @@
         "special" : "famicom-rgb",
         "sync": "sys-sync",
         "noise-dac" : "noise-dac",
+        "noise-trace" : "noise-trace",
         "bandlimit" : "sys-bandlimit",
         "component" : "sys-ybr",
         "mod" : "sys-ybr-yc",

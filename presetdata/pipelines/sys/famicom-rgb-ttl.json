@@ -2,19 +2,12 @@
     "shaders" : {
         "frame" : "frameh",
         "special" : "famicom-rgb",
-        "sync" : "sys-sync",
-        "noise-dac" : "noise-dac",
-        "amp" : "sys-rgb-amp",
-        "bandlimit" : "sys-bandlimit"
+        "sync" : "sys-sync"
     },
     "options" : {
         "frame" : {
             "scale_type" : ["absolute", "absolute"],
             "scale" : [2048.0, 2048.0]
-        },
-        "bandlimit" : {
-            "scale_type" : ["absolute", "absolute"],
-            "scale" : [1024.0, 1024.0]
         }
     }
 }

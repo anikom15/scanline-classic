@@ -303,6 +303,9 @@ These settings represent design parameters that are fixed to the display and can
 
 ### RF Input
 
+The AGC shader is experimental and retained for reference; release preset
+pipelines do not use it.
+
 RF paths apply composite AGC after demodulation, before composite separation.
 It averages guarded sync and porch samples from the current and previous lines
 of the current field, as for the clamp. It scales composite voltage so

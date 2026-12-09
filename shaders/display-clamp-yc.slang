@@ -1,6 +1,6 @@
 #version 450
 
-// Filename: clamp-rgb.slang
+// Filename: display-clamp-yc.slang
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -17,10 +17,10 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Correct the independent RGB and sync DC offsets in a packed signal field.
+// Clamp luma and its embedded sync without changing modulated chroma.
 
-#pragma name ClampRGB
-#pragma format R16G16B16A16_SFLOAT
+#pragma name DisplayClampYC
+#pragma format R16G16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
 
@@ -28,9 +28,9 @@
 #include "menus/parameters/sys-timing.inc"
 #include "include/clamp.inc"
 
-#pragma parameter DEBUG_CLAMP_RGB_HEADER " —— Debug RGB Clamp —— " 0.0 0.0 0.0 0.0
-#pragma parameter CLAMP_RGB_BYPASS "Bypass RGB clamp" 0.0 0.0 1.0 1.0
-#pragma parameter CLAMP_RGB_HORIZONTAL_SAMPLES "Horizontal samples" 16.0 1.0 32.0 1.0
+#pragma parameter DEBUG_CLAMP_YC_HEADER " —— Debug Y/C Clamp —— " 0.0 0.0 0.0 0.0
+#pragma parameter CLAMP_YC_BYPASS "Bypass Y/C clamp" 0.0 0.0 1.0 1.0
+#pragma parameter CLAMP_YC_HORIZONTAL_SAMPLES "Horizontal samples" 16.0 1.0 32.0 1.0
 
 layout(push_constant) uniform Push
 {
@@ -45,8 +45,8 @@ layout(push_constant) uniform Push
     float REGION_SELECT_525;
     float REGION_SELECT_625;
 #ifdef OPTION_DEBUG
-    float CLAMP_RGB_BYPASS;
-    float CLAMP_RGB_HORIZONTAL_SAMPLES;
+    float CLAMP_YC_BYPASS;
+    float CLAMP_YC_HORIZONTAL_SAMPLES;
 #endif  // OPTION_DEBUG
 } config;
 
@@ -84,10 +84,10 @@ void main()
     bool bypass = false;
     float horizontal_count = 16.0;
 #ifdef OPTION_DEBUG
-    bypass = config.CLAMP_RGB_BYPASS > 0.5;
-    horizontal_count = clamp(floor(config.CLAMP_RGB_HORIZONTAL_SAMPLES + 0.5), 1.0, 32.0);
+    bypass = config.CLAMP_YC_BYPASS > 0.5;
+    horizontal_count = clamp(floor(config.CLAMP_YC_HORIZONTAL_SAMPLES + 0.5), 1.0, 32.0);
 #endif  // OPTION_DEBUG
     FragColor = clamp_sample(Source, config.SourceSize.xy,
         vTexCoord * config.OutputSize.xy, vClampState, vTimingMode, config.OriginalSize.xy, config.FrameCount,
-        bypass, false, horizontal_count);
+        bypass, true, horizontal_count);
 }

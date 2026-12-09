@@ -72,9 +72,6 @@ layout(push_constant) uniform Push
     float REGION_SELECT_525;
     float REGION_SELECT_625;
     float DISPLAY_STOPBAND_C;
-    float DISPLAY_GAIN_Y;
-    float DISPLAY_GAIN_C;
-    float DISPLAY_BIAS_Y;
     float USER_MONOCHROME;
 #ifdef OPTION_DEBUG
     float DISPLAY_COMPONENT_FILTER_BYPASS;
@@ -93,7 +90,6 @@ layout(push_constant) uniform Push
 layout(std140, set = 0, binding = 0) uniform UBO
 {
     mat4 MVP;
-    float DISPLAY_BIAS_C;
 
 } global;
 
@@ -104,11 +100,6 @@ layout(std140, set = 0, binding = 0) uniform UBO
 #endif  // OPTION_DEBUG
 
 #define DISPLAY_STOPBAND_C config.DISPLAY_STOPBAND_C
-
-#define DISPLAY_GAIN_Y config.DISPLAY_GAIN_Y
-#define DISPLAY_GAIN_C config.DISPLAY_GAIN_C
-#define DISPLAY_BIAS_Y config.DISPLAY_BIAS_Y
-#define DISPLAY_BIAS_C global.DISPLAY_BIAS_C
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
@@ -122,8 +113,6 @@ layout(location = 12) flat out float InputDataLength;
 layout(location = 13) flat out float OutputDataLength;
 layout(location = 14) flat out double InputFrameWidth;
 layout(location = 15) flat out double OutputFrameWidth;
-layout(location = 16) flat out vec3 componentGain;
-layout(location = 17) flat out vec3 componentBias;
 layout(location = 18) flat out float DeskewSampleRatio;
 layout(location = 19) flat out float LineCarryClocksOut;
 layout(location = 20) flat out float ClockFactorOut;
@@ -138,10 +127,12 @@ void main()
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
     int timingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
+    vec3 componentGain;
+    vec3 componentBias;
     display_component_frame(timingProfileMode, config.OriginalSize, config.SourceSize, config.OutputSize,
         config.FrameCount, config.FIELD_ODD, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625,
         DISPLAY_CUTOFF_Y, DISPLAY_STOPBAND_Y, DISPLAY_CUTOFF_C, DISPLAY_STOPBAND_C,
-        DISPLAY_GAIN_Y, DISPLAY_GAIN_C, DISPLAY_BIAS_Y, DISPLAY_BIAS_C, true,
+        0.0, 0.0, 0.0, 0.0, false,
         yfilt, cfilt, pfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
         InputFrameWidth, OutputFrameWidth, componentGain, componentBias, DeskewSampleRatio,
         LineCarryClocksOut, ClockFactorOut, InputPackedWidth, InputTextureFits,
@@ -158,8 +149,6 @@ layout(location = 12) flat in float InputDataLength;
 layout(location = 13) flat in float OutputDataLength;
 layout(location = 14) flat in double InputFrameWidth;
 layout(location = 15) flat in double OutputFrameWidth;
-layout(location = 16) flat in vec3 componentGain;
-layout(location = 17) flat in vec3 componentBias;
 layout(location = 18) flat in float DeskewSampleRatio;
 layout(location = 19) flat in float LineCarryClocksOut;
 layout(location = 20) flat in float ClockFactorOut;
@@ -183,7 +172,7 @@ void main()
 #endif
     FragColor = display_component_sample(Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         yfilt, cfilt, pfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
-        InputFrameWidth, OutputFrameWidth, componentGain, componentBias, DeskewSampleRatio,
+        InputFrameWidth, OutputFrameWidth, vec3(1.0), vec3(0.0), DeskewSampleRatio,
         LineCarryClocksOut, ClockFactorOut, InputPackedWidth, InputTextureFits, BaseFrameWidthOut,
         vRasterPattern, vRasterExceptions, RGB_TO_Y_601, false, true,
         BW_MODE, config.USER_MONOCHROME, component_bypass, filter_bypass, deskew_bypass);
