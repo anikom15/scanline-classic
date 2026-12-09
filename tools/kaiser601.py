@@ -57,6 +57,7 @@ def design_kaiser_fir(cutoff_mhz, stopband_mhz, sample_rate_mhz, atten_db=40, ta
     return taps, h, beta
 
 def plot_response(cutoff_mhz, stopband_mhz, sample_rate_mhz):
+    """Plot the designed Kaiser filter's impulse and frequency responses."""
     taps, h, beta_used = design_kaiser_fir(
         cutoff_mhz, stopband_mhz, sample_rate_mhz,
         atten_db=args.attenuation, taps_override=getattr(args, 'taps', None))

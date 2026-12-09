@@ -75,6 +75,7 @@ def prepare_out_folder(verbose=False):
             if verbose:
                 print(f"Copying {src} to {dst}")
             def ignore_prototypes(directory, names):
+                """Exclude IDE-only shader prototypes from the copied output."""
                 if dirname == 'shaders' and directory == os.path.join(src, 'include'):
                     return {'filter-taps.inc', 'rf-taps.inc', 'rf-cheb-taps.inc', 'timing-profiles.inc',
                             'timing-raster-position.inc', 'timing-presentation.inc'}.intersection(names)
@@ -161,6 +162,7 @@ def run_presetgen(verbose=False, jobs=1):
             json.dump(config, config_file)
 
         def run_one(infile):
+            """Generate one preset using the staged shader tree."""
             cmd = [
                 python_exec, os.path.join(ROOT, 'external', 'presetgen', 'presetgen.py'),
                 '--input', infile,

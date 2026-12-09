@@ -4,6 +4,7 @@ import sys
 
 
 def swap_hex_digits(value):
+    """Swap the bytes of a four-digit hexadecimal token."""
     value = value.strip()
     if len(value) != 4 or any(digit not in string.hexdigits for digit in value):
         raise ValueError("Input must be exactly four hexadecimal digits.")

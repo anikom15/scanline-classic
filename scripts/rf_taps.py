@@ -237,6 +237,7 @@ def group_delay(taps, omega, step=1.0e-4):
 
 
 def _allpass_delay(pole, omega):
+    """Return the first-order all-pass group delay at angular frequency omega."""
     r = abs(pole)
     return (1.0 - r * r) / (1.0 - 2.0 * r * math.cos(omega - cmath.phase(pole)) + r * r)
 
@@ -272,10 +273,12 @@ def chebyshev_equalizer(taps, region, fs_mhz):
     delays = [group_delay(taps, w) for w in omegas]
 
     def poles(x):
+        """Convert unconstrained optimizer values into bounded complex poles."""
         return [cmath.rect(CHEB_EQ_MAX_RADIUS / (1.0 + math.exp(-x[2 * i])), x[2 * i + 1])
                 for i in range(CHEB_EQ_SECTIONS)]
 
     def residuals(x):
+        """Measure each equalized delay's deviation from the mean."""
         total = [d + sum(_allpass_delay(p, w) for p in poles(x)) for d, w in zip(delays, omegas)]
         mean = sum(total) / len(total)
         return [t - mean for t in total]
@@ -385,6 +388,7 @@ def chebyshev_tables(fs_mhz, threshold):
 
 
 def _vec4(values):
+    """Format four numerical coefficients as a GLSL vec4 constructor."""
     return 'vec4(' + ', '.join(f'{v:.9e}' for v in values) + ')'
 
 

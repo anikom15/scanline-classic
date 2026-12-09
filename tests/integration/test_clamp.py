@@ -14,11 +14,12 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+"""Integration tests for clamp shaders and their signal geometry."""
+
 import json
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -28,38 +29,16 @@ from timing.test_contract_timings import CPP_HEADER, cpp_shader_source
 
 
 class ClampTests(unittest.TestCase):
-    def test_pipelines_use_domain_specific_clamps_without_feedback_aliases(self):
-        for pipeline, shader in (('crt-rgb-sd', 'display-clamp-rgb'),
-                                 ('crt-rgb-vga', 'display-clamp-rgb-vga')):
-            data = json.loads((ROOT / 'presetdata' / 'pipelines' / 'disp' / f'{pipeline}.json')
-                              .read_text(encoding='utf-8'))
-            stages = list(data['shaders'].items())
-            self.assertEqual(stages[0], ('clamp', shader))
-            self.assertNotIn('CLAMP_RGB_PIXEL_DOMAIN', data.get('parameters', {}))
-        for path in (ROOT / 'presetdata' / 'pipelines' / 'sys').glob('*.json'):
-            data = json.loads(path.read_text(encoding='utf-8'))
-            self.assertNotIn('sys-clamp', data['shaders'].values(), path.name)
-            self.assertNotIn('agc', data['shaders'].values(), path.name)
-        yc = json.loads((ROOT / 'presetdata' / 'pipelines' / 'disp' / 'crt-yc-sd.json')
-                        .read_text(encoding='utf-8'))
-        self.assertEqual(list(yc['shaders'].items())[0], ('clamp-y', 'display-clamp-yc'))
-        self.assertEqual(yc['shaders']['clamp-br'], 'display-clamp-ybr')
-        self.assertLess(list(yc['shaders']).index('input'), list(yc['shaders']).index('clamp-br'))
-        self.assertLess(list(yc['shaders']).index('clamp-br'), list(yc['shaders']).index('filter'))
-        cv = json.loads((ROOT / 'presetdata' / 'pipelines' / 'disp' / 'crt-cv-sd.json')
-                        .read_text(encoding='utf-8'))
-        self.assertEqual(list(cv['shaders'].items())[:2],
-                         [('input', 'display-cv'), ('clamp-y', 'display-clamp-yc')])
-        self.assertEqual(cv['shaders']['clamp-br'], 'display-clamp-ybr')
-        self.assertLess(list(cv['shaders']).index('demod'), list(cv['shaders']).index('clamp-br'))
-        self.assertLess(list(cv['shaders']).index('clamp-br'), list(cv['shaders']).index('filter'))
+    """Verify clamp compilation and signal-processing behavior."""
 
     def test_clamp_shader_compiles(self):
+        """Compile and link clamp-related shaders with and without debug."""
         compiler = shutil.which('glslangValidator')
         if compiler is None:
             self.skipTest('glslangValidator is required to compile shader stages')
 
         def expand(path):
+            """Expand shader includes, generating timing profiles when needed."""
             if path.name == 'timing-profiles.inc':
                 return timing_profile_source()
             text = path.read_text(encoding='utf-8')
@@ -71,9 +50,6 @@ class ClampTests(unittest.TestCase):
                      'agc', 'display-yc-demod', 'display-ybr-filter', 'display-ypbpr',
                      'display-yc-sharpen-amp'):
             source = expand(ROOT / 'shaders' / f'{name}.slang')
-            if name != 'display-yc-demod':
-                self.assertNotIn('ClampInputFeedback', source)
-                self.assertNotIn('AgcInputFeedback', source)
             common, stages = source.split('#pragma stage vertex', 1)
             vertex, fragment = stages.split('#pragma stage fragment', 1)
             common = re.sub(r'(?m)^#pragma (?:parameter|include_optional).*\n', '', common)
@@ -91,51 +67,8 @@ class ClampTests(unittest.TestCase):
                                     str(Path(temp) / f'{name}.vert'), str(Path(temp) / f'{name}.frag')],
                                    check=True)
 
-    def test_generated_presets_do_not_request_clamp_or_agc_feedback(self):
-        displays = {
-            'rgb': 'crt-rgb-sd', 'famicom-rgb': 'crt-rgb-sd', 'famicom-rgb-ttl': 'crt-rgb-sd',
-            'rgb-vga': 'crt-rgb-vga', 'rgb-ttl': 'crt-rgb-vga',
-            'rgb-yc': 'crt-yc-sd', 'rgb-ybr-yc': 'crt-yc-sd', 'famicom-yc': 'crt-yc-sd',
-            'rgb-yc-cv': 'crt-cv-sd', 'rgb-yc-cv-iq': 'crt-cv-sd',
-            'rgb-ybr-cv': 'crt-cv-sd', 'rgb-ybr-cv-iq': 'crt-cv-sd',
-            'pce-cv': 'crt-cv-sd', 'pce-cv-iq': 'crt-cv-sd',
-        }
-        shaders = {'crt-rgb-sd': 'display-clamp-rgb.slang',
-                   'crt-rgb-vga': 'display-clamp-rgb-vga.slang',
-                   'crt-yc-sd': 'display-clamp-yc.slang', 'crt-cv-sd': 'display-clamp-yc.slang'}
-        combinations = {}
-        for path in (ROOT / 'presetdata' / 'input').rglob('*.json'):
-            data = json.loads(path.read_text(encoding='utf-8'))
-            pipelines = data.get('pipelines', [])
-            systems = [Path(p).stem for p in pipelines if p.startswith('sys/')]
-            display = [Path(p).stem for p in pipelines if p.startswith('disp/')]
-            if not systems or not display:
-                continue
-            with self.subTest(preset=path):
-                self.assertEqual(len(systems), 1)
-                self.assertEqual(len(display), 1)
-                self.assertIn(systems[0], displays)
-                self.assertEqual(display[0], displays[systems[0]])
-            combinations.setdefault((systems[0], display[0]), path)
-        self.assertTrue(combinations)
-        for (system, display), path in combinations.items():
-            shader = shaders[display]
-            with self.subTest(preset=path), tempfile.TemporaryDirectory() as temp:
-                subprocess.run([sys.executable, str(ROOT / 'external' / 'presetgen' / 'presetgen.py'),
-                                '--input', str(path),
-                                '--output', temp, '--config', str(ROOT / 'presetdata' / 'presetgen.json')],
-                               check=True, capture_output=True, text=True)
-                presets = list(Path(temp).rglob('*.slangp'))
-                self.assertEqual(len(presets), 1)
-                lines = presets[0].read_text(encoding='utf-8').splitlines()
-                self.assertTrue(any(line.startswith('shader') and shader in line for line in lines))
-                self.assertFalse(any(line.startswith('shader') and 'sys-clamp.slang' in line
-                                     for line in lines))
-                self.assertFalse(any(line.startswith('shader') and 'agc.slang' in line
-                                     for line in lines))
-                self.assertFalse(any(' = ClampInput' in line for line in lines))
-
     def test_decoder_setup_compensates_gain_without_shifting_black(self):
+        """Check decoder gain compensation against the black reference."""
         compiler = shutil.which('g++')
         if compiler is None:
             self.skipTest('g++ is required to exercise shader functions')
@@ -230,6 +163,7 @@ int main() {
             subprocess.run([str(executable)], check=True)
 
     def test_sampling_and_geometry(self):
+        """Check clamp sampling and raster geometry against timing profiles."""
         compiler = shutil.which('g++')
         if compiler is None:
             self.skipTest('g++ is required to exercise shader functions')

@@ -26,30 +26,35 @@ FILTER_THRESHOLD_ANALOG = 0.01
 
 
 def gaussian(x: np.ndarray, sigma: float) -> np.ndarray:
+    """Evaluate the Gaussian, using a unit-width impulse for nonpositive sigma."""
     if sigma <= 0.0:
         return np.where((x >= -0.5) & (x < 0.5), 1.0, 0.0)
     return np.exp(-(x * x) / (2.0 * sigma * sigma))
 
 
 def gaussian_sigma(cutoff_freq_norm: float, cutoff_atten_db: float) -> float:
+    """Calculate sigma for a normalized cutoff and attenuation in dB."""
     if cutoff_freq_norm <= 0.0 or cutoff_atten_db <= 0.0:
         return 0.0
     return np.sqrt(0.1 * cutoff_atten_db * np.log(10.0)) / (2.0 * PI * cutoff_freq_norm)
 
 
 def gaussian_decay_time(sigma: float, threshold: float) -> float:
+    """Return the distance at which a Gaussian reaches the threshold."""
     if sigma <= 0.0 or threshold >= 1.0:
         return 0.0
     return sigma * np.sqrt(-2.0 * np.log(threshold))
 
 
 def tap_count_from_sigma(sigma: float, threshold: float = FILTER_THRESHOLD_ANALOG) -> int:
+    """Return the odd tap count covering the Gaussian tail threshold."""
     radius = gaussian_decay_time(sigma, threshold)
     taps = int(2.0 * np.ceil(radius) + 1.0)
     return max(taps, 1)
 
 
 def db_targets(sharpness_0_to_1: float) -> tuple[float, float]:
+    """Map normalized sharpness to primary and secondary gain targets in dB."""
     s = np.clip(sharpness_0_to_1, 0.0, 1.0)
     t_low = np.clip(s / 0.5, 0.0, 1.0)
     t_high = np.clip((s - 0.5) / 0.5, 0.0, 1.0)
@@ -65,6 +70,7 @@ def db_targets(sharpness_0_to_1: float) -> tuple[float, float]:
 
 
 def build_sharpener_kernel(sample_rate_mhz: float, sharpness_percent: float) -> tuple[np.ndarray, np.ndarray]:
+    """Build the combined sharpener FIR and return its design parameters."""
     fs_hz = sample_rate_mhz * 1e6
 
     emphasis_center_hz = 3.0e6
@@ -128,6 +134,7 @@ def build_sharpener_kernel(sample_rate_mhz: float, sharpness_percent: float) -> 
 
 
 def freq_response_db(h: np.ndarray, sample_rate_mhz: float, n_fft: int = 16384) -> tuple[np.ndarray, np.ndarray]:
+    """Return FFT frequency bins in MHz and the corresponding magnitude in dB."""
     fs_hz = sample_rate_mhz * 1e6
     H = np.fft.rfft(h, n=n_fft)
     freqs_hz = np.fft.rfftfreq(n_fft, d=1.0 / fs_hz)

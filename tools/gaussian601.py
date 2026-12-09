@@ -20,6 +20,7 @@ import matplotlib.pyplot as plt
 # Gaussian sigma calculation as in common.inc
 # samplerate in MHz, cutoff_freq in MHz, attenuation in dB
 def gaussian_sigma(samplerate, cutoff_freq, cutoff_atten_db):
+    """Calculate Gaussian sigma from MHz sample/cutoff rates and attenuation in dB."""
     PI = np.pi
     LN10 = np.log(10)
     # Normalized cutoff frequency
@@ -32,6 +33,7 @@ def gaussian_sigma(samplerate, cutoff_freq, cutoff_atten_db):
 
 # Gaussian tap count as in common.inc
 def gaussian_taps(sigma, threshold):
+    """Calculate an odd tap count from sigma and the tail threshold."""
     if sigma <= 0.0 or threshold >= 1.0:
         return 0
     x = 2.0 * np.sqrt(-2.0 * sigma * sigma * np.log(threshold))
@@ -40,6 +42,7 @@ def gaussian_taps(sigma, threshold):
 
 # Gaussian kernel
 def gaussian_kernel(sigma, taps):
+    """Return a normalized, centered Gaussian kernel."""
     center = taps // 2
     x = np.arange(taps) - center
     kernel = np.exp(-x**2 / (2 * sigma**2))
@@ -47,6 +50,7 @@ def gaussian_kernel(sigma, taps):
     return kernel
 
 def plot_response(samplerate, cutoff_freq, cutoff_atten_db, threshold=0.01):
+    """Plot the Gaussian response with and without zero-order-hold attenuation."""
     # Compute ZOH gain at cutoff
     zoh_samplerate = 2 * cutoff_freq
     zoh_gain_at_cutoff = np.abs(np.sinc(cutoff_freq / zoh_samplerate))

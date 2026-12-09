@@ -131,6 +131,10 @@ details. The timing suite covers selection, geometry, phase and raster
 boundaries, but not every possible input combination or actual GPU execution.
 See [the testing plan](doc/TESTING_PLAN.md) for verified gaps and priorities.
 
+Python functions and methods in the root scripts, `scripts/`, and `tools/`
+require nonempty docstrings, including nested and asynchronous functions;
+`main` is exempt. The unit suite checks this requirement.
+
 Timing profiles are defined in `presetdata/timing-profiles.json`; `build.py`
 validates them and generates `out/shaders/include/timing-profiles.inc`. Profile ID 0
 means no profile is implemented; its bounded fallback is not a timing reference.

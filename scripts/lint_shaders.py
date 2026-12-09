@@ -1896,6 +1896,7 @@ def check_transitive_options_order(path: Path, lines: list[str], issues: list[Li
     stack: set[Path] = set()
 
     def scan(current: Path, source: list[str], options_seen: bool, anchor: int | None) -> bool:
+        """Follow includes in order and track whether options have been loaded."""
         current = current.resolve()
         stack.add(current)
         for idx, line in enumerate(strip_comments_lines(source), 1):

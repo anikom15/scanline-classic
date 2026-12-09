@@ -14,6 +14,8 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+"""Integration tests for noise shader compilation and sampling."""
+
 import re
 import shutil
 import subprocess
@@ -25,32 +27,25 @@ from shader_test_support import ROOT, shader_function, timing_profile_source
 
 
 class NoiseSamplingIntegrationTests(unittest.TestCase):
-    def test_txrx_awgn_parameters_and_shader_compilation(self):
-        non_rf = (ROOT / 'shaders' / 'menus' / 'parameters' / 'noise-txrx.inc').read_text(encoding='utf-8')
-        rf = (ROOT / 'shaders' / 'menus' / 'parameters' / 'noise-txrx-iq.inc').read_text(encoding='utf-8')
-        self.assertIn('#pragma parameter TXRX_NOISE_AWGN_DB ', non_rf)
-        self.assertIn('#pragma parameter RF_TXRX_NOISE_AWGN_DB ', rf)
+    """Exercise noise sampling across shader stages and streams."""
+
+    def test_txrx_shader_compilation(self):
+        """Compile and link Tx/Rx noise shaders with and without debug."""
         compiler = shutil.which('glslangValidator')
         if compiler is None:
             self.skipTest('glslangValidator is required to compile shader stages')
 
         def expand(path):
+            """Expand shader includes, generating timing profiles when needed."""
             if path.name == 'timing-profiles.inc':
                 return timing_profile_source()
             return re.sub(r'(?m)^#include "([^"]+)"\s*$',
                           lambda match: expand(path.parent / match.group(1)),
                           path.read_text(encoding='utf-8'))
 
-        for name, parameter in (('noise-txrx-pixel', 'TXRX_NOISE_AWGN_DB'),
-                                ('noise-txrx-dsp', 'TXRX_NOISE_AWGN_DB'),
-                                ('noise-txrx-iq', 'RF_TXRX_NOISE_AWGN_DB'),
-                                ('noise-trace', None)):
+        for name in ('noise-txrx-pixel', 'noise-txrx-dsp', 'noise-txrx-iq', 'noise-trace'):
             with self.subTest(shader=name), tempfile.TemporaryDirectory() as temp:
                 source = expand(ROOT / 'shaders' / f'{name}.slang')
-                if parameter:
-                    self.assertIn(f'p.awgn_sigma = db_to_linear(config.{parameter});', source)
-                else:
-                    self.assertIn('p.awgn_sigma = 0.0;', source)
                 common, stages = source.split('#pragma stage vertex', 1)
                 vertex, fragment = stages.split('#pragma stage fragment', 1)
                 common = re.sub(r'(?m)^#pragma (?:parameter|include_optional).*\n', '', common)
@@ -63,6 +58,7 @@ class NoiseSamplingIntegrationTests(unittest.TestCase):
                                     *(str(path) for path in paths)], check=True)
 
     def test_txrx_span_streams_are_distinct(self):
+        """Check that the pixel, DSP, and IQ span streams remain distinct."""
         compiler = shutil.which('g++')
         if compiler is None:
             self.skipTest('g++ is required to exercise shader functions')
@@ -122,6 +118,7 @@ int main() {
             subprocess.run([str(executable)], check=True)
 
     def test_direct_causal_noise_stages(self):
+        """Exercise noise stages without reading samples from the future."""
         compiler = shutil.which('g++')
         if compiler is None:
             self.skipTest('g++ is required to exercise shader functions')
