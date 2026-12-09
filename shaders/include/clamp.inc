@@ -197,8 +197,8 @@ bool clamp_reference(sampler2D source, vec2 source_size, float index,
     return true;
 }
 
-vec4 clamp_sample(sampler2D source, vec2 source_size, vec2 pixel,
-    ClampState state, int mode, vec2 original_size, uint frame, bool bypass, bool luma_only,
+vec4 clamp_sample_components(sampler2D source, vec2 source_size, vec2 pixel,
+    ClampState state, int mode, vec2 original_size, uint frame, bool bypass, vec4 offset_mask,
     float horizontal_count)
 {
     if ((bypass ? state.texture_fits : state.valid) < 0.5)
@@ -214,7 +214,24 @@ vec4 clamp_sample(sampler2D source, vec2 source_size, vec2 pixel,
         state, mode, original_size.x, frame, horizontal_count, false, offset))
         return vec4(1.0, 0.0, 1.0, 1.0);
     vec4 input_value = fetch_input_sample(source, source_size, index, state.packed_width, state.data_length - 1.0);
-    return luma_only ? vec4(input_value.r - offset.r, input_value.gba) : input_value - offset;
+    return input_value - offset * offset_mask;
+}
+
+vec4 clamp_sample(sampler2D source, vec2 source_size, vec2 pixel,
+    ClampState state, int mode, vec2 original_size, uint frame, bool bypass, bool luma_only,
+    float horizontal_count)
+{
+    vec4 offset_mask = luma_only ? vec4(1.0, 0.0, 0.0, 0.0) : vec4(1.0);
+    return clamp_sample_components(source, source_size, pixel, state, mode, original_size,
+        frame, bypass, offset_mask, horizontal_count);
+}
+
+vec4 clamp_chroma_sample(sampler2D source, vec2 source_size, vec2 pixel,
+    ClampState state, int mode, vec2 original_size, uint frame, bool bypass,
+    float horizontal_count)
+{
+    return clamp_sample_components(source, source_size, pixel, state, mode, original_size,
+        frame, bypass, vec4(0.0, 1.0, 1.0, 0.0), horizontal_count);
 }
 
 #endif  // CLAMP_INC

@@ -25,7 +25,7 @@
 // Demodulates the chroma channel from a real subcarrier.  The sample rate
 // must be high enough to avoid aliasing from mixer images.
 
-#pragma name DisplaySVideoDemod
+#pragma name DisplayYCDemod
 #pragma format R16G16B16A16_SFLOAT
 
 #include "include/common.inc"

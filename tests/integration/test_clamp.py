@@ -37,10 +37,16 @@ class ClampTests(unittest.TestCase):
             self.assertNotIn('CLAMP_RGB_PIXEL_DOMAIN', data.get('parameters', {}))
         yc = json.loads((ROOT / 'presetdata' / 'pipelines' / 'disp' / 'crt-yc-sd.json')
                         .read_text(encoding='utf-8'))
-        self.assertEqual(list(yc['shaders'].items())[0], ('clamp', 'clamp-yc'))
+        self.assertEqual(list(yc['shaders'].items())[0], ('clamp-y', 'clamp-yc'))
+        self.assertEqual(yc['shaders']['clamp-br'], 'clamp-ybr')
+        self.assertLess(list(yc['shaders']).index('input'), list(yc['shaders']).index('clamp-br'))
+        self.assertLess(list(yc['shaders']).index('clamp-br'), list(yc['shaders']).index('filter'))
         cv = json.loads((ROOT / 'presetdata' / 'pipelines' / 'disp' / 'crt-cv-sd.json')
                         .read_text(encoding='utf-8'))
-        self.assertEqual(list(cv['shaders'].items())[:2], [('input', 'display-cv'), ('clamp', 'clamp-yc')])
+        self.assertEqual(list(cv['shaders'].items())[:2], [('input', 'display-cv'), ('clamp-y', 'clamp-yc')])
+        self.assertEqual(cv['shaders']['clamp-br'], 'clamp-ybr')
+        self.assertLess(list(cv['shaders']).index('demod'), list(cv['shaders']).index('clamp-br'))
+        self.assertLess(list(cv['shaders']).index('clamp-br'), list(cv['shaders']).index('filter'))
         for pipeline in ('rgb-ybr-cv-iq', 'rgb-yc-cv-iq', 'pce-cv-iq'):
             data = json.loads((ROOT / 'presetdata' / 'pipelines' / 'sys' / f'{pipeline}.json')
                               .read_text(encoding='utf-8'))
@@ -63,7 +69,8 @@ class ClampTests(unittest.TestCase):
             return re.sub(r'(?m)^#include "([^"]+)"\s*$',
                           lambda match: expand(path.parent / match.group(1)), text)
 
-        for name in ('clamp-rgb', 'clamp-rgb-vga', 'clamp-yc', 'agc', 'display-yc-demod'):
+        for name in ('clamp-rgb', 'clamp-rgb-vga', 'clamp-yc', 'clamp-ybr',
+                     'agc', 'display-yc-demod', 'display-ybr-filter', 'display-ypbpr'):
             source = expand(ROOT / 'shaders' / f'{name}.slang')
             if name != 'display-yc-demod':
                 self.assertNotIn('ClampInputFeedback', source)
@@ -251,7 +258,8 @@ int main() {
                 'vec2 clamp_horizontal_window(',
                 'vec2 clamp_sample_window(', 'float clamp_choose_sample(',
                 'vec2 clamp_sample_taps(', 'ClampState clamp_state(',
-                'vec4 clamp_read_samples(', 'bool clamp_reference(')]
+                'vec4 clamp_read_samples(', 'bool clamp_reference(',
+                'vec4 clamp_sample_components(', 'vec4 clamp_chroma_sample(')]
         )
         sample = shader_function(clamp, 'vec4 clamp_sample(').replace(
             'vec4(input_value.r - offset.r, input_value.gba)',
@@ -598,6 +606,8 @@ int main() {
     if (!fetches.empty()) throw std::runtime_error("overlapping normal guards admitted samples");
     constant_fixture=true;
     check_vec(clamp_sample(1,vec2(2048,2048),pixel,state,mode,vec2(256,224),2),vec4(0));
+    check_vec(clamp_chroma_sample(1,vec2(2048,2048),pixel,state,mode,vec2(256,224),
+                                  2,false,16.0f),vec4(0.25f,0,0,0.25f));
     check_vec(clamp_sample(1,vec2(2048,2048),pixel,state,mode,vec2(256,224),
                            2,false,true,16.0f),vec4(0,0.25f,0.25f,0.25f));
     check_vec(clamp_sample(1,vec2(2048,2048),pixel,state,mode,vec2(256,224),

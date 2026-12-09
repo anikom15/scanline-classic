@@ -469,7 +469,7 @@ def generate_filter_taps(root, output_dir=None):
         cap = max(designs.values())
         detail = ', '.join(f'{name} {count}' for name, count in designs.items())
         if shader == 'display-component-filter.inc':
-            detail += '; display-ypbpr.slang and display-yc-filter.slang'
+            detail += '; display-ypbpr.slang and display-ybr-filter.slang'
         print(f"  {shader}: {cap} ({detail})", flush=True)
         lines.append(f'const int {symbol} = {cap};')
     threshold = _constant(Path(root) / 'shaders' / 'include' / 'common.inc', 'FILTER_THRESHOLD_ANALOG')

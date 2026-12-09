@@ -78,17 +78,22 @@ vec2 modulate_sys_component_yc(vec3 component, float sample_index, float sample_
     if (fsc == 0.0)
         return vec2(luma, 0.0);
 
-    component.g *= 0.492111;
-    component.b *= 0.877283;
+    const float U_SCALE = 0.492111;
+    const float V_SCALE = 0.877283;
     float gdiff = svideo > 0.5 ? 1.0 : 1.0 - dgain * pow(component.r, 2.0);
     float pdiff = svideo > 0.5 ? 0.0 : (PI / 180.0) * dphase * pow(component.r, 2.0);
     vec2 carrier = sys_yc_carrier(sample_index, fsc, fs, initial_phase, iq_phase, pdiff, carrier_shape);
     float pal_v_sign = 1.0 - 2.0 * floor(mod(sample_y, 2.0)) * pal;
+    float leakage = carrier_leakage / sqrt(U_SCALE * U_SCALE + V_SCALE * V_SCALE);
+    component.g += leakage;
+    component.b += leakage;
     component.g /= sqrt(iq_gain);
     component.b *= sqrt(iq_gain);
+    component.g *= U_SCALE;
+    component.b *= V_SCALE;
     float chroma = gdiff * dot(mix(1.0, 0.925, encoder_setup) * component.gb,
         vec2(carrier.x, pal_v_sign * carrier.y));
-    return vec2(luma, chroma + carrier_leakage * carrier.y);
+    return vec2(luma, chroma);
 }
 
 // Digital YC3 uses unscaled color differences, not analog U/V coefficients.

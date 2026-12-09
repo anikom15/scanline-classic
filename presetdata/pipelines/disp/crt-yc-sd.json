@@ -1,10 +1,11 @@
 {
     "shaders" : {
-        "clamp" : "clamp-yc",
+        "clamp-y" : "clamp-yc",
         "sharpen" : "sharpen",
         "limiter-yc" : "limiter-yc",
         "input" : "display-yc-demod",
-        "filter" : "display-yc-filter",
+        "clamp-br" : "clamp-ybr",
+        "filter" : "display-ybr-filter",
         "limiter-rgb" : "limiter-rgb",
         "amp" : "display-rgb-amp",
         "linear" : "crt-linear",

@@ -1,6 +1,6 @@
 #version 450
 
-// Filename: display-yc-filter.slang
+// Filename: display-ybr-filter.slang
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -31,7 +31,7 @@
 // applied, the signal is decoded to RGB, and the final RGB amplifier plus
 // blue-only toggle are applied.
 
-#pragma name DisplaySVideo
+#pragma name DisplayYBRFilter
 #pragma format R16G16B16A16_SFLOAT
 
 #include "include/color.inc"

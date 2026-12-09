@@ -191,9 +191,13 @@ int main() {
     near(pal.r, 0.925f * 0.575f); near(pal.g, 0); near(pal.b, 0.925f * 0.3f);
     vec3 distorted = modulate_sys_component_yc3(input, 0, 0, 1, 16, 0, 0, 0, 1);
     near(distorted.b, -0.3f * (1.0f + 1.0f/3.0f + 1.0f/5.0f + 1.0f/7.0f));
-    vec2 analog = modulate_sys_component_yc(input, 0, 0, 1, 16, 0, 0.1f, 1, 0,
-                                             0.2f, 0, 0, 0, 0, 0);
-    near(analog.x, 0.5f); near(analog.y, -0.3f * 0.877283f * 0.95f + 0.1f);
+    float leakage = 0.1f / sqrt(0.492111f*0.492111f + 0.877283f*0.877283f);
+    vec2 analog_v = modulate_sys_component_yc(input, 0, 0, 1, 16, 0, 0.1f, 4, 0,
+                                               0.2f, 0, 0, 0, 0, 0);
+    near(analog_v.x, 0.5f); near(analog_v.y, (-0.3f * 2.0f + leakage * 2.0f) * 0.877283f * 0.95f);
+    vec2 analog_u = modulate_sys_component_yc(input, 4, 0, 1, 16, 0, 0.1f, 4, 0,
+                                               0.2f, 0, 0, 0, 0, 0);
+    near(analog_u.x, 0.5f); near(analog_u.y, (0.4f / 2.0f + leakage / 2.0f) * 0.492111f * 0.95f);
     vec2 svideo = modulate_sys_component_yc(input, 4, 0, 1, 16, 0, 0, 4, 0,
                                              0.2f, 45, 0, 0, 1, 0);
     near(svideo.y, 0.4f * 0.492111f / 2.0f);

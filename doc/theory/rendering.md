@@ -160,9 +160,11 @@ This follows the Slang guidance that complex pipelines should keep conversions i
 
 Treat source as normalized video signal levels, then model console/transport/decoder behavior.
 
-The system Y/C modulator models carrier leakage as an unmodulated cosine-axis
-subcarrier, using the selected carrier shape and without PAL line alternation.
-Its dB setting specifies the fundamental's amplitude relative to unit voltage.
+The system Y/C modulator injects carrier leakage into both U and V before their
+respective chroma coefficients are applied. The injected component is normalized
+by the U/V coefficient magnitudes so its dB setting specifies the combined
+fundamental amplitude relative to unit voltage. It follows the selected carrier
+shape and PAL line alternation.
 
 - **Pass 1**: `frameh.slang` (horizontal framing in signal path)
 - **Pass 2**: `famicom-special.slang` (Famicom output waveform synthesis)
@@ -179,6 +181,9 @@ Its dB setting specifies the fundamental's amplitude relative to unit voltage.
 ### 2) Direct display processing (display-side analog conditioning)
 
 Model the display electronics that condition decoded RGB before light conversion.
+
+In S-video display pipelines, clamp B-Y and R-Y after Y/C demodulation and
+before `display-ybr-filter`; the filter then deskews and converts to RGB.
 
 - **Pass 10**: `display-rgb-bandlimit.slang` (display RGB amp/bandlimit/cutoff)
 - **Pass 11**: `limiter.slang` (voltage limiter + sharpness + colorimetry controls in display-signal context)
