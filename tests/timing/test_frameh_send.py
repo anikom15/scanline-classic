@@ -69,6 +69,9 @@ class FrameHSendTests(unittest.TestCase):
                         self.assertFalse(reflected.get('textures', []))
                     else:
                         self.assertIn(('vTexCoord', 0), inputs)
+                        if name == 'send-timing':
+                            self.assertFalse(reflected.get('textures', []))
+                            self.assertNotIn('FrameTimeDelta', source)
                         if name in ('send-system-setup', 'send-display-setup'):
                             self.assertEqual({item['name'] for item in reflected.get('textures', [])}, {'Timing'})
             for name in ('sys-sync', 'noise-dac', 'noise-txrx-dsp', 'sys-ybr-yc3-pixel',
@@ -206,6 +209,17 @@ class FrameHSendTests(unittest.TestCase):
         )
         sender_main = shader_function(sender.split('#pragma stage fragment', 1)[1], 'void main()')
         sender_main = sender_main.replace('void main()', 'void send_record()')
+        sender_vertex = shader_function(sender.split('#pragma stage vertex', 1)[1], 'void main()')
+        sender_vertex = (sender_vertex.replace('void main()', 'void select_sender_mode()')
+                         .replace('    gl_Position = global.MVP * Position;\n', '')
+                         .replace('    vTexCoord = TexCoord;\n', '')
+                         .replace('config.OriginalSize.xy', 'config.OriginalSize.xy()')
+                         .replace('config.FIELD_ODD', 'FIELD_ODD')
+                         .replace('ivec2(0)', 'ivec2(0, 0)')
+                         .replace('vec2(exception)', 'float(exception.x), float(exception.y)'))
+        sender_vertex = re.sub(
+            r'(?<![\w.])(\d+\.\d+(?:[eE][+-]?\d+)?)(lf)?\b',
+            lambda match: match.group(1) + ('' if match.group(2) else 'f'), sender_vertex)
         send_functions = '\n'.join(shader_function(send_source, signature) for signature in (
             'vec4 timing_send_frameh_record(', 'bool timing_send_valid(', 'vec4 timing_send_field_rates(',
             'vec4 timing_send_encode_double(', 'double timing_send_decode_double(',
@@ -340,9 +354,10 @@ int vTimingProfileMode;
 NoiseDACState vNoiseState;
 vec4 vRasterPattern;
 ivec2 vRasterExceptions;
-struct { vec4 OriginalSize, SourceSize, SumSize, OutputSize, TimingSize, SystemSetupSize; uint FrameCount;
+struct { vec4 OriginalSize, SourceSize, SumSize, OutputSize, TimingSize, SystemSetupSize;
+         uint FrameCount;
          float FIELD_ODD, PHASE_ZERO, OriginalFPS, TIMING_SEND_ENABLE;
-         float ENCODER_SETUP, REGION_SELECT_525, CARRIER_SHAPE;
+         float ENCODER_SETUP, REGION_SELECT_525, REGION_SELECT_625, TIMING_PROFILE, TIMING_MODE, CARRIER_SHAPE;
          float DEBUG_PAL, DEBUG_SYS_COMPONENT_YC_BYPASS, SYS_FILTER_TYPE, SYS_CV_BANDLIMIT_BYPASS;
          float TXRX_NOISE_FEEDBACK_DB, TXRX_NOISE_XTALK_DB, TXRX_NOISE_AWGN_DB;
          float TXRX_NOISE_BYPASS, TXRX_NOISE_VIEW_MAG_DELTAV, TXRX_NOISE_MAG_DELTAV_MIP_LOD;
@@ -441,6 +456,17 @@ int main() {
     float width, height, fps, explicit_mode, output_width, output_height, source_width, source_height;
     uint frame;
     int profile;
+    config.OriginalSize = vec4(282, 242, 0, 0);
+    config.TIMING_PROFILE = 6;
+    for (float fps : {59.94f, 60.05444f})
+    for (float selection : {0.0f, 1.0f, 2.0f}) {
+        config.OriginalFPS = fps;
+        config.TIMING_MODE = selection;
+        select_sender_mode();
+        int expected_mode = timing_profile_select(6, vec2(282, 242), fps, 0, 0, selection);
+        if (vFrameH.mode != expected_mode)
+            throw std::runtime_error("sender did not use profile mode selection");
+    }
     config.OutputSize = vec4(11, 1, 0, 0);
     for (int candidate = 0; candidate <= MODE_COUNT; ++candidate)
     for (float h : {223.0f, 224.0f, 225.0f, 479.0f, 480.0f, 481.0f, 576.0f})
@@ -617,11 +643,11 @@ int main() {
         bandlimit_ok = bandlimit_ok && bandlimit_calls == 0
             && FragColor.x == 1 && FragColor.y == 0 && FragColor.z == 1 && FragColor.w == 1;
         setup_records[0].x = 2;
-        records[0].x = 1008;
+        records[0].x = 1012;
         render_bandlimit();
         bandlimit_ok = bandlimit_ok && bandlimit_calls == 0
             && FragColor.x == 1 && FragColor.y == 0 && FragColor.z == 1 && FragColor.w == 1;
-        records[0].x = 1009;
+        records[0].x = 1013;
         config.TimingSize.x = 10;
         render_bandlimit();
         bandlimit_ok = bandlimit_ok && bandlimit_calls == 0
@@ -673,10 +699,10 @@ int main() {
         render_txrx();
         txrx_ok = txrx_ok && txrx_calls == 0 && FragColor.x == 1 && FragColor.z == 1;
         records[5].y = saved_exception_count;
-        records[0].x = 1008;
+        records[0].x = 1012;
         render_txrx();
         txrx_ok = txrx_ok && txrx_calls == 0 && FragColor.x == 1 && FragColor.z == 1;
-        records[0].x = 1009;
+        records[0].x = 1013;
         config.TimingSize.x = 10;
         render_txrx();
         txrx_ok = txrx_ok && txrx_calls == 0 && FragColor.x == 1 && FragColor.z == 1;
@@ -728,10 +754,10 @@ int main() {
         render_yc3();
         yc3_ok = yc3_ok && FragColor.x == 1 && FragColor.y == 0 && FragColor.z == 1 && FragColor.w == 1;
         records[5].y = saved_count;
-        records[0].x = 1008;
+        records[0].x = 1012;
         render_yc3();
         yc3_ok = yc3_ok && FragColor.x == 1 && FragColor.y == 0 && FragColor.z == 1 && FragColor.w == 1;
-        records[0].x = 1009;
+        records[0].x = 1013;
         NoiseDACState old_noise = compute_noise_state(mode);
         noise_dac_read_timing();
         bool noise_ok = old_noise.frame_width == vNoiseState.frame_width
@@ -757,15 +783,15 @@ int main() {
             && actual.pattern.y == expected.pattern.y && actual.pattern.z == expected.pattern.z
             && actual.pattern.w == expected.pattern.w && actual.exceptions.x == expected.exceptions.x
             && actual.exceptions.y == expected.exceptions.y;
-        records[0].x = 1008;
+        records[0].x = 1012;
         bool invalid_header = frameh_read_state().texture_fits == 0;
         noise_dac_read_timing();
         noise_ok = noise_ok && vNoiseState.texture_fits == 0;
-        records[0].x = 1009;
+        records[0].x = 1013;
         config.TimingSize.x = 10;
         noise_dac_read_timing();
         noise_ok = noise_ok && vNoiseState.texture_fits == 0;
-        records[0].x = 1008;
+        records[0].x = 1012;
         config.SourceSize.x = 10;
         bool invalid_size = frameh_read_state().texture_fits == 0;
         vFrameH = expected;
@@ -920,7 +946,7 @@ int main() {
                               + '\n' + noise_reader + '\n' + yc3_main + '\n' + bandlimit_main
                               + '\n' + shader_function(dsp, 'int dyadic_max_lod(') + '\n' + legacy_txrx_frame
                               + '\n' + txrx_frame + '\n' + txrx_main
-                              + '\n' + sender_main + '\n' + read_state + main.replace(
+                              + '\n' + sender_vertex + '\n' + sender_main + '\n' + read_state + main.replace(
                                   'MODE_COUNT', str(sum(len(p['modes']) for p in data['profiles']))),
                               encoding='utf-8')
             for options in ([], ['-DOPTION_CRISPY=1']):
@@ -1024,14 +1050,14 @@ const int DISPLAY_COMPOSITE_MAX_TAPS=TEST_TAP_LIMIT;
 float uintBitsToFloat(uint) { return std::numeric_limits<float>::quiet_NaN(); }
 int Timing=1;
 ivec2 timing_size(11,1);
-vec4 header(1009,1,0,0), source_signal(0.125f,0,3579545,0), FragColor;
+vec4 header(1013,1,0,0), source_signal(0.125f,0,3579545,0), FragColor;
 vec3 geometry{100,10,32000000};
 vec2 vTexCoord;
 struct { vec4 OutputSize=vec4(6,1,0,0); float OriginalFPS, DISPLAY_BANDPASS_WIDTH,
     REGION_SELECT_525, REGION_SELECT_625, DECODER_SETUP, DEBUG_PAL; } config;
 #define OPTION_DEBUG
 ivec2 textureSize(int, int) { return timing_size; }
-bool timing_send_valid(int, vec2 size) { return size.x==11 && size.y==1 && header.x==1009; }
+bool timing_send_valid(int, vec2 size) { return size.x==11 && size.y==1 && header.x==1013; }
 vec4 texelFetch(int, ivec2, int) { return header; }
 vec4 timing_send_yc_signal(int) { return source_signal; }
 vec3 timing_send_working_geometry(int) { return geometry; }
@@ -1054,9 +1080,9 @@ int main() {
         }
         std::cout << '\n';
     }
-    header.x=1008; vTexCoord=vec2(0,0); render();
+    header.x=1012; vTexCoord=vec2(0,0); render();
     if (FragColor.x!=0) return 1;
-    header.x=1009; source_signal.z=-1; render();
+    header.x=1013; source_signal.z=-1; render();
     if (FragColor.x!=0) return 2;
     source_signal.z=0; geometry.z=0; render();
     if (FragColor.x!=0) return 3;
@@ -1350,7 +1376,7 @@ ivec2 textureSize(int sampler,int) { return sampler==Timing ? timing_size : setu
 bool timing_send_valid(int sampler,vec2 size) { return sampler==Timing && size.x==11 && size.y==1; }
 vec3 timing_send_working_geometry(int) { return {DataLength,StorageWidth,Fs}; }
 vec4 texelFetch(int sampler,ivec2 p,int) {
-    if (sampler==Timing) return vec4(1009,1,0,0);
+    if (sampler==Timing) return vec4(1013,1,0,0);
     if (sampler==DisplaySetup && p.x>=0 && p.x<5) return records[p.x];
     throw std::runtime_error("incorrect sampler");
 }
@@ -1704,7 +1730,7 @@ int main() {
         float active_top=mode>0 ? timing_profile_active_top(mode,
             height/(s.interlaced>0.5f ? 2.0f : 1.0f), timing_profile_top_blank_lines(mode,0)) : 0;
         double working_width=contract_working_frame_width(mode,32);
-        BeamFrame actual=beam_frame_from_timing(vec4(1009,float(mode),s.width,s.height),
+        BeamFrame actual=beam_frame_from_timing(vec4(1013,float(mode),s.width,s.height),
             vec4(s.interlaced,s.field,s.clocks,s.factor),vec4(0,0,0,s.full_height),
             s.placement,working_width,active_top,original,source,aspect);
         float mask,ow,oh,fh,il,output_width,output_height;
@@ -1824,14 +1850,14 @@ int main() {
     config.OriginalAspect=1.25f; config.ASPECT=1; config.DEFLECTION_ANGLE=11;
     config.S_CORRECTION_V=12; config.BEAM_BLOOM=13; config.BEAM_FOCUS=14;
     config.GEOMETRY_BYPASS=1; config.BEAM_FILTER_TYPE=2;
-    records[0]=vec4(1009,1,1364,262);
+    records[0]=vec4(1013,1,1364,262);
     records[1]=vec4(0,0,0,4); records[2]=vec4(0,0,0,262);
     records[3]=vec4(170,0,0,0); records[6]=vec4(0,0,0,19);
     records[8]=timing_send_encode_double(2000); records[9]=vec4(0,0,32000000,0);
     render_beam(); require(render_calls==1 && FragColor.x==0.1f);
     auto invalid=[]() { render_beam(); require(error() && render_calls==1); };
     timing_size.x=10; invalid(); timing_size.x=11;
-    records[0].x=1008; invalid(); records[0].x=1009;
+    records[0].x=1012; invalid(); records[0].x=1013;
     records[0].y=0.5f; invalid(); records[0].y=1;
     records[0].z=0; invalid(); records[0].z=1364;
     records[0].w=std::numeric_limits<float>::quiet_NaN(); invalid(); records[0].w=262;
@@ -1896,12 +1922,12 @@ FrameHState payload;
 KaiserFilter yfilt{0.1f,9,2,1},cfilt{0.2f,11,2,1};
 double input_width=2000.5;
 vec3 geometry(500000,1024,32000000);
-float version=1009,pixel_rate=20000000;
+float version=1013,pixel_rate=20000000;
 int sample_calls=0;
 struct { vec2 SourceSize=vec2(1024,1024),OutputSize=vec2(2048,512);
     float BW_MODE=2,USER_MONOCHROME=1,DISPLAY_COMPONENT_BYPASS=0,
     DISPLAY_COMPONENT_FILTER_BYPASS=0,DESKEW_BYPASS=0; } config;
-bool timing_send_valid(int sampler,vec2 size) { return sampler==Timing && size.x==11 && size.y==1 && version==1009; }
+bool timing_send_valid(int sampler,vec2 size) { return sampler==Timing && size.x==11 && size.y==1 && version==1013; }
 vec4 texelFetch(int,ivec2,int) { return vec4(version,float(payload.mode),0,0); }
 FrameHState timing_send_read_frameh(int,vec2,FrameHState) { return payload; }
 ivec2 timing_send_raster_exception(int) { return ivec2(17,-4); }
@@ -1947,8 +1973,8 @@ int main() {
     config.DISPLAY_COMPONENT_BYPASS=1; config.DISPLAY_COMPONENT_FILTER_BYPASS=0.25f;
     config.DESKEW_BYPASS=0.75f;
     render(); if (sample_calls!=1 || FragColor.x!=0.2f) throw std::runtime_error("missing component sample");
-    version=1008; render(); if (!error() || sample_calls!=1) throw std::runtime_error("accepted stale timing");
-    version=1009; mock_timing_size.x=10; render(); if (!error()) throw std::runtime_error("accepted timing size");
+    version=1012; render(); if (!error() || sample_calls!=1) throw std::runtime_error("accepted stale timing");
+    version=1013; mock_timing_size.x=10; render(); if (!error()) throw std::runtime_error("accepted timing size");
     mock_timing_size.x=11; payload.mode=-1; render(); if (!error()) throw std::runtime_error("accepted mode");
     payload.mode=22; payload.exceptions.y=2; render(); if (!error()) throw std::runtime_error("accepted span");
     payload.exceptions=ivec2(7,1); geometry.z=0; render(); if (!error()) throw std::runtime_error("accepted rate");
@@ -2035,7 +2061,7 @@ vec2 vTexCoord(0.25f,0.75f),mock_timing_size(11,1);
 vec3 vn(2,3,4), vtau(0.03f,0.05f,0.08f), luma_weights(0.2f,0.7f,0.1f);
 vec4 FragColor, source_color(0.1f,0.3f,0.5f,0.4f), feedback_color(20,50,8,0.9f);
 vec4 rates(60,240,1,1);
-float version=1009;
+float version=1013;
 int feedback_reads=0, timing_reads=0;
 struct { float PHOSPHOR_BYPASS=0; } config;
 vec4 texture(int sampler,vec2 tex) {
@@ -2102,10 +2128,10 @@ int main() {
     config.PHOSPHOR_BYPASS=1; version=0; feedback_reads=0; timing_reads=0;
     render(); equal(FragColor,source_color);
     if (feedback_reads || timing_reads) throw std::runtime_error("debug bypass reads extra textures");
-    config.PHOSPHOR_BYPASS=0; version=1009;
+    config.PHOSPHOR_BYPASS=0; version=1013;
 #endif
     feedback_reads=0; mock_timing_size.x=10; render(); error();
-    mock_timing_size.x=11; version=1008; render(); error(); version=1009;
+    mock_timing_size.x=11; version=1012; render(); error(); version=1013;
     rates.w=0; render(); error(); rates.w=1;
     rates.w=std::numeric_limits<float>::quiet_NaN(); render(); error(); rates.w=1;
     rates.y=0; render(); error();
@@ -2228,6 +2254,8 @@ int main() {
                     self.assertIn('phosphor-trichrome.slang', shader_stages[beam_index - 1])
                 self.assertIn('TIMING_SEND_ENABLE = 1.0', prototype)
                 self.assertNotIn('TIMING_SEND_ENABLE = 1.0', legacy)
+                self.assertNotIn('TIMING_DELTA_ONLY', prototype)
+                self.assertNotIn('TIMING_DELTA_ONLY', legacy)
             subprocess.run([
                 sys.executable, str(script), '--input',
                 str(ROOT / 'presetdata' / 'input' / 'professional' / 'generic-svideo.json'),

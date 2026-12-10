@@ -20,11 +20,11 @@
 #ifndef TIMING_SEND_INC
 #define TIMING_SEND_INC
 
-// Version 1009 adds beam's active top placement.
+// Version 1013 removes delivery timing history.
 vec4 timing_send_frameh_record(FrameHState state, vec2 sync_dimensions, ivec2 exception, int record)
 {
     if (record == 0)
-        return vec4(1009.0, float(state.mode), state.width, state.height);
+        return vec4(1013.0, float(state.mode), state.width, state.height);
     if (record == 1)
         return vec4(state.interlaced, state.field, state.clocks, state.factor);
     if (record == 2)
@@ -41,7 +41,7 @@ vec4 timing_send_frameh_record(FrameHState state, vec2 sync_dimensions, ivec2 ex
 bool timing_send_valid(sampler2D timing, vec2 size)
 {
     return size.x == 11.0 && size.y == 1.0
-        && texelFetch(timing, ivec2(0, 0), 0).x == 1009.0;
+        && texelFetch(timing, ivec2(0, 0), 0).x == 1013.0;
 }
 
 // Field and subframe rates followed by their respective validity flags.

@@ -2,7 +2,7 @@
 
 ## Goal and scope
 
-Prototype a feedback-backed timing texture for the PC Engine composite
+Prototype a timing texture for the PC Engine composite
 (`pceav`) pipeline. One timing pass selects the mode and publishes a
 field-specific contract; consumers use that contract, not frontend timing
 uniforms or generated timing profiles, for timing calculations. Expensive
@@ -18,8 +18,7 @@ existing presets available until the prototype is proven.
 
 The `pceav-send` consumer and professional presets insert `send-timing`
 immediately before the existing `frameh` shader. `Timing` publishes an
-eleven-texel RGBA32F snapshot using the existing profile selection and
-calculations. FrameH reads it from `Source` and samples image content from
+11-texel RGBA32F snapshot. FrameH reads it from `Source` and samples image content from
 `Original`. A three-texel `SystemSetup` send immediately before bandlimit
 reads the `Timing` alias and publishes a validity header and bandlimit filter
 design plus the DSP noise LOD limit without copying timing records. Bandlimit reads the `Timing`,
@@ -33,7 +32,7 @@ supplies the timing send. The prototype `sys-sync`, `noise-dac`, and
 Existing presets use the corresponding `legacy-*` shaders.
 The send selects its output record from interpolated `TexCoord` and
 `OutputSize`, keeping both required Slang vertex inputs active without
-using `gl_FragCoord`. Version 1009 carries the current field rate and its
+using `gl_FragCoord`. Version 1013 carries the current field rate and its
 subframe rate (computed independently using the contract), sync dimensions,
 the horizontal clamp porch end, one raster exception, pixel-domain YC phase
 and rates, PAL selection, working-domain geometry, profile horizontal
@@ -45,6 +44,13 @@ payload versions. The current catalog needs at most one exception per field;
 the new sync shader reports unsupported larger spans in magenta rather than
 misreading them. Regenerate the prototype preset and shaders together.
 
+`Timing` uses the existing profile selector, including `OriginalFPS` for
+automatic selection and region resolution; explicit `TIMING_MODE` overrides
+it. The tested delivery delta was too volatile for reliable mode selection,
+so no delta or timing feedback is used. If a core reports a fixed
+`OriginalFPS` when switching PC Engine modes, the mode must be selected
+explicitly until another reliable source is available.
+
 YC modulation and noise rendering are separated from profile-based frame
 setup. The prototype YC3 and DSP noise shaders reuse their signal math without
 importing the generated catalog; regional encoder setup remains based on
@@ -53,9 +59,8 @@ descriptor from `Timing`, reads its LOD limit from `SystemSetup`, and checks
 the actual input and output allocations.
 
 This is scaffolding, not the finished timing system: the single FrameH shader
-still compiles its legacy profile path and raster helpers, and no estimator or
-feedback is implemented yet. In particular, `FrameTimeDelta` does not affect
-mode selection. Other prototype image passes no longer include the generated
+still compiles its legacy profile path and raster helpers. Other prototype
+image passes no longer include the generated
 profile catalog. The target below describes later work, not functionality
 already delivered.
 
@@ -88,14 +93,31 @@ skips, duplication, stalls, speed changes or subframe behavior. A stable
 display-paced delta might make the two modes indistinguishable regardless of
 filtering.
 
-Before relying on delta detection, capture representative `FrameTimeDelta`,
-`FrameCount`, subframe values, source sizes and independently known game/core
-mode transitions in RetroArch, with vsync, frame delay, fast-forward and
-subframes varied. Record distributions, missed frames and transition latency.
-If the modes cannot be separated reliably, keep explicit `TIMING_MODE` and
-profile selection usable; do not claim automatic switching works. A
-core-specific preset can be a last resort, but cannot distinguish modes that
-the frontend never exposes.
+Testing found the delivery delta too volatile for useful mode resolution.
+Explicit `TIMING_MODE` remains available; automatic switching cannot be
+assumed when the frontend does not expose a reliable mode signal.
+
+## Performance comparison
+
+The prototype adds three draws and render targets: `Timing` (11 x 1),
+`SystemSetup` (3 x 1), and `DisplaySetup` (6 x 1). Their RGBA32F payloads
+total 320 bytes before allocation and alignment overhead. The extra pass
+boundaries, resource dependencies and per-fragment texture reads and
+validation have GPU- and driver-dependent costs.
+
+The sends centralize profile-derived state and some filter designs, reducing
+catalog use in consumers and potentially shader compilation complexity.
+However, legacy consumers often computed uniform-only setup in vertex shaders,
+so moving those values to fragment texture reads is not inherently faster.
+Timing mode selection and FrameH state are again computed in the sender's
+vertex stage, without the delta experiment's feedback and per-fragment
+selection work.
+
+In the user's tests neither architecture was a bottleneck; the downstream mask
+shader had the highest pressure. This is not a measured speedup for either
+path. Fixed pass overhead or texture reads could become more visible at other
+resolutions or with a lighter mask; compare GPU pass timings and cold/warm
+shader compilation on representative hardware before drawing conclusions.
 
 ## Pipeline and texture semantics
 
@@ -119,7 +141,6 @@ Original -> Menu -> send-timing -> send-system-setup -> send-display-setup
   \                                      -> send-presentation-setup -> FrameH -> ... -> output
    \-------------------------------------------------------------------^
                                       timing/setup textures -> consumers
-                       TimingFeedback -----> Timing
 ```
 
 The three setup sends are a proposed **initial grouping**, not a claim that
@@ -150,11 +171,9 @@ in the target RetroArch drivers. Preserve existing `CRTLinearFeedback` and
 ### 1. `Timing` — required
 
 Inputs: profile and mode parameters, original image size, field and subframe
-identifiers, region controls, `OriginalFPS`, optional `FrameTimeDelta`, and
-`TimingFeedback`. In the target design this is the **only pass** including
-the generated timing profile catalog and selecting profile modes. Separate the rate used by
-automatic mode rules from `OriginalFPS` used for 525/625 region selection and
-regional remapping. An explicit `TIMING_MODE` overrides automatic detection.
+identifiers, region controls and `OriginalFPS`. In the target design this is
+the **only pass** including the generated timing profile catalog and selecting
+profile modes. An explicit `TIMING_MODE` overrides automatic selection.
 
 Publish a version/validity status and a coherent snapshot containing at least:
 
@@ -175,24 +194,7 @@ semantics; do not replace it with accumulated wall-clock continuity on a mode
 switch. Retain the current profile-0 fallback explicitly or mark it unsupported
 in the prototype; never imply that its legacy rate is profile-buffered.
 
-Feedback stores the previous selected/candidate mode, estimator state,
-confidence or sample count, validity and identifiers needed to detect a new
-source field. Initialize and reset on first use, profile/override changes,
-source discontinuity, invalid inputs, preset reload and other observed
-feedback invalidation. Do not let repeated rendering of one source field bias
-the estimate. Verify how the frontend advances feedback and subframe uniforms
-before choosing an update rule; if it cannot support one update per source
-field, report the limitation rather than assuming it does.
-
-Offer `Auto` (profile preference), `OriginalFPS`, and `FrameTimeDelta` as
-automatic-selection sources. Default existing profiles to `OriginalFPS`;
-only opt PC Engine into delta after the feasibility gate. Reject or flag
-unavailable/non-finite/implausible delta, startup transients, and unreliable
-delivery. Define the startup and loss-of-confidence policy explicitly, with a
-visible diagnostic; use a stable estimator and hysteresis rather than a single
-sample threshold. Measure actual switching latency and false positives.
-Whatever the selection source, publish the **profile field rate**, not the
-measured delivery rate. Derive subframe field rate from that rate and
+Publish the **profile field rate**, not the measured delivery rate. Derive subframe field rate from that rate and
 `TotalSubFrames`, with count and timing semantics verified in the frontend.
 
 ### 2. `SystemSetup` — prototype and proposed expansion
@@ -334,8 +336,7 @@ Choose representation per value and test its error budget:
   signedness, reconstruction and target driver behavior. Never assume
   arbitrary 16-bit float bit patterns, NaNs, or raw bitcasts survive.
 - Test boundary-sensitive widths and clock/phase calculations against exact
-  profile references before reducing precision. Estimator state also needs
-  enough precision that updates do not quantize to zero.
+  profile references before reducing precision.
 
 The existing [`raster-mapping.inc`](../shaders/include/raster-mapping.inc)
 directly reads the generated exception array, and helpers including
@@ -354,13 +355,12 @@ necessary for presets without a timing send.
 
 1. **Establish baseline.** Generate both current presets into the output
    directory; record pass graph, shader variants, compilation time, GPU timings,
-   resource counts and reference images. Capture delivery timing as described
-   above. Do not put generated shaders or presets in source history.
+   resource counts and reference images. Do not put generated shaders or presets in source history.
 2. **Prove the send mechanism.** Add a prototype-only `Timing` pass with a
-   fixed/explicit mode and feedback validity marker. Verify actual RetroArch
-   reflection, access to self-feedback, tiny float targets, field/subframe
+   fixed/explicit mode. Verify actual RetroArch
+   reflection, tiny float targets, field/subframe
    sequencing, reset, `Original`/`Menu` behavior, and image scaling. This
-   isolates topology problems from estimator problems.
+   isolates topology problems from selection problems.
 3. **Implement and test the snapshot and accessors.** Compare both PC Engine
    modes against JSON-derived reference clocks, field sizes, active placement,
    phase and rate. Test packing round trips, invalid inputs, large frame counts
@@ -372,13 +372,9 @@ necessary for presets without a timing send.
    source and output dimensions, texture fits, carrier/phase, clamp sampling,
    filter normalization, deskew, interlace/refresh and phosphor feedback.
    Ensure no downstream generated profile or exception array remains.
-5. **Add delta detection only after feasibility.** Replay recorded sequences
-   with both known mode transitions and unchanged modes; include outliers,
-   skipped/duplicated frames, invalid delta, resets, changing sizes and
-   subframes. Report false switches, detection latency, and observed mode
-   ambiguity. Test `Auto`, forced source, explicit mode and independent region
-   selection. A trace that contains no reliable signal is an explicit
-   unsupported case, not a successful detection test.
+5. **Mode selection.** Delivery delta was rejected after visual testing.
+   Retain explicit mode selection and independently test regional selection;
+   investigate automatic switching only if a reliable signal is available.
 6. **Compile and run.** Compile/link vertex and fragment stages for normal,
    debug and applicable option variants; run targeted contract, timing,
    geometry, clamp, filter and preset-generation tests. Validate both presets

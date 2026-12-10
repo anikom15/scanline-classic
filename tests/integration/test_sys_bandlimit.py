@@ -128,7 +128,7 @@ int main() {
     config.TimingSize = vec4(11, 1, 0, 0);
     config.OutputSize = vec4(3, 1, 0, 0);
     for (int i = 0; i < 11; ++i) records[i] = vec4(float(i), float(i + 1), float(i + 2), float(i + 3));
-    records[0].x = 1009;
+    records[0].x = 1013;
     vTexCoord = vec2(0.5f / 3.0f, 0);
     render_setup();
     near(FragColor.x, 2); near(FragColor.y, 0); near(FragColor.z, 0); near(FragColor.w, 0);

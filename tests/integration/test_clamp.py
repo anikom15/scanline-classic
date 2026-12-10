@@ -557,8 +557,8 @@ int main() {
 #endif
             check_vec(FragColor, clamp_sample(1,config.SourceSize,pixel,legacy,mode,vec2(282,243),1,effective_bypass,true,16));
         }
-        timing_version = 1008; render_yc_clamp(); check_vec(FragColor,vec4(1,0,1,1));
-        timing_version = 1009; mock_timing_size.x = 10; render_yc_clamp(); check_vec(FragColor,vec4(1,0,1,1));
+        timing_version = 1012; render_yc_clamp(); check_vec(FragColor,vec4(1,0,1,1));
+        timing_version = 1013; mock_timing_size.x = 10; render_yc_clamp(); check_vec(FragColor,vec4(1,0,1,1));
         mock_timing_size.x = 11; config.SourceSize = vec2(1,1);
         render_yc_clamp(); check_vec(FragColor,vec4(1,0,1,1));
         config.SourceSize = vec2(2048,2048); payload.exceptions.y = 2;
@@ -586,7 +586,7 @@ int main() {
             payload_pixel_rate = contract_fs_original(mode);
             config.SourceSize = vec2(2048,1024); config.OutputSize = vec2(1024,1024);
             config.FrameCount = frame;
-            timing_version = 1009; mock_timing_size = vec2(11,1);
+            timing_version = 1013; mock_timing_size = vec2(11,1);
             for (float line : {0.0f, 1.0f, 30.0f, ceil(payload.height)-1.0f}) {
                 vec2 range = raster_line_range(legacy.pattern, legacy.exceptions, line, legacy.width);
                 float index = range.x + 100;
@@ -619,8 +619,8 @@ int main() {
                 }
             }
             config.CLAMP_YBR_BYPASS = 1;
-            timing_version = 1008; render_ybr_clamp(); check_vec(FragColor,vec4(1,0,1,1));
-            timing_version = 1009; mock_timing_size.x = 10;
+            timing_version = 1012; render_ybr_clamp(); check_vec(FragColor,vec4(1,0,1,1));
+            timing_version = 1013; mock_timing_size.x = 10;
             render_ybr_clamp(); check_vec(FragColor,vec4(1,0,1,1));
             mock_timing_size.x = 11; config.SourceSize = vec2(1,1);
             render_ybr_clamp(); check_vec(FragColor,vec4(1,0,1,1));
@@ -934,13 +934,13 @@ FrameHState payload;
 double payload_width;
 vec3 payload_geometry;
 vec2 payload_sync;
-float payload_porch, payload_pixel_rate, timing_version=1009;
+float payload_porch, payload_pixel_rate, timing_version=1013;
 ivec2 send_exception;
 struct { vec2 SourceSize, OutputSize; uint FrameCount;
     float CLAMP_YC_BYPASS, CLAMP_YC_HORIZONTAL_SAMPLES;
     float CLAMP_YBR_BYPASS, CLAMP_YBR_HORIZONTAL_SAMPLES; } config;
 vec2 operator*(vec2 a, vec2 b) { return vec2(a.x*b.x,a.y*b.y); }
-bool timing_send_valid(int sampler, vec2 size) { return sampler==Timing && size.x==11 && size.y==1 && timing_version==1009; }
+bool timing_send_valid(int sampler, vec2 size) { return sampler==Timing && size.x==11 && size.y==1 && timing_version==1013; }
 vec4 texelFetch(int, ivec2, int) { return vec4(timing_version,float(payload.mode),0,0); }
 FrameHState timing_send_read_frameh(int, vec2, FrameHState) { return payload; }
 ivec2 timing_send_raster_exception(int) { return ivec2(17,-1); }

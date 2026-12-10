@@ -125,7 +125,7 @@ int main() {
         config.TotalSubFrames=total; config.CurrentSubFrame=total-1;
         config.DEBUG_ZERO_SCANLINE_BLANK_WEIGHT=total==2 ? 1 : 0;
         float field=contract_field_parity(mode,frame,reverse);
-        records[0]=vec4(1009,float(mode),1,contract_frame_height(mode,height,frame,reverse));
+        records[0]=vec4(1013,float(mode),1,contract_frame_height(mode,height,frame,reverse));
         records[1]=vec4(contract_is_interlaced(mode,height),field,0,0);
         records[2]=vec4(0,0,0,contract_full_frame_height(mode,height,frame,reverse));
         records[10]=vec4(contract_subframe_field_rate(mode,height,frame,reverse,1,60),0,1,0);
@@ -176,11 +176,11 @@ int main() {
     s=framev_state(2,4,1,0,55.01f,8,1,1,2);
     require(s.effective_double_refresh==0 && s.subframe_field_offset==0);
     config.OutputSize=vec4(8,626,0,0);
-    records[0]=vec4(1009,1,1,262); records[1]=vec4(0,0,0,0);
+    records[0]=vec4(1013,1,1,262); records[1]=vec4(0,0,0,0);
     records[2]=vec4(0,0,0,262); records[10]=vec4(60,0,1,0);
     source_reads=feedback_reads=0;
-    timing_size.x=10; render(); require(error()); timing_size.x=11;
-    records[0].x=1008; render(); require(error()); records[0].x=1009;
+    timing_size.x=16; render(); require(error()); timing_size.x=11;
+    records[0].x=1012; render(); require(error()); records[0].x=1013;
     records[0].y=0.5f; render(); require(error()); records[0].y=1;
     records[0].w=std::numeric_limits<float>::quiet_NaN(); render(); require(error()); records[0].w=262;
     records[2].w=std::numeric_limits<float>::infinity(); render(); require(error()); records[2].w=262;
