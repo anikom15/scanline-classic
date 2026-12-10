@@ -20,31 +20,29 @@
 #pragma name SysComponentYC
 #pragma format R16G16_SFLOAT
 
-#include "include/common.inc"
-#include "include/color.inc"
-#include "include/dsp.inc"
-
 #pragma include_optional "../config/options.cfg"
-#include "include/contract.inc"
-
-#include "include/region-select.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-encode.inc"
 #include "menus/parameters/sys-timing.inc"
 #include "menus/parameters/noise-yc.inc"
 #include "menus/parameters/noise-cv.inc"
 
-
-#include "include/timing-profiles.inc"
-#include "include/raster-mapping.inc"
-#include "include/signal-standard.inc"
-#include "include/sys-yc-modulate.inc"
-
-#define TIMING_PROFILE_MODE timingProfileMode
-
 #pragma parameter DEBUG_SYS_COMPONENT_YC_HEADER " —— Debug Sys component to YC Modulator —— " 0.0 0.0 0.0 0.0
 #pragma parameter DEBUG_SYS_COMPONENT_YC_BYPASS "Bypass Sys Y/C Modulator" 0.0 0.0 1.0 1.0
 #pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
+
+#include "include/common.inc"
+#include "include/color.inc"
+#include "include/dsp.inc"
+#include "include/contract.inc"
+#include "include/region-select.inc"
+#include "include/timing-profiles.inc"
+#include "include/raster-mapping.inc"
+#include "include/signal-standard.inc"
+#include "include/sys-yc-frame.inc"
+#include "include/sys-yc-modulate.inc"
+
+#define TIMING_PROFILE_MODE timingProfileMode
 
 layout(push_constant) uniform Push
 {

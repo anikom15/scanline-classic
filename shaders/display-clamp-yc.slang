@@ -24,30 +24,22 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
-#include "include/clamp.inc"
-
 #pragma parameter DEBUG_CLAMP_YC_HEADER " —— Debug Y/C Clamp —— " 0.0 0.0 0.0 0.0
 #pragma parameter CLAMP_YC_BYPASS "Bypass Y/C clamp" 0.0 0.0 1.0 1.0
 #pragma parameter CLAMP_YC_HORIZONTAL_SAMPLES "Horizontal samples" 16.0 1.0 32.0 1.0
 
+#define FRAMEH_STATE_DATA_ONLY
+#include "include/clamp-timing.inc"
+
 layout(push_constant) uniform Push
 {
-    vec4 OriginalSize;
     vec4 SourceSize;
     vec4 OutputSize;
     uint FrameCount;
-    float OriginalFPS;
-    float FIELD_ODD;
-    float TIMING_PROFILE;
-    float TIMING_MODE;
-    float REGION_SELECT_525;
-    float REGION_SELECT_625;
 #ifdef OPTION_DEBUG
     float CLAMP_YC_BYPASS;
     float CLAMP_YC_HORIZONTAL_SAMPLES;
-#endif  // OPTION_DEBUG
+#endif
 } config;
 
 layout(std140, set = 0, binding = 0) uniform UBO
@@ -59,35 +51,33 @@ layout(std140, set = 0, binding = 0) uniform UBO
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) flat out ClampState vClampState;
-layout(location = 24) flat out int vTimingMode;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    vTimingMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS,
-        config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-    vClampState = clamp_state(vTimingMode, config.OriginalSize.xy, config.SourceSize.xy,
-        config.OutputSize.xy, config.FrameCount, config.FIELD_ODD, DSP_SD_WORKING_FS / 1.0e6);
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) flat in ClampState vClampState;
-layout(location = 24) flat in int vTimingMode;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
+layout(set = 0, binding = 2) uniform sampler2D Timing;
 
 void main()
 {
+    ClampState state;
+    int mode;
+    if (!clamp_read_timing(Timing, config.SourceSize.xy, config.OutputSize.xy, state, mode)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
     bool bypass = false;
     float horizontal_count = 16.0;
 #ifdef OPTION_DEBUG
     bypass = config.CLAMP_YC_BYPASS > 0.5;
     horizontal_count = clamp(floor(config.CLAMP_YC_HORIZONTAL_SAMPLES + 0.5), 1.0, 32.0);
-#endif  // OPTION_DEBUG
-    FragColor = clamp_sample(Source, config.SourceSize.xy,
-        vTexCoord * config.OutputSize.xy, vClampState, vTimingMode, config.OriginalSize.xy, config.FrameCount,
-        bypass, true, horizontal_count);
+#endif
+    FragColor = clamp_sample(Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
+        state, mode, vec2(0.0), config.FrameCount, bypass, true, horizontal_count);
 }

@@ -1,0 +1,36 @@
+{
+    "shaders": {
+        "timing": "send-timing",
+        "frame": "frameh",
+        "special": "special-pce",
+        "sync": "sys-sync",
+        "noise-dac": "noise-dac",
+        "yc3": "sys-ybr-yc3-pixel",
+        "sum": "sum-pce",
+        "system-setup": "send-system-setup",
+        "bandlimit": "sys-bandlimit-cv",
+        "amp": "sys-cv-amp",
+        "noise-txrx": "noise-txrx-dsp"
+    },
+    "options": {
+        "timing": {
+            "scale_type": ["absolute", "absolute"],
+            "scale": [11.0, 1.0]
+        },
+        "system-setup": {
+            "scale_type": ["absolute", "absolute"],
+            "scale": [3.0, 1.0]
+        },
+        "frame": {
+            "scale_type": ["absolute", "absolute"],
+            "scale": [2048.0, 2048.0]
+        },
+        "bandlimit": {
+            "scale_type": ["absolute", "absolute"],
+            "scale": [1024.0, 1024.0]
+        }
+    },
+    "parameters": {
+        "TIMING_SEND_ENABLE": 1.0
+    }
+}

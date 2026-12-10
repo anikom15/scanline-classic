@@ -1,0 +1,17 @@
+{
+    "filename": "pceav-send",
+    "type": "consumer",
+    "title": "PC Engine Composite (Timing Send Prototype)",
+    "description": "Experimental timing-send prototype for the PC Engine composite pipeline.",
+    "pipelines": [
+        "sys/pce-cv-send.json",
+        "disp/crt-cv-sd-send.json",
+        "misc/post.json"
+    ],
+    "parameter_sets": [
+        "sys/pce/base.json",
+        "disp/tv.json",
+        "disp/consumer-color.json",
+        "disp/tvl-a-340.json"
+    ]
+}

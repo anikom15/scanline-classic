@@ -30,15 +30,14 @@ class DacNoiseFunctionTests(unittest.TestCase):
         if compiler is None:
             self.skipTest('g++ is required to exercise shader functions')
         random = (ROOT / 'shaders' / 'include' / 'random.inc').read_text(encoding='utf-8')
-        shader = (ROOT / 'shaders' / 'noise-dac.slang').read_text(encoding='utf-8')
+        shader = (ROOT / 'shaders' / 'include' / 'noise-dac-render.inc').read_text(encoding='utf-8')
         functions = '\n'.join(
             [shader_function(random, signature) for signature in (
                 'uint hash_u32(', 'float hash_float(', 'vec2 box_muller(',
                 'vec4 gaussian_noise4(', 'float tpdf_blue_noise_1x(')]
             + [shader_function(shader, 'vec4 compute_dac_noise(')]
         )
-        fragment = shader.split('#pragma stage fragment', 1)[1]
-        render = shader_function(fragment, 'void main(').replace('void main(', 'void render(', 1)
+        render = shader_function(shader, 'vec4 noise_dac_render(').replace('sampler2D', 'int')
         harness = r'''
 #include <algorithm>
 #include <cmath>
@@ -65,26 +64,22 @@ struct vec4 {
 };
 vec4 operator*(float s, vec4 v) { return {s*v.x,s*v.y,s*v.z,s*v.w}; }
 vec4 operator+(vec4 a, vec4 b) { return {a.x+b.x,a.y+b.y,a.z+b.z,a.w+b.w}; }
-struct Size { vec2 xy; };
-struct {
-    float DAC_NOISE_BYPASS=0, DAC_NOISE_AWGN_DB=0, DAC_NOISE_JITTER_UI=0;
-    uint FrameCount=0, CurrentSubFrame=0, TotalSubFrames=1;
-    Size OutputSize{{16,16}}, SourceSize{{16,16}};
-} config;
-#define DAC_NOISE_BYPASS config.DAC_NOISE_BYPASS
-#define DAC_NOISE_AWGN_DB config.DAC_NOISE_AWGN_DB
-#define DAC_NOISE_JITTER_UI config.DAC_NOISE_JITTER_UI
-#define CURRENT_SUBFRAME config.CurrentSubFrame
-#define TOTAL_SUBFRAMES config.TotalSubFrames
-struct NoiseDACState { float packed_width=16, texture_fits=1, data_length=256, frame_width=16; } vNoiseState;
+struct NoiseDACRenderParameters {
+    vec2 source_size{16,16}, output_size{16,16};
+    float frame_width=16, data_length=256, packed_width=16, texture_fits=1;
+    int raster_pattern=0, raster_exceptions=0;
+    uint frame_count=0, current_subframe=0, total_subframes=1;
+    float noise_db=0, jitter_ui=0;
+    bool bypass=false;
+} params;
 vec2 vTexCoord{3.5f/16,2.5f/16};
 vec4 FragColor(0), jittered(0.1f,0.2f,0.3f,0.4f), raw(0.5f,0.6f,0.7f,0.8f);
-int Source=0, vRasterPattern=0, vRasterExceptions=0;
+int Source=0;
 vec2 raster_position(int,int,float index,float) { return {float(int(index)%16),floor(index/16)}; }
 vec4 fetch_input_sample(int,vec2,float,float,float) { return raw; }
 uint temporal_frame_index(uint frame,uint,uint) { return frame; }
 float compute_jitter_samples(float,int,uint,float) { return 0.25f; }
-vec4 sample_signal_linear(float index,NoiseDACState) {
+vec4 sample_signal_linear(int,float index,NoiseDACRenderParameters) {
     if (index!=35.25f) throw std::runtime_error("jittered index changed");
     return jittered;
 }
@@ -123,20 +118,18 @@ int main() {
             if (std::abs(cross[c][d]/count)>0.03)
                 throw std::runtime_error("DAC noise channels are correlated");
     }
-    config.FrameCount=7;
-    DAC_NOISE_AWGN_DB=0.25f;
-    render();
+    params.frame_count=7;
+    params.noise_db=0.25f;
+    FragColor=noise_dac_render(Source,vTexCoord,params);
     vec4 expected=jittered+0.25f*compute_dac_noise(uvec2(3,2),7);
     if (FragColor.x!=expected.x || FragColor.y!=expected.y ||
         FragColor.z!=expected.z || FragColor.w!=expected.w ||
         FragColor.w==jittered.w)
         throw std::runtime_error("DAC noise did not affect all four signal channels");
-#ifdef OPTION_DEBUG
-    DAC_NOISE_BYPASS=1;
-    render();
+    params.bypass=true;
+    FragColor=noise_dac_render(Source,vTexCoord,params);
     if (FragColor.x!=raw.x || FragColor.y!=raw.y || FragColor.z!=raw.z || FragColor.w!=raw.w)
         throw std::runtime_error("DAC noise bypass changed the input");
-#endif
 }
 '''
         with tempfile.TemporaryDirectory() as temp:
@@ -161,25 +154,26 @@ int main() {
                           lambda match: expand(path.parent / match.group(1)),
                           path.read_text(encoding='utf-8'))
 
-        source = expand(ROOT / 'shaders' / 'noise-dac.slang')
-        common, stages = source.split('#pragma stage vertex', 1)
-        vertex, fragment = stages.split('#pragma stage fragment', 1)
-        common = re.sub(r'(?m)^#pragma (?:parameter|include_optional).*\n', '', common)
         with tempfile.TemporaryDirectory() as temp:
-            paths = [Path(temp) / f'noise-dac.{stage}' for stage in ('vert', 'frag')]
-            for path, body in zip(paths, (vertex, fragment)):
-                path.write_text(common + body, encoding='utf-8')
-            for debug in (False, True):
-                options = ['-DOPTION_DEBUG=1'] if debug else []
-                subprocess.run([compiler, '-V', *options, '-l', '-o', str(Path(temp) / 'shader.spv'),
-                                *(str(path) for path in paths)], check=True)
+            for name in ('noise-dac', 'legacy-noise-dac'):
+                source = expand(ROOT / 'shaders' / f'{name}.slang')
+                common, stages = source.split('#pragma stage vertex', 1)
+                vertex, fragment = stages.split('#pragma stage fragment', 1)
+                common = re.sub(r'(?m)^#pragma (?:parameter|include_optional).*\n', '', common)
+                paths = [Path(temp) / f'{name}.{stage}' for stage in ('vert', 'frag')]
+                for path, body in zip(paths, (vertex, fragment)):
+                    path.write_text(common + body, encoding='utf-8')
+                for debug in (False, True):
+                    options = ['-DOPTION_DEBUG=1'] if debug else []
+                    subprocess.run([compiler, '-V', *options, '-l', '-o', str(Path(temp) / 'shader.spv'),
+                                    *(str(path) for path in paths)], check=True)
 
     def test_compute_jitter_samples_percentage_rms(self):
         compiler = shutil.which('g++')
         if compiler is None:
             self.skipTest('g++ is required to exercise shader functions')
         random = (ROOT / 'shaders' / 'include' / 'random.inc').read_text(encoding='utf-8')
-        shader = (ROOT / 'shaders' / 'noise-dac.slang').read_text(encoding='utf-8')
+        shader = (ROOT / 'shaders' / 'include' / 'noise-dac-render.inc').read_text(encoding='utf-8')
         functions = '\n'.join((
             shader_function(random, 'uint hash_u32('),
             shader_function(random, 'float hash_float('),

@@ -33,22 +33,27 @@
 #pragma name FrameH
 #pragma format R16G16B16A16_SFLOAT
 
-#include "include/common.inc"
 
 #pragma include_optional "../config/options.cfg"
-#include "include/contract.inc"
+
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 
-
-#include "include/timing-profiles.inc"
-#include "include/raster-mapping.inc"
-#define TIMING_PROFILE_MODE vTimingProfileMode
-
+#pragma parameter TIMING_SEND_ENABLE "Use timing send (prototype)" 0.0 0.0 1.0 1.0
 #pragma parameter DEBUG_FRAME_HEADER " —— Debug Frame —— " 0.0 0.0 0.0 0.0
 #pragma parameter DEBUG_FRAME_ACTIVE "Show active content" 1.0 0.0 1.0 1.0
 #pragma parameter DEBUG_FRAME_BLANKING "Show frame blanking (yellow)" 0.0 0.0 1.0 1.0
 #pragma parameter DEBUG_FRAME_PADDING "Show padding (magenta)" 0.0 0.0 1.0 1.0
+
+#include "include/common.inc"
+#include "include/contract.inc"
+#include "include/frameh-state.inc"
+#include "include/timing-profiles.inc"
+#include "include/raster-mapping.inc"
+#include "include/timing-send.inc"
+
+#define TIMING_PROFILE_MODE vTimingProfileMode
+
 #ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
@@ -76,6 +81,7 @@ layout(push_constant) uniform Push
     float REGION_SELECT_625;
     float TIMING_MODE;
     float TIMING_PROFILE;
+    float TIMING_SEND_ENABLE;
 } config;
 
 #define FieldCount config.FrameCount
@@ -101,110 +107,58 @@ layout(std140, set = 0, binding = 0) uniform UBO
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) flat out float FrameWidth;
-layout(location = 2) flat out float FrameHeight;
-layout(location = 5) flat out float FullFrameHeight;
-layout(location = 6) flat out float IsInterlaced;
-layout(location = 7) flat out float Field;
-layout(location = 8) flat out float ClocksPerLine;
-layout(location = 9) flat out float ClockFactor;
-layout(location = 10) flat out float PackedWidth;
-layout(location = 11) flat out float DataLength;
-layout(location = 12) flat out float TextureFits;
-layout(location = 13) flat out vec4 ActivePlacement;
-layout(location = 14) flat out int vTimingProfileMode;
-layout(location = 15) flat out vec4 vRasterPattern;
-layout(location = 16) flat out ivec2 vRasterExceptions;
-
-// Uses the selected profile, source dimensions, and current field to derive
-// placement. Returns (left blanking in stored clocks, top blanking in lines,
-// active field height in lines, left-blank-tracks-line flag as 0/1).
-vec4 compute_active_placement()
-{
-    float field_parity = IsInterlaced > 0.5 ? Field : 0.0;
-    float active_height = IsInterlaced > 0.5
-        ? max(floor((config.SourceSize.y - field_parity + 1.0) * 0.5), 0.0)
-        : config.SourceSize.y;
-    float clock_factor = float(max(int(floor(ClockFactor + 0.5)), 1));
-    float left = timing_profile_left_blank_cycles(TIMING_PROFILE_MODE,
-        (FrameWidth - config.SourceSize.x * clock_factor) * 0.5);
-    float top = timing_profile_top_blank_lines(TIMING_PROFILE_MODE,
-        floor((ceil(FrameHeight) - active_height) * 0.5));
-    top = timing_profile_active_top(TIMING_PROFILE_MODE, active_height, top);
-    if (timing_profile_centered_overscan(TIMING_PROFILE_MODE, 0.0) > 0.5)
-        left = timing_profile_active_left(TIMING_PROFILE_MODE, FrameWidth, config.SourceSize.x,
-            clock_factor, left);
-    return vec4(left, top, active_height, timing_profile_active_left_tracks_line(TIMING_PROFILE_MODE, 0.0));
-}
+layout(location = 1) flat out FrameHState vFrameH;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    vTimingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-    timing_profile_raster_descriptor(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount,
-        FIELD_ODD, vRasterPattern, vRasterExceptions);
-
-    if (TIMING_PROFILE_MODE < 0) {
-        ClocksPerLine = 1.0;
-        ClockFactor = 1.0;
-        FrameWidth = 1.0;
-        FrameHeight = 1.0;
-        FullFrameHeight = 1.0;
-        IsInterlaced = 0.0;
-        Field = 0.0;
-        DataLength = 1.0;
-        PackedWidth = 1.0;
-        TextureFits = 0.0;
-        ActivePlacement = vec4(0.0);
-        return;
-    }
-
-
-    ClocksPerLine = contract_clocks_per_line(TIMING_PROFILE_MODE);
-
-    ClockFactor = timing_profile_clock_factor(TIMING_PROFILE_MODE, config.OriginalSize.x);
-
-    FrameWidth = ClocksPerLine;
-
-    FrameHeight = contract_frame_height(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, FIELD_ODD);
-
-    FullFrameHeight = contract_full_frame_height(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, FIELD_ODD);
-
-    IsInterlaced = contract_is_interlaced(TIMING_PROFILE_MODE, config.OriginalSize.y);
-
-    Field = contract_field_parity(TIMING_PROFILE_MODE, FieldCount, FIELD_ODD);
-    DataLength = timing_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
-        config.FrameCount, FIELD_ODD, FrameWidth, ceil(contract_data_length(FrameWidth, FrameHeight)));
-    PackedWidth = contract_pixel_packed_width(DataLength);
-    TextureFits = contract_pixel_texture_fits(config.OutputSize.xy, DataLength, PackedWidth) ? 1.0 : 0.0;
-    ActivePlacement = compute_active_placement();
-    if (TIMING_PROFILE_MODE > 0 && timing_profile_centered_overscan(TIMING_PROFILE_MODE, 0.0) < 0.5) {
-        float active_height = IsInterlaced > 0.5
-            ? floor((config.SourceSize.y - Field + 1.0) * 0.5) : config.SourceSize.y;
-        if (timing_profile_left_blank_cycles(TIMING_PROFILE_MODE, 0.0) + config.SourceSize.x * ClockFactor > FrameWidth
-            || timing_profile_top_blank_lines(TIMING_PROFILE_MODE, 0.0) + active_height > FrameHeight)
-            TextureFits = 0.0;
+    if (config.TIMING_SEND_ENABLE > 0.5) {
+        vFrameH = frameh_legacy_state(-1, config.OriginalSize.xy, config.FrameCount, FIELD_ODD);
+    } else {
+        // Legacy path: presets without a timing send select and compute locally.
+        int mode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy,
+            config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
+        vFrameH = frameh_legacy_state(mode, config.OriginalSize.xy, config.FrameCount, FIELD_ODD);
+        vFrameH.texture_fits *= contract_pixel_texture_fits(config.OutputSize.xy,
+            vFrameH.data_length, vFrameH.packed_width) ? 1.0 : 0.0;
     }
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) flat in float FrameWidth;
-layout(location = 2) flat in float FrameHeight;
-layout(location = 6) flat in float IsInterlaced;
-layout(location = 7) flat in float Field;
-layout(location = 8) flat in float ClocksPerLine;
-layout(location = 9) flat in float ClockFactor;
-layout(location = 10) flat in float PackedWidth;
-layout(location = 11) flat in float DataLength;
-layout(location = 12) flat in float TextureFits;
-layout(location = 13) flat in vec4 ActivePlacement;
-layout(location = 14) flat in int vTimingProfileMode;
-layout(location = 15) flat in vec4 vRasterPattern;
-layout(location = 16) flat in ivec2 vRasterExceptions;
+layout(location = 1) flat in FrameHState vFrameH;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 2) uniform sampler2D Source;
+layout(set = 0, binding = 3) uniform sampler2D Original;
+
+FrameHState frameh;
+#define FrameWidth frameh.width
+#define FrameHeight frameh.height
+#define IsInterlaced frameh.interlaced
+#define Field frameh.field
+#define ClocksPerLine frameh.clocks
+#define ClockFactor frameh.factor
+#define PackedWidth frameh.packed_width
+#define DataLength frameh.data_length
+#define TextureFits frameh.texture_fits
+#define ActivePlacement frameh.placement
+#define vTimingProfileMode frameh.mode
+#define vRasterPattern frameh.pattern
+#define vRasterExceptions frameh.exceptions
+
+// The send is the immediately preceding pass; non-prototype presets keep the
+// legacy state produced in the vertex shader.
+FrameHState frameh_read_state()
+{
+    FrameHState state = vFrameH;
+    if (config.TIMING_SEND_ENABLE <= 0.5)
+        return state;
+    state = timing_send_read_frameh(Source, config.SourceSize.xy, state);
+    state.texture_fits *= contract_pixel_texture_fits(
+        config.OutputSize.xy, state.data_length, state.packed_width) ? 1.0 : 0.0;
+    return state;
+}
 
 float current_field_parity()
 {
@@ -227,7 +181,7 @@ bool sample_maps_to_active_time(
     float active_left = ActivePlacement.x;
     if (ActivePlacement.w > 0.5) {
         float line_width = raster_line_range(vRasterPattern, vRasterExceptions, line_index, FrameWidth).y;
-        active_left = timing_profile_active_left(TIMING_PROFILE_MODE, line_width, config.SourceSize.x,
+        active_left = timing_profile_active_left(TIMING_PROFILE_MODE, line_width, config.OriginalSize.x,
             clock_factor, active_left);
     }
 
@@ -250,7 +204,7 @@ bool sample_maps_to_active_time(
         return false;
     }
 
-    bool in_active_x = source_x >= 0.0 && source_x < config.SourceSize.x;
+    bool in_active_x = source_x >= 0.0 && source_x < config.OriginalSize.x;
     if (!in_active_x) {
         source_sample_pos = vec2(-1.0);
         return false;
@@ -265,13 +219,13 @@ bool sample_maps_to_active_time(
 // Fetch source texel coordinates, returning BLANKING_COLOR outside the image.
 vec3 fetch_source_sample(float source_x, float source_y)
 {
-    if (source_x < 0.0 || source_x >= config.SourceSize.x ||
-        source_y < 0.0 || source_y >= config.SourceSize.y) {
+    if (source_x < 0.0 || source_x >= config.OriginalSize.x ||
+        source_y < 0.0 || source_y >= config.OriginalSize.y) {
         return BLANKING_COLOR;
     }
 
-    vec2 texel = vec2(source_x + 0.5, source_y + 0.5) * config.SourceSize.zw;
-    return texture(Source, texel).rgb;
+    vec2 texel = vec2(source_x + 0.5, source_y + 0.5) * config.OriginalSize.zw;
+    return texture(Original, texel).rgb;
 }
 
 vec3 sample_active_content(vec2 source_sample_pos)
@@ -283,6 +237,7 @@ vec3 sample_active_content(vec2 source_sample_pos)
 
 void main()
 {
+    frameh = frameh_read_state();
     float output_x = floor(vTexCoord.x * config.OutputSize.x);
     float output_y = floor(vTexCoord.y * config.OutputSize.y);
 

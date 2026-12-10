@@ -63,6 +63,7 @@ class FamicomTimingTests(unittest.TestCase):
             raise RuntimeError('g++ is required for the timing contract suite')
         cls.catalog = json.loads((ROOT / 'presetdata' / 'timing-profiles.json').read_text(encoding='utf-8'))
         contract = (ROOT / 'shaders' / 'include' / 'contract.inc').read_text(encoding='utf-8')
+        storage = (ROOT / 'shaders' / 'include' / 'contract-storage.inc').read_text(encoding='utf-8')
         mapping = (ROOT / 'shaders' / 'include' / 'raster-mapping.inc').read_text(encoding='utf-8')
         famicom = (ROOT / 'shaders' / 'include' / 'famicom-raster.inc').read_text(encoding='utf-8')
         waveform = (ROOT / 'shaders' / 'famicom-special.slang').read_text(encoding='utf-8')
@@ -71,8 +72,9 @@ class FamicomTimingTests(unittest.TestCase):
             raise ValueError('Famicom raster state not found')
         functions = '\n'.join(shader_function(contract, signature) for signature in (
             'float contract_data_length(',
-            'float contract_pixel_packed_width(', 'bool contract_pixel_texture_fits(',
+            'float contract_pixel_packed_width(',
         ))
+        functions += '\n' + shader_function(storage, 'bool contract_pixel_texture_fits(')
         functions += '\n' + mapping + '\n' + raster_struct.group()
         functions += '\n' + shader_function(famicom, 'FamicomRaster famicom_raster_state(')
         functions += '\n' + shader_function(famicom, 'bool famicom_raster_active(')

@@ -22,10 +22,7 @@
 #include "window.inc"
 #include "zoh.inc"
 #include "filter-taps.inc"
-#include "contract.inc"
-#include "region-select.inc"
-#include "timing-profiles.inc"
-#include "timing-presentation.inc"
+#include "contract-storage.inc"
 #include "raster-mapping.inc"
 
 #ifndef DISPLAY_COMPONENT_FILTER_INC
@@ -92,69 +89,6 @@ vec3 display_component_output(vec3 component, vec3 weights, float monochrome)
     if (monochrome >= 0.5)
         return vec3(component.r);
     return luma_chroma_to_rgb(component, weights);
-}
-
-void display_component_frame(
-    int mode, vec4 original_size, vec4 source_size, vec4 output_size,
-    uint frame_count, float field_odd, float original_fps, float region_525, float region_625,
-    float cutoff_y, float stopband_y, float cutoff_c, float stopband_c,
-    float gain_y, float gain_c, float bias_y, float bias_c, bool svideo,
-    out KaiserFilter yfilt, out KaiserFilter cfilt, out PolyphaseFilter pfilt,
-    out float OutputFrameHeight, out float InputDataLength, out float OutputDataLength,
-    out double InputFrameWidth, out double OutputFrameWidth, out vec3 componentGain,
-    out vec3 componentBias, out float DeskewSampleRatio, out float LineCarryClocksOut,
-    out float ClockFactorOut, out float InputPackedWidth, out float InputTextureFits,
-    out float BaseFrameWidthOut, out vec4 vRasterPattern, out ivec2 vRasterExceptions)
-{
-    timing_profile_raster_descriptor(mode, original_size.y, frame_count,
-        field_odd, vRasterPattern, vRasterExceptions);
-
-    float fs_original = contract_fs_original(mode);
-    float LineCarryClocks = 0.0;
-    float ClockFactor = timing_profile_clock_factor(mode, original_size.x);
-    BaseFrameWidthOut = contract_frame_width(mode);
-
-    OutputFrameHeight = timing_profile_v_freq(mode, original_size.y, frame_count, field_odd, 59.94);
-
-    InputFrameWidth = contract_working_frame_width(mode, (DSP_SD_WORKING_FS / 1.0e6));
-    OutputFrameWidth = contract_output_frame_width(mode, (DSP_SD_WORKING_FS / 1.0e6), (DSP_SD_OUTPUT_FS / 1.0e6));
-
-    InputDataLength = max(timing_profile_storage_length(mode, original_size.y,
-        frame_count, field_odd, InputFrameWidth,
-        contract_data_length(InputFrameWidth, OutputFrameHeight)), 1.0);
-    InputPackedWidth = contract_pixel_packed_width(InputDataLength);
-    InputTextureFits = contract_pixel_texture_fits(source_size.xy, InputDataLength, InputPackedWidth) &&
-        timing_profile_presentation_fits(mode, original_size.y, frame_count,
-            field_odd, OutputFrameWidth, BaseFrameWidthOut, OutputFrameHeight, output_size.xy) ? 1.0 : 0.0;
-    OutputDataLength = max(timing_profile_storage_length(mode, original_size.y,
-        frame_count, field_odd, OutputFrameWidth,
-        contract_data_length(OutputFrameWidth, OutputFrameHeight)), 1.0);
-    pfilt.Delta = float(OutputFrameWidth / max(InputFrameWidth, 1.0lf));
-
-    float OutputSampleRate = contract_output_sample_rate(mode, (DSP_SD_WORKING_FS / 1.0e6), (DSP_SD_OUTPUT_FS / 1.0e6));
-
-    DeskewSampleRatio = OutputSampleRate / max(fs_original, EPS);
-    LineCarryClocksOut = LineCarryClocks;
-    ClockFactorOut = ClockFactor;
-
-    float WorkingSampleRate = contract_working_sample_rate(mode, (DSP_SD_WORKING_FS / 1.0e6));
-    yfilt = design_kaiser_filter(cutoff_y, stopband_y, WorkingSampleRate);
-    cfilt = design_kaiser_filter(cutoff_c, stopband_c, WorkingSampleRate);
-
-    componentGain = vec3(
-        db_to_linear(gain_y),
-        db_to_linear(gain_c),
-        db_to_linear(gain_c));
-    if (svideo) {
-        float system_carrier = contract_subcarrier_freq_hz(mode);
-        componentGain.gb *= mode < 0 ? uintBitsToFloat(0x7fc00000u)
-            : region_color_lock(system_carrier, original_fps,
-                region_525, region_625);
-    }
-    componentBias = vec3(
-        bias_y * 10e-3,
-        bias_c * 10e-3,
-        bias_c * 10e-3);
 }
 
 vec4 display_component_sample(

@@ -1,15 +1,15 @@
 {
     "shaders" : {
         "frame" : "frameh",
-        "sync" : "sys-sync",
-        "noise-dac" : "noise-dac",
+        "sync" : "legacy-sys-sync",
+        "noise-dac" : "legacy-noise-dac",
         "noise-trace" : "noise-trace",
         "bandlimit" : "sys-bandlimit",
         "mod" : "sys-yc",
         "filter-c" : "sys-yc-chroma-filter",
         "filter-y" : "sys-yc-luma-filter",
         "amp" : "sys-cv-amp",
-        "noise-cv" : "noise-txrx-dsp",
+        "noise-cv" : "legacy-noise-txrx-dsp",
         "cv-iq" : "sys-cv-rf-iq",
         "iq-tx-filter" : "sys-iq-filter",
         "noise-txrx" : "noise-txrx-iq",

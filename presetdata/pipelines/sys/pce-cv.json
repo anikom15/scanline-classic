@@ -2,13 +2,13 @@
     "shaders" : {
         "frame" : "frameh",
         "special" : "special-pce",
-        "sync" : "sys-sync",
-        "noise-dac" : "noise-dac",
-        "yc3" : "sys-ybr-yc3-pixel",
+        "sync" : "legacy-sys-sync",
+        "noise-dac" : "legacy-noise-dac",
+        "yc3" : "legacy-sys-ybr-yc3-pixel",
         "sum" : "sum-pce",
-        "bandlimit" : "sys-bandlimit-cv",
+        "bandlimit" : "legacy-sys-bandlimit-cv",
         "amp" : "sys-cv-amp",
-        "noise-txrx" : "noise-txrx-dsp"
+        "noise-txrx" : "legacy-noise-txrx-dsp"
     },
     "options" : {
         "frame" : {

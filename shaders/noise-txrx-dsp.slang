@@ -21,19 +21,7 @@
 #pragma format R16G16B16A16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
-
 #include "menus/parameters/noise-txrx.inc"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
-#include "include/noise-render.inc"
-#include "include/noise-render-debug.inc"
-
-#ifndef OPTION_XTALK_SAMPLE_COUNT
-#define OPTION_XTALK_SAMPLE_COUNT 11
-#endif
-#if OPTION_XTALK_SAMPLE_COUNT < 1 || OPTION_XTALK_SAMPLE_COUNT > 21
-#error OPTION_XTALK_SAMPLE_COUNT must be between 1 and 21
-#endif
 
 #pragma parameter DEBUG_TRACE_NOISE_HEADER " —— Debug Trace Noise —— " 0.0 0.0 0.0 0.0
 #pragma parameter TRACE_NOISE_BYPASS "Bypass trace noise" 0.0 0.0 1.0 1.0
@@ -48,21 +36,33 @@
 #pragma parameter TXRX_NOISE_GAIN "Tx/Rx Noise Gain" 1.0 1.0 10.0 0.1
 #pragma parameter TXRX_NOISE_SAMPLING "DeltaV sampling (fixed, uniform, triangular)" 2.0 0.0 2.0 1.0
 
+#define FRAMEH_STATE_DATA_ONLY
+#include "include/common.inc"
+#include "include/contract-storage.inc"
+#include "include/frameh-state.inc"
+#include "include/timing-send.inc"
+#include "include/system-setup.inc"
+#include "include/timing-send-raster.inc"
+#include "include/noise-render.inc"
+#include "include/noise-render-debug.inc"
+
+#ifndef OPTION_XTALK_SAMPLE_COUNT
+#define OPTION_XTALK_SAMPLE_COUNT 11
+#endif
+#if OPTION_XTALK_SAMPLE_COUNT < 1 || OPTION_XTALK_SAMPLE_COUNT > 21
+#error OPTION_XTALK_SAMPLE_COUNT must be between 1 and 21
+#endif
+
 layout(push_constant) uniform Push
 {
-    vec4 OriginalSize;
     vec4 SourceSize;
     vec4 OutputSize;
-    float OriginalFPS;
+    vec4 TimingSize;
+    vec4 SystemSetupSize;
     float TXRX_NOISE_FEEDBACK_DB;
     float TXRX_NOISE_XTALK_DB;
     float TXRX_NOISE_AWGN_DB;
     uint FrameCount;
-    float FIELD_ODD;
-    float TIMING_PROFILE;
-    float TIMING_MODE;
-    float REGION_SELECT_525;
-    float REGION_SELECT_625;
     uint CurrentSubFrame;
     uint TotalSubFrames;
 #ifdef OPTION_DEBUG
@@ -79,64 +79,73 @@ layout(std140, set = 0, binding = 0) uniform UBO
     mat4 MVP;
 } global;
 
-struct NoiseTxRxState
-{
-    double frame_width;
-    float data_length;
-    float storage_width;
-    float texture_fits;
-    float max_lod;
-    float carrier_present;
-};
-
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) flat out NoiseTxRxState vNoiseState;
-layout(location = 11) flat out vec4 vRasterPattern;
-layout(location = 12) flat out ivec2 vRasterExceptions;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int mode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS,
-        config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-    timing_profile_raster_descriptor(mode, config.OriginalSize.y, config.FrameCount,
-        config.FIELD_ODD, vRasterPattern, vRasterExceptions);
-    NoiseFrame frame = noise_frame(mode, config.OriginalSize.xy, config.SourceSize.xy,
-        config.OutputSize.xy, config.FrameCount, config.FIELD_ODD, false,
-        false, OPTION_XTALK_SAMPLE_COUNT);
-    vNoiseState.frame_width = frame.frame_width;
-    vNoiseState.data_length = frame.data_length;
-    vNoiseState.storage_width = frame.storage_width;
-    vNoiseState.texture_fits = frame.texture_fits;
-    vNoiseState.max_lod = frame.max_lod;
-    float sc_hz = contract_subcarrier_freq_hz(mode);
-    vNoiseState.carrier_present = mode < 0 || isnan(sc_hz) || isinf(sc_hz) || sc_hz < 0.0
-        ? uintBitsToFloat(0x7fc00000u) : (sc_hz == 0.0 ? 0.0 : 1.0);
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) flat in NoiseTxRxState vNoiseState;
-layout(location = 11) flat in vec4 vRasterPattern;
-layout(location = 12) flat in ivec2 vRasterExceptions;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
+layout(set = 0, binding = 2) uniform sampler2D Timing;
+layout(set = 0, binding = 3) uniform sampler2D SystemSetup;
+
+NoiseFrame noise_txrx_frame_from_timing(double width, vec3 geometry, float max_lod, vec2 source_size, vec2 output_size)
+{
+    NoiseFrame frame;
+    frame.frame_width = width;
+    frame.data_length = geometry.x;
+    frame.storage_width = geometry.y;
+    frame.texture_fits = contract_pixel_texture_fits(source_size, frame.data_length, frame.storage_width)
+        && contract_pixel_texture_fits(output_size, frame.data_length, frame.storage_width) ? 1.0 : 0.0;
+    frame.max_lod = max_lod;
+    return frame;
+}
 
 void main()
 {
+    if (!timing_send_valid(Timing, config.TimingSize.xy)
+        || !system_setup_valid(SystemSetup, config.SystemSetupSize.xy)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    FrameHState empty = FrameHState(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        vec4(0.0), 0, vec4(0.0), ivec2(0));
+    FrameHState timing = timing_send_read_frameh(Timing, config.TimingSize.xy, empty);
+    vec3 geometry = timing_send_working_geometry(Timing);
+    double width = timing_send_working_width(Timing);
+    float max_lod = system_setup_noise_max_lod(SystemSetup);
+    if (timing.mode < 0 || timing.exceptions.y < 0 || timing.exceptions.y > 1
+        || !(width > 0.0lf) || isinf(width)
+        || !(geometry.x >= 1.0) || geometry.x >= 2147483648.0 || isnan(geometry.x)
+        || !(geometry.y > 0.0) || isinf(geometry.y)
+        || !(max_lod >= 0.0) || max_lod > float(OPTION_XTALK_SAMPLE_COUNT - 1) || floor(max_lod) != max_lod) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    ivec2 exceptions = timing.exceptions;
+    if (exceptions.y == 1) {
+        TIMING_RASTER_EXCEPTIONS[0] = timing_send_raster_exception(Timing);
+        exceptions.x = 0;
+    }
+    float sc_hz = timing_send_yc_signal(Timing).z;
+    float carrier_present = isnan(sc_hz) || isinf(sc_hz) || sc_hz < 0.0
+        ? uintBitsToFloat(0x7fc00000u) : (sc_hz == 0.0 ? 0.0 : 1.0);
     NoiseRenderParameters p;
-    p.frame = NoiseFrame(vNoiseState.frame_width, vNoiseState.data_length,
-        vNoiseState.storage_width, vNoiseState.texture_fits, vNoiseState.max_lod);
-    p.trace_state = NoiseTraceSampling(config.SourceSize.xy, vNoiseState.storage_width,
-        vNoiseState.data_length, 0.0, 0.0, 0.0, 0.0);
+    p.frame = noise_txrx_frame_from_timing(width, geometry, max_lod, config.SourceSize.xy, config.OutputSize.xy);
+    p.trace_state = NoiseTraceSampling(config.SourceSize.xy, p.frame.storage_width,
+        p.frame.data_length, 0.0, 0.0, 0.0, 0.0);
     p.output_size = config.OutputSize.xy;
-    p.raster_pattern = vRasterPattern;
-    p.raster_exceptions = vRasterExceptions;
-    p.carrier_present = vNoiseState.carrier_present;
+    p.raster_pattern = timing.pattern;
+    p.raster_exceptions = exceptions;
+    p.carrier_present = carrier_present;
     p.feedback_db = config.TXRX_NOISE_FEEDBACK_DB;
     p.crosstalk_db = config.TXRX_NOISE_XTALK_DB;
     p.awgn_sigma = db_to_linear(config.TXRX_NOISE_AWGN_DB);

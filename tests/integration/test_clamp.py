@@ -45,12 +45,17 @@ class ClampTests(unittest.TestCase):
             return re.sub(r'(?m)^#include "([^"]+)"\s*$',
                           lambda match: expand(path.parent / match.group(1)), text)
 
-        for name in ('display-clamp-rgb', 'display-clamp-rgb-vga', 'display-clamp-yc',
-                     'display-clamp-ybr', 'sys-clamp',
-                     'agc', 'display-yc-demod', 'display-ybr-filter', 'display-ypbpr',
-                     'display-yc-sharpen-amp', 'phosphor-trichrome', 'framev',
+        for name in ('display-clamp-rgb', 'display-clamp-rgb-vga', 'display-clamp-yc', 'legacy-display-clamp-yc',
+                     'display-clamp-ybr', 'legacy-display-clamp-ybr', 'sys-clamp',
+                     'agc', 'display-yc-demod', 'legacy-display-yc-demod', 'display-ybr-filter',
+                     'legacy-display-ybr-filter', 'display-ypbpr',
+                     'display-yc-sharpen-amp', 'legacy-display-yc-sharpen-amp', 'display-cv', 'legacy-display-cv',
+                     'send-display-setup', 'phosphor-trichrome', 'legacy-phosphor-trichrome',
+                     'framev', 'legacy-framev', 'beam', 'legacy-beam', 'beam-vga',
                      'display-rgb-amp', 'famicom-special', 'sys-yc', 'sys-ybr-yc',
-                     'sys-ybr-yc3-pixel'):
+                     'sys-ybr-yc3-pixel', 'legacy-sys-ybr-yc3-pixel',
+                     'send-timing', 'send-system-setup', 'frameh', 'sys-sync', 'legacy-sys-sync',
+                     'sys-bandlimit-cv', 'legacy-sys-bandlimit-cv'):
             source = expand(ROOT / 'shaders' / f'{name}.slang')
             common, stages = source.split('#pragma stage vertex', 1)
             vertex, fragment = stages.split('#pragma stage fragment', 1)
@@ -59,8 +64,22 @@ class ClampTests(unittest.TestCase):
                 for stage, body in (('vert', vertex), ('frag', fragment)):
                     path = Path(temp) / f'{name}.{stage}'
                     path.write_text(common + body, encoding='utf-8')
-                for debug in (False, True):
-                    options = ['-DOPTION_DEBUG=1'] if debug else []
+                variants = [[], ['-DOPTION_DEBUG=1']]
+                if name in ('sys-bandlimit-cv', 'legacy-sys-bandlimit-cv'):
+                    variants += [['-DOPTION_CRISPY=1'], ['-DOPTION_DEBUG=1', '-DOPTION_CRISPY=1']]
+                if name in ('display-yc-sharpen-amp', 'legacy-display-yc-sharpen-amp', 'send-display-setup'):
+                    variants += [['-DOPTION_CRISPY=1'], ['-DOPTION_DEBUG=1', '-DOPTION_CRISPY=1']]
+                if name in ('display-ybr-filter', 'legacy-display-ybr-filter', 'display-ypbpr'):
+                    variants += [['-DOPTION_CRISPY=1'], ['-DOPTION_DEBUG=1', '-DOPTION_CRISPY=1']]
+                if name == 'send-system-setup':
+                    variants += [['-DOPTION_XTALK_SAMPLE_COUNT=1'], ['-DOPTION_XTALK_SAMPLE_COUNT=21']]
+                if name in ('phosphor-trichrome', 'legacy-phosphor-trichrome'):
+                    variants += [['-DOPTION_NOCOLOR=1'], ['-DOPTION_NOPHOSPHOR=1'],
+                                 ['-DOPTION_DEBUG=1', '-DOPTION_NOPHOSPHOR=1']]
+                if name in ('framev', 'legacy-framev'):
+                    variants += [['-DOPTION_NOSCANLINES=1'],
+                                 ['-DOPTION_DEBUG=1', '-DOPTION_NOSCANLINES=1']]
+                for options in variants:
                     for stage in ('vert', 'frag'):
                         path = Path(temp) / f'{name}.{stage}'
                         subprocess.run([compiler, '-V', *options, '-S', stage,
@@ -75,7 +94,7 @@ class ClampTests(unittest.TestCase):
         if compiler is None:
             self.skipTest('g++ is required to exercise shader functions')
 
-        shader = (ROOT / 'shaders' / 'display-yc-demod.slang').read_text(encoding='utf-8')
+        shader = (ROOT / 'shaders' / 'legacy-display-yc-demod.slang').read_text(encoding='utf-8')
         fragment = shader.split('#pragma stage fragment', 1)[1]
         main = shader_function(fragment, 'void main()').replace('void main()', 'void render()')
         main = main.replace('config.OutputSize.xy', 'config.OutputSize.xy()').replace(
@@ -172,37 +191,60 @@ int main() {
 
         include = ROOT / 'shaders' / 'include'
         contract = (include / 'contract.inc').read_text(encoding='utf-8')
+        storage = (include / 'contract-storage.inc').read_text(encoding='utf-8')
         raster = (include / 'raster-mapping.inc').read_text(encoding='utf-8')
         random = (include / 'random.inc').read_text(encoding='utf-8')
         clamp = (include / 'clamp.inc').read_text(encoding='utf-8')
+        render = (include / 'clamp-render.inc').read_text(encoding='utf-8')
+        clamp_timing = (include / 'clamp-timing.inc').read_text(encoding='utf-8')
+        frameh = (include / 'frameh-state.inc').read_text(encoding='utf-8')
         agc = (include / 'agc.inc').read_text(encoding='utf-8')
         region = (include / 'region-select.inc').read_text(encoding='utf-8')
-        state = re.search(r'struct ClampState \{.*?\};', clamp, re.DOTALL).group()
+        state = re.search(r'struct ClampState \{.*?\};', render, re.DOTALL).group()
+        frameh_state = re.search(r'struct FrameHState \{.*?\};', frameh, re.DOTALL).group()
         functions = '\n'.join(
             [shader_function(contract, signature) for signature in (
                 'float contract_data_length(', 'float contract_pixel_packed_width(',
-                'bool contract_pixel_texture_fits(', 'double contract_working_frame_width(')]
+                'double contract_working_frame_width(', 'float contract_working_sample_rate(')]
+            + [shader_function(storage, 'bool contract_pixel_texture_fits(')]
             + [shader_function(random, signature) for signature in ('uint hash_u32(', 'float hash_float(')]
             + [shader_function(raster, signature) for signature in (
                 'float raster_clock_start(', 'vec2 raster_line_range(', 'vec2 raster_position(')]
             + [shader_function(region, signature) for signature in (
                 'float region_resolve_525(', 'float region_default_decoder_setup(',
                 'float region_resolve_decoder_setup(')]
-            + [state]
-            + [shader_function(clamp, signature) for signature in (
+            + [state, frameh_state, shader_function(frameh, 'FrameHState frameh_legacy_state(')]
+            + [shader_function(clamp, 'ClampState clamp_state('),
+               shader_function(clamp_timing, 'ClampState clamp_state_from_timing(')]
+            + [shader_function(render, signature) for signature in (
                 'float clamp_walk(', 'float clamp_active_left(',
                 'bool clamp_in_vertical_sync(',
                 'vec2 clamp_horizontal_window(',
                 'vec2 clamp_sample_window(', 'float clamp_choose_sample(',
-                'vec2 clamp_sample_taps(', 'ClampState clamp_state(',
+                'vec2 clamp_sample_taps(',
                 'vec4 clamp_read_samples(', 'bool clamp_reference(',
                 'vec4 clamp_sample_components(', 'vec4 clamp_chroma_sample(')]
         )
-        sample = shader_function(clamp, 'vec4 clamp_sample(').replace(
+        sample = shader_function(render, 'vec4 clamp_sample(').replace(
             'vec4(input_value.r - offset.r, input_value.gba)',
             'vec4(input_value.x - offset.x, input_value.y, input_value.z, input_value.w)')
         functions = functions.replace('out vec4 reference', 'vec4& reference')
         agc_sample = shader_function(agc, 'vec4 agc_sample(').replace('.r', '.x')
+        consumers = []
+        for component in ('yc', 'ybr'):
+            shader = (ROOT / 'shaders' / f'display-clamp-{component}.slang').read_text(encoding='utf-8')
+            consumer = shader_function(shader.split('#pragma stage fragment', 1)[1], 'void main()')
+            consumer = consumer.replace('void main()', f'void render_{component}_clamp()')
+            consumer = consumer.replace('config.SourceSize.xy', 'config.SourceSize').replace(
+                'config.OutputSize.xy', 'config.OutputSize')
+            consumers.append(consumer)
+        reader = shader_function(clamp_timing, 'bool clamp_read_timing(')
+        reader = reader.replace('sampler2D', 'int').replace('out ClampState state', 'ClampState& state').replace(
+            'out int mode', 'int& mode')
+        reader = re.sub(r'FrameHState empty = FrameHState\(.*?\);',
+                        'FrameHState empty{};', reader, flags=re.DOTALL)
+        reader = reader.replace('vec2(textureSize(timing_texture, 0))', 'mock_timing_size')
+        reader = reader.replace('TIMING_RASTER_EXCEPTIONS[0]', 'send_exception')
         catalog = json.loads((ROOT / 'presetdata' / 'timing-profiles.json').read_text(encoding='utf-8'))
         cases = []
         mode_id = 0
@@ -224,6 +266,11 @@ int main() {
 using std::min;
 using std::isnan;
 using std::abs;
+bool isnan(vec2 v) { return isnan(v.x) || isnan(v.y); }
+bool isnan(vec4 v) { return isnan(v.x) || isnan(v.y) || isnan(v.z) || isnan(v.w); }
+bool isinf(vec2 v) { return isinf(v.x) || isinf(v.y); }
+bool isinf(vec4 v) { return isinf(v.x) || isinf(v.y) || isinf(v.z) || isinf(v.w); }
+bool any(bool v) { return v; }
 float clamp(float value, float lo, float hi) { return std::clamp(value, lo, hi); }
 struct uvec2 { uint x, y; uvec2(uint x, uint y) : x(x), y(y) {} };
 vec4 operator+(vec4 a, vec4 b) { return vec4(a.x+b.x,a.y+b.y,a.z+b.z,a.w+b.w); }
@@ -298,7 +345,10 @@ vec4 clamp_sample(int source, vec2 size, vec2 pixel, ClampState state,
     return clamp_sample(source, size, pixel, state, mode, original, frame, false, false);
 }
 void near(float a, float b) {
-    if (std::abs(a-b) > 0.0001f) throw std::runtime_error("clamp mismatch");
+    if (!std::isfinite(a) || !std::isfinite(b) || std::abs(a-b) > 0.0001f) {
+        std::cerr << "clamp mismatch: " << a << " vs " << b << '\n';
+        throw std::runtime_error("clamp mismatch");
+    }
 }
 void check_vec(vec4 a, vec4 b) {
     near(a.x,b.x); near(a.y,b.y); near(a.z,b.z); near(a.w,b.w);
@@ -482,6 +532,113 @@ int main() {
         }
     }
 
+    {
+        int mode = timing_profile_select(6, vec2(282,243), 60, 0, 0, 0);
+        payload = frameh_legacy_state(mode, vec2(282,243), 1, 0);
+        ClampState legacy = clamp_state(mode, vec2(282,243), vec2(2048,2048), vec2(2048,2048), 1, 0, 32);
+        payload_width = legacy.width;
+        payload_geometry = vec3(legacy.data_length, legacy.packed_width, 32000000);
+        payload_sync = vec2(legacy.horizontal_sync, legacy.vertical_sync);
+        payload_porch = legacy.horizontal_porch_end;
+        payload_pixel_rate = contract_fs_original(mode);
+        config.SourceSize = vec2(2048,2048); config.OutputSize = vec2(2048,2048);
+        config.FrameCount = 1; config.CLAMP_YC_HORIZONTAL_SAMPLES = 16;
+        vec2 range = raster_line_range(legacy.pattern, legacy.exceptions, 30, legacy.width);
+        float index = range.x + 100;
+        vec2 pixel(index-floor(index/legacy.packed_width)*legacy.packed_width, floor(index/legacy.packed_width));
+        vTexCoord = vec2(pixel.x/2048, pixel.y/2048);
+        for (bool bypass : {false,true}) {
+            config.CLAMP_YC_BYPASS = bypass ? 1 : 0;
+            render_yc_clamp();
+#ifdef OPTION_DEBUG
+            bool effective_bypass = bypass;
+#else
+            bool effective_bypass = false;
+#endif
+            check_vec(FragColor, clamp_sample(1,config.SourceSize,pixel,legacy,mode,vec2(282,243),1,effective_bypass,true,16));
+        }
+        timing_version = 1008; render_yc_clamp(); check_vec(FragColor,vec4(1,0,1,1));
+        timing_version = 1009; mock_timing_size.x = 10; render_yc_clamp(); check_vec(FragColor,vec4(1,0,1,1));
+        mock_timing_size.x = 11; config.SourceSize = vec2(1,1);
+        render_yc_clamp(); check_vec(FragColor,vec4(1,0,1,1));
+        config.SourceSize = vec2(2048,2048); payload.exceptions.y = 2;
+        render_yc_clamp(); check_vec(FragColor,vec4(1,0,1,1));
+        payload.exceptions = ivec2(4,1); render_yc_clamp();
+        if (send_exception.x != 17 || send_exception.y != -1)
+            throw std::runtime_error("clamp did not read raster exception");
+        payload.exceptions = legacy.exceptions;
+        payload_porch = std::numeric_limits<float>::quiet_NaN();
+        render_yc_clamp(); check_vec(FragColor,vec4(1,0,1,1));
+        payload_porch = legacy.horizontal_porch_end; payload.mode = -1;
+        render_yc_clamp(); check_vec(FragColor,vec4(1,0,1,1));
+    }
+
+    for (float fps : {60.05f, 59.9f}) {
+        int mode = timing_profile_select(6, vec2(282,243), fps, 0, 0, 0);
+        for (uint frame : {0u, 1u}) {
+            payload = frameh_legacy_state(mode, vec2(282,243), frame, 0);
+            ClampState legacy = clamp_state(mode, vec2(282,243), vec2(2048,1024),
+                                             vec2(1024,1024), frame, 0, 32);
+            payload_width = legacy.width;
+            payload_geometry = vec3(legacy.data_length, legacy.packed_width, 32000000);
+            payload_sync = vec2(legacy.horizontal_sync, legacy.vertical_sync);
+            payload_porch = legacy.horizontal_porch_end;
+            payload_pixel_rate = contract_fs_original(mode);
+            config.SourceSize = vec2(2048,1024); config.OutputSize = vec2(1024,1024);
+            config.FrameCount = frame;
+            timing_version = 1009; mock_timing_size = vec2(11,1);
+            for (float line : {0.0f, 1.0f, 30.0f, ceil(payload.height)-1.0f}) {
+                vec2 range = raster_line_range(legacy.pattern, legacy.exceptions, line, legacy.width);
+                float index = range.x + 100;
+                vec2 pixel(index-floor(index/legacy.packed_width)*legacy.packed_width,
+                           floor(index/legacy.packed_width));
+                vTexCoord = vec2(pixel.x/1024, pixel.y/1024);
+                for (float count : {0.0f, 1.0f, 16.0f, 32.0f, 40.0f}) {
+                    config.CLAMP_YBR_HORIZONTAL_SAMPLES = count;
+#ifdef OPTION_DEBUG
+                    float expected_count = clamp(floor(count+0.5f),1.0f,32.0f);
+#else
+                    float expected_count = 16.0f;
+#endif
+                    for (bool bypass : {false,true}) {
+                        config.CLAMP_YBR_BYPASS = bypass ? 1 : 0;
+                        fetches.clear();
+                        render_ybr_clamp();
+                        vec4 actual = FragColor;
+                        for (const Fetch& fetch : fetches)
+                            if (fetch.sampler != 1) throw std::runtime_error("YBR clamp used wrong source");
+#ifdef OPTION_DEBUG
+                        bool effective_bypass = bypass;
+#else
+                        bool effective_bypass = false;
+#endif
+                        vec4 expected = clamp_chroma_sample(1,config.SourceSize,pixel,legacy,mode,
+                            vec2(282,243),frame,effective_bypass,expected_count);
+                        check_vec(actual, expected);
+                    }
+                }
+            }
+            config.CLAMP_YBR_BYPASS = 1;
+            timing_version = 1008; render_ybr_clamp(); check_vec(FragColor,vec4(1,0,1,1));
+            timing_version = 1009; mock_timing_size.x = 10;
+            render_ybr_clamp(); check_vec(FragColor,vec4(1,0,1,1));
+            mock_timing_size.x = 11; config.SourceSize = vec2(1,1);
+            render_ybr_clamp(); check_vec(FragColor,vec4(1,0,1,1));
+            config.SourceSize = vec2(2048,1024); config.OutputSize = vec2(1,1);
+            render_ybr_clamp(); check_vec(FragColor,vec4(1,0,1,1));
+            config.OutputSize = vec2(1024,1024); payload.exceptions.y = 2;
+            render_ybr_clamp(); check_vec(FragColor,vec4(1,0,1,1));
+            payload.exceptions = ivec2(4,1); render_ybr_clamp();
+            if (send_exception.x != 17 || send_exception.y != -1)
+                throw std::runtime_error("YBR clamp did not read raster exception");
+            payload.exceptions = legacy.exceptions;
+            payload_porch = std::numeric_limits<float>::quiet_NaN();
+            render_ybr_clamp(); check_vec(FragColor,vec4(1,0,1,1));
+            payload_porch = legacy.horizontal_porch_end; payload.mode = -1;
+            render_ybr_clamp(); check_vec(FragColor,vec4(1,0,1,1));
+        }
+    }
+
     struct Case { int mode; float width, height; };
     const Case cases[] = { /* CASES */ };
     for (const Case& c : cases) {
@@ -493,6 +650,53 @@ int main() {
                     std::cerr << "invalid profile " << c.mode << " size " << c.width << "x"
                               << c.height << " rate " << fs << " frame " << frame << '\n';
                     throw std::runtime_error("invalid catalog state");
+                }
+                if (fs == 32.0f) {
+                    FrameHState fh = frameh_legacy_state(c.mode, vec2(c.width,c.height), frame, 0);
+                    vec2 sync(timing_profile_horizontal_sync_cycles(c.mode, 0),
+                              timing_profile_vertical_sync_lines(c.mode, 0));
+                    float length = max(timing_profile_storage_length(c.mode, c.height, frame, 0, t.width,
+                        contract_data_length(t.width, fh.height)), 1.0f);
+                    ClampState sent = clamp_state_from_timing(fh, t.width,
+                        vec3(length, contract_pixel_packed_width(length),
+                            contract_working_sample_rate(c.mode, 32)),
+                        sync, timing_profile_horizontal_clamp_porch_end(c.mode, fh.width),
+                        contract_fs_original(c.mode), vec2(4096,4096), vec2(4096,4096));
+                    near(sent.valid, t.valid); near(sent.texture_fits, t.texture_fits);
+                    near(sent.base_width, t.base_width); near(sent.data_length, t.data_length);
+                    near(sent.packed_width, t.packed_width); near(sent.active_left, t.active_left);
+                    near(sent.active_top, t.active_top); near(sent.active_height, t.active_height);
+                    near(sent.horizontal_sync, t.horizontal_sync); near(sent.vertical_sync, t.vertical_sync);
+                    near(sent.horizontal_porch_end, t.horizontal_porch_end);
+                    near(sent.maximum_porch_clocks, t.maximum_porch_clocks); near(sent.guard_clocks, t.guard_clocks);
+                    for (int line_index = 0; line_index < int(ceil(fh.height)); ++line_index) {
+                        float line = float(line_index);
+                        float line_width = raster_line_range(t.pattern, t.exceptions, line, double(t.base_width)).y;
+                        float old_left = t.active_left_tracks_line > 0.5f
+                            ? timing_profile_active_left(c.mode, line_width, c.width, t.clock_factor, t.active_left)
+                            : t.active_left;
+                        if (c.mode == 0) old_left += float((int(line)*t.legacy_phase.y)%t.legacy_phase.x);
+                        near(clamp_active_left(sent, c.mode, c.width, line), old_left);
+                    }
+                    for (float line : {0.0f, 1.0f, 2.0f, ceil(fh.height) - 1.0f}) {
+                        vec2 range = raster_line_range(t.pattern, t.exceptions, line, t.width);
+                        float index = range.x;
+                        vec2 pixel(index-floor(index/t.packed_width)*t.packed_width, floor(index/t.packed_width));
+                        for (bool bypass : {false,true})
+                            check_vec(clamp_sample(1,vec2(4096,4096),pixel,sent,c.mode,vec2(c.width,c.height),frame,bypass,true),
+                                      clamp_sample(1,vec2(4096,4096),pixel,t,c.mode,vec2(c.width,c.height),frame,bypass,true));
+                    }
+                    ClampState undersized = clamp_state_from_timing(fh, t.width,
+                        vec3(length, t.packed_width, 32000000), sync, t.horizontal_porch_end,
+                        contract_fs_original(c.mode), vec2(1,1), vec2(4096,4096));
+                    if (undersized.texture_fits != 0 || undersized.valid != 0)
+                        throw std::runtime_error("undersized clamp source accepted");
+                    fh.exceptions.y = 2;
+                    ClampState invalid = clamp_state_from_timing(fh, t.width,
+                        vec3(length, t.packed_width, 32000000), sync, t.horizontal_porch_end,
+                        contract_fs_original(c.mode), vec2(4096,4096), vec2(4096,4096));
+                    if (invalid.texture_fits != 0 || invalid.valid != 0)
+                        throw std::runtime_error("unsupported clamp exception span accepted");
                 }
                 float last = ceil(contract_frame_height(c.mode, c.height, frame, 0)) - 1;
                 near(t.guard_clocks, fs > 0 ? contract_fs_original(c.mode)*0.1e-6f : 8.0f);
@@ -722,6 +926,36 @@ int main() {
             source = Path(temp) / 'clamp-rgb.cpp'
             exe = Path(temp) / 'clamp-rgb-test.exe'
             header = CPP_HEADER.replace('struct vec2 {', 'struct vec2 {\n    vec2() = default;', 1)
-            source.write_text(header + harness + cpp_shader_source() + functions + checks, encoding='utf-8')
-            subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(exe)], check=True)
-            subprocess.run([str(exe)], check=True)
+            consumer_harness = r'''
+const int Source=1, Timing=2;
+vec2 mock_timing_size(11,1), vTexCoord;
+vec4 FragColor;
+FrameHState payload;
+double payload_width;
+vec3 payload_geometry;
+vec2 payload_sync;
+float payload_porch, payload_pixel_rate, timing_version=1009;
+ivec2 send_exception;
+struct { vec2 SourceSize, OutputSize; uint FrameCount;
+    float CLAMP_YC_BYPASS, CLAMP_YC_HORIZONTAL_SAMPLES;
+    float CLAMP_YBR_BYPASS, CLAMP_YBR_HORIZONTAL_SAMPLES; } config;
+vec2 operator*(vec2 a, vec2 b) { return vec2(a.x*b.x,a.y*b.y); }
+bool timing_send_valid(int sampler, vec2 size) { return sampler==Timing && size.x==11 && size.y==1 && timing_version==1009; }
+vec4 texelFetch(int, ivec2, int) { return vec4(timing_version,float(payload.mode),0,0); }
+FrameHState timing_send_read_frameh(int, vec2, FrameHState) { return payload; }
+ivec2 timing_send_raster_exception(int) { return ivec2(17,-1); }
+double timing_send_working_width(int) { return payload_width; }
+vec3 timing_send_working_geometry(int) { return payload_geometry; }
+vec2 timing_send_sync_dimensions(int) { return payload_sync; }
+float timing_send_clamp_porch_end(int) { return payload_porch; }
+vec4 timing_send_yc_signal(int) { return vec4(0,payload_pixel_rate,0,0); }
+'''
+            consumer_code = re.sub(r'(?<![\w.])(\d+\.\d+(?:[eE][+-]?\d+)?)(lf)?\b',
+                                   lambda m: m.group(1) + ('' if m.group(2) else 'f'),
+                                   reader + '\n' + '\n'.join(consumers))
+            source.write_text(header + harness + cpp_shader_source() + functions + consumer_harness
+                              + consumer_code + '\n'
+                              + checks, encoding='utf-8')
+            for options in ([], ['-DOPTION_DEBUG=1']):
+                subprocess.run([compiler, '-std=c++17', '-O0', *options, str(source), '-o', str(exe)], check=True)
+                subprocess.run([str(exe)], check=True)

@@ -326,9 +326,9 @@ def calculate_filter_taps(root):
         shaders / 'sys-yc-chroma-filter.slang', thresholds)
     yc_luma_gaussian_threshold, yc_luma_butterworth_threshold = _truncation_thresholds(
         shaders / 'sys-yc-luma-filter.slang', thresholds)
-    composite_calls = _gaussian_thresholds(shaders / 'display-cv.slang', thresholds)
+    composite_calls = _gaussian_thresholds(shaders / 'include' / 'display-cv-setup.inc', thresholds)
     if len(composite_calls) != 1:
-        raise ValueError("Expected one Gaussian truncation threshold in display-cv.slang")
+        raise ValueError("Expected one Gaussian truncation threshold in display-cv-setup.inc")
     composite_threshold = composite_calls[0][1]
 
     sys_bandlimit_menu = menus / 'sys-bandlimit.inc'
@@ -412,7 +412,7 @@ def calculate_filter_taps(root):
                                     _constant(display_component, 'KAISER_ATTEN_DB'))
     rgb_kaiser = _kaiser_taps(DISPLAY_DSP_HZ, rgb_transition,
                               _constant(display_rgb, 'KAISER_ATTEN_DB'))
-    sharpener = shaders / 'display-yc-sharpen-amp.slang'
+    sharpener = shaders / 'include' / 'display-yc-sharpen-setup.inc'
     sharpener_calls = _gaussian_thresholds(sharpener, thresholds)
     sharpener_thresholds = dict(sharpener_calls)
     if len(sharpener_calls) != 2 or set(sharpener_thresholds) != {'emphasis_sigma', 'emphasis2_sigma'}:

@@ -2,7 +2,7 @@
     "shaders" : {
         "frame" : "frameh",
         "special" : "famicom-rgb",
-        "sync" : "sys-sync"
+        "sync" : "legacy-sys-sync"
     },
     "options" : {
         "frame" : {

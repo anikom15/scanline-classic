@@ -5,8 +5,8 @@
         "amp" : "display-rgb-amp",
         "limiter" : "limiter-rgb",
         "linear" : "crt-linear",
-        "frame" : "framev",
-        "phosphor" : "phosphor-trichrome",
+        "frame" : "legacy-framev",
+        "phosphor" : "legacy-phosphor-trichrome",
         "beam" : "beam-vga",
         "mask" : "mask",
         "curve" : "curve"

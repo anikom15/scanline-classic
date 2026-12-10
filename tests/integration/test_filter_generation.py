@@ -220,7 +220,7 @@ class FilterGenerationIntegrationTests(unittest.TestCase):
             self.results()
 
     def test_sharpener_caps_follow_each_design_and_threshold(self):
-        shader = self.root / 'shaders' / 'display-yc-sharpen-amp.slang'
+        shader = self.root / 'shaders' / 'include' / 'display-yc-sharpen-setup.inc'
         original = self.results()['display-yc-sharpen-amp.slang']
         text = shader.read_text(encoding='utf-8')
         shader.write_text(text.replace(

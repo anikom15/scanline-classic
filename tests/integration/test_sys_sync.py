@@ -14,13 +14,14 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import re
 import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-from shader_test_support import ROOT, shader_function
+from shader_test_support import ROOT, shader_function, timing_profile_source
 
 
 class SysSyncTests(unittest.TestCase):
@@ -29,10 +30,8 @@ class SysSyncTests(unittest.TestCase):
         if compiler is None:
             self.skipTest('g++ is required to exercise shader functions')
 
-        shader = (ROOT / 'shaders' / 'sys-sync.slang').read_text(encoding='utf-8')
-        fragment = shader.split('#pragma stage fragment', 1)[1]
-        main = shader_function(fragment, 'void main()').replace('void main()', 'void render()')
-        main = main.replace('config.OutputSize.xy', 'config.OutputSize.xy()')
+        fragment = (ROOT / 'shaders' / 'include' / 'sys-sync-render.inc').read_text(encoding='utf-8')
+        main = shader_function(fragment, 'vec4 sys_sync_render(').replace('sampler2D', 'int')
         main = main.replace('sample_in.rgb', 'sample_in.rgb()')
         harness = r'''
 #include <algorithm>
@@ -59,22 +58,25 @@ struct vec4 {
     vec3 rgb() const { return vec3(r, g, b); }
 };
 struct ivec2 { int x, y; };
-struct {
-    vec2 OriginalSize = vec2(80, 80);
-    vec4 OutputSize = vec4(100, 100, 0, 0);
-} config;
-struct SyncState {
+struct SyncRenderParameters {
+    vec2 source_size, output_size;
+    float original_width;
     float base_frame_width, frame_height, active_left_base, active_top;
     float active_source_height, clock_factor, clocks_per_line;
     float data_length, packed_width, texture_fits;
-} vSyncState = {100, 100, 10, 10, 80, 1, 100, 10000, 100, 1};
-vec2 vTexCoord, SyncDimensions(5, 3), raster;
-vec4 vRasterPattern, FragColor;
-ivec2 vRasterExceptions;
-int TIMING_PROFILE_MODE = 1;
-float SYS_SYNC_TYPE = 0;
+    int timing_mode;
+    vec2 sync_dimensions;
+    vec4 raster_pattern;
+    ivec2 raster_exceptions;
+    float sync_type;
+} p = {vec2(100, 100), vec2(100, 100), 80,
+       100, 100, 10, 10, 80, 1, 100, 10000, 100, 1, 1,
+       vec2(5, 3), vec4(0), {0, 0}, 0};
+vec2 vTexCoord, raster;
+vec4 FragColor;
+int Source = 0;
 const float BLANKING_APPROX_FRACTION = 0.07f;
-vec4 fetch_source_texel(int, int) { return vec4(0.7f, 0.2f, 0.9f, 0.3f); }
+vec4 fetch_source_texel(int, vec2, int, int) { return vec4(0.7f, 0.2f, 0.9f, 0.3f); }
 vec2 raster_position(vec4, ivec2, float, double) { return raster; }
 '''
         checks = r'''
@@ -82,9 +84,9 @@ void near(float actual, float expected) {
     if (std::abs(actual - expected) > 1e-5f) throw std::runtime_error("sync output mismatch");
 }
 void check(float mode, float x, float y, bool blanked, bool sync) {
-    SYS_SYNC_TYPE = mode;
+    p.sync_type = mode;
     raster = vec2(x, y);
-    render();
+    FragColor = sys_sync_render(Source, vTexCoord, p);
     near(FragColor.r, blanked ? 0 : 0.7f);
     near(FragColor.g, blanked ? (sync && mode == 2 ? -0.4f : 0) : 0.2f);
     near(FragColor.b, blanked ? 0 : 0.9f);
@@ -92,7 +94,7 @@ void check(float mode, float x, float y, bool blanked, bool sync) {
 }
 int main() {
     for (float mode : {0.0f, 1.0f, 2.0f}) {
-        TIMING_PROFILE_MODE = 1;
+        p.timing_mode = 1;
         check(mode, 4, 20, true, true);
         check(mode, 20, 2, true, true);
         check(mode, 4, 2, true, false);
@@ -100,7 +102,7 @@ int main() {
         check(mode, 4, 3, true, true);
         check(mode, 5, 3, false, false);
         check(mode, 20, 20, false, false);
-        TIMING_PROFILE_MODE = 0;
+        p.timing_mode = 0;
         check(mode, 6, 20, true, true);
         check(mode, 20, 6, true, true);
         check(mode, 6, 6, true, false);
@@ -109,8 +111,8 @@ int main() {
         check(mode, 7, 7, false, false);
         check(mode, 20, 20, false, false);
     }
-    vSyncState.texture_fits = 0;
-    render();
+    p.texture_fits = 0;
+    FragColor = sys_sync_render(Source, vTexCoord, p);
     near(FragColor.r, 1); near(FragColor.g, 0); near(FragColor.b, 1); near(FragColor.a, 1);
 }
 '''
@@ -120,3 +122,27 @@ int main() {
             source.write_text(harness + main + checks, encoding='utf-8')
             subprocess.run([compiler, '-std=c++17', '-O0', str(source), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
+
+    def test_sync_shader_variants_compile(self):
+        compiler = shutil.which('glslangValidator')
+        if compiler is None:
+            self.skipTest('glslangValidator is required to compile shader stages')
+
+        def expand(path):
+            if path.name == 'timing-profiles.inc':
+                return timing_profile_source()
+            return re.sub(r'(?m)^#include "([^"]+)"\s*$',
+                          lambda match: expand(path.parent / match.group(1)),
+                          path.read_text(encoding='utf-8'))
+
+        with tempfile.TemporaryDirectory() as temp:
+            for name in ('sys-sync', 'legacy-sys-sync'):
+                source = expand(ROOT / 'shaders' / f'{name}.slang')
+                common, stages = source.split('#pragma stage vertex', 1)
+                vertex, fragment = stages.split('#pragma stage fragment', 1)
+                common = re.sub(r'(?m)^#pragma (?:parameter|include_optional).*\n', '', common)
+                paths = [Path(temp) / f'{name}.{stage}' for stage in ('vert', 'frag')]
+                for path, body in zip(paths, (vertex, fragment)):
+                    path.write_text(common + body, encoding='utf-8')
+                subprocess.run([compiler, '-V', '-l', '-o', str(Path(temp) / 'shader.spv'),
+                                *(str(path) for path in paths)], check=True)

@@ -28,79 +28,40 @@
 #pragma name DisplayYCDemod
 #pragma format R16G16B16A16_SFLOAT
 
+#pragma include_optional "../config/options.cfg"
+#include "menus/parameters/display-yc.inc"
+#include "menus/parameters/user-video.inc"
+
+#pragma parameter DEBUG_DISPLAY_SVIDEO_DEMOD_HEADER " —— Debug Display S-Video Demodulator —— " 0.0 0.0 0.0 0.0
+#pragma parameter DISPLAY_SVIDEO_DEMOD_BYPASS "Bypass display S-Video stage" 0.0 0.0 1.0 1.0
+#pragma parameter CORRELATION "PAL delay-line correlation" 0.5 0.0 1.0 0.01
+#pragma parameter COMB_ADJUST_X "PAL delay-line phase adjustment X (samples)" 0.0 -10.0 10.0 0.01
+
+#define FRAMEH_STATE_DATA_ONLY
 #include "include/common.inc"
 #include "include/modulation.inc"
 #include "include/color.inc"
 #include "include/dsp.inc"
 #include "include/comb.inc"
-
-#include "menus/parameters/display-yc.inc"
-#pragma include_optional "../config/options.cfg"
-#include "include/contract.inc"
-#include "include/region-select.inc"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
-#include "menus/parameters/user-video.inc"
-
-
-#include "include/timing-profiles.inc"
+#include "include/contract-storage.inc"
+#include "include/timing-send.inc"
+#include "include/timing-send-raster.inc"
 #include "include/raster-mapping.inc"
-#include "include/signal-standard.inc"
-
-#define TIMING_PROFILE_MODE timingProfileMode
-
-#pragma parameter DEBUG_DISPLAY_SVIDEO_DEMOD_HEADER " —— Debug Display S-Video Demodulator —— " 0.0 0.0 0.0 0.0
-#pragma parameter DISPLAY_SVIDEO_DEMOD_BYPASS "Bypass display S-Video stage" 0.0 0.0 1.0 1.0
-#pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
-#pragma parameter CORRELATION "PAL delay-line correlation" 0.5 0.0 1.0 0.01
-#pragma parameter COMB_ADJUST_X "PAL delay-line phase adjustment X (samples)" 0.0 -10.0 10.0 0.01
-#ifdef OPTION_DEBUG
-#endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push
 {
-    vec4 OriginalSize;
     vec4 OutputSize;
-    float OriginalFPS;
-    uint FrameCount;
-    float PHASE_ZERO;
-    float FIELD_ODD;
-
-    float DECODER_SETUP;
     float PAL_DECODER_MODE;
-
     float USER_COLOR;
     float USER_TINT;
-
 #ifdef OPTION_DEBUG
     float DISPLAY_SVIDEO_DEMOD_BYPASS;
     float CORRELATION;
     float COMB_ADJUST_X;
-    float DEBUG_PAL;
-#endif  // OPTION_DEBUG
-    float REGION_SELECT_525;
-    float REGION_SELECT_625;
-    float TIMING_MODE;
-    float TIMING_PROFILE;
+#endif
 } config;
 
-#define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, FIELD_ODD, 59.94)
-#define PHASE_ZERO (config.PHASE_ZERO + timing_profile_initial_phase(TIMING_PROFILE_MODE, 0.0))
-#define FIELD_ODD config.FIELD_ODD
-
-#define DSP_WORKING_FS (DSP_SD_WORKING_FS / 1.0e6)
-
-#define DECODER_SETUP region_resolve_decoder_setup(config.DECODER_SETUP, config.OriginalFPS, config.REGION_SELECT_525)
-#define PAL_DECODER_MODE config.PAL_DECODER_MODE
-
-#define USER_COLOR config.USER_COLOR
-#define USER_TINT config.USER_TINT
-
-#ifdef OPTION_DEBUG
-#define DISPLAY_SVIDEO_DEMOD_BYPASS config.DISPLAY_SVIDEO_DEMOD_BYPASS
-#endif  // OPTION_DEBUG
-
-layout(std140, binding = 0) uniform UBO
+layout(std140, set = 0, binding = 0) uniform UBO
 {
     mat4 MVP;
 } global;
@@ -109,191 +70,137 @@ layout(std140, binding = 0) uniform UBO
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) flat out double FrameWidth;
-layout(location = 3) flat out float DataLength;
-layout(location = 4) flat out float InitialSubcarrierPhaseFrac;
-layout(location = 5) flat out float Fs;
-layout(location = 6) flat out float Fsc;
-layout(location = 7) flat out float HorizontalFrequency;
-layout(location = 8) flat out float StorageWidth;
-layout(location = 9) flat out float TextureFits;
-layout(location = 10) flat out vec4 vRasterPattern;
-layout(location = 11) flat out float DecoderPal;
-layout(location = 12) flat out ivec2 vRasterExceptions;
-layout(location = 13) flat out float ColorLock;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int timingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-    timing_profile_raster_descriptor(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount,
-        FIELD_ODD, vRasterPattern, vRasterExceptions);
-    float debug_pal = 0.0;
-#ifdef OPTION_DEBUG
-    debug_pal = config.DEBUG_PAL;
-#endif
-    DecoderPal = region_display_pal(signal_pal(TIMING_PROFILE_MODE, config.OriginalSize.y,
-        config.FrameCount, FIELD_ODD, config.OriginalFPS, debug_pal),
-        config.OriginalFPS, config.REGION_SELECT_525);
-    float display_carrier_mode = region_display_carrier_mode(
-        config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625);
-    vec3 display_carrier_parts = display_carrier_mode < 0.0 ? vec3(-1.0)
-        : display_carrier_mode == 3.0 ? PAL_M_FSC_PARTS
-        : display_carrier_mode == 6.0 ? PAL_N_FSC_PARTS : vec3(display_carrier_mode);
-
-    InitialSubcarrierPhaseFrac = contract_initial_subcarrier_phase_frac(
-        TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, FIELD_ODD,
-        PHASE_ZERO, display_carrier_parts);
-
-    FrameWidth = contract_working_frame_width(TIMING_PROFILE_MODE, DSP_WORKING_FS);
-
-    float FrameHeight = V_FREQ;
-
-    DataLength = max(timing_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
-        config.FrameCount, FIELD_ODD, FrameWidth, contract_data_length(FrameWidth, FrameHeight)), 1.0);
-    StorageWidth = contract_pixel_packed_width(DataLength);
-    TextureFits = contract_pixel_texture_fits(config.OutputSize.xy, DataLength, StorageWidth) ? 1.0 : 0.0;
-
-    Fs = contract_working_sample_rate(TIMING_PROFILE_MODE, DSP_WORKING_FS);
-
-    Fsc = contract_subcarrier_freq_hz(TIMING_PROFILE_MODE);
-    ColorLock = timingProfileMode < 0 ? uintBitsToFloat(0x7fc00000u)
-        : region_color_lock(Fsc, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625);
-    Fsc = compute_receiver_subcarrier_freq(display_carrier_mode, Fsc);
-
-    HorizontalFrequency = contract_h_frequency(TIMING_PROFILE_MODE);
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) flat in double FrameWidth;
-layout(location = 3) flat in float DataLength;
-layout(location = 4) flat in float InitialSubcarrierPhaseFrac;
-layout(location = 5) flat in float Fs;
-layout(location = 6) flat in float Fsc;
-layout(location = 7) flat in float HorizontalFrequency;
-layout(location = 8) flat in float StorageWidth;
-layout(location = 9) flat in float TextureFits;
-layout(location = 10) flat in vec4 vRasterPattern;
-layout(location = 11) flat in float DecoderPal;
-layout(location = 12) flat in ivec2 vRasterExceptions;
-layout(location = 13) flat in float ColorLock;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
-
-#ifdef OPTION_DEBUG
-#define CORRELATION config.CORRELATION
-#define COMB_ADJUST_X config.COMB_ADJUST_X
-#else
-const float CORRELATION = 0.5;
-const float COMB_ADJUST_X = 0.0;
-#endif  // OPTION_DEBUG
+layout(set = 0, binding = 2) uniform sampler2D Timing;
+layout(set = 0, binding = 3) uniform sampler2D DisplaySetup;
 
 void main()
 {
-    float storage_width = StorageWidth;
-    if (TextureFits < 0.5) {
+    vec2 timing_size = vec2(textureSize(Timing, 0));
+    vec2 setup_size = vec2(textureSize(DisplaySetup, 0));
+    if (!timing_send_valid(Timing, timing_size)
+        || setup_size.x != 6.0 || setup_size.y != 1.0
+        || texelFetch(DisplaySetup, ivec2(0, 0), 0).x != 3.0) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec3 geometry = timing_send_working_geometry(Timing);
+    float DataLength = geometry.x;
+    float StorageWidth = geometry.y;
+    float Fs = geometry.z;
+    if (!(DataLength >= 1.0 && DataLength < 2147483648.0)
+        || !(StorageWidth > 0.0) || isinf(StorageWidth)
+        || !contract_pixel_texture_fits(config.OutputSize.xy, DataLength, StorageWidth)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
 #ifdef OPTION_DEBUG
-    if (DISPLAY_SVIDEO_DEMOD_BYPASS > 0.5) {
+    if (config.DISPLAY_SVIDEO_DEMOD_BYPASS > 0.5) {
         FragColor = texture(Source, vTexCoord);
         return;
     }
-#endif  // OPTION_DEBUG
-
-    if (isnan(InitialSubcarrierPhaseFrac) || isinf(InitialSubcarrierPhaseFrac) ||
-        isnan(ColorLock) || isinf(ColorLock)) {
+    float correlation_threshold = config.CORRELATION;
+    float comb_adjust_x = config.COMB_ADJUST_X;
+#else
+    float correlation_threshold = 0.5;
+    float comb_adjust_x = 0.0;
+#endif
+    vec4 decoder = texelFetch(DisplaySetup, ivec2(5, 0), 0);
+    vec4 receiver = texelFetch(DisplaySetup, ivec2(2, 0), 0);
+    double FrameWidth = timing_send_working_width(Timing);
+    if (any(isnan(decoder)) || any(isinf(decoder))
+        || isnan(receiver.y) || isinf(receiver.y) || isnan(receiver.z) || isinf(receiver.z)
+        || !(FrameWidth > 0.0lf) || isinf(FrameWidth) || !(Fs > 0.0) || isinf(Fs)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-
+    FrameHState empty = FrameHState(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        vec4(0.0), 0, vec4(0.0), ivec2(0));
+    FrameHState timing = timing_send_read_frameh(Timing, timing_size, empty);
+    if (timing.mode < 0 || timing.exceptions.y < 0 || timing.exceptions.y > 1) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    ivec2 exceptions = timing.exceptions;
+    if (exceptions.y == 1) {
+        TIMING_RASTER_EXCEPTIONS[0] = timing_send_raster_exception(Timing);
+        exceptions.x = 0;
+    }
+    float InitialSubcarrierPhaseFrac = decoder.x;
+    float Fsc = decoder.y;
+    float DecoderPal = decoder.z;
+    float decoder_setup = decoder.w;
+    float HorizontalFrequency = receiver.y;
+    float ColorLock = receiver.z;
     vec2 UV = vTexCoord * config.OutputSize.xy;
     float sample_x = floor(UV.x);
     float sample_y = floor(UV.y);
-
-    if (sample_x >= storage_width) {
+    if (sample_x >= StorageWidth) {
         FragColor = vec4(0.0);
         return;
     }
-
-    float sample_index = sample_y * storage_width + sample_x;
+    float sample_index = sample_y * StorageWidth + sample_x;
     if (sample_index >= DataLength) {
         FragColor = vec4(0.0);
         return;
     }
-
-    vec2 yc = fetch_input_sample(Source, config.OutputSize.xy, sample_index, storage_width, ceil(DataLength) - 1.0).rg;
-    float setup_gain = mix(1.0, 1.0 / 0.925, DECODER_SETUP);
-
+    vec2 yc = fetch_input_sample(Source, config.OutputSize.xy, sample_index, StorageWidth, ceil(DataLength) - 1.0).rg;
+    float setup_gain = mix(1.0, 1.0 / 0.925, decoder_setup);
     if (ColorLock < 0.5) {
-        float y = setup_gain * yc.r;
-        FragColor = vec4(y, 0.0, 0.0, 1.0);
+        FragColor = vec4(setup_gain * yc.r, 0.0, 0.0, 1.0);
         return;
     }
 
-    // Demodulate chroma from real subcarrier
-    float phase = 2.0 * PI * carrier_phase(
-        sample_index,
-        Fsc, Fs, InitialSubcarrierPhaseFrac
-    );
-
+    // Demodulate chroma from real subcarrier.
+    float phase = 2.0 * PI * carrier_phase(sample_index, Fsc, Fs, InitialSubcarrierPhaseFrac);
     // PAL V-axis alternation is applied after delay-line component separation.
-    vec2 raster = raster_position(vRasterPattern, vRasterExceptions, sample_index, FrameWidth);
-    float decoder_pal = DecoderPal;
-    float pal_v_sign = 1.0 - 2.0 * floor(mod(raster.y, 2.0)) * decoder_pal;
-
-    float c_gain = 0.01 * (2.0 * USER_COLOR);
-    float c_phase = PI * USER_TINT / 180.0;
+    vec2 raster = raster_position(timing.pattern, exceptions, sample_index, FrameWidth);
+    float pal_v_sign = 1.0 - 2.0 * floor(mod(raster.y, 2.0)) * DecoderPal;
+    float c_gain = 0.01 * (2.0 * config.USER_COLOR);
+    float c_phase = PI * config.USER_TINT / 180.0;
     float phase_with_hue = phase + c_phase;
-    vec2 simple_components = vec2(
-        2.0 * yc.g * sin(phase_with_hue),
+    vec2 simple_components = vec2(2.0 * yc.g * sin(phase_with_hue),
         pal_v_sign * 2.0 * yc.g * cos(phase_with_hue));
     vec2 chroma_components = simple_components;
 
-    if (decoder_pal > 0.5 && PAL_DECODER_MODE > 0.5 &&
-        Fsc > 0.0 && Fs > 0.0 && HorizontalFrequency > 0.0) {
+    if (DecoderPal > 0.5 && config.PAL_DECODER_MODE > 0.5
+        && Fsc > 0.0 && Fs > 0.0 && HorizontalFrequency > 0.0) {
         float phase_inc_per_sample = 2.0 * PI * Fsc / Fs;
         float previous_y = max(raster.y - 1.0, 0.0);
-        vec2 previous_range = raster_line_range(vRasterPattern, vRasterExceptions, previous_y, FrameWidth);
+        vec2 previous_range = raster_line_range(timing.pattern, exceptions, previous_y, FrameWidth);
         float system_phase_shift = comb_system_phase_shift(Fsc, HorizontalFrequency);
-        if (vRasterExceptions.x >= 0)
+        if (exceptions.x >= 0)
             system_phase_shift = comb_system_phase_shift(Fsc, Fs / previous_range.y);
         float phase_offset = comb_phase_offset(0.0, system_phase_shift, phase_inc_per_sample);
-        phase_offset += COMB_ADJUST_X;
-
-        float pal_delay = fetch_comb_line_sample(
-            Source, config.OutputSize.xy, raster.x - phase_offset, previous_range,
-            storage_width, ceil(DataLength), 1);
-        vec2 delay_components = vec2(
-            (yc.g + pal_delay) * sin(phase_with_hue),
+        phase_offset += comb_adjust_x;
+        float pal_delay = fetch_comb_line_sample(Source, config.OutputSize.xy,
+            raster.x - phase_offset, previous_range, StorageWidth, ceil(DataLength), 1);
+        vec2 delay_components = vec2((yc.g + pal_delay) * sin(phase_with_hue),
             pal_v_sign * (yc.g - pal_delay) * cos(phase_with_hue));
-
-        if (PAL_DECODER_MODE > 1.5) {
-            float previous_phase = 2.0 * PI * carrier_phase(
-                sample_index - previous_range.y,
+        if (config.PAL_DECODER_MODE > 1.5) {
+            float previous_phase = 2.0 * PI * carrier_phase(sample_index - previous_range.y,
                 Fsc, Fs, InitialSubcarrierPhaseFrac);
             float actual_phase_shift = normalize_phase(phase - previous_phase);
             float phase_error = normalize_phase(actual_phase_shift - system_phase_shift);
             float phase_blend = smoothstep(0.017453, 0.087266, abs(phase_error));
-
             float correlation = comb_point_correlation(yc.g, pal_delay);
-            float correlation_weight = smoothstep(
-                CORRELATION - 0.05, CORRELATION + 0.05, correlation);
-            chroma_components = mix(
-                simple_components, delay_components,
-                max(phase_blend, correlation_weight));
+            float correlation_weight = smoothstep(correlation_threshold - 0.05,
+                correlation_threshold + 0.05, correlation);
+            chroma_components = mix(simple_components, delay_components, max(phase_blend, correlation_weight));
         } else {
             chroma_components = delay_components;
         }
     }
-
-    vec3 component = vec3(
-        setup_gain * yc.r,
-        setup_gain * chroma_components * c_gain
-    );
-
+    vec3 component = vec3(setup_gain * yc.r, setup_gain * chroma_components * c_gain);
     FragColor = vec4(yuv_to_ybr(component), 1.0);
 }

@@ -33,6 +33,7 @@
 
 #include "common.inc"
 #include "timing-profiles.inc"
+#include "contract-storage.inc"
 
 #ifndef CONTRACT_INC
 #define CONTRACT_INC
@@ -54,14 +55,6 @@ float contract_data_length(double frame_width, float frame_height)
 float contract_pixel_packed_width(float data_length)
 {
     return exp2(ceil(log2(sqrt(max(ceil(data_length), 1.0)))));
-}
-
-// texture_size is the allocated 2D extent; data_length is the number of packed
-// samples and width is the positive chosen row width. Returns whether the
-// allocation can hold ceil(ceil(data_length) / width) rows at that width.
-bool contract_pixel_texture_fits(vec2 texture_size, float data_length, float width)
-{
-    return texture_size.x >= width && texture_size.y >= ceil(ceil(data_length) / width);
 }
 
 // Returns the current field index as an unbounded float.
@@ -138,24 +131,6 @@ double contract_frame_width_at_sample_rate(
     float safe_base_frame_width = max(base_frame_width, 1.0);
 
     return max(1.0lf, double(safe_base_frame_width) * double(max(sample_rate, EPS)) / double(safe_fs_original));
-}
-
-// Offset from the first stored sample to the exact physical line boundary.
-float contract_hsync_sample_offset(
-    float clock_line_start, float base_width, double output_width, float stored_line_start)
-{
-    return float(double(clock_line_start) * double(output_width) / double(base_width)
-        - double(stored_line_start));
-}
-
-// Convert a row's wrapped integer-clock carry to samples at the output rate.
-float contract_row_carry_sample_offset(int row, float line_carry_clocks,
-    float clock_factor, float sample_ratio)
-{
-    int carry = int(line_carry_clocks);
-    int factor = int(clock_factor);
-    int row_carry = (factor > 0) ? (row * carry) % factor : 0;
-    return float(row_carry) * sample_ratio;
 }
 
 // Returns the framed-signal sample rate emitted by `frameh.slang`.

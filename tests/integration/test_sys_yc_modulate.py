@@ -29,11 +29,10 @@ class SysYCModulationTests(unittest.TestCase):
         if compiler is None:
             self.skipTest('g++ is required to exercise shader functions')
 
-        shader = (ROOT / 'shaders' / 'sys-ybr-yc3-pixel.slang').read_text(encoding='utf-8')
-        fragment = shader.split('#pragma stage fragment', 1)[1]
-        main = shader_function(fragment, 'void main()').replace('void main()', 'void render()')
-        main = main.replace('config.OutputSize.xy', 'config.OutputSize.xy()').replace('ybrs.rgb', 'ybrs.rgb()')
         include = ROOT / 'shaders' / 'include'
+        shader = (include / 'sys-yc3-pixel-render.inc').read_text(encoding='utf-8')
+        main = shader_function(shader, 'vec4 sys_yc3_pixel_render(').replace('sampler2D', 'int')
+        main = main.replace('ybrs.rgb', 'ybrs.rgb()')
         dsp = (include / 'dsp.inc').read_text(encoding='utf-8')
         modulation = (include / 'sys-yc-modulate.inc').read_text(encoding='utf-8')
         functions = '\n'.join((
@@ -73,15 +72,17 @@ struct vec4 {
     vec3 rgb() const { return vec3(r, g, b); }
 };
 struct ivec2 { int x, y; };
-struct { vec4 OutputSize = vec4(4, 4, 0, 0); } config;
+struct SysYC3PixelRenderParameters {
+    vec2 output_size;
+    double frame_width;
+    float data_length, storage_width, texture_fits, phase, fs, fsc;
+    vec4 raster_pattern;
+    ivec2 raster_exceptions;
+    float pal, encoder_setup, carrier_shape;
+    bool bypass;
+} p = {vec2(4, 4), 4, 12, 4, 1, 0, 4, 1, vec4(0), {0, 0}, 0, 0, 0, false};
 vec2 vTexCoord(0, 0);
-double FrameWidth = 4;
-float DataLength = 12, InitialSubcarrierPhaseFrac = 0, Fs = 4, Fsc = 1;
-float StorageWidth = 4, TextureFits = 1, PalMode = 0;
-const float ENCODER_SETUP = 0, CARRIER_SHAPE = 0;
-float DEBUG_SYS_COMPONENT_YC_BYPASS = 0;
-vec4 vRasterPattern, FragColor;
-ivec2 vRasterExceptions;
+vec4 FragColor;
 int Source = 0, fetches = 0;
 vec4 input(0.5f, 0.4f, -0.3f, -0.4f);
 vec4 fetch_input_sample(int, vec2, float index, float width, float limit) {
@@ -97,27 +98,25 @@ void near(float a, float b) {
     if (std::abs(a - b) > 1e-5f) throw std::runtime_error("incorrect pixel output");
 }
 int main() {
-    render();
+    FragColor = sys_yc3_pixel_render(Source, vTexCoord, p);
     near(FragColor.r, 0.5f); near(FragColor.g, 0);
     near(FragColor.b, -0.3f); near(FragColor.a, -0.4f);
     if (fetches != 1) throw std::runtime_error("missing sample");
-#ifdef OPTION_DEBUG
-    DEBUG_SYS_COMPONENT_YC_BYPASS = 1;
-    render();
+    p.bypass = true;
+    FragColor = sys_yc3_pixel_render(Source, vTexCoord, p);
     near(FragColor.r, input.r); near(FragColor.g, input.g);
     near(FragColor.b, input.b); near(FragColor.a, input.a);
-    DEBUG_SYS_COMPONENT_YC_BYPASS = 0;
-#endif
-    TextureFits = 0;
-    render();
+    p.bypass = false;
+    p.texture_fits = 0;
+    FragColor = sys_yc3_pixel_render(Source, vTexCoord, p);
     near(FragColor.r, 1); near(FragColor.g, 0); near(FragColor.b, 1); near(FragColor.a, 1);
-    TextureFits = 1;
-    InitialSubcarrierPhaseFrac = std::numeric_limits<float>::quiet_NaN();
-    render();
+    p.texture_fits = 1;
+    p.phase = std::numeric_limits<float>::quiet_NaN();
+    FragColor = sys_yc3_pixel_render(Source, vTexCoord, p);
     near(FragColor.r, 1); near(FragColor.b, 1);
-    InitialSubcarrierPhaseFrac = 0;
+    p.phase = 0;
     vTexCoord = vec2(1, 0);
-    render();
+    FragColor = sys_yc3_pixel_render(Source, vTexCoord, p);
     near(FragColor.r, 0); near(FragColor.a, 0);
     if (fetches != 1) throw std::runtime_error("unexpected sample");
 }

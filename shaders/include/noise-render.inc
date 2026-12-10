@@ -16,7 +16,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #include "decibel.inc"
-#include "noise-frame.inc"
+#include "noise-frame-data.inc"
 #include "noise-trace.inc"
 #include "raster-mapping.inc"
 

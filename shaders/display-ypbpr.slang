@@ -37,7 +37,7 @@
 #include "menus/parameters/display-ypbpr.inc"
 #include "menus/parameters/display-rgb-amp.inc"
 #pragma include_optional "../config/options.cfg"
-#include "include/display-component-filter.inc"
+#include "include/display-component-frame.inc"
 #include "include/contract.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"

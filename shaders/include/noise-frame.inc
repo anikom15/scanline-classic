@@ -19,18 +19,10 @@
 #include "dsp.inc"
 #include "contract.inc"
 #include "timing-profiles.inc"
+#include "noise-frame-data.inc"
 
 #ifndef NOISE_FRAME_INC
 #define NOISE_FRAME_INC
-
-struct NoiseFrame
-{
-    double frame_width;
-    float data_length;
-    float storage_width;
-    float texture_fits;
-    float max_lod;
-};
 
 // Compute the packed field and allocation checks in the selected sample domain.
 NoiseFrame noise_frame(int mode, vec2 original_size, vec2 source_size, vec2 output_size,

@@ -5,9 +5,9 @@
         "amp" : "display-rgb-amp",
         "limiter" : "limiter-rgb",
         "linear" : "crt-linear",
-        "frame" : "framev",
-        "phosphor" : "phosphor-trichrome",
-        "beam" : "beam",
+        "frame" : "legacy-framev",
+        "phosphor" : "legacy-phosphor-trichrome",
+        "beam" : "legacy-beam",
         "mask" : "mask",
         "curve" : "curve"
     },

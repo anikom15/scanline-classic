@@ -32,11 +32,12 @@ class RfFrameTests(unittest.TestCase):
         include = ROOT / 'shaders' / 'include'
         frame = (include / 'rf-frame.inc').read_text(encoding='utf-8')
         contract = (include / 'contract.inc').read_text(encoding='utf-8')
+        storage = (include / 'contract-storage.inc').read_text(encoding='utf-8')
         structure = 'struct RfFrame' + frame.split('struct RfFrame', 1)[1].split('};', 1)[0] + '};'
         functions = '\n'.join((
             shader_function(contract, 'float contract_data_length('),
             shader_function(contract, 'float contract_pixel_packed_width('),
-            shader_function(contract, 'bool contract_pixel_texture_fits('),
+            shader_function(storage, 'bool contract_pixel_texture_fits('),
             shader_function(frame, 'RfFrame rf_frame('),
         ))
         harness = r'''

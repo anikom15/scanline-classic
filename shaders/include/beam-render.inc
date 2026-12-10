@@ -17,8 +17,6 @@
 #include "dsp.inc"
 #include "geometry.inc"
 #include "texture.inc"
-#include "contract.inc"
-#include "timing-profiles.inc"
 
 #ifndef BEAM_RENDER_INC
 #define BEAM_RENDER_INC
@@ -50,53 +48,6 @@ vec2 active_center_offset(
     float top_full = top * (interlaced ? 2.0 : 1.0);
     return vec2((left + source_width * clock_factor * 0.5) / width - 0.5,
                 (top_full + source_height * 0.5) / full_height - 0.5);
-}
-
-void beam_frame(int mode, vec4 original_size, vec4 source_size, uint frame_count,
-    float field_odd, float working_fs, float output_fs, float aspect, out float maskAR,
-    out float OriginalFrameWidth, out float OriginalFrameHeight, out float OriginalFullFrameHeight,
-    out float IsInterlaced, out float OutputFrameWidth, out float OutputFrameHeight,
-    out vec2 ActiveCenterOffset)
-{
-    // Selected target aspect ratio for framing
-    maskAR = (aspect < 0.5) ? (4.0 / 3.0)
-        : (aspect < 1.5) ? (16.0 / 9.0)
-        : (aspect < 2.5) ? (5.0 / 4.0)
-        : (16.0 / 10.0);
-
-    OriginalFrameWidth = mode < 0 ? uintBitsToFloat(0x7fc00000u) : 1.0;
-
-    double FrameWidth = contract_output_frame_width(mode, working_fs, output_fs);
-
-    OriginalFrameHeight = contract_frame_height(mode, original_size.y, frame_count, field_odd);
-
-    OriginalFullFrameHeight = contract_full_frame_height(mode, original_size.y, frame_count, field_odd);
-
-    IsInterlaced = contract_is_interlaced(mode, original_size.y);
-    if (IsInterlaced > 0.5)
-        OriginalFrameHeight = OriginalFullFrameHeight * 0.5;
-
-    float presentation_height = (IsInterlaced > 0.5) ? OriginalFullFrameHeight : OriginalFrameHeight;
-    float frame_scale = max(floor(source_size.y / max(presentation_height, 1.0)), 1.0);
-    OutputFrameWidth = float(FrameWidth);
-    OutputFrameHeight = presentation_height * frame_scale;
-
-    ActiveCenterOffset = vec2(0.0);
-    if (mode > 0) {
-        float clocks_per_line = contract_clocks_per_line(mode);
-        float clock_factor = timing_profile_clock_factor(mode, original_size.x);
-        OriginalFrameWidth = clocks_per_line / clock_factor;
-        float source_field_height = original_size.y / (IsInterlaced > 0.5 ? 2.0 : 1.0);
-        float top = timing_profile_active_top(mode, source_field_height,
-            timing_profile_top_blank_lines(mode, 0.0));
-        float left = timing_profile_left_blank_cycles(mode, 0.0);
-        if (timing_profile_centered_overscan(mode, 0.0) > 0.5) {
-            left = timing_profile_active_left(mode, clocks_per_line, original_size.x, clock_factor, left);
-        }
-        ActiveCenterOffset = active_center_offset(
-            clocks_per_line, OriginalFrameHeight, original_size.x, original_size.y,
-            clock_factor, top, left, IsInterlaced > 0.5);
-    }
 }
 
 // ---- Local geometry helpers (subset; barrel handled later stage) ----

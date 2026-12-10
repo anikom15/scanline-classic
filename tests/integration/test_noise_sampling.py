@@ -43,7 +43,8 @@ class NoiseSamplingIntegrationTests(unittest.TestCase):
                           lambda match: expand(path.parent / match.group(1)),
                           path.read_text(encoding='utf-8'))
 
-        for name in ('noise-txrx-pixel', 'noise-txrx-dsp', 'noise-txrx-iq', 'noise-trace'):
+        for name in ('noise-txrx-pixel', 'noise-txrx-dsp', 'legacy-noise-txrx-dsp',
+                     'noise-txrx-iq', 'noise-trace'):
             with self.subTest(shader=name), tempfile.TemporaryDirectory() as temp:
                 source = expand(ROOT / 'shaders' / f'{name}.slang')
                 common, stages = source.split('#pragma stage vertex', 1)
@@ -52,8 +53,10 @@ class NoiseSamplingIntegrationTests(unittest.TestCase):
                 paths = [Path(temp) / f'{name}.{stage}' for stage in ('vert', 'frag')]
                 for path, body in zip(paths, (vertex, fragment)):
                     path.write_text(common + body, encoding='utf-8')
-                for debug in (False, True):
-                    options = ['-DOPTION_DEBUG=1'] if debug else []
+                variants = [[], ['-DOPTION_DEBUG=1']]
+                if name in ('noise-txrx-dsp', 'legacy-noise-txrx-dsp'):
+                    variants += [['-DOPTION_XTALK_SAMPLE_COUNT=1'], ['-DOPTION_XTALK_SAMPLE_COUNT=21']]
+                for options in variants:
                     subprocess.run([compiler, '-V', *options, '-l', '-o', str(Path(temp) / 'shader.spv'),
                                     *(str(path) for path in paths)], check=True)
 

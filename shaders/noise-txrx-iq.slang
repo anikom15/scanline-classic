@@ -25,16 +25,6 @@
 #include "menus/parameters/noise-txrx-iq.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
-#include "include/noise-render.inc"
-#include "include/noise-render-debug.inc"
-
-#ifndef OPTION_XTALK_SAMPLE_COUNT
-#define OPTION_XTALK_SAMPLE_COUNT 11
-#endif
-#if OPTION_XTALK_SAMPLE_COUNT < 1 || OPTION_XTALK_SAMPLE_COUNT > 21
-#error OPTION_XTALK_SAMPLE_COUNT must be between 1 and 21
-#endif
-
 #pragma parameter DEBUG_TRACE_NOISE_HEADER " —— Debug Trace Noise —— " 0.0 0.0 0.0 0.0
 #pragma parameter TRACE_NOISE_BYPASS "Bypass trace noise" 0.0 0.0 1.0 1.0
 #pragma parameter TRACE_NOISE_VIEW_MAG_DELTAV "View trace signed DeltaV" 0.0 0.0 1.0 1.0
@@ -47,6 +37,17 @@
 #pragma parameter TXRX_NOISE_MAG_DELTAV_MIP_LOD "DeltaV stage LOD" 0.0 0.0 20.0 1.0
 #pragma parameter TXRX_NOISE_GAIN "Tx/Rx Noise Gain" 1.0 1.0 10.0 0.1
 #pragma parameter TXRX_NOISE_SAMPLING "DeltaV sampling (fixed, uniform, triangular)" 2.0 0.0 2.0 1.0
+
+#include "include/noise-frame.inc"
+#include "include/noise-render.inc"
+#include "include/noise-render-debug.inc"
+
+#ifndef OPTION_XTALK_SAMPLE_COUNT
+#define OPTION_XTALK_SAMPLE_COUNT 11
+#endif
+#if OPTION_XTALK_SAMPLE_COUNT < 1 || OPTION_XTALK_SAMPLE_COUNT > 21
+#error OPTION_XTALK_SAMPLE_COUNT must be between 1 and 21
+#endif
 
 layout(push_constant) uniform Push
 {

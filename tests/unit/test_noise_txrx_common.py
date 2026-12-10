@@ -119,12 +119,14 @@ int main() {
         include = ROOT / 'shaders' / 'include'
         frame = (include / 'noise-frame.inc').read_text(encoding='utf-8')
         contract = (include / 'contract.inc').read_text(encoding='utf-8')
+        storage = (include / 'contract-storage.inc').read_text(encoding='utf-8')
         dsp = (include / 'dsp.inc').read_text(encoding='utf-8')
-        structure = 'struct NoiseFrame' + frame.split('struct NoiseFrame', 1)[1].split('};', 1)[0] + '};'
+        frame_data = (include / 'noise-frame-data.inc').read_text(encoding='utf-8')
+        structure = 'struct NoiseFrame' + frame_data.split('struct NoiseFrame', 1)[1].split('};', 1)[0] + '};'
         functions = '\n'.join((
             shader_function(contract, 'float contract_data_length('),
             shader_function(contract, 'float contract_pixel_packed_width('),
-            shader_function(contract, 'bool contract_pixel_texture_fits('),
+            shader_function(storage, 'bool contract_pixel_texture_fits('),
             shader_function(dsp, 'int dyadic_max_lod('),
             shader_function(frame, 'NoiseFrame noise_frame('),
         ))

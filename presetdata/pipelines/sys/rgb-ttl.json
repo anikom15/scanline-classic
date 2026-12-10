@@ -1,7 +1,7 @@
 {
     "shaders" : {
         "frame" : "frameh",
-        "sync" : "sys-sync"
+        "sync" : "legacy-sys-sync"
     },
     "options" : {
         "frame" : {

@@ -1,0 +1,97 @@
+#version 450
+
+// Filename: send-system-setup.slang
+//
+// Copyright (C) 2026 W. M. Martinez
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+#pragma name SystemSetup
+#pragma format R32G32B32A32_SFLOAT
+
+#pragma include_optional "../config/options.cfg"
+#include "menus/parameters/sys-bandlimit.inc"
+
+#define FRAMEH_STATE_DATA_ONLY
+#include "include/common.inc"
+#include "include/dsp.inc"
+#include "include/frameh-state.inc"
+#include "include/timing-send.inc"
+#include "include/sys-bandlimit-filter.inc"
+
+#ifndef OPTION_XTALK_SAMPLE_COUNT
+#define OPTION_XTALK_SAMPLE_COUNT 11
+#endif
+#if OPTION_XTALK_SAMPLE_COUNT < 1 || OPTION_XTALK_SAMPLE_COUNT > 21
+#error OPTION_XTALK_SAMPLE_COUNT must be between 1 and 21
+#endif
+
+layout(push_constant) uniform Push
+{
+    vec4 TimingSize;
+    vec4 OutputSize;
+    float SYS_FILTER_ATTEN;
+    float COMPENSATE_SINC_ROLLOFF;
+    float SYS_FILTER_TYPE;
+} config;
+
+layout(std140, set = 0, binding = 0) uniform UBO
+{
+    mat4 MVP;
+} global;
+
+#pragma stage vertex
+layout(location = 0) in vec4 Position;
+layout(location = 1) in vec2 TexCoord;
+layout(location = 0) out vec2 vTexCoord;
+
+void main()
+{
+    gl_Position = global.MVP * Position;
+    vTexCoord = TexCoord;
+}
+
+#pragma stage fragment
+layout(location = 0) in vec2 vTexCoord;
+layout(location = 0) out vec4 FragColor;
+layout(set = 0, binding = 1) uniform sampler2D Timing;
+
+void main()
+{
+    if (!timing_send_valid(Timing, config.TimingSize.xy)) {
+        FragColor = vec4(0.0);
+        return;
+    }
+    int record = int(vTexCoord.x * config.OutputSize.x);
+    if (record == 0) {
+        FragColor = vec4(2.0, 0.0, 0.0, 0.0);
+        return;
+    }
+    vec3 geometry = timing_send_working_geometry(Timing);
+    if (record == 2) {
+        float length = geometry.x;
+        if (!(length >= 1.0) || length >= 2147483648.0) {
+            FragColor = vec4(-1.0, 0.0, 0.0, 0.0);
+            return;
+        }
+        FragColor = vec4(float(dyadic_max_lod(int(ceil(length)), OPTION_XTALK_SAMPLE_COUNT)), 0.0, 0.0, 0.0);
+        return;
+    }
+    vec4 signal = timing_send_yc_signal(Timing);
+    GaussianFilter gfilt;
+    PolyphaseFilter pfilt;
+    sys_bandlimit_design(signal.y, geometry.z, config.SYS_FILTER_ATTEN,
+        config.COMPENSATE_SINC_ROLLOFF, config.SYS_FILTER_TYPE, gfilt, pfilt);
+    FragColor = vec4(gfilt.sigma, gfilt.t_limit, gfilt.gain, pfilt.taps);
+}

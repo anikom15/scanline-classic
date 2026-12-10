@@ -181,7 +181,7 @@ int main() {
         self.assertEqual(len(weights), 3)
         yiq_matrix = re.search(r'mat3 YIQ_TO_RGB = mat3\([^;]+\);', color)
         self.assertIsNotNone(yiq_matrix)
-        contract = (include / 'contract.inc').read_text(encoding='utf-8')
+        contract = (include / 'contract-storage.inc').read_text(encoding='utf-8')
         beam = (include / 'beam-render.inc').read_text(encoding='utf-8')
         functions = '\n'.join((
             *weights,

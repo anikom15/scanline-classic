@@ -17,36 +17,9 @@
 
 #include "common.inc"
 #include "dsp.inc"
-#include "contract.inc"
-#include "timing-profiles.inc"
 
 #ifndef SYS_YC_MODULATE_INC
 #define SYS_YC_MODULATE_INC
-
-struct SysYCFrame
-{
-    double width;
-    float data_length;
-    float phase;
-    float fs;
-    float fsc;
-};
-
-SysYCFrame sys_yc_frame(int mode, vec2 original_size, uint frame_count,
-    float field_odd, float phase_zero, bool pixel_domain)
-{
-    SysYCFrame frame;
-    frame.phase = contract_initial_subcarrier_phase_frac(mode, original_size.y, frame_count,
-        field_odd, phase_zero + timing_profile_initial_phase(mode, 0.0), vec3(-1.0));
-    float working_fs = DSP_SD_WORKING_FS / 1.0e6;
-    frame.width = pixel_domain ? contract_frame_width(mode) : contract_working_frame_width(mode, working_fs);
-    float height = timing_profile_v_freq(mode, original_size.y, frame_count, field_odd, 59.94);
-    frame.data_length = max(timing_profile_storage_length(mode, original_size.y, frame_count,
-        field_odd, frame.width, contract_data_length(frame.width, height)), 1.0);
-    frame.fs = pixel_domain ? contract_fs_original(mode) : contract_working_sample_rate(mode, working_fs);
-    frame.fsc = contract_subcarrier_freq_hz(mode);
-    return frame;
-}
 
 vec2 sys_yc_carrier(float sample_index, float fsc, float fs, float initial_phase,
     float iq_phase, float differential_phase, float carrier_shape)
