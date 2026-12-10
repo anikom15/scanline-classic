@@ -61,6 +61,8 @@ layout(push_constant) uniform Push
     float USER_SHARPNESS;
     float DISPLAY_GAIN_Y;
     float DISPLAY_GAIN_C;
+    float DISPLAY_BIAS_Y;
+    float DISPLAY_BIAS_C;
     uint FrameCount;
     float FIELD_ODD;
     float REGION_SELECT_525;
@@ -79,9 +81,6 @@ layout(push_constant) uniform Push
 layout(std140, set = 0, binding = 0) uniform UBO
 {
     mat4 MVP;
-    float DISPLAY_BIAS_Y;
-    float DISPLAY_BIAS_C;
-
 } global;
 
 
@@ -181,8 +180,8 @@ layout(set = 0, binding = 2) uniform sampler2D Source;
 
 vec4 apply_display_yc_amp(vec4 sample_value)
 {
-    sample_value.r = ComponentGain.x * (sample_value.r + global.DISPLAY_BIAS_Y * 0.01);
-    sample_value.g = ComponentGain.y * (sample_value.g + global.DISPLAY_BIAS_C * 0.01);
+    sample_value.r = ComponentGain.x * (sample_value.r + config.DISPLAY_BIAS_Y * 0.01);
+    sample_value.g = ComponentGain.y * (sample_value.g + config.DISPLAY_BIAS_C * 0.01);
     return sample_value;
 }
 
