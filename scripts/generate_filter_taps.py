@@ -406,7 +406,7 @@ def calculate_filter_taps(root):
                             'DISPLAY_STOPBAND_' + channel, min_transition)
         for menu in ('display-ypbpr.inc', 'display-yc.inc')
         for channel in ('Y', 'C'))
-    rgb_transition = _minimum_transition(menus / 'cda-service-input-common.inc',
+    rgb_transition = _minimum_transition(menus / 'ccb-service-rgb-filter.inc',
                                          'DISPLAY_CUTOFF', 'DISPLAY_STOPBAND', min_transition)
     component_kaiser = _kaiser_taps(DISPLAY_DSP_HZ, component_transition,
                                     _constant(display_component, 'KAISER_ATTEN_DB'))

@@ -3,8 +3,6 @@
 #pragma parameter DECODER_SETUP "Setup (auto, off, on)" 0.0 0.0 2.0 1.0
 #pragma parameter PAL_DECODER_MODE "PAL Decoder Mode (simple, delay-line, adaptive)" 1.0 0.0 2.0 1.0
 
-#pragma parameter BW_MODE "Monitor mode (off, Y, B-Y, R-Y, Y+B-Y, Y+R-Y, B-Y+R-Y)" 0.0 0.0 6.0 1.0
-
 #pragma parameter COLOR_FILTER_MODE "Filter mode (notch, simple comb, adaptive comb)" 2.0 0.0 2.0 1.0
 
 #pragma parameter DISPLAY_BANDPASS_WIDTH "Chroma bandpass width (MHz)" 1.3 0.3 3.0 0.01

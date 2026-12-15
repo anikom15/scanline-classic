@@ -26,6 +26,7 @@
 
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
+
 #pragma parameter DEBUG_CLAMP_YC_HEADER " —— Debug Y/C Clamp —— " 0.0 0.0 0.0 0.0
 #pragma parameter CLAMP_YC_BYPASS "Bypass Y/C clamp" 0.0 0.0 1.0 1.0
 #pragma parameter CLAMP_YC_HORIZONTAL_SAMPLES "Horizontal samples" 16.0 1.0 32.0 1.0
@@ -44,6 +45,7 @@ layout(push_constant) uniform Push
     float TIMING_MODE;
     float REGION_SELECT_525;
     float REGION_SELECT_625;
+
 #ifdef OPTION_DEBUG
     float CLAMP_YC_BYPASS;
     float CLAMP_YC_HORIZONTAL_SAMPLES;
@@ -87,7 +89,9 @@ void main()
     bypass = config.CLAMP_YC_BYPASS > 0.5;
     horizontal_count = clamp(floor(config.CLAMP_YC_HORIZONTAL_SAMPLES + 0.5), 1.0, 32.0);
 #endif  // OPTION_DEBUG
-    FragColor = clamp_sample(Source, config.SourceSize.xy,
+    FragColor = clamp_sample(
+        Source, config.SourceSize.xy,
         vTexCoord * config.OutputSize.xy, vClampState, vTimingMode, config.OriginalSize.xy, config.FrameCount,
-        bypass, true, horizontal_count);
+        bypass, true, horizontal_count
+    );
 }

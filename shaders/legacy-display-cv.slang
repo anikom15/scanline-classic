@@ -24,6 +24,14 @@
 #pragma name DisplayCompositePrefilter
 #pragma format R16G16_SFLOAT
 
+#pragma include_optional "../config/options.cfg"
+
+
+#include "menus/parameters/display-cv.inc"
+#include "menus/parameters/region-select.inc"
+#include "menus/parameters/sys-timing.inc"
+#include "menus/parameters/cda-service-input-common.inc"
+
 #include "include/common.inc"
 #include "include/modulation.inc"
 #include "include/gaussian.inc"
@@ -31,23 +39,18 @@
 #include "include/filter-taps.inc"
 #include "include/dsp.inc"
 #include "include/comb.inc"
-
-#include "menus/parameters/display-cv.inc"
-#pragma include_optional "../config/options.cfg"
 #include "include/contract.inc"
 #include "include/region-select.inc"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
-
-
 #include "include/timing-profiles.inc"
 #include "include/raster-mapping.inc"
+
 #define TIMING_PROFILE_MODE timingProfileMode
 
 #pragma parameter DEBUG_DISPLAY_COMPOSITE_PREFILTER_HEADER " —— Debug Display Composite Prefilter —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_COMPOSITE_PREFILTER_BYPASS "Bypass display composite prefilter" 0.0 0.0 1.0 1.0
 #pragma parameter DISPLAY_NOTCH_BYPASS "Bypass display luma notch" 0.0 0.0 1.0 1.0
 #pragma parameter DISPLAY_BANDPASS_BYPASS "Bypass display chroma bandpass" 0.0 0.0 1.0 1.0
+
 #ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
@@ -57,17 +60,21 @@ layout(push_constant) uniform Push
     vec4 SourceSize;
     vec4 OutputSize;
     float OriginalFPS;
+    uint FrameCount;
+
     float DISPLAY_BANDPASS_WIDTH;
     float COLOR_FILTER_MODE;
     float COMB_FILTER_LUMA_ADAPT;
+
+    float BW_ENABLE;
 
 #ifdef OPTION_DEBUG
     float DISPLAY_COMPOSITE_PREFILTER_BYPASS;
     float DISPLAY_NOTCH_BYPASS;
     float DISPLAY_BANDPASS_BYPASS;
 #endif  // OPTION_DEBUG
+
     float FIELD_ODD;
-    uint FrameCount;
     float REGION_SELECT_525;
     float REGION_SELECT_625;
     float TIMING_MODE;
@@ -186,15 +193,29 @@ vec2 filter_notch_bandpass(float index, float composite, float storage_width)
     float notch_component = gaussian_dc_orthogonal_notch(
         accum.x, dc_accum, weight, carrier_cos, carrier_square);
     float y = composite - notch_component;
+
 #ifdef OPTION_DEBUG
     y = config.DISPLAY_NOTCH_BYPASS < 0.5 ? y : composite;
 #endif
+
     float c = band.y;
     return vec2(y, c);
 }
 
 void main()
 {
+#ifdef OPTION_DEBUG
+    if (config.DISPLAY_COMPOSITE_PREFILTER_BYPASS > 0.5) {
+        FragColor = vec4(texture(Source, vTexCoord).r, 0.0, 0.0, 1.0);
+        return;
+    }
+#endif  // OPTION_DEBUG
+
+    if (config.BW_ENABLE > 0.5) {
+        FragColor = vec4(texture(Source, vTexCoord).r / 1.33, 0.0, 0.0, 1.0);
+        return;
+    }
+
     vec2 pixel = floor(vTexCoord * config.OutputSize.xy);
     float storage_width = StorageWidth;
     if (TextureFits < 0.5) {
@@ -213,13 +234,6 @@ void main()
 
     float composite = fetch_input_sample(
         Source, config.SourceSize.xy, index, storage_width, ceil(DataLength) - 1.0).r;
-
-#ifdef OPTION_DEBUG
-    if (config.DISPLAY_COMPOSITE_PREFILTER_BYPASS > 0.5) {
-        FragColor = vec4(composite, 0.0, 0.0, 1.0);
-        return;
-    }
-#endif  // OPTION_DEBUG
 
     vec2 notch = ColorLock > 0.5 && ChromaFrequency > 0.0
         ? filter_notch_bandpass(index, composite, storage_width) : vec2(composite, 0.0);

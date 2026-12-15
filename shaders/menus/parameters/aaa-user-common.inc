@@ -1,5 +1,3 @@
-// Common end-user calibration parameters
-
 #pragma parameter USER_SETTINGS_HEADER " —— User Display Control —— " 0.0 0.0 0.0 0.0
 
 #pragma parameter USER_PICTURE "Picture (%)" 50.0 0.0 200.0 1.0

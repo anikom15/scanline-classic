@@ -65,7 +65,6 @@ layout(push_constant) uniform Push
     float DISPLAY_STOPBAND_Y;
     float USER_BLUE_ONLY;
 
-    float BW_MODE;
     float FIELD_ODD;
     float TIMING_PROFILE;
     float TIMING_MODE;
@@ -87,8 +86,6 @@ layout(push_constant) uniform Push
 #define DISPLAY_CUTOFF_C config.DISPLAY_CUTOFF_C
 #define DISPLAY_STOPBAND_Y config.DISPLAY_STOPBAND_Y
 #define USER_BLUE_ONLY config.USER_BLUE_ONLY
-
-#define BW_MODE config.BW_MODE
 
 layout(std140, set = 0, binding = 0) uniform UBO
 {
@@ -116,22 +113,22 @@ layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
 layout(location = 2) flat out KaiserFilter yfilt;
-layout(location = 6) flat out KaiserFilter cfilt;
-layout(location = 11) flat out float OutputFrameHeight;
-layout(location = 12) flat out float InputDataLength;
-layout(location = 13) flat out float OutputDataLength;
-layout(location = 14) flat out double InputFrameWidth;
-layout(location = 15) flat out double OutputFrameWidth;
-layout(location = 16) flat out vec3 componentGain;
-layout(location = 17) flat out vec3 componentBias;
-layout(location = 18) flat out float DeskewSampleRatio;
-layout(location = 19) flat out float LineCarryClocksOut;
-layout(location = 20) flat out float ClockFactorOut;
-layout(location = 21) flat out float InputPackedWidth;
-layout(location = 22) flat out float InputTextureFits;
-layout(location = 23) flat out float BaseFrameWidthOut;
-layout(location = 24) flat out vec4 vRasterPattern;
-layout(location = 25) flat out ivec2 vRasterExceptions;
+layout(location = 7) flat out KaiserFilter cfilt;
+layout(location = 12) flat out float OutputFrameHeight;
+layout(location = 13) flat out float InputDataLength;
+layout(location = 14) flat out float OutputDataLength;
+layout(location = 15) flat out double InputFrameWidth;
+layout(location = 16) flat out double OutputFrameWidth;
+layout(location = 17) flat out vec3 componentGain;
+layout(location = 18) flat out vec3 componentBias;
+layout(location = 19) flat out float DeskewSampleRatio;
+layout(location = 20) flat out float LineCarryClocksOut;
+layout(location = 21) flat out float ClockFactorOut;
+layout(location = 22) flat out float InputPackedWidth;
+layout(location = 23) flat out float InputTextureFits;
+layout(location = 24) flat out float BaseFrameWidthOut;
+layout(location = 25) flat out vec4 vRasterPattern;
+layout(location = 26) flat out ivec2 vRasterExceptions;
 
 void main()
 {
@@ -151,22 +148,22 @@ void main()
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 2) flat in KaiserFilter yfilt;
-layout(location = 6) flat in KaiserFilter cfilt;
-layout(location = 11) flat in float OutputFrameHeight;
-layout(location = 12) flat in float InputDataLength;
-layout(location = 13) flat in float OutputDataLength;
-layout(location = 14) flat in double InputFrameWidth;
-layout(location = 15) flat in double OutputFrameWidth;
-layout(location = 16) flat in vec3 componentGain;
-layout(location = 17) flat in vec3 componentBias;
-layout(location = 18) flat in float DeskewSampleRatio;
-layout(location = 19) flat in float LineCarryClocksOut;
-layout(location = 20) flat in float ClockFactorOut;
-layout(location = 21) flat in float InputPackedWidth;
-layout(location = 22) flat in float InputTextureFits;
-layout(location = 23) flat in float BaseFrameWidthOut;
-layout(location = 24) flat in vec4 vRasterPattern;
-layout(location = 25) flat in ivec2 vRasterExceptions;
+layout(location = 7) flat in KaiserFilter cfilt;
+layout(location = 12) flat in float OutputFrameHeight;
+layout(location = 13) flat in float InputDataLength;
+layout(location = 14) flat in float OutputDataLength;
+layout(location = 15) flat in double InputFrameWidth;
+layout(location = 16) flat in double OutputFrameWidth;
+layout(location = 17) flat in vec3 componentGain;
+layout(location = 18) flat in vec3 componentBias;
+layout(location = 19) flat in float DeskewSampleRatio;
+layout(location = 20) flat in float LineCarryClocksOut;
+layout(location = 21) flat in float ClockFactorOut;
+layout(location = 22) flat in float InputPackedWidth;
+layout(location = 23) flat in float InputTextureFits;
+layout(location = 24) flat in float BaseFrameWidthOut;
+layout(location = 25) flat in vec4 vRasterPattern;
+layout(location = 26) flat in ivec2 vRasterExceptions;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 
@@ -180,10 +177,12 @@ void main()
     filter_bypass = DISPLAY_COMPONENT_FILTER_BYPASS;
     deskew_bypass = DESKEW_BYPASS;
 #endif
-    FragColor = display_component_sample(Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
+    FragColor = display_component_sample(
+        Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         yfilt, cfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
         InputFrameWidth, OutputFrameWidth, componentGain, componentBias, DeskewSampleRatio,
         LineCarryClocksOut, ClockFactorOut, InputPackedWidth, InputTextureFits, BaseFrameWidthOut,
         vRasterPattern, vRasterExceptions, display_ypbpr_luma_weights(config.YPBPR_INPUT_MODE), true, false,
-        BW_MODE, config.USER_MONOCHROME, component_bypass, filter_bypass, deskew_bypass);
+        config.USER_MONOCHROME, component_bypass, filter_bypass, deskew_bypass
+    );
 }

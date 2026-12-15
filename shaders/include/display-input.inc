@@ -84,16 +84,16 @@ const vec2 BW_MASKS_YC[3] = vec2[3](
 
 // Offsets for different monitor modes, 2-channel input
 const vec2 BW_OFFSETS_YC[3] = vec2[3](
-    vec2(0.0, 0.33),  // Y+C
+    vec2(0.0, 0.0),  // Y+C
     vec2(0.0, 0.0),  // Y
     vec2(0.0, 0.33)   // C
 );
 
 // Vectors for different monitor modes, 2-channel input
 const vec2 BW_VECTORS_YC[3] = vec2[3](
-    vec2(0.587, 0.626),  // Y+C
+    vec2(0.752, 0.752),  // Y+C
     vec2(1.0, 0.0),  // Y
-    vec2(0.0, 1.5)  // C
+    vec2(0.0, 1.52)  // C
 );
 
 // Get monitor luma from RGBS input
@@ -117,7 +117,7 @@ float bw_y_rgbs(vec4 rgbs, int bw_mode)
 //   - float: The luma value of the YPbPr input
 float bw_y_ypbpr(vec3 ypbpr, int bw_mode)
 {
-    return dot(ypbpr * BW_MASKS_YPBPR[bw_mode], BW_VECTORS_YPBPR[bw_mode]);
+    return dot((ypbpr + BW_OFFSETS_YPBPR[bw_mode]) * BW_MASKS_YPBPR[bw_mode], BW_VECTORS_YPBPR[bw_mode]);
 }
 
 // Get monitor luma from YC input
@@ -129,7 +129,7 @@ float bw_y_ypbpr(vec3 ypbpr, int bw_mode)
 //   - float: The luma value of the YC input
 float bw_y_yc(vec2 yc, int bw_mode)
 {
-    return dot(yc * BW_MASKS_YC[bw_mode], BW_VECTORS_YC[bw_mode]);
+    return dot((yc + BW_OFFSETS_YC[bw_mode]) * BW_MASKS_YC[bw_mode], BW_VECTORS_YC[bw_mode]);
 }
 
 #endif  // DISPLAY_INPUT_INC

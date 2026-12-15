@@ -37,6 +37,7 @@ layout(push_constant) uniform Push
     vec4 SourceSize;
     vec4 OutputSize;
     uint FrameCount;
+
 #ifdef OPTION_DEBUG
     float CLAMP_YC_BYPASS;
     float CLAMP_YC_HORIZONTAL_SAMPLES;
@@ -79,6 +80,8 @@ void main()
     bypass = config.CLAMP_YC_BYPASS > 0.5;
     horizontal_count = clamp(floor(config.CLAMP_YC_HORIZONTAL_SAMPLES + 0.5), 1.0, 32.0);
 #endif
-    FragColor = clamp_sample(Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
-        state, mode, vec2(0.0), config.FrameCount, bypass, true, horizontal_count);
+    FragColor = clamp_sample(
+        Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
+        state, mode, vec2(0.0), config.FrameCount, bypass, true, horizontal_count
+    );
 }

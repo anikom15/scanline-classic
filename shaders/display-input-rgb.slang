@@ -31,7 +31,7 @@
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 #include "menus/parameters/cda-service-input-common.inc"
-#include "menus/parameters/cea-service-input-rgb.inc"
+#include "menus/parameters/cdb-service-input-rgb.inc"
 
 #include "include/display-input.inc"
 

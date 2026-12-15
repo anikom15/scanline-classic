@@ -25,6 +25,7 @@
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 #include "menus/parameters/cca-service-rgb-amp.inc"
+#include "menus/parameters/ccb-service-rgb-filter.inc"
 #include "menus/parameters/cda-service-input-common.inc"
 
 #include "include/display-rgb-filter.inc"

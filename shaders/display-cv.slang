@@ -23,12 +23,9 @@
 #pragma format R16G16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
-#include "menus/parameters/display-cv.inc"
 
-#pragma parameter DEBUG_DISPLAY_COMPOSITE_PREFILTER_HEADER " —— Debug Display Composite Prefilter —— " 0.0 0.0 0.0 0.0
-#pragma parameter DISPLAY_COMPOSITE_PREFILTER_BYPASS "Bypass display composite prefilter" 0.0 0.0 1.0 1.0
-#pragma parameter DISPLAY_NOTCH_BYPASS "Bypass display luma notch" 0.0 0.0 1.0 1.0
-#pragma parameter DISPLAY_BANDPASS_BYPASS "Bypass display chroma bandpass" 0.0 0.0 1.0 1.0
+#include "menus/parameters/display-cv.inc"
+#include "menus/parameters/cda-service-input-common.inc"
 
 #define FRAMEH_STATE_DATA_ONLY
 #include "include/common.inc"
@@ -43,11 +40,19 @@
 #include "include/filter-taps.inc"
 #include "include/comb.inc"
 
+#pragma parameter DEBUG_DISPLAY_COMPOSITE_PREFILTER_HEADER " —— Debug Display Composite Prefilter —— " 0.0 0.0 0.0 0.0
+#pragma parameter DISPLAY_COMPOSITE_PREFILTER_BYPASS "Bypass display composite prefilter" 0.0 0.0 1.0 1.0
+#pragma parameter DISPLAY_NOTCH_BYPASS "Bypass display luma notch" 0.0 0.0 1.0 1.0
+#pragma parameter DISPLAY_BANDPASS_BYPASS "Bypass display chroma bandpass" 0.0 0.0 1.0 1.0
+
 layout(push_constant) uniform Push
 {
     vec4 OutputSize;
     float COLOR_FILTER_MODE;
     float COMB_FILTER_LUMA_ADAPT;
+
+    float BW_ENABLE;
+
 #ifdef OPTION_DEBUG
     float DISPLAY_COMPOSITE_PREFILTER_BYPASS;
     float DISPLAY_NOTCH_BYPASS;
@@ -74,7 +79,7 @@ void main()
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 0) out vec4 FragColor;
-layout(set = 0, binding = 1) uniform sampler2D NoiseTxRx;
+layout(set = 0, binding = 1) uniform sampler2D Source;
 layout(set = 0, binding = 2) uniform sampler2D Timing;
 layout(set = 0, binding = 3) uniform sampler2D DisplaySetup;
 
@@ -93,7 +98,7 @@ vec2 filter_notch_bandpass(float index, float composite, float storage_width,
     float dc_accum = 0.0;
     for (int k = 0; k < int(taps); ++k) {
         float t = float(k) - (taps - 1.0) / 2.0;
-        float sample_cv = fetch_input_sample(NoiseTxRx, vec2(textureSize(NoiseTxRx, 0)),
+        float sample_cv = fetch_input_sample(Source, vec2(textureSize(Source, 0)),
             index + t, storage_width, ceil(data_length) - 1.0).r;
         vec2 h = vec2(gaussian(t, sigma.x), gaussian(t, sigma.y));
         accum.x += gaussian_carrier_kernel(t, sigma.x, chroma_frequency) * sample_cv;
@@ -117,9 +122,21 @@ vec2 filter_notch_bandpass(float index, float composite, float storage_width,
 
 void main()
 {
+#ifdef OPTION_DEBUG
+    if (config.DISPLAY_COMPOSITE_PREFILTER_BYPASS > 0.5) {
+        FragColor = texture(Source, vTexCoord);
+        return;
+    }
+#endif  // OPTION_DEBUG
+
+    if (config.BW_ENABLE > 0.5) {
+        FragColor = vec4(texture(Source, vTexCoord).r / 1.33, 0.0, 0.0, 1.0);
+        return;
+    }
+
     vec2 timing_size = vec2(textureSize(Timing, 0));
     vec2 setup_size = vec2(textureSize(DisplaySetup, 0));
-    vec2 input_size = vec2(textureSize(NoiseTxRx, 0));
+    vec2 input_size = vec2(textureSize(Source, 0));
     if (setup_size.x != 6.0 || setup_size.y != 1.0
         || texelFetch(DisplaySetup, ivec2(0, 0), 0).x != 3.0
         || !timing_send_valid(Timing, timing_size)) {
@@ -168,14 +185,8 @@ void main()
         FragColor = vec4(0.0);
         return;
     }
-    float composite = fetch_input_sample(NoiseTxRx, input_size,
-        index, storage_width, ceil(data_length) - 1.0).r;
-#ifdef OPTION_DEBUG
-    if (config.DISPLAY_COMPOSITE_PREFILTER_BYPASS > 0.5) {
-        FragColor = vec4(composite, 0.0, 0.0, 1.0);
-        return;
-    }
-#endif
+    float composite = fetch_input_sample(Source, input_size, index, storage_width, ceil(data_length) - 1.0).r;
+
     vec2 notch = signal.z > 0.5 && signal.x > 0.0
         ? filter_notch_bandpass(index, composite, storage_width, data_length,
             filter_design.xy, filter_design.zw, signal.x, taps)
@@ -192,7 +203,7 @@ void main()
         if (exceptions.x >= 0)
             system_phase_shift = comb_system_phase_shift(subcarrier_frequency, 1.0 / previous_range.y);
         float phase_offset = comb_phase_offset(PI, system_phase_shift, signal.x);
-        float previous_line = fetch_comb_line_sample(NoiseTxRx, input_size,
+        float previous_line = fetch_comb_line_sample(Source, input_size,
             raster.x - phase_offset, previous_range, storage_width, ceil(data_length), 0);
         float y_comb = 0.5 * (composite + previous_line);
         float c_comb = 0.5 * (composite - previous_line);

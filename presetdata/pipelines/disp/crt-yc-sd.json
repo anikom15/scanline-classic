@@ -1,5 +1,6 @@
 {
     "shaders" : {
+        "input-yc" : "display-input-yc",
         "clamp-y" : "legacy-display-clamp-yc",
         "sharpen" : "legacy-display-yc-sharpen-amp",
         "limiter-yc" : "limiter-yc",

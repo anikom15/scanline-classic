@@ -25,6 +25,7 @@
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 #include "menus/parameters/cca-service-rgb-amp.inc"
+#include "menus/parameters/ccb-service-rgb-filter.inc"
 #include "menus/parameters/cda-service-input-common.inc"
 #include "menus/parameters/vga-dsp.inc"
 
@@ -43,7 +44,6 @@ layout(push_constant) uniform Push
     float OriginalFPS;
     float VGA_OUTPUT_FS;
 
-    float BW_MODE;
     float DISPLAY_CUTOFF;
     float DISPLAY_STOPBAND;
     uint FrameCount;
