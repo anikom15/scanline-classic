@@ -30,14 +30,10 @@
 
 #pragma include_optional "../config/options.cfg"
 #include "menus/parameters/display-yc.inc"
-#include "menus/parameters/user-video.inc"
-
-#pragma parameter DEBUG_DISPLAY_SVIDEO_DEMOD_HEADER " —— Debug Display S-Video Demodulator —— " 0.0 0.0 0.0 0.0
-#pragma parameter DISPLAY_SVIDEO_DEMOD_BYPASS "Bypass display S-Video stage" 0.0 0.0 1.0 1.0
-#pragma parameter CORRELATION "PAL delay-line correlation" 0.5 0.0 1.0 0.01
-#pragma parameter COMB_ADJUST_X "PAL delay-line phase adjustment X (samples)" 0.0 -10.0 10.0 0.01
+#include "menus/parameters/aba-user-video.inc"
 
 #define FRAMEH_STATE_DATA_ONLY
+
 #include "include/common.inc"
 #include "include/modulation.inc"
 #include "include/color.inc"
@@ -47,6 +43,12 @@
 #include "include/timing-send.inc"
 #include "include/timing-send-raster.inc"
 #include "include/raster-mapping.inc"
+
+#pragma parameter DEBUG_DISPLAY_SVIDEO_DEMOD_HEADER " —— Debug Display S-Video Demodulator —— " 0.0 0.0 0.0 0.0
+#pragma parameter DISPLAY_SVIDEO_DEMOD_BYPASS "Bypass display S-Video stage" 0.0 0.0 1.0 1.0
+#pragma parameter CORRELATION "PAL delay-line correlation" 0.5 0.0 1.0 0.01
+#pragma parameter COMB_ADJUST_X "PAL delay-line phase adjustment X (samples)" 0.0 -10.0 10.0 0.01
+
 
 layout(push_constant) uniform Push
 {

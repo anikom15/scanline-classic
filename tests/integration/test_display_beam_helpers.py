@@ -49,11 +49,11 @@ class DisplayBeamHelperTests(unittest.TestCase):
             self.skipTest('g++ is required to exercise shader functions')
 
         include = ROOT / 'shaders' / 'include'
-        component = (include / 'display-component-filter.inc').read_text(encoding='utf-8')
+        ybr = (include / 'display-ybr-filter.inc').read_text(encoding='utf-8')
         color = (include / 'color.inc').read_text(encoding='utf-8')
         matrix = re.search(r'mat3 YIQ_TO_RGB = mat3\([^;]+\);', color)
         self.assertIsNotNone(matrix)
-        sample = shader_function(component, 'vec4 display_component_sample(')
+        sample = shader_function(ybr, 'vec4 display_ybr_sample(')
         sample = sample.replace('center_sample.rgb', 'rgb(center_sample)')
         sample = re.sub(
             r'(fetch_input_sample\(source, source_size, [^;\n]+?\))\.rgb',
@@ -66,8 +66,8 @@ class DisplayBeamHelperTests(unittest.TestCase):
         functions = '\n'.join((
             matrix.group(0),
             shader_function(color, 'vec3 luma_chroma_to_rgb(vec3 yuv, vec3 weights)'),
-            shader_function(component, 'vec3 display_component_to_ybr('),
-            shader_function(component, 'vec3 display_component_output('),
+            shader_function(ybr, 'vec3 display_component_to_ybr('),
+            shader_function(ybr, 'vec3 display_component_output('),
             sample,
         ))
         harness = r'''

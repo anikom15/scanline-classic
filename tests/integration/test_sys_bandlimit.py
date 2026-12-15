@@ -52,8 +52,7 @@ class SysBandlimitTests(unittest.TestCase):
             shader_function(lowpass, 'float butterworth_alpha_from_prewarp(float'),
             shader_function(decibel, 'float linear_to_db('),
             shader_function(bandlimit, 'void sys_bandlimit_design(')
-                .replace('out GaussianFilter gfilt', 'GaussianFilter& gfilt')
-                .replace('out PolyphaseFilter pfilt', 'PolyphaseFilter& pfilt'),
+                .replace('out GaussianFilter gfilt', 'GaussianFilter& gfilt'),
             shader_function(bandlimit, 'vec4 sys_bandlimit_output('),
             shader_function(bandlimit, 'vec4 sys_bandlimit_sample('),
             shader_function(timing_send, 'bool timing_send_valid('),
@@ -94,8 +93,7 @@ struct vec4 {
     vec2 xy() const { return vec2(x, y); }
 };
 vec4 operator*(float k, vec4 v) { return vec4(k*v.r, k*v.g, k*v.b, k*v.a); }
-struct GaussianFilter { float sigma, t_limit, gain; };
-struct PolyphaseFilter { float taps; };
+struct GaussianFilter { float sigma, t_limit, gain, taps; };
 using sampler2D = int;
 #ifndef OPTION_XTALK_SAMPLE_COUNT
 #define OPTION_XTALK_SAMPLE_COUNT 11
@@ -138,11 +136,11 @@ int main() {
             config.SYS_FILTER_TYPE = type;
             config.SYS_FILTER_ATTEN = atten;
             config.COMPENSATE_SINC_ROLLOFF = compensate;
-            GaussianFilter expected; PolyphaseFilter expected_poly;
-            sys_bandlimit_design(10.0e6f, 32.0e6f, atten, compensate, type, expected, expected_poly);
+            GaussianFilter expected;
+            sys_bandlimit_design(10.0e6f, 32.0e6f, atten, compensate, type, expected);
             render_setup();
             near(FragColor.x, expected.sigma); near(FragColor.y, expected.t_limit);
-            near(FragColor.z, expected.gain); near(FragColor.w, expected_poly.taps);
+            near(FragColor.z, expected.gain); near(FragColor.w, expected.taps);
         }
     vTexCoord = vec2(2.5f / 3.0f, 0);
     render_setup();
@@ -155,23 +153,23 @@ int main() {
     near(FragColor.x, 0); near(FragColor.y, 0); near(FragColor.z, 0); near(FragColor.w, 0);
     for (float type : {0.0f, 1.0f}) {
         fetches = 0;
-        GaussianFilter gf; PolyphaseFilter pf;
-        sys_bandlimit_design(10.0e6f, 32.0e6f, 12, 1, type, gf, pf);
-        if (pf.taps < 1 || pf.taps > SYS_BANDLIMIT_MAX_TAPS)
+        GaussianFilter gf;
+        sys_bandlimit_design(10.0e6f, 32.0e6f, 12, 1, type, gf);
+        if (gf.taps < 1 || gf.taps > SYS_BANDLIMIT_MAX_TAPS)
             throw std::runtime_error("bad tap count");
-        vec4 bad = sys_bandlimit_sample(0, vec2(4,4), vec2(0,0), 4,4,16,16,4,4,0,gf,pf,type,false,false);
+        vec4 bad = sys_bandlimit_sample(0, vec2(4,4), vec2(0,0), 4,4,16,16,4,4,0,gf,type,false,false);
         near(bad.r, 1); near(bad.g, 0); near(bad.b, 1); near(bad.a, 1);
-        vec4 padding = sys_bandlimit_sample(0, vec2(4,4), vec2(4,0), 4,4,16,16,4,4,1,gf,pf,type,true,false);
+        vec4 padding = sys_bandlimit_sample(0, vec2(4,4), vec2(4,0), 4,4,16,16,4,4,1,gf,type,true,false);
         near(padding.r, 0); near(padding.a, 0);
-        padding = sys_bandlimit_sample(0, vec2(4,4), vec2(0,3), 4,4,16,12,4,4,1,gf,pf,type,false,false);
+        padding = sys_bandlimit_sample(0, vec2(4,4), vec2(0,3), 4,4,16,12,4,4,1,gf,type,false,false);
         near(padding.r, 0); near(padding.a, 0);
         if (fetches != 0) throw std::runtime_error("unexpected fetch");
-        vec4 bypass = sys_bandlimit_sample(0, vec2(4,4), vec2(2,1), 4,4,16,16,4,4,1,gf,pf,type,true,true);
+        vec4 bypass = sys_bandlimit_sample(0, vec2(4,4), vec2(2,1), 4,4,16,16,4,4,1,gf,type,true,true);
         near(bypass.r, 6); near(bypass.g, 0); near(bypass.b, 0); near(bypass.a, 1);
-        vec4 filtered = sys_bandlimit_sample(0, vec2(4,4), vec2(2,1), 4,4,16,16,4,4,1,gf,pf,type,false,false);
+        vec4 filtered = sys_bandlimit_sample(0, vec2(4,4), vec2(2,1), 4,4,16,16,4,4,1,gf,type,false,false);
         near(filtered.g, 2 * filtered.r); near(filtered.b, 3 * filtered.r);
         near(filtered.a, 1);
-        vec4 cv = sys_bandlimit_sample(0, vec2(4,4), vec2(2,1), 4,4,16,16,4,4,1,gf,pf,type,true,false);
+        vec4 cv = sys_bandlimit_sample(0, vec2(4,4), vec2(2,1), 4,4,16,16,4,4,1,gf,type,true,false);
         near(cv.r, filtered.r); near(cv.g, 0); near(cv.b, 0); near(cv.a, 1);
     }
 }

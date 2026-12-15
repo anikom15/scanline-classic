@@ -30,15 +30,17 @@
 #pragma format R16G16B16A16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
-#include "menus/parameters/scanraster.inc"
+
+#include "menus/parameters/cba-service-scanraster.inc"
+#include "menus/parameters/dba-factory-scanraster.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
 
-#pragma parameter DEBUG_FRAMEV_HEADER " —— Debug FrameV —— " 0.0 0.0 0.0 0.0
-#pragma parameter DEBUG_ZERO_SCANLINE_BLANK_WEIGHT "Bypass scanlines" 0.0 0.0 1.0 1.0
-
 #include "include/contract.inc"
 #include "include/framev-render.inc"
+
+#pragma parameter DEBUG_FRAMEV_HEADER " —— Debug FrameV —— " 0.0 0.0 0.0 0.0
+#pragma parameter DEBUG_ZERO_SCANLINE_BLANK_WEIGHT "Bypass scanlines" 0.0 0.0 1.0 1.0
 
 // Push constants
 layout(push_constant) uniform Push

@@ -17,22 +17,26 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Color converter base functions, to be used with #include
+// Color correction shader for handling colorimetry, gamut compression, and HDR processing
+//
+// Input: YrYgYb
+// Output: Normalized linear RGB
 
 #pragma name Color
 #pragma format R16G16B16A16_SFLOAT
+
+#pragma include_optional "../config/options.cfg"
+
+#include "menus/parameters/region-select.inc"
+#include "menus/parameters/colorimetry.inc"
+#include "menus/parameters/aaa-user-common.inc"
+#include "menus/parameters/cda-service-input-common.inc"
 
 #include "include/common.inc"
 #include "include/gamma.inc"
 #include "include/color.inc"
 #include "include/zebra.inc"
-
-#pragma include_optional "../config/options.cfg"
 #include "include/region-select.inc"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/colorimetry.inc"
-#include "menus/parameters/user-common.inc"
-
 
 #ifdef OPTION_OUTPUT_CHROMATIC_ADAPTATION
 const float OUTPUT_CHROMATIC_ADAPTATION = OPTION_OUTPUT_CHROMATIC_ADAPTATION;
@@ -73,6 +77,9 @@ layout(push_constant) uniform Push
     float REGION_SELECT_525;
     float EnableHDR;
 
+    float BW_ENABLE;
+    float BW_PHOSPHOR;
+
     float USER_PICTURE;
     float USER_BRIGHTNESS;
 
@@ -97,6 +104,9 @@ layout(push_constant) uniform Push
 #define W_Y config.COLORIMETRY_W_Y
 #define CHROMATIC_ADAPTATION OUTPUT_CHROMATIC_ADAPTATION
 #define ADAPTATION_LEVEL OUTPUT_ADAPTATION_LEVEL
+
+#define BW_ENABLE config.BW_ENABLE
+#define BW_PHOSPHOR config.BW_PHOSPHOR
 
 #define GAMUT_SELECT OUTPUT_GAMUT_SELECT
 #define GAMUT_COMPRESSION OUTPUT_GAMUT_COMPRESSION
@@ -315,62 +325,91 @@ void main()
 
     // Set up colorimetry
     mat3 RGB_to_XYZ_local;  // Local variable for vertex shader use only
-#ifdef OPTION_NOCOLOR
-    // Bypass all color correction, treat as Rec. 709
-    colorimetry = Colorimetry(
-        vec2(0.640, 0.330),
-        vec2(0.300, 0.600),
-        vec2(0.150, 0.060),
-        vec2(0.3127, 0.3290));
-    RGB_to_XYZ_local = sRGB_TO_XYZ;
-#else
-    if (COLORIMETRY_PRESET < 0.5) {
-        // Custom
-        colorimetry = Colorimetry(
-            vec2(R_X, R_Y),
-            vec2(G_X, G_Y),
-            vec2(B_X, B_Y),
-            vec2(W_X, W_Y));
-        ref_XYZ = xyY_to_XYZ(vec3(W_X, W_Y, 1.0));
-        red_XYZ = xyY_to_XYZ(vec3(R_X, R_Y, 1.0));
-        green_XYZ = xyY_to_XYZ(vec3(G_X, G_Y, 1.0));
-        blue_XYZ = xyY_to_XYZ(vec3(B_X, B_Y, 1.0));
 
+    if (BW_ENABLE > 0.5) {
+        // Monitor mode
+        vec2 chromaticity;
+        if (BW_PHOSPHOR < 0.5) {
+            chromaticity = vec2(0.265, 0.285);
+        } else if (BW_PHOSPHOR < 1.5) {
+            chromaticity = vec2(0.253, 0.312);
+        } else if (BW_PHOSPHOR < 2.5) {
+            chromaticity = vec2(0.218, 0.712);
+        } else if (BW_PHOSPHOR < 3.5) {
+            chromaticity = vec2(0.193, 0.420);
+        } else {
+            chromaticity = vec2(0.523, 0.469);
+        }
+        colorimetry = Colorimetry(
+            chromaticity,
+            chromaticity,
+            chromaticity,
+            chromaticity
+        );
+        ref_XYZ = xyY_to_XYZ(vec3(chromaticity.x, chromaticity.y, 1.0));
+        red_XYZ = ref_XYZ;
+        green_XYZ = ref_XYZ;
+        blue_XYZ = ref_XYZ;
         RGB_to_XYZ_local = get_RGB_to_XYZ(red_XYZ, green_XYZ, blue_XYZ, ref_XYZ);
-    } else if (COLORIMETRY_PRESET < 1.5) {
-        // Rec. 601
-        colorimetry = Colorimetry(
-            vec2(0.630, 0.340),
-            vec2(0.310, 0.595),
-            vec2(0.155, 0.070),
-            vec2(0.3127, 0.3290));
-        RGB_to_XYZ_local = SMPTE_C_TO_XYZ;
-    } else if (COLORIMETRY_PRESET < 2.5) {
-        // Japanese phosphors, D93
-        colorimetry = Colorimetry(
-            vec2(0.618, 0.350),
-            vec2(0.280, 0.605),
-            vec2(0.152, 0.063),
-            vec2(0.2832, 0.2971));
-        RGB_to_XYZ_local = NTSC_J_TO_XYZ;
-    } else if (COLORIMETRY_PRESET < 3.5) {
-        // EBU Tech 3213
-        colorimetry = Colorimetry(
-            vec2(0.640, 0.330),
-            vec2(0.290, 0.600),
-            vec2(0.150, 0.060),
-            vec2(0.3127, 0.3290));
-        RGB_to_XYZ_local = EBU_TO_XYZ;
     } else {
-        // Rec. 709
+#ifdef OPTION_NOCOLOR
+        // Bypass all color correction, treat as Rec. 709
         colorimetry = Colorimetry(
             vec2(0.640, 0.330),
             vec2(0.300, 0.600),
             vec2(0.150, 0.060),
-            vec2(0.3127, 0.3290));
+            vec2(0.3127, 0.3290)
+        );
         RGB_to_XYZ_local = sRGB_TO_XYZ;
-    }
+#else
+        if (COLORIMETRY_PRESET < 0.5) {
+            // Custom
+            colorimetry = Colorimetry(
+                vec2(R_X, R_Y),
+                vec2(G_X, G_Y),
+                vec2(B_X, B_Y),
+                vec2(W_X, W_Y));
+            ref_XYZ = xyY_to_XYZ(vec3(W_X, W_Y, 1.0));
+            red_XYZ = xyY_to_XYZ(vec3(R_X, R_Y, 1.0));
+            green_XYZ = xyY_to_XYZ(vec3(G_X, G_Y, 1.0));
+            blue_XYZ = xyY_to_XYZ(vec3(B_X, B_Y, 1.0));
+
+            RGB_to_XYZ_local = get_RGB_to_XYZ(red_XYZ, green_XYZ, blue_XYZ, ref_XYZ);
+        } else if (COLORIMETRY_PRESET < 1.5) {
+            // Rec. 601
+            colorimetry = Colorimetry(
+                vec2(0.630, 0.340),
+                vec2(0.310, 0.595),
+                vec2(0.155, 0.070),
+                vec2(0.3127, 0.3290));
+            RGB_to_XYZ_local = SMPTE_C_TO_XYZ;
+        } else if (COLORIMETRY_PRESET < 2.5) {
+            // Japanese phosphors, D93
+            colorimetry = Colorimetry(
+                vec2(0.618, 0.350),
+                vec2(0.280, 0.605),
+                vec2(0.152, 0.063),
+                vec2(0.2832, 0.2971));
+            RGB_to_XYZ_local = NTSC_J_TO_XYZ;
+        } else if (COLORIMETRY_PRESET < 3.5) {
+            // EBU Tech 3213
+            colorimetry = Colorimetry(
+                vec2(0.640, 0.330),
+                vec2(0.290, 0.600),
+                vec2(0.150, 0.060),
+                vec2(0.3127, 0.3290));
+            RGB_to_XYZ_local = EBU_TO_XYZ;
+        } else {
+            // Rec. 709
+            colorimetry = Colorimetry(
+                vec2(0.640, 0.330),
+                vec2(0.300, 0.600),
+                vec2(0.150, 0.060),
+                vec2(0.3127, 0.3290));
+            RGB_to_XYZ_local = sRGB_TO_XYZ;
+        }
 #endif  // OPTION_NOCOLOR
+    }
 
     ref_XYZ = RGB_to_XYZ_local * WHITE;
     const vec3 D65_XYZ = vec3(0.95047, 1.0, 1.08883);
@@ -388,9 +427,10 @@ void main()
     cat_transform = mat3(1.0);
     bradford_params = BradfordParams(vec3(1.0), vec2(1.0), 1.0, 1.0);
 #else
-    if (CHROMATIC_ADAPTATION < 0.5
-            || (COLORIMETRY_PRESET >= 0.5 && COLORIMETRY_PRESET < 1.5)  // Rec. 601 (D65)
-            || COLORIMETRY_PRESET >= 2.5) {                             // EBU, Rec. 709 (D65)
+    if (BW_ENABLE > 0.5
+        || CHROMATIC_ADAPTATION < 0.5
+        || (COLORIMETRY_PRESET >= 0.5 && COLORIMETRY_PRESET < 1.5)  // Rec. 601 (D65)
+        || COLORIMETRY_PRESET >= 2.5) {                             // EBU, Rec. 709 (D65)
         // White point is D65 or adaptation disabled — no CAT needed
         cat_transform = mat3(1.0);
     } else if (CHROMATIC_ADAPTATION < 1.5) {
@@ -405,7 +445,10 @@ void main()
     // Pre-compute Bradford parameters for fast per-pixel computation
     // Only needed for non-D65 presets: Custom (0) and NTSC-J (2)
     if (CHROMATIC_ADAPTATION >= 2.5
-            && (COLORIMETRY_PRESET < 0.5 || (COLORIMETRY_PRESET >= 1.5 && COLORIMETRY_PRESET < 2.5))) {
+            && (BW_ENABLE < 0.5
+                && (COLORIMETRY_PRESET < 0.5 || (COLORIMETRY_PRESET >= 1.5 && COLORIMETRY_PRESET < 2.5))
+            )
+        ) {
         const mat3 M = mat3(
              0.8951, -0.7502,  0.0389,
              0.2664,  1.7135, -0.0685,
@@ -759,7 +802,7 @@ void main()
 #else
     // Apply chromatic adaptation to XYZ directly (not to encoding matrix)
     // Only Custom (0) and NTSC-J (2) have non-D65 white points and need CAT
-    if (CHROMATIC_ADAPTATION > 0.5 && COLOR_CONVERSION_BYPASS < 0.5
+    if (BW_ENABLE < 0.5 && CHROMATIC_ADAPTATION > 0.5 && COLOR_CONVERSION_BYPASS < 0.5
             && (COLORIMETRY_PRESET < 0.5 || (COLORIMETRY_PRESET >= 1.5 && COLORIMETRY_PRESET < 2.5))) {
         if (CHROMATIC_ADAPTATION < 2.5) {
             // Linear Bradford or CAT16 (computed in vertex shader)
@@ -785,7 +828,7 @@ void main()
     // Convert adapted XYZ to output color space
     if (EnableHDR < 0.5) {
         // Take advantage of intermediate for advanced compression
-        if (GAMUT_COMPRESSION < 1.5 || COLORIMETRY_PRESET >= 3.5) {
+        if (GAMUT_COMPRESSION < 1.5) {
             // Handle later
         } else if (GAMUT_COMPRESSION < 2.5) {
             vec3 Luv = XYZ_to_CIE_LUV(XYZ);
@@ -814,7 +857,7 @@ void main()
 
     if (EnableHDR < 0.5) {
         // Gamut mapping
-        if (GAMUT_COMPRESSION < 0.5 || COLORIMETRY_PRESET >= 3.5) {
+        if (GAMUT_COMPRESSION < 0.5 ) {
             // No gamut compression
         } else if (GAMUT_COMPRESSION < 1.5) {
             RGB = reduce_luminance(RGB);

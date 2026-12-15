@@ -20,16 +20,18 @@
 #pragma format R16G16B16A16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
+
+#include "menus/parameters/aca-user-pro.inc"
+#include "menus/parameters/region-select.inc"
+#include "menus/parameters/sys-timing.inc"
+#include "menus/parameters/cca-service-rgb-amp.inc"
+#include "menus/parameters/cda-service-input-common.inc"
+
+#include "include/display-rgb-filter.inc"
+
 #pragma parameter DEBUG_DISPLAY_RGB_BANDLIMIT_HEADER " —— Debug Display RGB Bandlimit —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_RGB_FILTER_BYPASS "Bypass display RGB filter" 0.0 0.0 1.0 1.0
 #pragma parameter DESKEW_BYPASS "Bypass integrated deskew" 0.0 0.0 1.0 1.0
-
-#include "include/display-rgb-resample.inc"
-#include "menus/parameters/user-uncommon.inc"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
-#include "menus/parameters/display-rgb-amp.inc"
-#include "menus/parameters/display-rgb-filter.inc"
 
 layout(push_constant) uniform Push
 {
@@ -38,7 +40,6 @@ layout(push_constant) uniform Push
     vec4 OutputSize;
     float OriginalFPS;
 
-    float BW_MODE;
     float DISPLAY_CUTOFF;
     float DISPLAY_STOPBAND;
     uint FrameCount;
@@ -63,7 +64,6 @@ layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
 layout(location = 2) flat out KaiserFilter kfilt;
-layout(location = 6) flat out PolyphaseFilter pfilt;
 layout(location = 8) flat out float OutputFrameHeight;
 layout(location = 9) flat out float InputDataLength;
 layout(location = 10) flat out float OutputDataLength;
@@ -82,20 +82,23 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int mode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS,
-        config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-    display_rgb_frame(mode, config.OriginalSize, config.SourceSize, config.OutputSize,
+    int mode = timing_profile_select(
+        config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS,
+        config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE
+    );
+    display_rgb_frame(
+        mode, config.OriginalSize, config.SourceSize, config.OutputSize,
         config.FrameCount, config.FIELD_ODD, DSP_SD_WORKING_FS / 1.0e6, DSP_SD_OUTPUT_FS / 1.0e6, false,
-        config.DISPLAY_CUTOFF, config.DISPLAY_STOPBAND, kfilt, pfilt, OutputFrameHeight,
+        config.DISPLAY_CUTOFF, config.DISPLAY_STOPBAND, kfilt, OutputFrameHeight,
         InputDataLength, OutputDataLength, InputFrameWidth, OutputFrameWidth, InputPackedWidth,
         InputTextureFits, BaseFrameWidthOut, DeskewSampleRatio, LineCarryClocksOut, ClockFactorOut,
-        vRasterPattern, vRasterExceptions);
+        vRasterPattern, vRasterExceptions
+    );
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 2) flat in KaiserFilter kfilt;
-layout(location = 6) flat in PolyphaseFilter pfilt;
 layout(location = 8) flat in float OutputFrameHeight;
 layout(location = 9) flat in float InputDataLength;
 layout(location = 10) flat in float OutputDataLength;
@@ -116,13 +119,17 @@ void main()
 {
     float filter_bypass = 0.0;
     float deskew_bypass = 0.0;
+
 #ifdef OPTION_DEBUG
     filter_bypass = config.DISPLAY_RGB_FILTER_BYPASS;
     deskew_bypass = config.DESKEW_BYPASS;
 #endif
-    FragColor = display_rgb_sample(Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
-        kfilt, pfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
+
+    FragColor = display_rgb_sample(
+        Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
+        kfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
         InputFrameWidth, OutputFrameWidth, InputPackedWidth, InputTextureFits, BaseFrameWidthOut,
         DeskewSampleRatio, LineCarryClocksOut, ClockFactorOut, vRasterPattern, vRasterExceptions,
-        filter_bypass, deskew_bypass, config.BW_MODE);
+        filter_bypass, deskew_bypass
+    );
 }

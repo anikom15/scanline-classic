@@ -32,14 +32,8 @@
 
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
-#include "menus/parameters/user-video.inc"
+#include "menus/parameters/aba-user-video.inc"
 #include "menus/parameters/display-yc.inc"
-
-#pragma parameter DEBUG_DISPLAY_SVIDEO_DEMOD_HEADER " —— Debug Display S-Video Demodulator —— " 0.0 0.0 0.0 0.0
-#pragma parameter DISPLAY_SVIDEO_DEMOD_BYPASS "Bypass display S-Video stage" 0.0 0.0 1.0 1.0
-#pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
-#pragma parameter CORRELATION "PAL delay-line correlation" 0.5 0.0 1.0 0.01
-#pragma parameter COMB_ADJUST_X "PAL delay-line phase adjustment X (samples)" 0.0 -10.0 10.0 0.01
 
 #include "include/common.inc"
 #include "include/modulation.inc"
@@ -51,6 +45,12 @@
 #include "include/timing-profiles.inc"
 #include "include/raster-mapping.inc"
 #include "include/signal-standard.inc"
+
+#pragma parameter DEBUG_DISPLAY_SVIDEO_DEMOD_HEADER " —— Debug Display S-Video Demodulator —— " 0.0 0.0 0.0 0.0
+#pragma parameter DISPLAY_SVIDEO_DEMOD_BYPASS "Bypass display S-Video stage" 0.0 0.0 1.0 1.0
+#pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
+#pragma parameter CORRELATION "PAL delay-line correlation" 0.5 0.0 1.0 0.01
+#pragma parameter COMB_ADJUST_X "PAL delay-line phase adjustment X (samples)" 0.0 -10.0 10.0 0.01
 
 #define TIMING_PROFILE_MODE timingProfileMode
 

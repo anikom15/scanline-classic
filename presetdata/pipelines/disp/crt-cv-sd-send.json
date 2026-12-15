@@ -15,7 +15,7 @@
         "phosphor" : "phosphor-trichrome",
         "beam" : "beam",
         "mask" : "mask",
-        "curve" : "curve"
+        "curve" : "crt-curve"
     },
     "options" : {
         "display-setup" : {

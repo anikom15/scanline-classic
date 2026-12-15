@@ -18,6 +18,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // Trichrome phosphor persistence for linear YrYgYb signals.
+// Input: Linear YrYgYb signal
+// Output: Linear weighted YrYgYb signal
 
 #pragma name Phosphor3
 #pragma format R16G16B16A16_SFLOAT
@@ -26,6 +28,7 @@
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/colorimetry.inc"
 #include "menus/parameters/phosphor.inc"
+#include "menus/parameters/cda-service-input-common.inc"
 
 #pragma parameter DEBUG_PHOSPHOR_TRICHROME_HEADER " —— Debug Phosphor Trichrome —— " 0.0 0.0 0.0 0.0
 #pragma parameter PHOSPHOR_BYPASS "Phosphor trichrome bypass" 0.0 0.0 1.0 1.0
@@ -54,9 +57,13 @@ layout(push_constant) uniform Push
     float COLORIMETRY_W_Y;
     float COLORIMETRY_PRESET;
     float REGION_SELECT_525;
+    float BW_ENABLE;
+    float BW_PHOSPHOR;
+
 #ifdef OPTION_DEBUG
     float PHOSPHOR_BYPASS;
 #endif
+
 } config;
 
 layout(std140, set = 0, binding = 0) uniform UBO {
@@ -75,15 +82,58 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    phosphor_decay_parameters(vec3(config.PHOSPHOR_DECAY_10_R, config.PHOSPHOR_DECAY_10_G,
-        config.PHOSPHOR_DECAY_10_B), vec3(config.PHOSPHOR_DECAY_0P1_R,
-        config.PHOSPHOR_DECAY_0P1_G, config.PHOSPHOR_DECAY_0P1_B), vn, vtau);
-    float preset = region_resolve_colorimetry(config.COLORIMETRY_PRESET, config.OriginalFPS,
-        config.REGION_SELECT_525);
-    luma_weights = phosphor_luma_weights(preset, vec2(config.COLORIMETRY_R_X, config.COLORIMETRY_R_Y),
-        vec2(config.COLORIMETRY_G_X, config.COLORIMETRY_G_Y),
-        vec2(config.COLORIMETRY_B_X, config.COLORIMETRY_B_Y),
-        vec2(config.COLORIMETRY_W_X, config.COLORIMETRY_W_Y));
+
+    if (config.BW_ENABLE < 0.5) {
+        phosphor_decay_parameters(
+            vec3(config.PHOSPHOR_DECAY_10_R, config.PHOSPHOR_DECAY_10_G, config.PHOSPHOR_DECAY_10_B),
+            vec3(config.PHOSPHOR_DECAY_0P1_R, config.PHOSPHOR_DECAY_0P1_G, config.PHOSPHOR_DECAY_0P1_B),
+            vn, vtau
+        );
+        float preset = region_resolve_colorimetry(
+            config.COLORIMETRY_PRESET, config.OriginalFPS,
+            config.REGION_SELECT_525
+        );
+        luma_weights = phosphor_luma_weights(
+            preset,
+            vec2(config.COLORIMETRY_R_X, config.COLORIMETRY_R_Y),
+            vec2(config.COLORIMETRY_G_X, config.COLORIMETRY_G_Y),
+            vec2(config.COLORIMETRY_B_X, config.COLORIMETRY_B_Y),
+            vec2(config.COLORIMETRY_W_X, config.COLORIMETRY_W_Y)
+        );
+    } else {
+        luma_weights = vec3(1.0, 0.0, 0.0);
+        if (config.BW_PHOSPHOR < 0.5) {
+            phosphor_decay_parameters(
+                vec3(0.1, 0.0, 0.0),
+                vec3(0.08, 0.0, 0.0),
+                vn, vtau
+            );
+        } else if (config.BW_PHOSPHOR < 1.5) {
+            phosphor_decay_parameters(
+                vec3(0.1, 0.0, 0.0),
+                vec3(0.04, 0.0, 0.0),
+                vn, vtau
+            );
+        } else if (config.BW_PHOSPHOR < 2.5) {
+            phosphor_decay_parameters(
+                vec3(1.0, 0.0, 0.0),
+                vec3(0.08, 0.0, 0.0),
+                vn, vtau
+            );
+        } else if (config.BW_PHOSPHOR < 3.5) {
+            phosphor_decay_parameters(
+                vec3(0.1, 0.0, 0.0),
+                vec3(0.08, 0.0, 0.0),
+                vn, vtau
+            );
+        } else if (config.BW_PHOSPHOR < 4.5) {
+            phosphor_decay_parameters(
+                vec3(1.0, 0.0, 0.0),
+                vec3(0.04, 0.0, 0.0),
+                vn, vtau
+            );
+        }
+    }
 }
 
 #pragma stage fragment

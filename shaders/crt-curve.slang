@@ -1,6 +1,6 @@
 #version 450
 
-// Filename: curve.slang
+// Filename: crt-curve.slang
 //
 // Copyright (C) 2025 W. M. Martinez
 //
@@ -15,10 +15,10 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// CRT Curvature with Anisotropic Filtering
-// ------------------------------------------------
-// Input: Linear RGB signal
-// Output: Linear RGB signal
+// CRT Curvature
+//
+// Input: Linear YrYgYb signal
+// Output: Linear YrYgYb signal
 
 #pragma name Curve
 #pragma format R16G16B16A16_SFLOAT
@@ -28,8 +28,8 @@
 #include "include/texture.inc"
 #include "include/zebra.inc"
 
+#include "menus/parameters/baa-output-viewport.inc"
 #include "menus/parameters/factory-geometry.inc"
-#include "menus/parameters/output-curve.inc"
 
 #pragma include_optional "../config/options.cfg"
 

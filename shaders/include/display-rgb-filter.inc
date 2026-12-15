@@ -1,4 +1,4 @@
-// Filename: display-rgb-resample.inc
+// Filename: display-rgb-filter.inc
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -25,27 +25,15 @@
 #include "timing-presentation.inc"
 #include "raster-mapping.inc"
 
-#ifndef DISPLAY_RGB_RESAMPLE_INC
-#define DISPLAY_RGB_RESAMPLE_INC
-
-struct KaiserFilter {
-    float fc_norm;  // Normalized cutoff frequency (0..0.5)
-    float taps;     // Number of filter taps (should be odd)
-    float beta;     // Kaiser window beta parameter
-    float gain;     // Precomputed gain factor for normalization
-};
-
-struct PolyphaseFilter {
-    float Delta;  // Resampling ratio (output / input)
-    float taps;
-};
+#ifndef DISPLAY_RGB_FILTER_INC
+#define DISPLAY_RGB_FILTER_INC
 
 const int MAX_TAPS = DISPLAY_RGB_FILTER_MAX_TAPS;
 const float KAISER_ATTEN_DB = 40.0;
 
 void display_rgb_frame(int mode, vec4 original_size, vec4 source_size, vec4 output_size,
     uint frame_count, float field_odd, float working_fs, float output_fs, bool vga,
-    float cutoff_mhz, float stopband_mhz, out KaiserFilter kfilt, out PolyphaseFilter pfilt,
+    float cutoff_mhz, float stopband_mhz, out KaiserFilter kfilt,
     out float OutputFrameHeight, out float InputDataLength, out float OutputDataLength,
     out double InputFrameWidth, out double OutputFrameWidth, out float InputPackedWidth,
     out float InputTextureFits, out float BaseFrameWidthOut, out float DeskewSampleRatio,
@@ -89,8 +77,7 @@ void display_rgb_frame(int mode, vec4 original_size, vec4 source_size, vec4 outp
     ClockFactorOut = ClockFactor;
 
     float Delta = float(OutputFrameWidth / max(InputFrameWidth, 1.0lf));
-
-    pfilt.Delta = Delta;
+    kfilt.Delta = Delta;
 
     // Kaiser window design from cutoff and stopband
     float cutoff = cutoff_mhz * 1.0e6;
@@ -103,17 +90,16 @@ void display_rgb_frame(int mode, vec4 original_size, vec4 source_size, vec4 outp
     kfilt.taps = display_kaiser_taps(
         cutoff, stopband, WorkingSampleRate, KAISER_ATTEN_DB, float(MAX_TAPS));
     kfilt.gain = kaiser_sinc_gain(kfilt.fc_norm, kfilt.taps, kfilt.beta);
-
-    pfilt.taps = kfilt.taps;
 }
 
-
-vec4 display_rgb_sample(sampler2D source, vec2 source_size, vec2 pixel,
-    KaiserFilter kfilt, PolyphaseFilter pfilt, float OutputFrameHeight, float InputDataLength,
+vec4 display_rgb_sample(
+    sampler2D source, vec2 source_size, vec2 pixel,
+    KaiserFilter kfilt, float OutputFrameHeight, float InputDataLength,
     float OutputDataLength, double InputFrameWidth, double OutputFrameWidth, float InputPackedWidth,
     float InputTextureFits, float BaseFrameWidthOut, float DeskewSampleRatio,
     float LineCarryClocksOut, float ClockFactorOut, vec4 vRasterPattern,
-    ivec2 vRasterExceptions, float filter_bypass, float deskew_bypass, float bw_mode)
+    ivec2 vRasterExceptions, float filter_bypass, float deskew_bypass
+)
 {
     vec2 UV = pixel;
     float input_storage_width = InputPackedWidth;
@@ -132,9 +118,9 @@ vec4 display_rgb_sample(sampler2D source, vec2 source_size, vec2 pixel,
         return vec4(0.0);
     }
 
-    float Delta = pfilt.Delta;
+    float Delta = kfilt.Delta;
     float invDelta = 1.0 / max(Delta, EPS);
-    int n_taps = int(pfilt.taps);
+    int n_taps = int(kfilt.taps);
     int center = (n_taps - 1) / 2;
 
     float row_shift_output = contract_row_carry_sample_offset(
@@ -201,29 +187,7 @@ vec4 display_rgb_sample(sampler2D source, vec2 source_size, vec2 pixel,
     }  // end filter bypass
 #endif  // OPTION_DEBUG
 
-    if (bw_mode < 0.5) {
-        // RGB
-    } else if (bw_mode < 1.5) {
-        // R only
-        color.gb = vec2(0.0);
-    } else if (bw_mode < 2.5) {
-        // G only
-        color.rb = vec2(0.0);
-    } else if (bw_mode < 3.5) {
-        // B only
-         color.rg = vec2(0.0);
-    } else if (bw_mode < 4.5) {
-        // R+G
-        color.b = 0.0;
-    } else if (bw_mode < 5.5) {
-        // R+B
-        color.g = 0.0;
-    } else {
-        // G+B
-        color.r = 0.0;
-    }
-
     return vec4(color, 1.0);
 }
 
-#endif  // DISPLAY_RGB_RESAMPLE_INC
+#endif  // DISPLAY_RGB_FILTER_INC

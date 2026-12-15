@@ -26,6 +26,7 @@
 
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
+
 #include "include/clamp.inc"
 
 #pragma parameter DEBUG_CLAMP_RGB_HEADER " —— Debug RGB Clamp —— " 0.0 0.0 0.0 0.0
@@ -83,11 +84,15 @@ void main()
 {
     bool bypass = false;
     float horizontal_count = 16.0;
+
 #ifdef OPTION_DEBUG
     bypass = config.CLAMP_RGB_BYPASS > 0.5;
     horizontal_count = clamp(floor(config.CLAMP_RGB_HORIZONTAL_SAMPLES + 0.5), 1.0, 32.0);
 #endif  // OPTION_DEBUG
-    FragColor = clamp_sample(Source, config.SourceSize.xy,
+
+    FragColor = clamp_sample(
+        Source, config.SourceSize.xy,
         vTexCoord * config.OutputSize.xy, vClampState, vTimingMode, config.OriginalSize.xy, config.FrameCount,
-        bypass, false, horizontal_count);
+        bypass, false, horizontal_count
+    );
 }

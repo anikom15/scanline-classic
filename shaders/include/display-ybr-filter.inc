@@ -1,4 +1,4 @@
-// Filename: display-component-filter.inc
+// Filename: display-ybr-filter.inc
 
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -15,6 +15,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
+// YBR filter functions
+
 #include "common.inc"
 #include "color.inc"
 #include "decibel.inc"
@@ -25,21 +27,10 @@
 #include "contract-storage.inc"
 #include "raster-mapping.inc"
 
-#ifndef DISPLAY_COMPONENT_FILTER_INC
-#define DISPLAY_COMPONENT_FILTER_INC
+#ifndef DISPLAY_YBR_FILTER_INC
+#define DISPLAY_YBR_FILTER_INC
 
-struct KaiserFilter {
-    float fc_norm;
-    float taps;
-    float beta;
-    float gain;
-};
-
-struct PolyphaseFilter {
-    float Delta;
-};
-
-const int MAX_TAPS = DISPLAY_COMPONENT_FILTER_MAX_TAPS;
+const int MAX_TAPS = DISPLAY_YBR_FILTER_MAX_TAPS;
 const float KAISER_ATTEN_DB = 40.0;
 
 // cutoff_mhz/stopband_mhz are in MHz and fs_out is in samples/second. Returns
@@ -92,15 +83,16 @@ vec3 display_component_output(vec3 component, vec3 weights, float monochrome)
 }
 
 vec4 display_component_sample(
-    sampler2D source, vec2 source_size, vec2 pixel, KaiserFilter yfilt,
-    KaiserFilter cfilt, PolyphaseFilter pfilt, float OutputFrameHeight,
+    sampler2D source, vec2 source_size, vec2 pixel,
+    KaiserFilter yfilt, KaiserFilter cfilt, float OutputFrameHeight,
     float InputDataLength, float OutputDataLength, double InputFrameWidth,
     double OutputFrameWidth, vec3 componentGain, vec3 componentBias,
     float DeskewSampleRatio, float LineCarryClocksOut, float ClockFactorOut,
     float InputPackedWidth, float InputTextureFits, float BaseFrameWidthOut,
     vec4 vRasterPattern, ivec2 vRasterExceptions, vec3 weights, bool ypbpr,
-    bool svideo, float bw_mode, float monochrome, float component_bypass, float filter_bypass,
-    float deskew_bypass)
+    bool svideo, float monochrome, float component_bypass, float filter_bypass,
+    float deskew_bypass
+)
 {
     vec2 UV = pixel;
     float input_storage_width = InputPackedWidth;
@@ -139,7 +131,7 @@ vec4 display_component_sample(
         return vec4(0.0);
     }
 
-    float Delta = pfilt.Delta;
+    float Delta = yfilt.Delta;
     float invDelta = 1.0 / max(Delta, EPS);
     double input_sample_pos = field_output_index * double(InputFrameWidth) / double(OutputFrameWidth);
     double input_pos_floor = floor(input_sample_pos);
@@ -213,32 +205,9 @@ vec4 display_component_sample(
 #endif  // OPTION_CRISPY
 
     vec3 component = componentGain * (filtered_component + componentBias);
-
-    if (bw_mode < 0.5) {
-        // component (full color)
-    } else if (bw_mode < 1.5) {
-        // Y only
-        component.gb = vec2(0.0);
-    } else if (bw_mode < 2.5) {
-        // B-Y only
-        component.rb = vec2(0.0);
-    } else if (bw_mode < 3.5) {
-        // R-Y only
-        component.rg = vec2(0.0);
-    } else if (bw_mode < 4.5) {
-        // Y + B-Y
-        component.b = 0.0;
-    } else if (bw_mode < 5.5) {
-        // Y + R-Y
-        component.g = 0.0;
-    } else {
-        // B-Y + R-Y
-        component.r = 0.0;
-    }
-
     vec3 color = display_component_output(component, weights, monochrome);
 
     return vec4(color, 1.0);
 }
 
-#endif  // DISPLAY_COMPONENT_FILTER_INC
+#endif  // DISPLAY_YBR_FILTER_INC

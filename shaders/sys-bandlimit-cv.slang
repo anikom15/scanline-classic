@@ -89,8 +89,7 @@ void main()
         * (contract_pixel_texture_fits(config.SumSize.xy, input_length, timing.packed_width)
             && contract_pixel_texture_fits(config.OutputSize.xy, geometry.x, geometry.y) ? 1.0 : 0.0);
     vec4 filter_state = system_setup_bandlimit(SystemSetup);
-    GaussianFilter gfilt = GaussianFilter(filter_state.x, filter_state.y, filter_state.z);
-    PolyphaseFilter pfilt = PolyphaseFilter(filter_state.w);
+    GaussianFilter gfilt = GaussianFilter(filter_state.x, filter_state.y, filter_state.z, filter_state.w);
     bool bypass = false;
 #ifdef OPTION_DEBUG
     bypass = config.SYS_CV_BANDLIMIT_BYPASS > 0.5;
@@ -98,7 +97,9 @@ void main()
 #ifdef OPTION_CRISPY
     bypass = true;
 #endif
-    FragColor = sys_bandlimit_sample(Sum, config.SumSize.xy, vTexCoord * config.OutputSize.xy,
+    FragColor = sys_bandlimit_sample(
+        Sum, config.SumSize.xy, vTexCoord * config.OutputSize.xy,
         timing.packed_width, geometry.y, input_length, geometry.x,
-        double(timing.width), output_width, fits, gfilt, pfilt, config.SYS_FILTER_TYPE, true, bypass);
+        double(timing.width), output_width, fits, gfilt, config.SYS_FILTER_TYPE, true, bypass
+    );
 }

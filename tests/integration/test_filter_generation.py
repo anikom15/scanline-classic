@@ -171,7 +171,7 @@ class FilterGenerationIntegrationTests(unittest.TestCase):
         self.assertGreater(self.results()['display-component-filter.inc']['Kaiser'], original)
 
     def test_rgb_cap_tracks_moved_attenuation(self):
-        source = self.root / 'shaders' / 'include' / 'display-rgb-resample.inc'
+        source = self.root / 'shaders' / 'include' / 'display-rgb-filter.inc'
         original = self.results()['display-rgb-filter.slang']['Kaiser']
         text = source.read_text(encoding='utf-8')
         changed = text.replace('KAISER_ATTEN_DB = 40.0', 'KAISER_ATTEN_DB = 60.0')

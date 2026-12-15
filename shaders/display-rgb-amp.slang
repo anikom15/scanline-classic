@@ -28,18 +28,19 @@
 #pragma name DisplayRGBAmp
 #pragma format R16G16B16A16_SFLOAT
 
+#pragma include_optional "../config/options.cfg"
+
+#include "menus/parameters/region-select.inc"
+#include "menus/parameters/colorimetry.inc"
+#include "menus/parameters/cca-service-rgb-amp.inc"
+#include "menus/parameters/cda-service-input-common.inc"
+#include "menus/parameters/aca-user-pro.inc"
+
 #include "include/common.inc"
 #include "include/decibel.inc"
 #include "include/color.inc"
 #include "include/zebra.inc"
-
-#pragma include_optional "../config/options.cfg"
 #include "include/region-select.inc"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/colorimetry.inc"
-#include "menus/parameters/display-rgb-amp.inc"
-#include "menus/parameters/user-uncommon.inc"
-
 
 #pragma parameter DEBUG_DISPLAY_RGB_AMP_HEADER " —— Debug Display RGB Amplifier —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_RGB_AMP_BYPASS "Bypass display RGB amplifier" 0.0 0.0 1.0 1.0
@@ -59,6 +60,7 @@ layout(push_constant) uniform Push
     float USER_BLUE_ONLY;
 
     // Color conversion circuitry (RGB matrix type)
+    float BW_ENABLE;
     float DISPLAY_CONVERSION;
     float CONVERSION_WEIGHT_60;
     float CONVERSION_WEIGHT_50;
@@ -92,6 +94,7 @@ layout(push_constant) uniform Push
 #define USER_GAMMA config.USER_GAMMA
 #define USER_BLUE_ONLY config.USER_BLUE_ONLY
 
+#define BW_ENABLE config.BW_ENABLE
 #define DISPLAY_CONVERSION config.DISPLAY_CONVERSION
 #define CONVERSION_WEIGHT_60 config.CONVERSION_WEIGHT_60
 #define CONVERSION_WEIGHT_50 config.CONVERSION_WEIGHT_50
@@ -135,15 +138,16 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    conversionWeight = region_resolve_conversion_weight(config.OriginalFPS,
-        CONVERSION_WEIGHT_60, CONVERSION_WEIGHT_50);
 
     // Prepare NTSC conversion matrix if needed
+    conversionWeight = 0.0;
     correctionMatrix = mat3(1.0);
 
 #ifdef OPTION_NOCOLOR
 #else
-    if (DISPLAY_CONVERSION > 0.5) {
+    if (DISPLAY_CONVERSION > 0.5 && BW_ENABLE < 0.5) {
+        conversionWeight = region_resolve_conversion_weight(config.OriginalFPS, CONVERSION_WEIGHT_60, CONVERSION_WEIGHT_50);
+
         // Set up reference conversion matrix (NTSC C)
         const Colorimetry reference = Colorimetry(
             vec2(0.670, 0.330),

@@ -7,39 +7,14 @@
 
 ## Critical workflow commands
 - Always run Python with the project virtual environment: `.\.venv\Scripts\python.exe` on Windows or `.venv/bin/python` on other platforms. Do not use a system `python` command.
-- Full build (recommended): `<venv-python> build.py` (or `<venv-python> build.py --jobs 8 -v`).
-- Optional lint-gated build: `<venv-python> build.py --lint-shaders`.
-- Optional strict lint-gated build: `<venv-python> build.py --lint-shaders --strict-structure`.
+- Full build (recommended): `<venv-python> build.py --lint-shaders --strict-structure`.
 - Trimmed distribution build: `<venv-python> build-trim.py` (expects `out/` already generated).
 - Local install helper: `install.bat` copies `out/*` to a user-local RetroArch path.
 - Libretro merge helper: `merge.bat` runs build + trim and copies `out-trim/*` into `../slang-shaders/bezel/scanline-classic`.
 - Replace `<venv-python>` with the platform-specific executable above when running these commands.
 
-## Copilot shader authoring expectations
-- Include guards using `#ifndef` work in RetroArch. Guard shared helper includes;
-  leave stage templates and parameter includes unguarded unless their inclusion
-  semantics require otherwise.
-- Keep stage includes containing `main` in `shaders/`, and shared helpers in
-  `shaders/include/`.
-- Keep includes near the top of the file, before its own declarations; place
-  required options and variant macros before the includes that consume them.
-- `shaders/include/filter-taps.inc`, `shaders/include/rf-taps.inc`, and
-  `shaders/include/timing-profiles.inc`
-  are IDE-only prototypes. Update their declarations when the corresponding
-  generator API changes; runtime includes are generated in `out/shaders/include/`
-  and prototypes must not be copied into the output.
-- Keep included functions' data dependencies explicit: pass shader state through
-  parameters rather than accessing external variables. Includes may depend on
-  other includes, but must explicitly `#include` their dependencies outside
-  their include guards and all other preprocessor conditional blocks.
-- Avoid the `*common.inc` pattern except for trivial shared code; prefer focused includes and explicit interfaces.
-- Favor structured designs and ordinary functions over preprocessor-based branching and macro-driven shader variants. Keep necessary compile-time decisions in consumers.
-- Before finalizing shader edits in `shaders/*.slang` or `shaders/*.inc`, run `<venv-python> scripts/lint_shaders.py` and address reported issues for touched files when feasible.
-- Preserve shader flow and declaration conventions documented in `doc/SHADER_AUTHORING_CHECKLIST.md`.
-- For shader changes, prefer proposing edits that keep lint-compatible ordering and stage structure rather than post-hoc cleanup.
-
 ## Where to edit for common tasks
-- Edit shader behavior and stage templates in `shaders/*.slang` and `shaders/*.inc`, and shared includes in `shaders/include/*.inc`.
+- Edit shader behavior in `shaders/*.slang` and `shaders/*.inc`, and shared includes in `shaders/include/*.inc`.
 - Edit user-facing parameter ranges/defaults in menu include files (example: `shaders/menus/parameters/output-bezel.inc`).
 - Edit preset composition in `presetdata/input/**` (example: `presetdata/input/consumer/sfc.json`).
 - Edit pipeline stage wiring in `presetdata/pipelines/**`.
@@ -49,62 +24,122 @@
 - Prefer changing source-of-truth inputs (`presetdata`, `shaders`, `scripts`) over generated outputs.
 - Do not manually edit generated files in `out/` or `out-trim/` unless explicitly doing a one-off debug check.
 
-## Test architecture
-- Prioritize `tests/timing/`: verify reported texture size and FPS through timing selection and contract APIs against independent expectations derived from every profile and mode in `presetdata/timing-profiles.json`. Cover meaningful boundaries, invalid inputs, field order, phase and raster geometry; use exact arithmetic where appropriate and justify floating-point tolerances. Do not use generated output as its own oracle.
-- Put tests of individual self-contained functions in `tests/unit/test_<source_filename>.py`, replacing hyphens with underscores and omitting the source extension. Name each test `test_<function>[_<case>]`.
-- Put tests of relationships between functions or components in `tests/integration/`; name them for the behavior exercised. Timing generation and contract tests remain in the separate timing suite.
-- Add focused behavioral tests for changes, not visual-output tests, fixed preset/pipeline inventories or layouts, or checks better handled by lint or IDE tooling. Tests of the lint tool's own behavior are useful. Avoid brittle source-text assertions and implementation-derived expected values.
-- Base numeric checks on genuine physical-model or implementation constraints, not arbitrary implementation selections. For example, a sampling count must be at least one, but an adjustable maximum is not inherently fixed; test observable behavior and meaningful boundaries.
-- Do not assert parameter declaration metadata or exact shader statements and constants merely to preserve arbitrary defaults, ranges, steps, or implementation choices. Tests of genuine constraints should remain valid across equivalent refactoring.
-- Run all tests with `<venv-python> -m unittest discover -s tests -p "test_*.py" -v`. For a focused suite, use `-s tests/timing -t tests`, `-s tests/unit -t tests`, or `-s tests/integration -t tests` with the platform's path separator.
-- Shader-derived tests use `g++` and a C++17 compatibility harness compiled with `-O0`, not a GPU. Missing `g++` fails the timing suite but currently skips other shader-derived tests. Do not claim these tests validate full shader compilation or rendering.
-- Consult `doc/TESTING_PLAN.md` for current coverage gaps and priorities.
+## Pipeline architeture
+- The pipeline is composed of several domains, each with its own timing and raster conventions.
+- The meta domain is demarcated by a menu shader that simply declares all user-facing parameter lines in the desired order. This is why all user-facing parameter lines must be declared in `shaders/menus/parameters/`. The meta domain must also contain any send shaders that do not depend on the outputs of other pipeline stages.
 
-## Function documentation
-- Add concise doc comments to functions when they clarify the function's purpose, contract, or non-obvious behavior, and keep them accurate as functions change.
-- Avoid boilerplate comments for trivial or self-explanatory functions.
+## Dependency Contract
+- A large amount of the project's functionality relies on the integration of several common dependencies, primarily related to timing. Shaders should not attempt to compute timing and/or phase information themselves, but should instead rely on the provided timing infrastructure and send textures.
+- Send textures should be used for precomputations that either depend on other send textures or are used by several shaders across the pipeline.
+- Functions that fetch information from send textures are referred to as 'contract fetches'.
+- Vertex precomputations should be used in favor of performing the same computations in the fragment stage, so long as contract fetches are not required for those computations, and so long as those precomputations are not used by many shaders across the pipeline.
+- Functions that supply information for vertex precomputation are referred to as 'contract functions'.
+- Certain dependencies may require computation to be performed at the fragment stage, such as requiring positional information. In such cases, computations that are performed by multipled shaders should be defined in an include file. These are referred to as 'contract raster functions'.
+- The dependencies provided by contract fetches, contract functions, and contract raster functions should be placed into a state structure whose definition is shared across the relevant shaders and include files. Shaders should not reuse state structures that require irrelevant dependencies.
+- After the state structures are defined, they may be used in two ways: passed directly to a rendering procedure, or transformed by subprocedures. Renderers and subprocedures should be defined when they can be reused, or if the amount of code they contain would be considered long (e.g. more than a couple dozen lines).
+- Rendering procedures and subprocedures call pure functions, which take normal arguments, provide an output, and do not have side effects.
+- Following this structural convention ensures that dependencies are clearly defined, shaders are easier to understand and maintain, code reusue is maximized, side effects are minimized, state changes are encapsulated, video cards can effectively execute the rendering pipeline, and tests are easier to write and update correctly, leading to a more robust and maintainable codebase.
+- If this contract needs to be extended or modified, the changes should be carefully reviewed to ensure that the structural conventions are still followed as best as possible and that dependencies remain clearly defined.
+- It's better to break backwards compatibility than to compromise the clarity and maintainability of the codebase.
 
-## DSP frame contract (`frameh` -> resamplers -> DSP -> resamplers -> `framev`)
-- Treat `shaders/frameh.slang` as the canonical start of the framed DSP section. It derives invariant timing/geometry values from uniforms via `shaders/include/contract.inc` and writes the horizontally framed raster.
-- The texture contract from `frameh` to `framev` is intentionally minimal: **RGB carries the signal**, and **alpha carries only mutable per-sample state** (currently `phase_rel_sample`). Do not reintroduce packed metadata texels.
-- Reconstruct invariant metadata (`FS_ORIGINAL`, frame width/height, full frame height, interlace state, field, initial field phase, data length) from uniforms with `contract.inc`, not from texture reads.
-- `contract_*()` helpers are **vertex-stage setup only** in this pipeline. If a fragment stage needs one of those invariant values, compute it in the vertex shader and pass it as a `flat` varying/attribute.
-- Keep `contract_*()` getters **independent**: derive their values from first principles or `modulation.inc`, and do not have one `contract_*()` helper call another.
-- `shaders/framev.slang` consumes the `frameh` output and performs vertical centering, zero-stuffing, and scanline blanking from vertex-precomputed state; it should not depend on a metadata texture payload.
-- Downstream DSP resamplers such as `shaders/sys-bandlimit.slang` and `shaders/display-rgb-bandlimit-fir.slang` should derive `Delta`, `Delta_in`, and related timing from `contract_data_length(...)`, `FS_ORIGINAL`, `DSP_WORKING_FS`, and `DSP_OUTPUT_FS`. Use `SourceSize`/`OutputSize` only for final texture-coordinate mapping and output bounds.
-- Use `contract_working_sample_rate()` and `contract_output_sample_rate()` instead of open-coding DSP rate fallback/snap logic inside individual shaders. This keeps working/output sample-rate derivation consistent across the pipeline.
-- **Sample rate snapping / integral-width contract (2026-04):** The framed 1D signal is stored in 2D using integer row/column decomposition, so `contract_frame_width()` is integral by definition and downstream stored widths must also remain integral. Both resamplers therefore snap their effective sample rates so that `BaseFrameWidth × fs/fs_original` rounds to the nearest integer before computing downstream frame widths. This avoids a row-boundary fractional-sample drift that corrupts FIR coefficients and produces periodic brightness artifacts. The snapping adjustment is < 0.1 % for typical rates. Keep width varyings as `float` for driver portability, and convert to `int` only locally within a shader stage when exact integer arithmetic is needed.
-
-## Current clock-domain presentation model (2026-04)
-- Current mental model is: `frameh` -> pixel-clock-domain processing -> system resampler (`sys-bandlimit`) -> DSP / time-domain processing -> output resampler (`display-rgb-bandlimit`), which is the last suitable stage for horizontal deskew before any vertical cross-line presentation sampling -> presentation (`beam`, `mask`, `curve`). This is **not** a typical image-first shader stack.
-- `sys-bandlimit` is the boundary between the pixel-clock domain and the DSP working domain. Before it, use `contract_frame_width()` and `contract_fs_original()`; after it, use `contract_working_frame_width()` and `contract_working_sample_rate()`. Texture dimensions include padding and must not be used to infer the active domain or line width.
-- For RGB output, system bandlimiting follows the noise and signal calculations so their contributions include the full pixel-clock bandwidth. For S-Video and further encoded formats, the encoding process is generally the bandwidth bottleneck, so system bandlimiting precedes video encoding and its subsequent processing.
-- Select `noise-txrx-pixel` before `sys-bandlimit`, `noise-txrx-dsp` in the full-rate DSP domain, and `noise-txrx-iq` between `cv-iq` and `iq-cv`. Each reads causal differences directly from its preceding source in its own domain.
-- `sys-sync` and `noise-dac` operate only in the pixel-clock domain and must be placed before `sys-bandlimit`. When moving or adding stages, check the domain of every consumer and preserve the active-width, row-boundary, and mip geometry contract.
-- `shaders/frameh.slang` now writes a **true clock-domain raster**: each stored line is `ClocksPerLine` samples wide, active source pixels are ZOH-held for `ClockFactor` clock samples, and blanking remains at 1-clock resolution.
-- `contract_fs_original()` represents the stored raster's native sample rate (the pixel clock), and `contract_frame_width()` represents the stored clock-domain width. For presentation geometry, divide the clock-domain width by the selected profile's clock factor.
-- Profile-backed presentation deskew follows physical raster boundaries rather than a legacy line-carry estimate.
-- `shaders_legacy/deskew.slang` is a **prototype / diagnostic** carry-correction stage. Because deskew must happen before stages that sample above and below the current line, the correction belongs in a horizontally-only display filtering stage, not `shaders/beam.slang`.
-- `shaders/beam.slang` should treat stored clock-domain width and intended display width separately: use the clock-domain width for packed signal mapping and the profile clock factor for presentation geometry.
-- For isolation tests, add source-of-truth debug presets under `presetdata/input/debug/` with matching debug pipelines / params under `presetdata/pipelines/debug/` and `presetdata/params/debug/` rather than mutating main production presets.
-
-## Precision / numeric stability guidance (2026-04)
-- Recent PSX 256px debugging showed that **wrapped phase and carry logic can fail catastrophically when computed from large accumulated floats**. A representative failure was in `deskew.slang`: `mod(y * CarryShiftPerLine, CarryCycleWidth)` landed just below an integer cycle boundary at lines like 130 and 150, so `floor()` chose the wrong quotient and produced an almost full-cycle jump instead of zero carry.
-- **Prefer integer math for wrapped / cyclic quantities whenever the underlying quantity is logically integral**. Examples: line carry in clocks, modulo cycle counters, row-phase clocks, integer sample bases, and row/column decomposition for texture fetches.
-- Current preferred pattern is: **do modular reduction in integer domain first, then convert/rescale to float once at the end**. This is now the recommended approach for `frameh.slang` and `deskew.slang` carry bookkeeping.
-- For the resamplers (`sys-bandlimit.slang`, `display-rgb-bandlimit-fir.slang`), the analog filter design and convolution coefficients should remain floating-point, but precision risk is reduced by splitting large addressing expressions into **whole/integer base + small fractional residual**. Preferred examples include: separate `input_index_int` from `frac_offset`, compute row/column fetch coordinates explicitly, and avoid calling `fract()` or `mod()` on unnecessarily large accumulated floats when a base-plus-residual decomposition is available.
-- Practical float32 rule of thumb for resampler addressing: once phase/index magnitudes approach the low millions of samples, sub-sample precision becomes coarse enough that `fract()` / `mod()` on the raw accumulated value can become unreliable. Around ~`2^22` to `2^23` samples (~4.2M to ~8.4M), precision hardening becomes increasingly valuable; by `2^24` (~16.8M), exact integer representation is no longer guaranteed in float32.
-- When debugging precision-sensitive artifacts, inspect whether a variable is representing **(a) a genuinely continuous analog quantity** or **(b) an integer-like counter plus a small fractional phase**. Use float math for (a), but strongly prefer integer/base-plus-fraction decomposition for (b).
+### Guidance on contract fetches, contract functions, and contract raster functions
+- Contract fetches, contract functions, and contract raster functions should be able to be called independently, without relying on side effects or external state, and without requiring a specific order of execution.
+- They should also have clearly defined inputs and outputs, making it easy to understand what data they require and what data they produce.
+- Their behavior should be predictable and consistent, ensuring that the same inputs always yield the same outputs.
+- They should not produce side effects that affect other parts of the system, maintaining isolation and reducing the risk of unintended interactions.
+- Their implementation should be modular and reusable, allowing them to be easily integrated into different parts of the rendering pipeline without modification.
+- They should be well-documented, with clear explanations of their purpose, inputs, outputs, and any assumptions or constraints, to facilitate understanding and correct usage by other developers.
+- They should be tested independently, with unit tests that verify their behavior under various conditions, ensuring reliability and correctness.
+- Any changes to these functions should be carefully reviewed to ensure that they continue to adhere to these principles and do not introduce unintended dependencies or side effects.
 
 ## Integration and dependency boundaries
 - `external/presetgen/` is a vendored dependency used by `build.py`; keep compatibility with its schemas and CLI behavior.
 - JSON schema expectations live in `external/presetgen/*.schema.json`; invalid preset/pipeline/param JSON will break generation.
 - `build.py` runs generation in parallel (`ThreadPoolExecutor`), so avoid introducing non-thread-safe shared mutable state in scripts.
+- `presetgen` is maintained by the same team as this project. Changes to it should be offered if it can improve functionality of both `presetgen` and this project.
 
 ## Validation expectations for AI edits
 - If touching preset generation or scripts, run at least: `<venv-python> build.py`.
-- If changing shader code or shader-related scripts, prefer: `<venv-python> build.py --lint-shaders`.
-- If shader structure/layout rules are relevant, prefer: `<venv-python> build.py --lint-shaders --strict-structure`.
+- If changing shader code or shader-related scripts, run at least: `<venv-python> build.py --lint-shaders --strict-structure`.
 - If touching trim logic, also run: `<venv-python> build-trim.py`.
-- If touching bezel/glow shader params, verify both source and menu parameter includes stay aligned (for example `bezel-base.slang` push constants vs `output-bezel.inc` pragmas).
-- Keep edits minimal and preserve existing naming/layout conventions in shader params and JSON keys.
+
+
+## Copilot shader authoring expectations
+- Include guards using `#ifndef` work in RetroArch. Guard shared helper includes; leave parameter includes unguarded unless their inclusion semantics require otherwise.
+- Keep stage includes containing `main` in `shaders/`, and shared helpers in `shaders/include/`.
+- General file structure for `.slang` files:
+
+    #version 450
+    // Filename: <filename>
+    //
+    // Copyright and license information
+    //
+    // Description of the file's purpose and contents
+
+    #pragma name Name
+    #pragma format FORMAT
+
+    #pragma include_optional <cfg_filename>
+    
+    #include "menus/parameters/<parameter_filename>"
+
+    #include "include/<include_filename>"
+
+    #pragma parameter DEBUG_<NAME>_HEADER " —— Debug <description> —— " 0.0 0.0 0.0 0.0
+    // All other parameters for debug only
+
+    // Shader code
+
+- General file structure for `.inc` files:
+
+    // Filename: <filename>
+    //
+    // Copyright and license information
+    //
+    // Description of the file's purpose and contents
+
+    // Include dependencies
+    #include "<dependency_filename>"
+
+    // Include guards
+    #ifndef <INCLUDE_GUARD>
+    #define <INCLUDE_GUARD>
+
+    // Shared code
+
+    #endif // <INCLUDE_GUARD>
+
+- `shaders/include/filter-taps.inc`, `shaders/include/rf-taps.inc`, and `shaders/include/timing-profiles.inc` are IDE-only prototypes. Update their declarations when the corresponding generator API changes; runtime includes are generated in `out/shaders/include/`, and prototypes must not be copied into the output.
+- Keep included functions' data dependencies explicit: pass shader state through parameters rather than accessing external variables. Includes may depend on other includes, but must explicitly `#include` their dependencies outside their include guards and all other preprocessor conditional blocks.
+- Favor structured designs and ordinary functions over preprocessor-based branching and macro-driven shader variants. Keep necessary compile-time decisions in consumers.
+- Before finalizing shader edits in `shaders/*.slang` or `shaders/*.inc`, run `<venv-python> scripts/lint_shaders.py --strict-structure` and address reported issues for touched files when feasible.
+- Preserve shader flow and declaration conventions documented in `doc/SHADER_AUTHORING_CHECKLIST.md`.
+- For shader changes, prefer proposing edits that keep lint-compatible ordering and stage structure rather than post-hoc cleanup.
+
+## Test architecture
+- Unit tests of pure functions are mandatory.
+- Test by using a GLSL/Vulkan harness to validate shader behavior in isolation. Include files can be tested by including them in minimal shader programs that exercise their functionality. Slang shaders must be parsed into vertex and fragment stages and tested separately. The harness should be minimal, providing only the necessary context and inputs for the shader under test.
+- Integration tests should be written per pipeline, ensuring that the interactions between stages produce the expected overall behavior. The harness should be minimal, providing only the necessary context and inputs for the stages under test. Integration tests should not evaluate visual output; they should focus on the correctness of the data flow and processing logic.
+- Compilation tests verify that output presets compile using a real RetroArch setup.
+
+## Function documentation
+- doc comments in Python code are mandatory
+- doc comments in shader code (`.slang` and `.inc`) are mandatory; this means a comment block describing the purpose, inputs, outputs, and side-effects of the shader, type, global variables, macros, functions, procedures, or anything else of global scope.
+
+### 1D raster domains
+- The pixel domain is demarcated by `shaders/frameh.slang` and serves as the canonical start of the framed DSP section. It derives invariant timing/geometry values from send textures and contract functions, and it produces the horizontally framed raster that downstream stages consume. The 1D raster signal is stored in an arbitrary size 2D layout, meaning downstream stages must interpret the layout correctly and cannot assume a fixed width or height until the physical domain.
+- The pixel domain's sampling rate is defined to be the pixel clock rate of the current timing mode.
+- The Working DSP domain is demarcated by `shaders/sys-bandlimit*` and encompasses the stages that operate at a fixed working sample rate, defined independently of the pixel clock. For SD video applications, this is 32 MHz by default.
+- The Output DSP domain follows the working DSP domain and is demarcated by `shaders/display-rgb-filter*` or `shaders/display-ybr-filter*` and encompasses the stages that operate at a fixed output sample rate, defined as a divisor of the working sample rate. For SD video applications, this divisor is 2, for a working sample rate of 16 MHz.
+- Signal data types in this domain include digital color values, analog RGB values, YCC values, sync signal values, RF IQ values, and other representations of the signal. Color values are intentionally left gamma-corrected to preserve the behavior of video DSP processes of the time.
+- At the end of the output DSP domain, the signal is linearized to remove gamma correction and prepare it for physical display simulation. This signal format is referred to as YrYgYb, where each component represents the linearized luminance of the corresponding color channel.
+
+### 2D raster domain
+- The 2D raster domain is demarcated by `shaders/framev.slang` and encompasses the stages that operate on a vertically framed raster. The storage of samples is in a 2D layout where each row corresponds to a horizontal line of the frame, including vertical blanking lines, and blank space representing the physical gap between active lines.
+
+### Physical domain
+- The physical domain represents the stage where physical display simulation occurs. It is demarcated by `shaders/crt-beam.slang` and encompasses the stages that simulate the appearance and behavior of the display device. Processes can cause the average signal level to vary. The alpha channel is used to bookkeep makeup gain for the presentation domain.
+
+### Presentation domain
+- The presentation domain represents the stage where the final image is prepared for display, taking into account the characteristics of the output display device. It includes `shaders/color.slang` and `shaders/bezel.slang`. The final output of this stage is either sRGB RGB data, wide color RGB data, or PQ RGB data.
+- The presentation domain applies makeup gain as requested by shaders in the physical domain.

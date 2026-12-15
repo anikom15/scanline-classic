@@ -21,19 +21,21 @@
 #pragma format R16G16B16A16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
+
 #include "menus/parameters/factory-geometry.inc"
-#include "menus/parameters/scanraster.inc"
-#include "menus/parameters/service-geometry.inc"
-#include "menus/parameters/user-uncommon.inc"
+#include "menus/parameters/cba-service-scanraster.inc"
+#include "menus/parameters/caa-service-geometry.inc"
+#include "menus/parameters/aca-user-pro.inc"
+
+#define FRAMEH_STATE_DATA_ONLY
+
+#include "include/beam-render.inc"
+#include "include/display-output-width.inc"
+#include "include/timing-send.inc"
 
 #pragma parameter DEBUG_BEAM_HEADER " —— Debug Beam —— " 0.0 0.0 0.0 0.0
 #pragma parameter GEOMETRY_BYPASS "Bypass beam geometry" 0.0 0.0 1.0 1.0
 #pragma parameter BEAM_FILTER_TYPE "Beam filter type (fast, accurate, bilinear)" 0.0 0.0 2.0 1.0
-
-#define FRAMEH_STATE_DATA_ONLY
-#include "include/beam-render.inc"
-#include "include/display-output-width.inc"
-#include "include/timing-send.inc"
 
 layout(push_constant) uniform Push
 {

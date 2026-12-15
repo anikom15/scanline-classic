@@ -90,8 +90,7 @@ void main()
     }
     vec4 signal = timing_send_yc_signal(Timing);
     GaussianFilter gfilt;
-    PolyphaseFilter pfilt;
     sys_bandlimit_design(signal.y, geometry.z, config.SYS_FILTER_ATTEN,
-        config.COMPENSATE_SINC_ROLLOFF, config.SYS_FILTER_TYPE, gfilt, pfilt);
-    FragColor = vec4(gfilt.sigma, gfilt.t_limit, gfilt.gain, pfilt.taps);
+        config.COMPENSATE_SINC_ROLLOFF, config.SYS_FILTER_TYPE, gfilt);
+    FragColor = vec4(gfilt.sigma, gfilt.t_limit, gfilt.gain, gfilt.taps);
 }

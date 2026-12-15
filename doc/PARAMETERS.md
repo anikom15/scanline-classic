@@ -9,10 +9,6 @@ without any warranty.
 
 A quick reference to common parameters across Scanline Classic presets and shaders. Values shown are typical ranges.
 
-For saved presets using the previous setup and colorimetry numbering, migrate
-`DECODER_SETUP` and `ENCODER_SETUP` values 0/1/2 to 1/2/0, and
-`COLORIMETRY_PRESET` values 0/1/2/3/4/5 to 1/2/3/4/5/0.
-
 ## User Settings
 
 Represents controls accessible to an end user.
@@ -23,19 +19,19 @@ Represents controls accessible to an end user.
 
   * USER_BRIGHTNESS - Brightness (%): Display 'Brightness' or 'Black level' control
 
-  * USER_SHARPNESS - Sharpness (%): Controls the mixing amount for a twin-peak sharpening circuit
-
 ### Video Controls
 
   * USER_COLOR - Color (%): Controls saturation, can be calibrated with blue toggle
 
   * USER_TINT - Tint (°): Controls tint, can be calibrated with blue toggle; should be set to 0 for PAL
 
-  * USER_MONOCHROME - Monochrome toggle (off, standard, sepia): For composite, S-Video, and YPbPr inputs, standard outputs the decoded luma equally on RGB; sepia converts YIQ with that luma, I = 0.33 × Y, and Q = 0 to RGB. The control is applied after component gain, bias, and monitor-mode selection, before the RGB limiter and amplifier. The full component-stage debug bypass bypasses it.
+  * USER_SHARPNESS - Sharpness (%): Controls the mixing amount for a twin-peak sharpening circuit
+
+  * USER_MONOCHROME - Monochrome mode (off, standard, sepia): For composite, S-Video, and component inputs, supresses chroma signal entirely. Use it to eliminate color bleed on black and white signals
 
 ### Professional Controls
 
-  * USER_GAMMA - Gamma (0.1): Adjusts the relative gamma by 0.1 increments
+  * USER_GAMMA - Gamma (0.1): Adjusts the relative gamma by 0.1 increments; the reference gamma is 2.4, so setting this to -2 will set the display gamma target to 2.2
 
   * USER_H_SIZE - Horizontal size (%): Adjusts electronic display width
 
@@ -47,42 +43,23 @@ Represents controls accessible to an end user.
 
   * USER_BLUE_ONLY - Blue toggle (off, on): Sets the display to output only the blue channel for color calibration
 
-  * USER_UNDERSCAN_TOGGLE - Underscan toggle (off, on): Shrinks the picture, allowing the user to see the overscan region
+  * USER_UNDERSCAN_TOGGLE - Underscan toggle (off, on): Shrinks the picture; use it to quickly check the overscan region
 
 ## Output Settings
 
 Controls the presentation of the simulated display on the output display.
 
-### Curvature
-
-  * ZOOM - Viewport zoom (%): Zooms or shrinks the curved display
-
-  * SCREEN_FOCUS - Focus (%): Controls the sharpness of the curvature filter; 50% is recommended
-
-### Tone Mapping
-
-Tone-mapping policy is configured globally in `config/options.cfg` using:
-`OPTION_OUTPUT_TONEMAP_TYPE` and `OPTION_OUTPUT_VIEWING_ENVIRONMENT`.
-
-### Color Correction
-
-Output-adaptation policy is configured globally in `config/options.cfg` using:
-
-  * OPTION_OUTPUT_CHROMATIC_ADAPTATION - Chromatic adaptation (off, LBrad, Z-L, Brad): Selects the technique for translating the source white point to the display white point; Linear Bradford or Zhang-Li is generally recommended
-
-  * OPTION_OUTPUT_ADAPTATION_LEVEL - Adaptation Level (Z-L only): Controls how strongly the Zhang-Li adaptation model is applied; only used when Z-L is selected above
-
-  * OPTION_OUTPUT_GAMUT_COMPRESSION - Gamut mapping (off, basic, Luv, IPT): SDR only; selects the technique for translating out-of-gamut colors to the display gamut; Luv is a good quality default, while off/basic are faster; IPT is an alternative to Luv that better maintains blue hues at the cost of saturation
-
-  * OPTION_OUTPUT_GAMUT_SELECT - Output gamut (BT.709, BT.2020, DCI-P3): Selects the target output gamut container for SDR/WCG operation
-
-  * OPTION_OUTPUT_COLOR_BIT_DEPTH - Output color bit depth (8, 10): Selects SDR output dither target bit depth in the final bezel/output stage. Output dither is TPDF with a range of ±1 output LSB; output is clipped afterward.
-
-### Bezel
+### Viewport
 
   * VIEWPORT_H_POS - Viewport horizontal position: Adjusts horizontal center of the viewport relative to the final display
 
   * VIEWPORT_V_POS - Viewport vertical position: Adjusts vertical center of the viewport relative to the final display
+
+  * ZOOM - Viewport zoom (%): Zooms or shrinks the display area
+
+  * SCREEN_FOCUS - Focus (%): Controls the sharpness of the curvature filter
+
+### Bezel
 
   * BEZEL_ZOOM - Bezel zoom: Scales the bezel artwork independently of the viewport; useful when matching a larger or smaller cabinet opening
 
@@ -93,8 +70,6 @@ Output-adaptation policy is configured globally in `config/options.cfg` using:
 ### Glow
 
   * GLOW_WEIGHT - Glow weight: Adjusts the mixing amount of glow upon the bezel
-
-  * USE_MIPMAPPING - Use mipmapping for glow (non-D3D only): Uses mipmap sampling for smoother glow accumulation on supported backends; usually best left on when available
 
   * GLOW_TEMPERATURE - Glow color temperature: Adjusts bias toward or away from blue; generally, white light appears bluer as it diffuses
 
@@ -114,24 +89,9 @@ Output-adaptation policy is configured globally in `config/options.cfg` using:
 
 Represents controls available either through the service menu, from the back of the unit, or otherwise practically possible for a technician to adjust.
 
-### Region Selection
-
-  * REGION_SELECT_525 - 525-line region (0 auto, 1 NTSC-J, 2 NTSC-M, 3 PAL-M): Selects the regional standard for 525-line sources
-
-  * REGION_SELECT_625 - 625-line region (0 auto, 1 PAL-G, 2 PAL-I, 3 PAL-B, 4 PAL-H, 5 PAL-N, 6 PAL-D/K): Selects the 625-line display and RF standard; PAL-N has a distinct display chroma carrier
-
-  * OPTION_DEFAULT_REGION_525, OPTION_DEFAULT_REGION_625 - Compile-time defaults for the region selectors; runtime selector values override these defaults
-
-  If PAL-M or PAL-N system timing is unavailable, the system uses NTSC-M or
-  PAL-G timing respectively. Composite and S-Video displays follow the source
-  carrier when it is within 1 kHz of the selected region's nominal frequency;
-  otherwise they output monochrome. This approximates color-burst lock.
-
 ### Geometry
 
   * UNDERSCAN - Underscan (%): The amount of extra space to display when the underscan mode is enabled
-
-  * BEAM_FOCUS - Beam focus (%): Adjusts sharpness of the beam spot
 
   * S_CORRECTION_H - Horizontal S-correction (%): Electronic polynomial geometry correction
 
@@ -143,29 +103,45 @@ Represents controls available either through the service menu, from the back of 
 
   * MAGNETIC_CORRECTION - Magnetic correction (%): Used to correct for pincushion, relative to the physical screen
 
-### Scan Raster
-
-  * DOUBLE_REFRESH - Double refresh rate (off, 625-line only, all systems): Selects whether to eliminate interlace flicker. Value 1 applies to sources at or below 55 Hz; value 2 applies to all sources. Uses subframes when available.
-
+### Beam Spot
+  
   * SCANLINE_BLANK_WEIGHT - Blank scanline weight (%): Controls how much blank scanlines are darkened. Simulates how different beam spot sizes and TVL can affect blank scanline visibility
 
-  * DEBUG_ZERO_SCANLINE_BLANK_WEIGHT - Force blank scanline weight to zero: In debug mode, disables scanline darkening without changing the configured weight. Interlace feedback behavior remains unchanged.
+  * BEAM_FOCUS - Beam focus (%): Adjusts sharpness of the beam spot
+
+  * BEAM_BLOOM - Beam bloom intensity (%): Adjusts how much beam spot deflection distortion occurs from bright signals; value represents the difference in width of 90 IRE window to a 10 IRE window
+
+### RGB Amplifier
+
+These controls affect the translation of color to the electron guns.
+
+  * DISPLAY_CONVERSION - Consumer-preferred color conversion (off, on): Enables a conversion matrix that approximates emphasized colors of consumer displays, particularly flesh tones
+
+  * CONVERSION_WEIGHT_60 - 525-line conversion weight: Drive level for the conversion matrix on 525-line content
+
+  * CONVERSION_WEIGHT_50 - 625-line conversion weight: Drive level for the conversion matrix on 625-line content; in practice, less than the 525-line weight
+
+  * DISPLAY_BIAS_R, DISPLAY_BIAS_G, DISPLAY_BIAS_B - Bias R/G/B (IRE): Adjust electron gun average level for each channel
+
+  * DISPLAY_GAIN_R, DISPLAY_GAIN_G, DISPLAY_GAIN_B - Drive R/G/B (dB): Adjust electron gun amplitude for each channel
+
+### RGB Input
+
+  * BW_MODE - Monitor mode (off, R, G, B, RG, RB, GB): Isolates individual channels or channel pairs
+
+  * DISPLAY_CUTOFF - Cutoff frequency (MHz): Sets cutoff frequency of RGB filter, the point at which attenuation is perceptible
+
+  * DISPLAY_STOPBAND - Stopband frequency (MHz): Sets the frequency at which a significant attenuation will be applied to the RGB input
+
+### Video Amplifier
 
 ### S-Video Input
 
-The Y/C input clamp removes DC from luma, including its embedded sync, without
-changing chroma. It uses the same porch sampling as the SD RGB clamp
-described below. The clamp targets zero regardless of setup.
-
-  * CLAMP_YC_BYPASS - With `OPTION_DEBUG`, bypass the Y/C clamp. Undersized textures and packed padding retain their normal handling.
-
-  * CLAMP_YC_HORIZONTAL_SAMPLES - With `OPTION_DEBUG`, set the maximum adjacent samples per horizontal estimate from 1 to 32. Defaults to 16; narrow windows use fewer.
+  * BW_MODE - Monitor mode (off, Y, C): Isolates individual channels
 
   * DECODER_SETUP - Setup (auto, off, on): Auto enables setup only for NTSC-M; NTSC-J, PAL-M, and 625-line regions do not use setup. When enabled, the decoder compensates for setup's reduced signal amplitude; the clamp removes the pedestal.
 
   * PAL_DECODER_MODE - PAL Decoder Mode (simple, delay-line, adaptive): Selects the PAL line decoding method. The decoder follows the system timing profile, or the source refresh rate for legacy systems; `DEBUG_PAL` forces PAL phase alternation in debug mode.
-
-  * BW_MODE - Monitor mode (off, BW, Y, C, Y+C): Used for calibration; the technician connects the S-Video cable to a breakout and remixes: BW displays a composite-like sum, Y displays the luminance only, C displays the chroma, Y+C displays both as separate channels
 
   * DISPLAY_BANDWIDTH_Y - Display bandwidth Y (MHz): Frequency response of the luminance channel in the display decoder path
 
@@ -176,8 +152,6 @@ described below. The clamp targets zero regardless of setup.
   * DISPLAY_CUTOFF_ATTEN_C - Display cutoff attenuation C (dB): Cutoff slope strength for the chroma channel
 
 ### Composite Input
-
-Composite input is separated into luma and chroma before the Y/C clamp.
 
   * DECODER_SETUP - Setup (auto, off, on): See S-Video Input
 
@@ -211,45 +185,31 @@ Composite input is separated into luma and chroma before the Y/C clamp.
 
   * DISPLAY_CUTOFF_ATTEN_C - Display cutoff attenuation C (dB): See S-Video Input
 
-### RGB
+### Demodulator
 
-These controls affect the translation of color to the electron guns.
-
-The RGB input clamp subtracts a separate DC estimate from each RGB and sync
-channel before limiting. It averages horizontal-porch samples from the current
-and previous lines of the current field.
-The SD clamp uses a 32 MHz working rate; the VGA clamp uses the timing
-profile's pixel clock.
-Each horizontal point averages up to 16 adjacent samples by default within its
-sync-safe window; narrower windows use each available sample once.
-The horizontal range is bounded by the framed source's left edge, the profile's
-clamp porch limit, and 6 microseconds. Guard bands separate the sampled region
-from H-sync and the border or active picture: 0.1 microseconds on each side in
-SD, or 8 pixel clocks on each side in VGA. During vertical sync, horizontal
-samples use the DC interval where H-sync normally occurs, with the same guard
-bands at its edges. Upstream filtering can also spread border color into porch samples.
-The Mega Drive profile's clamp porch limit uses the conservative 240-clock
-back porch shared by its 192-line and H320 modes. If a sync-safe window
-contains no samples after applying the guards, the clamp signals invalid geometry in magenta.
-
-Previous-field geometry is reconstructed using the current timing settings;
-the first field after a timing or source-size change may therefore be misaligned.
-
-  * CLAMP_RGB_BYPASS - With `OPTION_DEBUG`, bypass RGB and sync clamping in both SD and VGA pipelines. Defaults off; undersized textures and packed padding retain their normal handling.
-
-  * CLAMP_RGB_HORIZONTAL_SAMPLES - With `OPTION_DEBUG`, set the maximum adjacent samples per horizontal estimate in the SD and VGA RGB clamps from 1 to 32. Defaults to 16; narrow windows use fewer.
-
-  * DISPLAY_BIAS_R, DISPLAY_BIAS_G, DISPLAY_BIAS_B - Bias R/G/B (IRE): Adjust gun black level for each channel
-
-  * DISPLAY_GAIN_R, DISPLAY_GAIN_G, DISPLAY_GAIN_B - Drive R/G/B (dB): Adjust gun gain for each channel
-
-  * DISPLAY_BANDLIMIT_R, DISPLAY_BANDLIMIT_G, DISPLAY_BANDLIMIT_B - Bandwidth R/G/B (MHz): Adjust high-frequency response of the R/G/B channels
-
-  * DISPLAY_CUTOFF_ATTEN_R, DISPLAY_CUTOFF_ATTEN_G, DISPLAY_CUTOFF_ATTEN_B - Cutoff attenuation R/G/B (dB): Adjust filter roll-off strength for the R/G/B channels
+  * DECODER_SETUP - Setup (auto, off, on): 
 
 ## Factory Settings
 
 These settings represent design parameters that are fixed to the display and cannot be changed after manufacturing.
+
+### Region Selection
+
+  * REGION_SELECT_525 - 525-line region (0 auto, 1 NTSC-J, 2 NTSC-M, 3 PAL-M): Selects the regional standard for 525-line sources
+
+  * REGION_SELECT_625 - 625-line region (0 auto, 1 PAL-G, 2 PAL-I, 3 PAL-B, 4 PAL-H, 5 PAL-N, 6 PAL-D/K): Selects the 625-line display and RF standard; PAL-N has a distinct display chroma carrier
+
+  * OPTION_DEFAULT_REGION_525, OPTION_DEFAULT_REGION_625 - Compile-time defaults for the region selectors; runtime selector values override these defaults
+
+  If PAL-M or PAL-N system timing is unavailable, the system uses NTSC-M or
+  PAL-G timing respectively. Composite and S-Video displays follow the source
+  carrier when it is within 1 kHz of the selected region's nominal frequency;
+  otherwise they output monochrome. This approximates color-burst lock.
+
+  
+### Refresh Rate
+
+  * DOUBLE_REFRESH - Double refresh rate (off, 625-line only, all systems): Selects whether to eliminate interlace flicker. Value 1 applies to sources at or below 55 Hz; value 2 applies to all sources. Uses subframes when available.
 
 ### Geometry
 

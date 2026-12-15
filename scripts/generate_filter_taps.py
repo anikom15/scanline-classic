@@ -399,14 +399,14 @@ def calculate_filter_taps(root):
         SYSTEM_DSP_HZ, composite_threshold)
 
     min_transition = _constant(shaders / 'include' / 'window.inc', 'DISPLAY_MIN_TRANSITION_WIDTH_HZ')
-    display_component = shaders / 'include' / 'display-component-filter.inc'
-    display_rgb = shaders / 'include' / 'display-rgb-resample.inc'
+    display_component = shaders / 'include' / 'display-ybr-filter.inc'
+    display_rgb = shaders / 'include' / 'display-rgb-filter.inc'
     component_transition = min(
         _minimum_transition(menus / menu, 'DISPLAY_CUTOFF_' + channel,
                             'DISPLAY_STOPBAND_' + channel, min_transition)
         for menu in ('display-ypbpr.inc', 'display-yc.inc')
         for channel in ('Y', 'C'))
-    rgb_transition = _minimum_transition(menus / 'display-rgb-filter.inc',
+    rgb_transition = _minimum_transition(menus / 'cda-service-input-common.inc',
                                          'DISPLAY_CUTOFF', 'DISPLAY_STOPBAND', min_transition)
     component_kaiser = _kaiser_taps(DISPLAY_DSP_HZ, component_transition,
                                     _constant(display_component, 'KAISER_ATTEN_DB'))
@@ -437,7 +437,7 @@ def calculate_filter_taps(root):
          {'Gaussian': max(yc_luma_gaussian), 'Butterworth': max(yc_luma_butterworth)}),
         ('display-cv.slang', 'DISPLAY_COMPOSITE_MAX_TAPS',
          {'Gaussian': composite_gaussian}),
-        ('display-component-filter.inc', 'DISPLAY_COMPONENT_FILTER_MAX_TAPS',
+        ('display-ybr-filter.inc', 'DISPLAY_YBR_FILTER_MAX_TAPS',
          {'Kaiser': component_kaiser}),
         ('display-rgb-filter.slang', 'DISPLAY_RGB_FILTER_MAX_TAPS',
          {'Kaiser': rgb_kaiser}),
@@ -468,7 +468,7 @@ def generate_filter_taps(root, output_dir=None):
     for shader, symbol, designs in results:
         cap = max(designs.values())
         detail = ', '.join(f'{name} {count}' for name, count in designs.items())
-        if shader == 'display-component-filter.inc':
+        if shader == 'display-ybr-filter.inc':
             detail += '; display-ypbpr.slang and display-ybr-filter.slang'
         print(f"  {shader}: {cap} ({detail})", flush=True)
         lines.append(f'const int {symbol} = {cap};')

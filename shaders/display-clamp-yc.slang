@@ -24,12 +24,13 @@
 
 #pragma include_optional "../config/options.cfg"
 
+#define FRAMEH_STATE_DATA_ONLY
+#include "include/clamp-timing.inc"
+#include "include/clamp-render.inc"
+
 #pragma parameter DEBUG_CLAMP_YC_HEADER " —— Debug Y/C Clamp —— " 0.0 0.0 0.0 0.0
 #pragma parameter CLAMP_YC_BYPASS "Bypass Y/C clamp" 0.0 0.0 1.0 1.0
 #pragma parameter CLAMP_YC_HORIZONTAL_SAMPLES "Horizontal samples" 16.0 1.0 32.0 1.0
-
-#define FRAMEH_STATE_DATA_ONLY
-#include "include/clamp-timing.inc"
 
 layout(push_constant) uniform Push
 {

@@ -64,7 +64,6 @@ layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
 layout(location = 2) flat out float InputPackedWidth;
 layout(location = 3) flat out GaussianFilter gfilt;
-layout(location = 6) flat out PolyphaseFilter pfilt;
 layout(location = 9) flat out float InputDataLength;
 layout(location = 10) flat out float OutputDataLength;
 layout(location = 11) flat out double OutputFrameWidth;
@@ -104,14 +103,13 @@ void main()
 
 
     sys_bandlimit_design(PixelClock, WorkingSampleRate, config.SYS_FILTER_ATTEN,
-        config.COMPENSATE_SINC_ROLLOFF, config.SYS_FILTER_TYPE, gfilt, pfilt);
+        config.COMPENSATE_SINC_ROLLOFF, config.SYS_FILTER_TYPE, gfilt);
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 2) flat in float InputPackedWidth;
 layout(location = 3) flat in GaussianFilter gfilt;
-layout(location = 6) flat in PolyphaseFilter pfilt;
 layout(location = 9) flat in float InputDataLength;
 layout(location = 10) flat in float OutputDataLength;
 layout(location = 11) flat in double OutputFrameWidth;
@@ -130,8 +128,10 @@ void main()
 #ifdef OPTION_CRISPY
     bypass = true;
 #endif
-    FragColor = sys_bandlimit_sample(Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
+    FragColor = sys_bandlimit_sample(
+        Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         InputPackedWidth, OutputPackedWidth, InputDataLength, OutputDataLength,
-        InputFrameWidth, OutputFrameWidth, InputTextureFits, gfilt, pfilt, config.SYS_FILTER_TYPE,
-        false, bypass);
+        InputFrameWidth, OutputFrameWidth, InputTextureFits, gfilt, config.SYS_FILTER_TYPE,
+        false, bypass
+    );
 }

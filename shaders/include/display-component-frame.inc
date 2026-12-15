@@ -19,7 +19,7 @@
 #include "region-select.inc"
 #include "timing-profiles.inc"
 #include "timing-presentation.inc"
-#include "display-component-filter.inc"
+#include "display-ybr-filter.inc"
 
 #ifndef DISPLAY_COMPONENT_FRAME_INC
 #define DISPLAY_COMPONENT_FRAME_INC
@@ -29,7 +29,7 @@ void display_component_frame(
     uint frame_count, float field_odd, float original_fps, float region_525, float region_625,
     float cutoff_y, float stopband_y, float cutoff_c, float stopband_c,
     float gain_y, float gain_c, float bias_y, float bias_c, bool svideo,
-    out KaiserFilter yfilt, out KaiserFilter cfilt, out PolyphaseFilter pfilt,
+    out KaiserFilter yfilt, out KaiserFilter cfilt,
     out float OutputFrameHeight, out float InputDataLength, out float OutputDataLength,
     out double InputFrameWidth, out double OutputFrameWidth, out vec3 componentGain,
     out vec3 componentBias, out float DeskewSampleRatio, out float LineCarryClocksOut,
@@ -59,7 +59,8 @@ void display_component_frame(
     OutputDataLength = max(timing_profile_storage_length(mode, original_size.y,
         frame_count, field_odd, OutputFrameWidth,
         contract_data_length(OutputFrameWidth, OutputFrameHeight)), 1.0);
-    pfilt.Delta = float(OutputFrameWidth / max(InputFrameWidth, 1.0lf));
+    yfilt.Delta = float(OutputFrameWidth / max(InputFrameWidth, 1.0lf));
+    cfilt.Delta = yfilt.Delta;
 
     float OutputSampleRate = contract_output_sample_rate(mode, (DSP_SD_WORKING_FS / 1.0e6), (DSP_SD_OUTPUT_FS / 1.0e6));
 

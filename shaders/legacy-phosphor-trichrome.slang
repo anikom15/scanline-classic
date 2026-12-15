@@ -28,6 +28,7 @@
 #include "menus/parameters/sys-timing.inc"
 #include "menus/parameters/colorimetry.inc"
 #include "menus/parameters/phosphor.inc"
+#include "menus/parameters/cda-service-input-common.inc"
 
 #pragma parameter DEBUG_PHOSPHOR_TRICHROME_HEADER " —— Debug Phosphor Trichrome —— " 0.0 0.0 0.0 0.0
 #pragma parameter PHOSPHOR_BYPASS "Phosphor trichrome bypass" 0.0 0.0 1.0 1.0
@@ -41,10 +42,10 @@ layout(push_constant) uniform Push
     vec4 OriginalSize;
     uint FrameCount;
     float OriginalFPS;
+    uint TotalSubFrames;
     float FIELD_ODD;
     float TIMING_PROFILE;
     float TIMING_MODE;
-    uint TotalSubFrames;
     float PHOSPHOR_DECAY_10_R;
     float PHOSPHOR_DECAY_10_G;
     float PHOSPHOR_DECAY_10_B;
@@ -64,6 +65,8 @@ layout(push_constant) uniform Push
     float COLORIMETRY_PRESET;
     float REGION_SELECT_525;
     float REGION_SELECT_625;
+    float BW_ENABLE;
+    float BW_PHOSPHOR;
 
 #ifdef OPTION_DEBUG
     float PHOSPHOR_BYPASS;
@@ -113,20 +116,64 @@ void main()
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
 
-    phosphor_decay_parameters(vec3(PHOSPHOR_DECAY_10_R, PHOSPHOR_DECAY_10_G, PHOSPHOR_DECAY_10_B),
-        vec3(PHOSPHOR_DECAY_0P1_R, PHOSPHOR_DECAY_0P1_G, PHOSPHOR_DECAY_0P1_B), vn, vtau);
+    if (config.BW_ENABLE < 0.5) {
+        phosphor_decay_parameters(
+            vec3(PHOSPHOR_DECAY_10_R, PHOSPHOR_DECAY_10_G, PHOSPHOR_DECAY_10_B),
+            vec3(PHOSPHOR_DECAY_0P1_R, PHOSPHOR_DECAY_0P1_G, PHOSPHOR_DECAY_0P1_B),
+            vn, vtau
+        );
 
+        luma_weights = phosphor_luma_weights(
+            COLORIMETRY_PRESET, vec2(R_X, R_Y), vec2(G_X, G_Y),
+            vec2(B_X, B_Y), vec2(W_X, W_Y)
+        );
+    } else {
+        luma_weights = vec3(1.0, 0.0, 0.0);
+
+        if (config.BW_PHOSPHOR < 0.5) {
+            phosphor_decay_parameters(
+                vec3(0.1, 0.0, 0.0),
+                vec3(0.08, 0.0, 0.0),
+                vn, vtau
+            );
+        } else if (config.BW_PHOSPHOR < 1.5) {
+            phosphor_decay_parameters(
+                vec3(0.1, 0.0, 0.0),
+                vec3(0.04, 0.0, 0.0),
+                vn, vtau
+            );
+        } else if (config.BW_PHOSPHOR < 2.5) {
+            phosphor_decay_parameters(
+                vec3(4.0, 0.0, 0.0),
+                vec3(0.40, 0.0, 0.0),
+                vn, vtau
+            );
+        } else if (config.BW_PHOSPHOR < 3.5) {
+            phosphor_decay_parameters(
+                vec3(1.0, 0.0, 0.0),
+                vec3(0.10, 0.0, 0.0),
+                vn, vtau
+            );
+        } else if (config.BW_PHOSPHOR < 4.5) {
+            phosphor_decay_parameters(
+                vec3(2.0, 0.0, 0.0),
+                vec3(0.20, 0.0, 0.0),
+                vn, vtau
+            );
+        }
+    }
     // Use per-subframe time step for smoother decay
-    int timingProfileMode = timing_profile_select(config.TIMING_PROFILE,
+    int timingProfileMode = timing_profile_select(
+        config.TIMING_PROFILE,
         config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525,
-        config.REGION_SELECT_625, config.TIMING_MODE);
-    float subframeFieldRate = contract_subframe_field_rate(timingProfileMode,
+        config.REGION_SELECT_625, config.TIMING_MODE
+    );
+    float subframeFieldRate = contract_subframe_field_rate(
+        timingProfileMode,
         config.OriginalSize.y, config.FrameCount, config.FIELD_ODD,
-        TOTAL_SUBFRAMES, config.OriginalFPS);
+        TOTAL_SUBFRAMES, config.OriginalFPS
+    );
     vtau = vtau * subframeFieldRate;
-
-    luma_weights = phosphor_luma_weights(COLORIMETRY_PRESET, vec2(R_X, R_Y), vec2(G_X, G_Y),
-        vec2(B_X, B_Y), vec2(W_X, W_Y));
 }
 
 #pragma stage fragment

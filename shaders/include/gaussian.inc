@@ -21,6 +21,13 @@
 const float GAUSSIAN_EPS = 1.19209289551e-7;
 const float GAUSSIAN_PI = 3.14159265359;
 
+struct GaussianFilter {
+    float sigma;
+    float t_limit;
+    float gain;
+    float taps;
+};
+
 // Evaluate an unnormalized Gaussian at sample offset x. A nonpositive sigma
 // becomes a unit impulse over [-0.5, 0.5); gaussian3 applies this per channel.
 float gaussian(float x, float sigma)

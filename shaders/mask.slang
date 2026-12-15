@@ -23,14 +23,15 @@
 #pragma name CRTMask
 #pragma format R16G16B16A16_SFLOAT
 
-#include "include/common.inc"
-#include "include/color.inc"
-#include "include/zebra.inc"
+#pragma include_optional "../config/options.cfg"
 
 #include "menus/parameters/mask.inc"
 #include "menus/parameters/factory-geometry.inc"
+#include "menus/parameters/cda-service-input-common.inc"
 
-#pragma include_optional "../config/options.cfg"
+#include "include/common.inc"
+#include "include/color.inc"
+#include "include/zebra.inc"
 
 #pragma parameter DEBUG_MASK_HEADER " —— Debug Mask —— " 0.0 0.0 0.0 0.0
 #pragma parameter MASK_BYPASS "Bypass CRT mask" 0.0 0.0 1.0 1.0
@@ -47,6 +48,7 @@ layout(push_constant) uniform Push
     float MASK_TYPE;
     float MASK_INTENSITY;
     float TVL;
+    float BW_ENABLE;
 
 #ifdef OPTION_DEBUG
     float MASK_BYPASS;
@@ -65,6 +67,8 @@ layout(push_constant) uniform Push
 #define MASK_TYPE config.MASK_TYPE
 #define MASK_INTENSITY config.MASK_INTENSITY
 #define TVL config.TVL
+
+#define BW_ENABLE config.BW_ENABLE
 
 #ifdef OPTION_DEBUG
 #define MASK_DEBUG_OUT_OF_RANGE config.MASK_DEBUG_OUT_OF_RANGE
@@ -701,7 +705,7 @@ void main()
 #else
 
 #ifdef OPTION_DEBUG
-    if (MASK_BYPASS >= 1.0) {
+    if (MASK_BYPASS > 0.5 || BW_ENABLE > 0.5) {
         float packed_gain = pack_gain_pair(incoming_gain, max(1.0, incoming_gain));
         FragColor = vec4(color, packed_gain);
         return;

@@ -33,17 +33,18 @@
 #pragma name DisplayComponent
 #pragma format R16G16B16A16_SFLOAT
 
-#include "include/color.inc"
-#include "menus/parameters/display-ypbpr.inc"
-#include "menus/parameters/display-rgb-amp.inc"
 #pragma include_optional "../config/options.cfg"
-#include "include/display-component-frame.inc"
-#include "include/contract.inc"
+
+#include "menus/parameters/display-ypbpr.inc"
+#include "menus/parameters/cca-service-rgb-amp.inc"
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
-#include "menus/parameters/user-uncommon.inc"
-#include "menus/parameters/user-monochrome.inc"
+#include "menus/parameters/aca-user-pro.inc"
+#include "menus/parameters/aba-user-video.inc"
 
+#include "include/color.inc"
+#include "include/display-component-frame.inc"
+#include "include/contract.inc"
 
 #pragma parameter DEBUG_DISPLAY_COMPONENT_HEADER " —— Debug Display Component —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_COMPONENT_BYPASS "Bypass display component stage" 0.0 0.0 1.0 1.0
@@ -116,7 +117,6 @@ layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
 layout(location = 2) flat out KaiserFilter yfilt;
 layout(location = 6) flat out KaiserFilter cfilt;
-layout(location = 10) flat out PolyphaseFilter pfilt;
 layout(location = 11) flat out float OutputFrameHeight;
 layout(location = 12) flat out float InputDataLength;
 layout(location = 13) flat out float OutputDataLength;
@@ -142,7 +142,7 @@ void main()
         config.FrameCount, config.FIELD_ODD, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625,
         DISPLAY_CUTOFF_Y, DISPLAY_STOPBAND_Y, DISPLAY_CUTOFF_C, DISPLAY_STOPBAND_C,
         DISPLAY_GAIN_Y, DISPLAY_GAIN_C, DISPLAY_BIAS_Y, DISPLAY_BIAS_C, false,
-        yfilt, cfilt, pfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
+        yfilt, cfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
         InputFrameWidth, OutputFrameWidth, componentGain, componentBias, DeskewSampleRatio,
         LineCarryClocksOut, ClockFactorOut, InputPackedWidth, InputTextureFits,
         BaseFrameWidthOut, vRasterPattern, vRasterExceptions);
@@ -152,7 +152,6 @@ void main()
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 2) flat in KaiserFilter yfilt;
 layout(location = 6) flat in KaiserFilter cfilt;
-layout(location = 10) flat in PolyphaseFilter pfilt;
 layout(location = 11) flat in float OutputFrameHeight;
 layout(location = 12) flat in float InputDataLength;
 layout(location = 13) flat in float OutputDataLength;
@@ -182,7 +181,7 @@ void main()
     deskew_bypass = DESKEW_BYPASS;
 #endif
     FragColor = display_component_sample(Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
-        yfilt, cfilt, pfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
+        yfilt, cfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
         InputFrameWidth, OutputFrameWidth, componentGain, componentBias, DeskewSampleRatio,
         LineCarryClocksOut, ClockFactorOut, InputPackedWidth, InputTextureFits, BaseFrameWidthOut,
         vRasterPattern, vRasterExceptions, display_ypbpr_luma_weights(config.YPBPR_INPUT_MODE), true, false,

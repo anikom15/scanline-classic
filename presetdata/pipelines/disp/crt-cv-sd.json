@@ -14,7 +14,7 @@
         "phosphor" : "legacy-phosphor-trichrome",
         "beam" : "legacy-beam",
         "mask" : "mask",
-        "curve" : "curve"
+        "curve" : "crt-curve"
     },
     "options" : {
         "filter" : {

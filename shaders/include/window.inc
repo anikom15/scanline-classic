@@ -23,6 +23,14 @@
 #ifndef WINDOW_INC
 #define WINDOW_INC
 
+struct KaiserFilter {
+    float fc_norm;  // Normalized cutoff frequency (0..0.5)
+    float taps;     // Number of filter taps (should be odd)
+    float beta;     // Kaiser window beta parameter
+    float gain;     // Precomputed gain factor for normalization
+    float Delta;
+};
+
 // Standard sinc function (normalized to cycles/sample)
 // Safe for n = 0 due to limit definition
 float sinc(float n, float fc_norm)

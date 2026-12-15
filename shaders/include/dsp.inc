@@ -24,7 +24,48 @@ const float DSP_SD_WORKING_FS = 32.0e6;
 const float DSP_SD_OUTPUT_FS = 16.0e6;
 
 #define DSP_SD_IQ_WORKING_FS (DSP_SD_WORKING_FS / 2.0)
-#define DSP_DS_IQ_OUTPUT_FS DSP_SD_WORKING_FS
+#define DSP_SD_IQ_OUTPUT_FS DSP_SD_WORKING_FS
+
+struct DSPStorage {
+    ivec2 size;
+    int packed_width;
+    int data_length;
+};
+
+// Returns the 1D index of the sample at the given 2D coordinates in the packed storage
+//
+// Parameters:
+//   - `storage`: storage descriptor containing size, packed width, and data length
+//   - `coord`: the 2D coordinates of the sample in the packed grid
+//   - `offset`: an additional offset to apply to the computed 1D index
+//
+// Returns: the 1D index corresponding to the given 2D coordinates and offset
+//
+// `index` is guaranteed to be within the valid range [0, storage.data_length - 1]
+int get_input_index(DSPStorage storage, ivec2 coord, int offset)
+{
+    return clamp(coord.y * storage.packed_width + coord.x + offset, 0, storage.data_length - 1);
+}
+
+// Samples a packed 2D grid of stored samples as a 1D stream
+//
+// Parameters:
+//   - `source`: the input texture containing the packed sample grid
+//   - `storage`: storage descriptor containing size, packed width, and data length
+//   - `x`: the 0-based index of the sample to fetch in the 1D stream
+//
+// Returns: the RGBA sample value at the requested index
+//
+// Use `get_input_index` to compute the 1D index from 2D coordinates before fetching samples
+vec4 fetch_input_sample_new(sampler2D source, DSPStorage storage, int x)
+{
+    ivec2 texel;
+
+    texel.y = x / storage.packed_width;
+    texel.x = x - texel.y * storage.packed_width;
+
+    return texelFetch(source, texel, 0);
+}
 
 // Samples a packed 2D grid of stored samples as a 1D stream
 //

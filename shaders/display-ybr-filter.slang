@@ -23,20 +23,21 @@
 #pragma format R16G16B16A16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
-#include "menus/parameters/display-yc.inc"
-#include "menus/parameters/display-rgb-amp.inc"
-#include "menus/parameters/user-uncommon.inc"
-#include "menus/parameters/user-monochrome.inc"
 
-#pragma parameter DEBUG_DISPLAY_SVIDEO_FILTER_HEADER " —— Debug Display S-Video Filter —— " 0.0 0.0 0.0 0.0
-#pragma parameter DISPLAY_COMPONENT_BYPASS "Bypass display S-Video stage" 0.0 0.0 1.0 1.0
-#pragma parameter DISPLAY_COMPONENT_FILTER_BYPASS "Bypass display S-Video filter" 0.0 0.0 1.0 1.0
-#pragma parameter DESKEW_BYPASS "Bypass integrated deskew" 0.0 0.0 1.0 1.0
+#include "menus/parameters/display-yc.inc"
+#include "menus/parameters/aba-user-video.inc"
+#include "menus/parameters/aca-user-pro.inc"
 
 #define FRAMEH_STATE_DATA_ONLY
+#include "include/filter-taps.inc"
 #include "include/timing-send.inc"
 #include "include/display-component-timing.inc"
-#include "include/display-component-filter.inc"
+#include "include/display-ybr-filter.inc"
+
+#pragma parameter DEBUG_DISPLAY_SVIDEO_FILTER_HEADER " —— Debug Display S-Video Filter —— " 0.0 0.0 0.0 0.0
+#pragma parameter DISPLAY_YBR_BYPASS "Bypass display S-Video stage" 0.0 0.0 1.0 1.0
+#pragma parameter DISPLAY_YBR_FILTER_BYPASS "Bypass display S-Video filter" 0.0 0.0 1.0 1.0
+#pragma parameter DESKEW_BYPASS "Bypass integrated deskew" 0.0 0.0 1.0 1.0
 
 layout(push_constant) uniform Push
 {
@@ -46,11 +47,10 @@ layout(push_constant) uniform Push
     float DISPLAY_CUTOFF_C;
     float DISPLAY_STOPBAND_Y;
     float DISPLAY_STOPBAND_C;
-    float BW_MODE;
     float USER_MONOCHROME;
 #ifdef OPTION_DEBUG
-    float DISPLAY_COMPONENT_FILTER_BYPASS;
-    float DISPLAY_COMPONENT_BYPASS;
+    float DISPLAY_YBR_FILTER_BYPASS;
+    float DISPLAY_YBR_BYPASS;
     float DESKEW_BYPASS;
 #endif
 } config;
@@ -128,7 +128,8 @@ void main()
     float fits = contract_pixel_texture_fits(config.SourceSize.xy, geometry.x, geometry.y)
         && display_component_presentation_fits(timing.height, timing.width, output_width,
             timing.pattern, timing.exceptions, config.OutputSize.xy) ? 1.0 : 0.0;
-    PolyphaseFilter pfilt = PolyphaseFilter(float(output_width / max(input_width, 1.0lf)));
+    yfilt.Delta = float(output_width / max(input_width, 1.0lf));
+    cfilt.Delta = yfilt.Delta;
     float component_bypass = 0.0;
     float filter_bypass = 0.0;
     float deskew_bypass = 0.0;
@@ -138,8 +139,8 @@ void main()
     deskew_bypass = config.DESKEW_BYPASS;
 #endif
     FragColor = display_component_sample(Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
-        yfilt, cfilt, pfilt, timing.height, geometry.x, output_length, input_width, output_width,
+        yfilt, cfilt, timing.height, geometry.x, output_length, input_width, output_width,
         vec3(1.0), vec3(0.0), DSP_SD_OUTPUT_FS / max(pixel_rate, EPS), 0.0, timing.factor,
         geometry.y, fits, timing.width, timing.pattern, timing.exceptions, RGB_TO_Y_601, false, true,
-        config.BW_MODE, config.USER_MONOCHROME, component_bypass, filter_bypass, deskew_bypass);
+        config.USER_MONOCHROME, component_bypass, filter_bypass, deskew_bypass);
 }

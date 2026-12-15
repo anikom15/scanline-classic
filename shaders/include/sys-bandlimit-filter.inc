@@ -25,18 +25,8 @@
 #ifndef SYS_BANDLIMIT_FILTER_INC
 #define SYS_BANDLIMIT_FILTER_INC
 
-struct GaussianFilter {
-    float sigma;
-    float t_limit;
-    float gain;
-};
-
-struct PolyphaseFilter {
-    float taps;
-};
-
 void sys_bandlimit_design(float pixel_clock, float fs_out, float attenuation,
-    float compensate_sinc, float filter_type, out GaussianFilter gfilt, out PolyphaseFilter pfilt)
+    float compensate_sinc, float filter_type, out GaussianFilter gfilt)
 {
     float cutoff_freq = 0.5 * min(pixel_clock, fs_out);
     float zoh_ratio = clamp(cutoff_freq / max(pixel_clock, EPS), 0.0, 0.5);
@@ -49,8 +39,8 @@ void sys_bandlimit_design(float pixel_clock, float fs_out, float attenuation,
         float t_limit_seconds = gaussian_decay_time(sigma_seconds, FILTER_THRESHOLD_ANALOG);
         gfilt.sigma = sigma_seconds * pixel_clock;
         gfilt.t_limit = t_limit_seconds * pixel_clock;
-        pfilt.taps = min(2.0 * ceil(gfilt.t_limit) + 1.0, max_taps);
-        gfilt.gain = gaussian_lowpass_gain(gfilt.sigma, pfilt.taps);
+        gfilt.taps = min(2.0 * ceil(gfilt.t_limit) + 1.0, max_taps);
+        gfilt.gain = gaussian_lowpass_gain(gfilt.sigma, gfilt.taps);
     } else {
         float butterworth_cutoff_freq;
         if (cutoff_atten <= 3.0) {
@@ -62,10 +52,10 @@ void sys_bandlimit_design(float pixel_clock, float fs_out, float attenuation,
         float K = tan(PI * butterworth_cutoff_freq / pixel_clock);
         float alpha = butterworth_alpha_from_prewarp(K);
         gfilt.sigma = alpha;
-        pfilt.taps = min(ceil(log(FILTER_THRESHOLD_ANALOG) / log(max(alpha, EPS))), max_taps);
+        gfilt.taps = min(ceil(log(FILTER_THRESHOLD_ANALOG) / log(max(alpha, EPS))), max_taps);
         float num = 0.0;
         float denom = 0.0;
-        for (int k = 0; k < int(pfilt.taps); ++k) {
+        for (int k = 0; k < int(gfilt.taps); ++k) {
             float h = (1.0 - alpha) * pow(alpha, float(k));
             num += float(k) * h;
             denom += h;
@@ -83,7 +73,7 @@ vec4 sys_bandlimit_output(vec4 sample_value, bool cv)
 vec4 sys_bandlimit_sample(sampler2D source, vec2 source_size, vec2 pixel,
     float input_width, float output_width, float input_length, float output_length,
     double input_frame_width, double output_frame_width, float texture_fits,
-    GaussianFilter gfilt, PolyphaseFilter pfilt, float filter_type, bool cv, bool bypass)
+    GaussianFilter gfilt, float filter_type, bool cv, bool bypass)
 {
     if (texture_fits < 0.5)
         return vec4(1.0, 0.0, 1.0, 1.0);
@@ -95,7 +85,7 @@ vec4 sys_bandlimit_sample(sampler2D source, vec2 source_size, vec2 pixel,
     if (field_output_index >= output_length)
         return vec4(0.0);
 
-    int n_taps = int(pfilt.taps);
+    int n_taps = int(gfilt.taps);
     int center = (n_taps - 1) / 2;
     double input_sample_pos = double(field_output_index) * input_frame_width / output_frame_width;
     double input_pos_floor = floor(input_sample_pos);

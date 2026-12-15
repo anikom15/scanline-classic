@@ -29,13 +29,12 @@
 #pragma format R16G16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
+
 #include "menus/parameters/region-select.inc"
 #include "menus/parameters/sys-timing.inc"
-#include "menus/parameters/user-common.inc"
+#include "menus/parameters/aaa-user-common.inc"
+#include "menus/parameters/aba-user-video.inc"
 #include "menus/parameters/display-yc-amp.inc"
-
-#pragma parameter DEBUG_SHARPEN_HEADER " —— Debug Sharpen —— " 0.0 0.0 0.0 0.0
-#pragma parameter DEBUG_SHARPEN_BYPASS "Bypass sharpener" 0.0 0.0 1.0 1.0
 
 #include "include/common.inc"
 #include "include/decibel.inc"
@@ -48,6 +47,9 @@
 #include "include/timing-profiles.inc"
 #include "include/display-yc-sharpen-setup.inc"
 
+#pragma parameter DEBUG_SHARPEN_HEADER " —— Debug Sharpen —— " 0.0 0.0 0.0 0.0
+#pragma parameter DEBUG_SHARPEN_BYPASS "Bypass sharpener" 0.0 0.0 1.0 1.0
+
 #define TIMING_PROFILE_MODE timingProfileMode
 
 layout(push_constant) uniform Push
@@ -56,20 +58,24 @@ layout(push_constant) uniform Push
     vec4 SourceSize;
     vec4 OutputSize;
     float OriginalFPS;
+    uint FrameCount;
+
     float USER_SHARPNESS;
     float DISPLAY_GAIN_Y;
     float DISPLAY_GAIN_C;
     float DISPLAY_BIAS_Y;
     float DISPLAY_BIAS_C;
-    uint FrameCount;
     float FIELD_ODD;
+
     float REGION_SELECT_525;
     float REGION_SELECT_625;
     float TIMING_MODE;
     float TIMING_PROFILE;
+
 #ifdef OPTION_DEBUG
     float DEBUG_SHARPEN_BYPASS;
 #endif
+
 } config;
 
 #define V_FREQ timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD, 59.94)

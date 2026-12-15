@@ -29,7 +29,8 @@
 #pragma format R16G16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
-#include "menus/parameters/user-common.inc"
+
+#include "menus/parameters/aaa-user-common.inc"
 #include "menus/parameters/display-yc-amp.inc"
 
 #pragma parameter DEBUG_SHARPEN_HEADER " —— Debug Sharpen —— " 0.0 0.0 0.0 0.0

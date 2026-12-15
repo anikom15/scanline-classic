@@ -9,7 +9,7 @@
         "phosphor" : "legacy-phosphor-trichrome",
         "beam" : "beam-vga",
         "mask" : "mask",
-        "curve" : "curve"
+        "curve" : "crt-curve"
     },
     "options" : {
         "input" : {

@@ -342,7 +342,7 @@ The existing [`raster-mapping.inc`](../shaders/include/raster-mapping.inc)
 directly reads the generated exception array, and helpers including
 [`clamp.inc`](../shaders/include/clamp.inc),
 [`sys-yc-modulate.inc`](../shaders/include/sys-yc-modulate.inc),
-[`display-component-filter.inc`](../shaders/include/display-component-filter.inc)
+[`display-ybr-filter.inc`](../shaders/include/display-ybr-filter.inc)
 and [`beam-frame.inc`](../shaders/include/beam-frame.inc) have contained
 profile operations. Refactor their data interfaces as needed; merely moving
 the selection call out of the vertex shader is not enough. Preserve

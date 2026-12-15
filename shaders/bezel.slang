@@ -23,7 +23,8 @@
 #pragma include_optional "../config/options.cfg"
 
 #include "menus/parameters/factory-geometry.inc"
-#include "menus/parameters/output-bezel.inc"
+#include "menus/parameters/bba-output-bezel.inc"
+#include "menus/parameters/baa-output-viewport.inc"
 
 #include "include/common.inc"
 #include "include/decibel.inc"
@@ -49,7 +50,6 @@ layout(push_constant) uniform Push
     float VIEWPORT_V_POS;
     float BEZEL_GAIN;
     float BEZEL_BIAS;
-    float USE_MIPMAPPING;
     float GLOW_WEIGHT;
     float GLOW_DIFFUSION;
     float GLOW_COMPRESSION;
@@ -82,8 +82,6 @@ const float BEZEL_BYPASS = 0.0;
 
 #define BEZEL_GAIN config.BEZEL_GAIN
 #define BEZEL_BIAS config.BEZEL_BIAS
-
-#define USE_MIPMAPPING config.USE_MIPMAPPING
 
 #ifdef OPTION_DEBUG
 #define GLOW_BYPASS config.GLOW_BYPASS
@@ -264,17 +262,11 @@ layout(set = 0, binding = 2) uniform sampler2D BORDER;
 int glow_diffusion_steps()
 {
     if (GLOW_DIFFUSION < 0.5) {
-        if (USE_MIPMAPPING > 0.5)
-            return 2;
-        return 4;   // Low: performance mode
+        return 2;
     } else if (GLOW_DIFFUSION < 1.5) {
-        if (USE_MIPMAPPING > 0.5)
-            return 4;
-        return 8;  // Medium: balanced
+        return 4;
     } else {
-        if (USE_MIPMAPPING > 0.5)
-            return 8;
-        return 16;  // High: quality mode
+        return 8;
     }
 }
 
@@ -347,7 +339,7 @@ vec3 ictcp_to_lms_pq(vec3 ictcp)
  */
 vec3 process_glow_color(vec3 color, float compression, float temperature, float noise, float noise_power)
 {
-    float c = clamp(compression, 0.0, 1.0);
+    float c = clamp(compression * 0.01, 0.0, 1.0);
     float amount = 1.0 - c;
     float t = clamp(temperature, -0.5, 0.5);
     float dither = max(noise_power, 0.0);
@@ -454,7 +446,7 @@ float compute_manual_lod(vec2 coord, float radius, float distance_factor)
 
 float glow_falloff(float radial_dist)
 {
-    float x = clamp(radial_dist * GLOW_FALLOFF, 0.0, 1.0);
+    float x = clamp(radial_dist * GLOW_FALLOFF * 0.01, 0.0, 1.0);
     return 1.0 - x;
 }
 
@@ -518,85 +510,10 @@ vec3 sample_mirror_safe(sampler2D tex, vec2 uv, float lod)
  * - Multi-step diffusion: samples at varying distances for smooth falloff
  * - Color compression: reduces extreme brightness impact
  *
- * @param coord Base texture coordinate to sample around
- * @param radius Maximum sampling radius in texture space
- * @param diffusion_steps Number of distance steps per direction (higher = smoother)
- * @return Accumulated glow color
- */
-vec3 calculate_glow(vec2 coord, float radius, float diffusion_steps, float radial_dist)
-{
-    // Define 8 cardinal and intercardinal directions (N, NE, E, SE, S, SW, W, NW)
-    const vec2 directions[8] = vec2[8](
-        vec2(0.0, 1.0),       // North
-        vec2(0.707, 0.707),   // Northeast
-        vec2(1.0, 0.0),       // East
-        vec2(0.707, -0.707),  // Southeast
-        vec2(0.0, -1.0),      // South
-        vec2(-0.707, -0.707), // Southwest
-        vec2(-1.0, 0.0),      // West
-        vec2(-0.707, 0.707)   // Northwest
-    );
-
-    vec3 glow = vec3(0.0);
-    float total_weight = 0.0;
-    int num_steps = adaptive_glow_steps(int(diffusion_steps), radial_dist);
-
-    // Sample in each direction with multiple distance steps for smooth diffusion
-    for (int step = 1; step <= num_steps; step++) {
-        float distance_factor = float(step) / float(num_steps);
-
-        // Closer samples contribute more (linear falloff)
-        float diffusion_weight = 1.0 - (distance_factor - 1.0 / float(num_steps));
-
-        // PERF: split accumulation into two independent chains to reduce
-        // loop-carried dependency stalls seen on glow += sample * weight.
-        vec3 glow_a = vec3(0.0);
-        vec3 glow_b = vec3(0.0);
-
-        for (int i = 0; i < 4; i++) {
-            vec2 dir = directions[i];
-
-            // Calculate sample offset with distance scaling
-            float step_radius = radius * distance_factor;
-            vec2 offset = dir * step_radius;
-
-            // Sample source color
-            vec3 sample_linear = sample_mirror_safe(Source, coord + offset, 0.0);
-
-            glow_a += sample_linear * diffusion_weight;
-        }
-
-        for (int i = 4; i < 8; i++) {
-            vec2 dir = directions[i];
-
-            // Calculate sample offset with distance scaling
-            float step_radius = radius * distance_factor;
-            vec2 offset = dir * step_radius;
-
-            // Sample source color
-            vec3 sample_linear = sample_mirror_safe(Source, coord + offset, 0.0);
-
-            glow_b += sample_linear * diffusion_weight;
-        }
-
-        glow += glow_a + glow_b;
-        // PERF: one update per step instead of per tap lowers scalar pressure.
-        total_weight += 8.0 * diffusion_weight;
-    }
-
-    // Normalize to maintain consistent brightness regardless of sample count
-    if (total_weight > 0.0)
-        glow /= total_weight;
-
-    return max(glow, vec3(0.0));
-}
-
-/**
  * MIPMAPPED VARIANT: Calculates glow with LOD-based texture sampling.
  * Uses mipmaps for distant samples to reduce memory bandwidth and aliasing.
  * This path is optimized for backends with proper mipmap support (GL, Vulkan).
  *
- * Key differences from base calculate_glow():
  * - Uses textureLod() instead of texture() for explicit LOD control
  * - LOD increases with distance: near=LOD0 (sharp), far=LOD2-3 (blurred)
  * - Edge guard softness scales with LOD to prevent harsh transitions
@@ -774,13 +691,8 @@ void main()
         effective_glow_weight = base_glow_weight;
 
         if (effective_glow_weight > GLOW_MIN_WEIGHT) {
-            if (USE_MIPMAPPING > 0.5) {
-                // Use mipmapped variant for reduced bandwidth and better quality at distance
-                glow = calculate_glow_mipmapped(screen_coord, radius, float(diffusion_steps), radial_dist);
-            } else {
-                // Standard multi-sample glow (Phase 1 optimization)
-                glow = calculate_glow(screen_coord, radius, float(diffusion_steps), radial_dist);
-            }
+            // Use mipmapped variant for reduced bandwidth and better quality at distance
+            glow = calculate_glow_mipmapped(screen_coord, radius, float(diffusion_steps), radial_dist);
 
             // Combined glow color processing: compression + temperature shift
             // Apply selected dither in perceptual space before converting back to RGB.

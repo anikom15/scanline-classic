@@ -1,7 +1,8 @@
 {
     "shaders" : {
+        "input" : "display-input-rgb",
         "clamp" : "display-clamp-rgb",
-        "input" : "display-rgb-filter",
+        "filter" : "display-rgb-filter",
         "amp" : "display-rgb-amp",
         "limiter" : "limiter-rgb",
         "linear" : "crt-linear",
@@ -9,10 +10,10 @@
         "phosphor" : "legacy-phosphor-trichrome",
         "beam" : "legacy-beam",
         "mask" : "mask",
-        "curve" : "curve"
+        "curve" : "crt-curve"
     },
     "options" : {
-        "input" : {
+        "filter" : {
             "scale_type" : ["absolute", "absolute"],
             "scale" : [2048.0, 512.0]
         },
