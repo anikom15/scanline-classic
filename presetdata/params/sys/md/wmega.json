@@ -4,7 +4,7 @@
         "ENCODER_SETUP" : 1.0,
         "COLOR_FILTER_MODE" : 0.0,
 
-        "SYS_BANDWIDTH_C" : 1.7,
+        "SYS_BANDWIDTH_BR" : 1.7,
 
         "SYS_YC_FILTER_TRACKING_E" : 10.0
     }

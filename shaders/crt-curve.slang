@@ -29,7 +29,7 @@
 #include "include/zebra.inc"
 
 #include "menus/parameters/baa-output-viewport.inc"
-#include "menus/parameters/factory-geometry.inc"
+#include "menus/parameters/dca-factory-geometry.inc"
 
 #pragma include_optional "../config/options.cfg"
 

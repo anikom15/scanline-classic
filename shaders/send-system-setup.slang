@@ -21,7 +21,7 @@
 #pragma format R32G32B32A32_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
-#include "menus/parameters/sys-bandlimit.inc"
+#include "menus/parameters/haa-sys-bandlimit.inc"
 
 #define FRAMEH_STATE_DATA_ONLY
 #include "include/common.inc"

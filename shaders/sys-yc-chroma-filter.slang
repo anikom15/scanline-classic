@@ -26,22 +26,22 @@
 #pragma name SysYCChromaFilter
 #pragma format R16G16_SFLOAT
 
+#pragma include_optional "../config/options.cfg"
+
+#include "menus/parameters/fbb-sys-encode-filter.inc"
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/maa-sys-timing.inc"
+#include "menus/parameters/fbc-sys-encode-bandpass.inc"
+
 #include "include/common.inc"
 #include "include/gaussian.inc"
 #include "include/bandpass.inc"
 #include "include/lowpass.inc"
 #include "include/filter-taps.inc"
 #include "include/dsp.inc"
-
-#include "menus/parameters/sys-ybr.inc"
-#pragma include_optional "../config/options.cfg"
 #include "include/contract.inc"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
-#include "menus/parameters/sys-yc-chroma-filter.inc"
-
-
 #include "include/timing-profiles.inc"
+
 #define TIMING_PROFILE_MODE timingProfileMode
 
 #pragma parameter DEBUG_SYS_YC_FILTER_HEADER " —— Debug Sys YC Filter —— " 0.0 0.0 0.0 0.0
@@ -59,7 +59,7 @@ layout(push_constant) uniform Push
     float OriginalFPS;
     float SYS_YC_FILTER_TYPE;
     float SYS_BANDWIDTH_Y;
-    float SYS_BANDWIDTH_C;
+    float SYS_BANDWIDTH_BR;
     float SYS_YC_TRAP;
     float SYS_YC_TRAP_WIDTH;
     float SYS_YC_FILTER_TRACKING_E;
@@ -158,11 +158,11 @@ void main()
     ChromaFrequency = 2.0 * PI * carrier_frequencies.x / max(fs, EPS);
     TrapFrequency = 2.0 * PI * carrier_frequencies.y / max(fs, EPS);
 
-    float bandwidth = 1.0e6 * config.SYS_BANDWIDTH_C;
+    float bandwidth = 1.0e6 * config.SYS_BANDWIDTH_BR;
     float attenuation = SYS_COMPONENT_FILTER_ATTENUATION_DB;
     float sigma_seconds = gaussian_sigma(bandwidth, attenuation);
     float trap_bandwidth = 1.0e6 * sys_yc_trap_prototype_bandwidth(
-        config.SYS_YC_TRAP_WIDTH, config.SYS_BANDWIDTH_C);
+        config.SYS_YC_TRAP_WIDTH, config.SYS_BANDWIDTH_BR);
     float trap_sigma_seconds = gaussian_sigma(trap_bandwidth, attenuation);
 
     if (config.SYS_YC_FILTER_TYPE < 0.5) {

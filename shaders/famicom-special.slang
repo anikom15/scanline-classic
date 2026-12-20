@@ -21,14 +21,15 @@
 #pragma format R16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
+
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/maa-sys-timing.inc"
+#include "menus/parameters/zzz-famicom.inc"
+
 #include "include/famicom-raster.inc"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
-
-
 #include "include/signal-standard.inc"
+
 #define TIMING_PROFILE_MODE vTimingProfileMode
-#include "menus/parameters/famicom.inc"
 
 #pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
 #ifdef OPTION_DEBUG

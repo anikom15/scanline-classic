@@ -30,7 +30,7 @@
 
 #include "include/common.inc"
 #include "include/decibel.inc"
-#include "menus/parameters/sys-rgb-amp.inc"
+#include "menus/parameters/fac-sys-rgb-amp.inc"
 
 #pragma include_optional "../config/options.cfg"
 

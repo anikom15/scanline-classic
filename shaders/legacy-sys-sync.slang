@@ -36,15 +36,17 @@
 #pragma format R16G16B16A16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
-#include "menus/parameters/sys-sync.inc"
+
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/maa-sys-timing.inc"
+#include "menus/parameters/kaa-sys-sync.inc"
 
 #include "include/common.inc"
 #include "include/contract.inc"
 #include "include/timing-profiles.inc"
 #include "include/raster-mapping.inc"
 #include "include/sys-sync-render.inc"
+
 #define TIMING_PROFILE_MODE vTimingProfileMode
 
 layout(push_constant) uniform Push

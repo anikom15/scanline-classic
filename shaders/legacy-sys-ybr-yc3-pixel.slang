@@ -24,13 +24,10 @@
 #pragma format R16G16B16A16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-encode.inc"
-#include "menus/parameters/sys-timing.inc"
 
-#pragma parameter DEBUG_SYS_COMPONENT_YC_HEADER " —— Debug Sys component to YC Modulator —— " 0.0 0.0 0.0 0.0
-#pragma parameter DEBUG_SYS_COMPONENT_YC_BYPASS "Bypass Sys Y/C Modulator" 0.0 0.0 1.0 1.0
-#pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/fba-sys-encode.inc"
+#include "menus/parameters/maa-sys-timing.inc"
 
 #include "include/common.inc"
 #include "include/dsp.inc"
@@ -42,6 +39,10 @@
 #include "include/sys-yc-frame.inc"
 #include "include/sys-yc-modulate.inc"
 #include "include/sys-yc3-pixel-render.inc"
+
+#pragma parameter DEBUG_SYS_COMPONENT_YC_HEADER " —— Debug Sys component to YC Modulator —— " 0.0 0.0 0.0 0.0
+#pragma parameter DEBUG_SYS_COMPONENT_YC_BYPASS "Bypass Sys Y/C Modulator" 0.0 0.0 1.0 1.0
+#pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
 
 #define TIMING_PROFILE_MODE timingProfileMode
 

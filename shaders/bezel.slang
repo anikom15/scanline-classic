@@ -22,7 +22,7 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "menus/parameters/factory-geometry.inc"
+#include "menus/parameters/dca-factory-geometry.inc"
 #include "menus/parameters/bba-output-bezel.inc"
 #include "menus/parameters/baa-output-viewport.inc"
 

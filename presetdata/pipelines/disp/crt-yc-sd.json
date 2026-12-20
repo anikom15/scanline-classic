@@ -1,10 +1,10 @@
 {
     "shaders" : {
-        "input-yc" : "display-input-yc",
+        "input" : "display-input-yc",
         "clamp-y" : "legacy-display-clamp-yc",
         "sharpen" : "legacy-display-yc-sharpen-amp",
         "limiter-yc" : "limiter-yc",
-        "input" : "legacy-display-yc-demod",
+        "demod" : "legacy-display-yc-demod",
         "clamp-br" : "legacy-display-clamp-ybr",
         "filter" : "legacy-display-ybr-filter",
         "amp" : "display-rgb-amp",

@@ -33,8 +33,8 @@
 
 #include "menus/parameters/cba-service-scanraster.inc"
 #include "menus/parameters/dba-factory-scanraster.inc"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/maa-sys-timing.inc"
 
 #include "include/contract.inc"
 #include "include/framev-render.inc"

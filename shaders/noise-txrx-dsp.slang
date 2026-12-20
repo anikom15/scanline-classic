@@ -21,7 +21,8 @@
 #pragma format R16G16B16A16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
-#include "menus/parameters/noise-txrx.inc"
+
+#include "menus/parameters/eba-noise-txrx.inc"
 
 #pragma parameter DEBUG_TRACE_NOISE_HEADER " —— Debug Trace Noise —— " 0.0 0.0 0.0 0.0
 #pragma parameter TRACE_NOISE_BYPASS "Bypass trace noise" 0.0 0.0 1.0 1.0

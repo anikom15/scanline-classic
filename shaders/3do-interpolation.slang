@@ -19,7 +19,7 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "menus/parameters/special-3do.inc"
+#include "menus/parameters/zzz-special-3do.inc"
 
 #include "include/color.inc"
 

@@ -25,7 +25,7 @@
 // Implements a polyphase decimator with Kaiser-windowed sinc low-pass prototypes,
 // following the same sample-domain resampling model as `display-rgb.slang`.
 // Separate filter designs are used for luma (Y) and chroma (Pb/Pr), based on
-// the corresponding cutoff and stopband parameters in `display-ypbpr.inc`.
+// the corresponding cutoff and stopband parameters in `zzz-display-ypbpr.inc`.
 //
 // YPbPr is converted to unscaled color differences before filtering.
 // The selected standard also determines the luma weights used for RGB.
@@ -35,10 +35,10 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "menus/parameters/display-ypbpr.inc"
+#include "menus/parameters/zzz-display-ypbpr.inc"
 #include "menus/parameters/cca-service-rgb-amp.inc"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/maa-sys-timing.inc"
 #include "menus/parameters/aca-user-pro.inc"
 #include "menus/parameters/aba-user-video.inc"
 
@@ -61,8 +61,9 @@ layout(push_constant) uniform Push
     uint FrameCount;
     float OriginalFPS;
     float DISPLAY_CUTOFF_Y;
-    float DISPLAY_CUTOFF_C;
+    float DISPLAY_CUTOFF_BR;
     float DISPLAY_STOPBAND_Y;
+    float DISPLAY_STOPBAND_BR;
     float USER_BLUE_ONLY;
 
     float FIELD_ODD;
@@ -70,9 +71,8 @@ layout(push_constant) uniform Push
     float TIMING_MODE;
     float REGION_SELECT_525;
     float REGION_SELECT_625;
-    float DISPLAY_STOPBAND_C;
     float DISPLAY_GAIN_Y;
-    float DISPLAY_GAIN_C;
+    float DISPLAY_GAIN_BR;
     float YPBPR_INPUT_MODE;
     float USER_MONOCHROME;
 #ifdef OPTION_DEBUG
@@ -83,7 +83,7 @@ layout(push_constant) uniform Push
 } config;
 
 #define DISPLAY_CUTOFF_Y config.DISPLAY_CUTOFF_Y
-#define DISPLAY_CUTOFF_C config.DISPLAY_CUTOFF_C
+#define DISPLAY_CUTOFF_BR config.DISPLAY_CUTOFF_BR
 #define DISPLAY_STOPBAND_Y config.DISPLAY_STOPBAND_Y
 #define USER_BLUE_ONLY config.USER_BLUE_ONLY
 
@@ -91,7 +91,7 @@ layout(std140, set = 0, binding = 0) uniform UBO
 {
     mat4 MVP;
     float DISPLAY_BIAS_Y;
-    float DISPLAY_BIAS_C;
+    float DISPLAY_BIAS_BR;
 
 } global;
 
@@ -101,12 +101,12 @@ layout(std140, set = 0, binding = 0) uniform UBO
 #define DESKEW_BYPASS config.DESKEW_BYPASS
 #endif  // OPTION_DEBUG
 
-#define DISPLAY_STOPBAND_C config.DISPLAY_STOPBAND_C
+#define DISPLAY_STOPBAND_BR config.DISPLAY_STOPBAND_BR
 
 #define DISPLAY_GAIN_Y config.DISPLAY_GAIN_Y
-#define DISPLAY_GAIN_C config.DISPLAY_GAIN_C
+#define DISPLAY_GAIN_BR config.DISPLAY_GAIN_BR
 #define DISPLAY_BIAS_Y global.DISPLAY_BIAS_Y
-#define DISPLAY_BIAS_C global.DISPLAY_BIAS_C
+#define DISPLAY_BIAS_BR global.DISPLAY_BIAS_BR
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
@@ -137,8 +137,8 @@ void main()
     int timingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
     display_component_frame(timingProfileMode, config.OriginalSize, config.SourceSize, config.OutputSize,
         config.FrameCount, config.FIELD_ODD, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625,
-        DISPLAY_CUTOFF_Y, DISPLAY_STOPBAND_Y, DISPLAY_CUTOFF_C, DISPLAY_STOPBAND_C,
-        DISPLAY_GAIN_Y, DISPLAY_GAIN_C, DISPLAY_BIAS_Y, DISPLAY_BIAS_C, false,
+        DISPLAY_CUTOFF_Y, DISPLAY_STOPBAND_Y, DISPLAY_CUTOFF_BR, DISPLAY_STOPBAND_BR,
+        DISPLAY_GAIN_Y, DISPLAY_GAIN_BR, DISPLAY_BIAS_Y, DISPLAY_BIAS_BR, false,
         yfilt, cfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
         InputFrameWidth, OutputFrameWidth, componentGain, componentBias, DeskewSampleRatio,
         LineCarryClocksOut, ClockFactorOut, InputPackedWidth, InputTextureFits,

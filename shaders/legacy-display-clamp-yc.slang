@@ -24,8 +24,8 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/maa-sys-timing.inc"
 
 #pragma parameter DEBUG_CLAMP_YC_HEADER " —— Debug Y/C Clamp —— " 0.0 0.0 0.0 0.0
 #pragma parameter CLAMP_YC_BYPASS "Bypass Y/C clamp" 0.0 0.0 1.0 1.0

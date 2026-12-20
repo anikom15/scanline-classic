@@ -28,14 +28,15 @@
 #pragma name CVAmplifier
 #pragma format R16_SFLOAT
 
+#pragma include_optional "../config/options.cfg"
+
 #include "include/common.inc"
 #include "include/decibel.inc"
-#include "menus/parameters/sys-cv.inc"
-
-#pragma include_optional "../config/options.cfg"
+#include "menus/parameters/faa-sys-cv.inc"
 
 #pragma parameter DEBUG_SYS_CV_AMP_HEADER " —— Debug Sys CV Amp —— " 0.0 0.0 0.0 0.0
 #pragma parameter SYS_CV_AMP_BYPASS "Bypass CV Amplifier" 0 0 1 1
+
 #ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 

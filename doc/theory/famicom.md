@@ -135,7 +135,7 @@ These keep palette decoding after `frameh` and pass its blanking through.
 4. Scanline Classic source:
    - `shaders/famicom-special.slang`
    - `shaders/famicom-rgb.slang`
-   - `shaders/menus/parameters/famicom.inc`
+   - `shaders/menus/parameters/zzz-famicom.inc`
    - `presetdata/pipelines/sys/famicom-composite.json`
    - `presetdata/pipelines/sys/famicom-rf.json`
    - `presetdata/pipelines/sys/famicom-rgb.json`

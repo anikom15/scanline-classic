@@ -22,15 +22,18 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
-#include "menus/parameters/rf-filter.inc"
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/maa-sys-timing.inc"
+#include "menus/parameters/eaa-sys-rf.inc"
 
 #include "include/common.inc"
 #include "include/dsp.inc"
 #include "include/contract.inc"
 #include "include/timing-profiles.inc"
 #include "include/rf-frame.inc"
+
+#pragma parameter DEBUG_DISPLAY_IQ_FILTER_HEADER " —— Debug: Display IQ Filter —— " 0.0 0.0 0.0 0.0
+#pragma parameter DEBUG_BYPASS_DISPLAY_IQ_FILTER "Bypass Display IQ Filter" 0.0 0.0 1.0 1.0
 
 layout(push_constant) uniform Push
 {
@@ -46,6 +49,11 @@ layout(push_constant) uniform Push
     float REGION_SELECT_625;
     float IQ_TX_FILTER_MODE;
     float IQ_RF_TRACKING;
+
+#ifdef OPTION_DEBUG
+    float DEBUG_BYPASS_DISPLAY_IQ_FILTER;
+#endif
+
 } config;
 
 layout(std140, set = 0, binding = 0) uniform UBO
@@ -98,6 +106,13 @@ layout(set = 0, binding = 1) uniform sampler2D Source;
 
 void main()
 {
+#ifdef OPTION_DEBUG
+    if (config.DEBUG_BYPASS_DISPLAY_IQ_FILTER > 0.5) {
+        FragColor = texture(Source, vTexCoord);
+        return;
+    }
+#endif
+
     FragColor = rf_filter_receive_sample(
         Source, config.SourceSize.xy, floor(vTexCoord * config.OutputSize.xy),
         IQWidth, IQLength, TextureFits, RFDesign

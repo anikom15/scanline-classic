@@ -30,10 +30,8 @@
 #pragma format R16G16B16A16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
-#include "menus/parameters/noise-dac.inc"
 
-#pragma parameter DEBUG_DAC_NOISE_HEADER " —— Debug DAC Noise —— " 0.0 0.0 0.0 0.0
-#pragma parameter DAC_NOISE_BYPASS "Bypass DAC noise" 0.0 0.0 1.0 1.0
+#include "menus/parameters/jaa-noise-dac.inc"
 
 #define FRAMEH_STATE_DATA_ONLY
 #include "include/common.inc"
@@ -42,6 +40,9 @@
 #include "include/timing-send.inc"
 #include "include/timing-send-raster.inc"
 #include "include/noise-dac-render.inc"
+
+#pragma parameter DEBUG_DAC_NOISE_HEADER " —— Debug DAC Noise —— " 0.0 0.0 0.0 0.0
+#pragma parameter DAC_NOISE_BYPASS "Bypass DAC noise" 0.0 0.0 1.0 1.0
 
 layout(push_constant) uniform Push
 {

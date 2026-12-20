@@ -36,14 +36,8 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
-
-#pragma parameter TIMING_SEND_ENABLE "Use timing send (prototype)" 0.0 0.0 1.0 1.0
-#pragma parameter DEBUG_FRAME_HEADER " —— Debug Frame —— " 0.0 0.0 0.0 0.0
-#pragma parameter DEBUG_FRAME_ACTIVE "Show active content" 1.0 0.0 1.0 1.0
-#pragma parameter DEBUG_FRAME_BLANKING "Show frame blanking (yellow)" 0.0 0.0 1.0 1.0
-#pragma parameter DEBUG_FRAME_PADDING "Show padding (magenta)" 0.0 0.0 1.0 1.0
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/maa-sys-timing.inc"
 
 #include "include/common.inc"
 #include "include/contract.inc"
@@ -51,6 +45,12 @@
 #include "include/timing-profiles.inc"
 #include "include/raster-mapping.inc"
 #include "include/timing-send.inc"
+
+#pragma parameter TIMING_SEND_ENABLE "Use timing send (prototype)" 0.0 0.0 1.0 1.0
+#pragma parameter DEBUG_FRAME_HEADER " —— Debug Frame —— " 0.0 0.0 0.0 0.0
+#pragma parameter DEBUG_FRAME_ACTIVE "Show active content" 1.0 0.0 1.0 1.0
+#pragma parameter DEBUG_FRAME_BLANKING "Show frame blanking (yellow)" 0.0 0.0 1.0 1.0
+#pragma parameter DEBUG_FRAME_PADDING "Show padding (magenta)" 0.0 0.0 1.0 1.0
 
 #define TIMING_PROFILE_MODE vTimingProfileMode
 

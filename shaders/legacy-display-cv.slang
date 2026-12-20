@@ -26,11 +26,10 @@
 
 #pragma include_optional "../config/options.cfg"
 
-
-#include "menus/parameters/display-cv.inc"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
-#include "menus/parameters/cda-service-input-common.inc"
+#include "menus/parameters/cea-service-video.inc"
+#include "menus/parameters/ceb-service-video-cv.inc"
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/maa-sys-timing.inc"
 
 #include "include/common.inc"
 #include "include/modulation.inc"
@@ -65,8 +64,6 @@ layout(push_constant) uniform Push
     float DISPLAY_BANDPASS_WIDTH;
     float COLOR_FILTER_MODE;
     float COMB_FILTER_LUMA_ADAPT;
-
-    float BW_ENABLE;
 
 #ifdef OPTION_DEBUG
     float DISPLAY_COMPOSITE_PREFILTER_BYPASS;
@@ -210,11 +207,6 @@ void main()
         return;
     }
 #endif  // OPTION_DEBUG
-
-    if (config.BW_ENABLE > 0.5) {
-        FragColor = vec4(texture(Source, vTexCoord).r / 1.33, 0.0, 0.0, 1.0);
-        return;
-    }
 
     vec2 pixel = floor(vTexCoord * config.OutputSize.xy);
     float storage_width = StorageWidth;

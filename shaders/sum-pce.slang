@@ -24,8 +24,8 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "menus/parameters/sum.inc"
-#include "menus/parameters/special-pce.inc"
+#include "menus/parameters/gaa-sum.inc"
+#include "menus/parameters/naa-special-pce.inc"
 
 #include "include/common.inc"
 

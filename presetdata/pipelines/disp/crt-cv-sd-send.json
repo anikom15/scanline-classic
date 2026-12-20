@@ -1,7 +1,8 @@
 {
     "shaders" : {
         "display-setup" : "send-display-setup",
-        "input" : "display-cv",
+        "prefilter" : "display-cv",
+        "input" : "display-input-yc",
         "clamp-y" : "display-clamp-yc",
         "sharpen" : "display-yc-sharpen-amp",
         "limiter-yc" : "limiter-yc",

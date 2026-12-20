@@ -1,4 +1,4 @@
-#pragma parameter MASK_HEADER " —— Factory: Shadow Mask —— " 0.0 0.0 0.0 0.0
+#pragma parameter FACTORY_MASK_HEADER " —— Factory: Shadow Mask —— " 0.0 0.0 0.0 0.0
 
 #pragma parameter TVL "TVL" 325.0 1.0 1920.0 1.0
 #pragma parameter MASK_TYPE "Mask type (aperture, slot, shadow)" 1.0 0.0 2.0 1.0

@@ -260,7 +260,7 @@ class FilterGenerationIntegrationTests(unittest.TestCase):
 
     def test_composite_cap_tracks_width_and_working_rate(self):
         baseline = self.results()['display-cv.slang']['Gaussian']
-        menu = self.root / 'shaders' / 'menus' / 'parameters' / 'display-cv.inc'
+        menu = self.root / 'shaders' / 'menus' / 'parameters' / 'ceb-service-video-cv.inc'
         text = menu.read_text(encoding='utf-8')
         changed, count = re.subn(
             r'(#pragma parameter DISPLAY_BANDPASS_WIDTH\s+"[^"]+"\s+\S+\s+)\S+',
@@ -273,7 +273,7 @@ class FilterGenerationIntegrationTests(unittest.TestCase):
             self.assertLess(self.results()['display-cv.slang']['Gaussian'], baseline)
 
     def test_rejects_unstable_system_bandwidth_range(self):
-        menu = self.root / 'shaders' / 'menus' / 'parameters' / 'sys-ybr.inc'
+        menu = self.root / 'shaders' / 'menus' / 'parameters' / 'fbb-sys-encode-filter.inc'
         text = menu.read_text(encoding='utf-8')
         text, count = re.subn(
             r'(#pragma parameter SYS_BANDWIDTH_Y\s+"[^"]+"\s+)[^\n]+',

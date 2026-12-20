@@ -1,7 +1,8 @@
 {
     "shaders" : {
+        "input" : "display-input-rgb",
         "clamp" : "display-clamp-rgb-vga",
-        "input" : "display-rgb-vga-filter",
+        "filter" : "display-rgb-vga-filter",
         "amp" : "display-rgb-amp",
         "limiter" : "limiter-rgb",
         "linear" : "crt-linear",

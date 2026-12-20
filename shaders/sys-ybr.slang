@@ -27,21 +27,21 @@
 #pragma name SysComponent
 #pragma format R16G16B16A16_SFLOAT
 
+#pragma include_optional "../config/options.cfg"
+
+#include "menus/parameters/fbb-sys-encode-filter.inc"
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/maa-sys-timing.inc"
+
+#include "include/contract.inc"
 #include "include/common.inc"
 #include "include/gaussian.inc"
 #include "include/lowpass.inc"
 #include "include/filter-taps.inc"
 #include "include/color.inc"
 #include "include/dsp.inc"
-
-#include "menus/parameters/sys-ybr.inc"
-#pragma include_optional "../config/options.cfg"
-#include "include/contract.inc"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
-
-
 #include "include/timing-profiles.inc"
+
 #define TIMING_PROFILE_MODE timingProfileMode
 
 #pragma parameter DEBUG_SYS_COMPONENT_HEADER " —— Debug Sys Component —— " 0.0 0.0 0.0 0.0
@@ -60,7 +60,7 @@ layout(push_constant) uniform Push
     // Per-component analog bandlimit (MHz/dB).
     float SYS_YC_FILTER_TYPE;
     float SYS_BANDWIDTH_Y;
-    float SYS_BANDWIDTH_C;
+    float SYS_BANDWIDTH_BR;
     float FIELD_ODD;
     float REGION_SELECT_525;
     float REGION_SELECT_625;
@@ -76,7 +76,7 @@ layout(push_constant) uniform Push
 
 #define SYS_YC_FILTER_TYPE config.SYS_YC_FILTER_TYPE
 #define SYS_BANDWIDTH_Y config.SYS_BANDWIDTH_Y
-#define SYS_BANDWIDTH_C config.SYS_BANDWIDTH_C
+#define SYS_BANDWIDTH_BR config.SYS_BANDWIDTH_BR
 layout(std140, set = 0, binding = 0) uniform UBO
 {
     mat4 MVP;
@@ -126,8 +126,8 @@ void main()
         // evaluating the discrete kernel on the current DSP sample grid.
         vec3 sigma_seconds = vec3(
             gaussian_sigma(SYS_BANDWIDTH_Y * 1.0e6, SYS_COMPONENT_FILTER_ATTENUATION_DB),
-            gaussian_sigma(SYS_BANDWIDTH_C * 1.0e6, SYS_COMPONENT_FILTER_ATTENUATION_DB),
-            gaussian_sigma(SYS_BANDWIDTH_C * 1.0e6, SYS_COMPONENT_FILTER_ATTENUATION_DB));
+            gaussian_sigma(SYS_BANDWIDTH_BR * 1.0e6, SYS_COMPONENT_FILTER_ATTENUATION_DB),
+            gaussian_sigma(SYS_BANDWIDTH_BR * 1.0e6, SYS_COMPONENT_FILTER_ATTENUATION_DB));
 
         float sigma_max_seconds = max(sigma_seconds.x, max(sigma_seconds.y, sigma_seconds.z));
         float t_support_seconds = gaussian_decay_time(sigma_max_seconds, FILTER_THRESHOLD_ANALOG);
@@ -138,7 +138,7 @@ void main()
         kernelGain = gaussian_lowpass_gain(sigma, Taps);
     } else {
         // First-order Butterworth filter
-        vec2 gaussian_cutoff_freq = 1e6 * vec2(SYS_BANDWIDTH_Y, SYS_BANDWIDTH_C);
+        vec2 gaussian_cutoff_freq = 1e6 * vec2(SYS_BANDWIDTH_Y, SYS_BANDWIDTH_BR);
         vec2 sigma_seconds = vec2(
             gaussian_sigma(gaussian_cutoff_freq.x, SYS_COMPONENT_FILTER_ATTENUATION_DB),
             gaussian_sigma(gaussian_cutoff_freq.y, SYS_COMPONENT_FILTER_ATTENUATION_DB));

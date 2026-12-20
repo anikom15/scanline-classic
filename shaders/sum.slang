@@ -24,7 +24,7 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "menus/parameters/sum.inc"
+#include "menus/parameters/gaa-sum.inc"
 
 #include "include/common.inc"
 

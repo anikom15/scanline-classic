@@ -30,10 +30,10 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/colorimetry.inc"
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/dea-factory-colorimetry.inc"
 #include "menus/parameters/cca-service-rgb-amp.inc"
-#include "menus/parameters/cda-service-input-common.inc"
+#include "menus/parameters/ada-user-input-common.inc"
 #include "menus/parameters/aca-user-pro.inc"
 
 #include "include/common.inc"

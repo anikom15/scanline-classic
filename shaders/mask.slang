@@ -25,9 +25,9 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "menus/parameters/mask.inc"
-#include "menus/parameters/factory-geometry.inc"
-#include "menus/parameters/cda-service-input-common.inc"
+#include "menus/parameters/dda-factory-mask.inc"
+#include "menus/parameters/dca-factory-geometry.inc"
+#include "menus/parameters/ada-user-input-common.inc"
 
 #include "include/common.inc"
 #include "include/color.inc"

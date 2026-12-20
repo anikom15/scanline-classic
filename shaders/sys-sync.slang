@@ -36,7 +36,7 @@
 #pragma format R16G16B16A16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
-#include "menus/parameters/sys-sync.inc"
+#include "menus/parameters/kaa-sys-sync.inc"
 
 #define FRAMEH_STATE_DATA_ONLY
 #include "include/common.inc"

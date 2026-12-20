@@ -28,10 +28,10 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
-#include "menus/parameters/cda-service-input-common.inc"
-#include "menus/parameters/cdd-service-input-yc.inc"
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/maa-sys-timing.inc"
+#include "menus/parameters/ada-user-input-common.inc"
+#include "menus/parameters/add-user-input-yc.inc"
 
 #include "include/display-input.inc"
 

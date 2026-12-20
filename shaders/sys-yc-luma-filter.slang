@@ -23,21 +23,21 @@
 #pragma name SysYCLumaFilter
 #pragma format R16G16_SFLOAT
 
+#pragma include_optional "../config/options.cfg"
+
+#include "menus/parameters/fbb-sys-encode-filter.inc"
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/fba-sys-encode.inc"
+#include "menus/parameters/maa-sys-timing.inc"
+
 #include "include/common.inc"
+#include "include/contract.inc"
 #include "include/gaussian.inc"
 #include "include/lowpass.inc"
 #include "include/filter-taps.inc"
 #include "include/dsp.inc"
-
-#include "menus/parameters/sys-ybr.inc"
-#pragma include_optional "../config/options.cfg"
-#include "include/contract.inc"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-encode.inc"
-#include "menus/parameters/sys-timing.inc"
-
-
 #include "include/timing-profiles.inc"
+
 #define TIMING_PROFILE_MODE timingProfileMode
 
 #pragma parameter DEBUG_SYS_YC_LUMA_FILTER_HEADER " —— Debug Sys YC Luma Filter —— " 0.0 0.0 0.0 0.0
@@ -53,7 +53,6 @@ layout(push_constant) uniform Push
     float OriginalFPS;
     float SYS_YC_FILTER_TYPE;
     float SYS_BANDWIDTH_Y;
-    float SYS_BANDWIDTH_C;
     float SVIDEO;
 
 #ifdef OPTION_DEBUG

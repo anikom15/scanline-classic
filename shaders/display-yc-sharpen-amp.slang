@@ -31,7 +31,7 @@
 #pragma include_optional "../config/options.cfg"
 
 #include "menus/parameters/aaa-user-common.inc"
-#include "menus/parameters/display-yc-amp.inc"
+#include "menus/parameters/cfa-service-yc-amp.inc"
 
 #pragma parameter DEBUG_SHARPEN_HEADER " —— Debug Sharpen —— " 0.0 0.0 0.0 0.0
 #pragma parameter DEBUG_SHARPEN_BYPASS "Bypass sharpener" 0.0 0.0 1.0 1.0

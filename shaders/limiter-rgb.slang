@@ -29,7 +29,7 @@
 
 #include "include/common.inc"
 
-#include "menus/parameters/limiter-rgb.inc"
+#include "menus/parameters/dga-factory-limiter-rgb.inc"
 
 #pragma include_optional "../config/options.cfg"
 
@@ -41,7 +41,7 @@
 layout(push_constant) uniform Push
 {
     vec4 OutputSize;
-    float LIMITER_TYPE;
+    float LIMITER_RGB_TYPE;
     float LIMITER_R_COMPRESSION_POINT;
     float LIMITER_G_COMPRESSION_POINT;
     float LIMITER_B_COMPRESSION_POINT;
@@ -55,7 +55,7 @@ layout(push_constant) uniform Push
 
 } config;
 
-#define LIMITER_TYPE config.LIMITER_TYPE
+#define LIMITER_TYPE config.LIMITER_RGB_TYPE
 #define LIMITER_R_COMPRESSION_POINT config.LIMITER_R_COMPRESSION_POINT
 #define LIMITER_G_COMPRESSION_POINT config.LIMITER_G_COMPRESSION_POINT
 #define LIMITER_B_COMPRESSION_POINT config.LIMITER_B_COMPRESSION_POINT

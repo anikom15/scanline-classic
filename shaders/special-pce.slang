@@ -23,7 +23,7 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "menus/parameters/special-pce.inc"
+#include "menus/parameters/naa-special-pce.inc"
 
 #include "include/color.inc"
 

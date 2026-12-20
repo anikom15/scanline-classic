@@ -29,7 +29,7 @@
 #pragma format R16G16B16A16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
-#include "menus/parameters/display-yc.inc"
+#include "menus/parameters/cea-service-video.inc"
 #include "menus/parameters/aba-user-video.inc"
 
 #define FRAMEH_STATE_DATA_ONLY

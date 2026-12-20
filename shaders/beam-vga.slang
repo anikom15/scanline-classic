@@ -21,10 +21,10 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "menus/parameters/vga-dsp.inc"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
-#include "menus/parameters/factory-geometry.inc"
+#include "menus/parameters/zzz-vga-dsp.inc"
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/maa-sys-timing.inc"
+#include "menus/parameters/dca-factory-geometry.inc"
 #include "menus/parameters/cba-service-scanraster.inc"
 #include "menus/parameters/caa-service-geometry.inc"
 #include "menus/parameters/aca-user-pro.inc"

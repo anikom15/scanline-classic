@@ -30,11 +30,11 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/maa-sys-timing.inc"
 #include "menus/parameters/aaa-user-common.inc"
 #include "menus/parameters/aba-user-video.inc"
-#include "menus/parameters/display-yc-amp.inc"
+#include "menus/parameters/cfa-service-yc-amp.inc"
 
 #include "include/common.inc"
 #include "include/decibel.inc"

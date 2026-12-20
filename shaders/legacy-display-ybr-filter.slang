@@ -25,7 +25,7 @@
 // Implements a polyphase decimator with Kaiser-windowed sinc low-pass prototypes,
 // following the same sample-domain resampling model as `display-rgb.slang`.
 // Separate filter designs are used for luma (Y) and chroma (C), based on the
-// corresponding cutoff and stopband parameters in `display-yc.inc`.
+// corresponding cutoff and stopband parameters in `cea-service-video.inc`.
 //
 // After resampling/filtering in the YBR domain, component gain/bias are
 // applied, the signal is decoded to RGB, and the final RGB amplifier plus
@@ -36,10 +36,10 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "menus/parameters/display-yc.inc"
+#include "menus/parameters/cea-service-video.inc"
 #include "menus/parameters/cca-service-rgb-amp.inc"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/maa-sys-timing.inc"
 #include "menus/parameters/aca-user-pro.inc"
 #include "menus/parameters/aba-user-video.inc"
 
@@ -62,8 +62,9 @@ layout(push_constant) uniform Push
     uint FrameCount;
     float OriginalFPS;
     float DISPLAY_CUTOFF_Y;
-    float DISPLAY_CUTOFF_C;
+    float DISPLAY_CUTOFF_BR;
     float DISPLAY_STOPBAND_Y;
+    float DISPLAY_STOPBAND_BR;
     float USER_BLUE_ONLY;
 
     float FIELD_ODD;
@@ -71,7 +72,6 @@ layout(push_constant) uniform Push
     float TIMING_MODE;
     float REGION_SELECT_525;
     float REGION_SELECT_625;
-    float DISPLAY_STOPBAND_C;
     float USER_MONOCHROME;
 #ifdef OPTION_DEBUG
     float DISPLAY_COMPONENT_FILTER_BYPASS;
@@ -81,8 +81,9 @@ layout(push_constant) uniform Push
 } config;
 
 #define DISPLAY_CUTOFF_Y config.DISPLAY_CUTOFF_Y
-#define DISPLAY_CUTOFF_C config.DISPLAY_CUTOFF_C
+#define DISPLAY_CUTOFF_BR config.DISPLAY_CUTOFF_BR
 #define DISPLAY_STOPBAND_Y config.DISPLAY_STOPBAND_Y
+#define DISPLAY_STOPBAND_BR config.DISPLAY_STOPBAND_BR
 #define USER_BLUE_ONLY config.USER_BLUE_ONLY
 
 layout(std140, set = 0, binding = 0) uniform UBO
@@ -96,8 +97,6 @@ layout(std140, set = 0, binding = 0) uniform UBO
 #define DISPLAY_COMPONENT_BYPASS config.DISPLAY_COMPONENT_BYPASS
 #define DESKEW_BYPASS config.DESKEW_BYPASS
 #endif  // OPTION_DEBUG
-
-#define DISPLAY_STOPBAND_C config.DISPLAY_STOPBAND_C
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
@@ -128,7 +127,7 @@ void main()
     vec3 componentBias;
     display_component_frame(timingProfileMode, config.OriginalSize, config.SourceSize, config.OutputSize,
         config.FrameCount, config.FIELD_ODD, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625,
-        DISPLAY_CUTOFF_Y, DISPLAY_STOPBAND_Y, DISPLAY_CUTOFF_C, DISPLAY_STOPBAND_C,
+        DISPLAY_CUTOFF_Y, DISPLAY_STOPBAND_Y, DISPLAY_CUTOFF_BR, DISPLAY_STOPBAND_BR,
         0.0, 0.0, 0.0, 0.0, false,
         yfilt, cfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
         InputFrameWidth, OutputFrameWidth, componentGain, componentBias, DeskewSampleRatio,

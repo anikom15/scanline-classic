@@ -24,7 +24,7 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "menus/parameters/display-yc.inc"
+#include "menus/parameters/cea-service-video.inc"
 #include "menus/parameters/aba-user-video.inc"
 #include "menus/parameters/aca-user-pro.inc"
 
@@ -44,9 +44,9 @@ layout(push_constant) uniform Push
     vec4 SourceSize;
     vec4 OutputSize;
     float DISPLAY_CUTOFF_Y;
-    float DISPLAY_CUTOFF_C;
+    float DISPLAY_CUTOFF_BR;
     float DISPLAY_STOPBAND_Y;
-    float DISPLAY_STOPBAND_C;
+    float DISPLAY_STOPBAND_BR;
     float USER_MONOCHROME;
 #ifdef OPTION_DEBUG
     float DISPLAY_YBR_FILTER_BYPASS;
@@ -65,20 +65,20 @@ layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
 layout(location = 2) flat out KaiserFilter yfilt;
-layout(location = 6) flat out KaiserFilter cfilt;
+layout(location = 7) flat out KaiserFilter cfilt;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
     yfilt = design_kaiser_filter(config.DISPLAY_CUTOFF_Y, config.DISPLAY_STOPBAND_Y, DSP_SD_WORKING_FS);
-    cfilt = design_kaiser_filter(config.DISPLAY_CUTOFF_C, config.DISPLAY_STOPBAND_C, DSP_SD_WORKING_FS);
+    cfilt = design_kaiser_filter(config.DISPLAY_CUTOFF_BR, config.DISPLAY_STOPBAND_BR, DSP_SD_WORKING_FS);
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 2) flat in KaiserFilter yfilt;
-layout(location = 6) flat in KaiserFilter cfilt;
+layout(location = 7) flat in KaiserFilter cfilt;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 layout(set = 0, binding = 2) uniform sampler2D Timing;
@@ -128,8 +128,10 @@ void main()
     float fits = contract_pixel_texture_fits(config.SourceSize.xy, geometry.x, geometry.y)
         && display_component_presentation_fits(timing.height, timing.width, output_width,
             timing.pattern, timing.exceptions, config.OutputSize.xy) ? 1.0 : 0.0;
-    yfilt.Delta = float(output_width / max(input_width, 1.0lf));
-    cfilt.Delta = yfilt.Delta;
+    KaiserFilter kfilty = yfilt;
+    KaiserFilter kfiltc = cfilt;
+    kfilty.Delta = float(output_width / max(input_width, 1.0lf));
+    kfiltc.Delta = kfilty.Delta;
     float component_bypass = 0.0;
     float filter_bypass = 0.0;
     float deskew_bypass = 0.0;
@@ -139,7 +141,7 @@ void main()
     deskew_bypass = config.DESKEW_BYPASS;
 #endif
     FragColor = display_component_sample(Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
-        yfilt, cfilt, timing.height, geometry.x, output_length, input_width, output_width,
+        kfilty, kfiltc, timing.height, geometry.x, output_length, input_width, output_width,
         vec3(1.0), vec3(0.0), DSP_SD_OUTPUT_FS / max(pixel_rate, EPS), 0.0, timing.factor,
         geometry.y, fits, timing.width, timing.pattern, timing.exceptions, RGB_TO_Y_601, false, true,
         config.USER_MONOCHROME, component_bypass, filter_bypass, deskew_bypass);

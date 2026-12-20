@@ -31,7 +31,7 @@
 #pragma include_optional "../config/options.cfg"
 
 #include "menus/parameters/aaa-user-common.inc"
-#include "menus/parameters/region-select.inc"
+#include "menus/parameters/daa-factory-region.inc"
 
 #include "include/common.inc"
 #include "include/gamma.inc"

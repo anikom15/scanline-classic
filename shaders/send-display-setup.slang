@@ -21,16 +21,18 @@
 #pragma format R32G32B32A32_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
-#include "menus/parameters/display-cv.inc"
-#include "menus/parameters/region-select.inc"
 
-#pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
+#include "menus/parameters/cea-service-video.inc"
+#include "menus/parameters/ceb-service-video-cv.inc"
+#include "menus/parameters/daa-factory-region.inc"
 
 #define FRAMEH_STATE_DATA_ONLY
 #include "include/common.inc"
 #include "include/timing-send.inc"
 #include "include/display-cv-setup.inc"
 #include "include/display-yc-sharpen-setup.inc"
+
+#pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
 
 layout(push_constant) uniform Push
 {

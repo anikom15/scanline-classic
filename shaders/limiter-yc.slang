@@ -29,7 +29,7 @@
 
 #include "include/common.inc"
 
-#include "menus/parameters/limiter-yc.inc"
+#include "menus/parameters/dgb-factory-limiter-yc.inc"
 
 #pragma include_optional "../config/options.cfg"
 
@@ -41,7 +41,7 @@
 layout(push_constant) uniform Push
 {
     vec4 OutputSize;
-    float LIMITER_TYPE;
+    float LIMITER_YC_TYPE;
     float LIMITER_Y_COMPRESSION_POINT;
     float LIMITER_C_COMPRESSION_POINT;
     float LIMITER_Y_MAX_OUTPUT;
@@ -53,7 +53,7 @@ layout(push_constant) uniform Push
 
 } config;
 
-#define LIMITER_TYPE config.LIMITER_TYPE
+#define LIMITER_TYPE config.LIMITER_YC_TYPE
 #define LIMITER_Y_COMPRESSION_POINT config.LIMITER_Y_COMPRESSION_POINT
 #define LIMITER_C_COMPRESSION_POINT config.LIMITER_C_COMPRESSION_POINT
 #define LIMITER_Y_MAX_OUTPUT config.LIMITER_Y_MAX_OUTPUT
@@ -107,7 +107,7 @@ void main()
 
     if (LIMITER_TYPE > 0.5) {
         // Hard limiter
-        yc = clamp(yc, vec2(0.0), compression);
+        yc = clamp(yc, vec2(0.0, -compression.y), compression);
         FragColor = vec4(yc, 0.0, 1.0);
         return;
     }

@@ -24,12 +24,8 @@
 #pragma format R16G16B16A16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-encode.inc"
-
-#pragma parameter DEBUG_SYS_COMPONENT_YC_HEADER " —— Debug Sys component to YC Modulator —— " 0.0 0.0 0.0 0.0
-#pragma parameter DEBUG_SYS_COMPONENT_YC_BYPASS "Bypass Sys Y/C Modulator" 0.0 0.0 1.0 1.0
-#pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/fba-sys-encode.inc"
 
 #define FRAMEH_STATE_DATA_ONLY
 #include "include/common.inc"
@@ -39,6 +35,11 @@
 #include "include/timing-send.inc"
 #include "include/timing-send-raster.inc"
 #include "include/sys-yc3-pixel-render.inc"
+
+#pragma parameter DEBUG_SYS_COMPONENT_YC_HEADER " —— Debug Sys component to YC Modulator —— " 0.0 0.0 0.0 0.0
+#pragma parameter DEBUG_SYS_COMPONENT_YC_BYPASS "Bypass Sys Y/C Modulator" 0.0 0.0 1.0 1.0
+#pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
+
 
 layout(push_constant) uniform Push
 {

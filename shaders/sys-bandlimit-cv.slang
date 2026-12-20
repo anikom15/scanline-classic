@@ -21,7 +21,7 @@
 #pragma format R16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
-#include "menus/parameters/sys-bandlimit.inc"
+#include "menus/parameters/haa-sys-bandlimit.inc"
 #pragma parameter DEBUG_SYS_CV_BANDLIMIT_HEADER " —— Debug Sys CV Bandlimit —— " 0.0 0.0 0.0 0.0
 #pragma parameter SYS_CV_BANDLIMIT_BYPASS "System CV bandlimit bypass" 0.0 0.0 1.0 1.0
 

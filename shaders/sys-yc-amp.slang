@@ -28,15 +28,15 @@
 #pragma name YCAmplifier
 #pragma format R16G16_SFLOAT
 
+#pragma include_optional "../config/options.cfg"
+
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/maa-sys-timing.inc"
+#include "menus/parameters/fab-sys-yc-amp.inc"
+
 #include "include/common.inc"
 #include "include/decibel.inc"
-
-#include "menus/parameters/sys-yc-amp.inc"
-
-#pragma include_optional "../config/options.cfg"
 #include "include/contract.inc"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/sys-timing.inc"
 #include "include/timing-profiles.inc"
 
 #pragma parameter DEBUG_SYS_YC_AMP_HEADER " —— Debug Sys YC Amp —— " 0.0 0.0 0.0 0.0

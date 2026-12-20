@@ -60,7 +60,7 @@ REFERENCES = {
 NORMAL_LINE_CLOCKS = 1364
 FIELD_COUNTS = (0, 1, 2, 3, 7, 100, 10_000, 16_777_216, 16_777_217, 4_294_967_295)
 def load_timing_parameters(profile_name):
-    defaults = (ROOT / 'shaders' / 'menus' / 'parameters' / 'sys-timing.inc').read_text(encoding='utf-8')
+    defaults = (ROOT / 'shaders' / 'menus' / 'parameters' / 'maa-sys-timing.inc').read_text(encoding='utf-8')
     parameters = {}
     for name in ('FIELD_ODD', 'PHASE_ZERO'):
         match = re.search(r'^#pragma parameter ' + name + r' "[^"]*" (\S+)', defaults, re.MULTILINE)

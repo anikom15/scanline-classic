@@ -331,7 +331,7 @@ def calculate_filter_taps(root):
         raise ValueError("Expected one Gaussian truncation threshold in display-cv-setup.inc")
     composite_threshold = composite_calls[0][1]
 
-    sys_bandlimit_menu = menus / 'sys-bandlimit.inc'
+    sys_bandlimit_menu = menus / 'haa-sys-bandlimit.inc'
     attenuation = _parameter(sys_bandlimit_menu, 'SYS_FILTER_ATTEN')[1]
     compensation = _parameter(sys_bandlimit_menu, 'COMPENSATE_SINC_ROLLOFF')[0]
     if compensation < 0.0:
@@ -351,7 +351,7 @@ def calculate_filter_taps(root):
             cutoff, 3.0, PIXEL_CLOCK_HZ, rgb_butterworth_threshold, eps,
             guarded_sigma=False, clamp_cutoff=False, bypass_zero=False))
 
-    component_menu = menus / 'sys-ybr.inc'
+    component_menu = menus / 'fbb-sys-encode-filter.inc'
     component_gaussian = []
     component_butterworth = []
     yc_chroma_gaussian = []
@@ -359,7 +359,7 @@ def calculate_filter_taps(root):
     yc_luma_gaussian = []
     yc_luma_butterworth = []
     attenuation = 3.0
-    for channel in ('Y', 'C'):
+    for channel in ('Y', 'BR'):
         bandwidth_min, bandwidth_max = _parameter(component_menu, 'SYS_BANDWIDTH_' + channel)
         if bandwidth_min <= 0.0 or bandwidth_max * 1.0e6 >= SYSTEM_DSP_HZ * 0.5:
             raise ValueError(f"System {channel} bandwidth range must be positive and below Nyquist")
@@ -390,7 +390,7 @@ def calculate_filter_taps(root):
         trap_min_cutoff, attenuation, SYSTEM_DSP_HZ, yc_chroma_butterworth_threshold, eps,
         guarded_sigma=True, clamp_cutoff=True))
 
-    composite_menu = menus / 'display-cv.inc'
+    composite_menu = menus / 'ceb-service-video-cv.inc'
     bandwidth_min = _parameter(composite_menu, 'DISPLAY_BANDPASS_WIDTH')[0]
     if bandwidth_min <= 0.0:
         raise ValueError("Display bandpass width range must be positive")
@@ -404,8 +404,8 @@ def calculate_filter_taps(root):
     component_transition = min(
         _minimum_transition(menus / menu, 'DISPLAY_CUTOFF_' + channel,
                             'DISPLAY_STOPBAND_' + channel, min_transition)
-        for menu in ('display-ypbpr.inc', 'display-yc.inc')
-        for channel in ('Y', 'C'))
+        for menu in ('zzz-display-ypbpr.inc', 'cea-service-video.inc')
+        for channel in ('Y', 'BR'))
     rgb_transition = _minimum_transition(menus / 'ccb-service-rgb-filter.inc',
                                          'DISPLAY_CUTOFF', 'DISPLAY_STOPBAND', min_transition)
     component_kaiser = _kaiser_taps(DISPLAY_DSP_HZ, component_transition,

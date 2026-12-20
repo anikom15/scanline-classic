@@ -25,10 +25,11 @@
 #pragma format R16G16B16A16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
-#include "menus/parameters/region-select.inc"
-#include "menus/parameters/colorimetry.inc"
-#include "menus/parameters/phosphor.inc"
-#include "menus/parameters/cda-service-input-common.inc"
+
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/dea-factory-colorimetry.inc"
+#include "menus/parameters/dfa-factory-phosphor.inc"
+#include "menus/parameters/ada-user-input-common.inc"
 
 #pragma parameter DEBUG_PHOSPHOR_TRICHROME_HEADER " —— Debug Phosphor Trichrome —— " 0.0 0.0 0.0 0.0
 #pragma parameter PHOSPHOR_BYPASS "Phosphor trichrome bypass" 0.0 0.0 1.0 1.0
