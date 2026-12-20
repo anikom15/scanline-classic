@@ -124,10 +124,6 @@ void main()
     ComponentGain = vec2(db_to_linear(config.DISPLAY_GAIN_Y),
         db_to_linear(config.DISPLAY_GAIN_C) * chroma_color_lock);
 
-#ifdef OPTION_CRISPY
-    sharpness_filters = vec4(0.0);
-    sharpness_params = vec4(0.0);
-#else
 #ifdef OPTION_DEBUG
     if (DEBUG_SHARPEN_BYPASS < 0.5) {
 #endif  // OPTION_DEBUG
@@ -141,7 +137,6 @@ void main()
         sharpness_params = vec4(0.0);
     }
 #endif  // OPTION_DEBUG
-#endif  // OPTION_CRISPY
 
 }
 
@@ -180,11 +175,6 @@ void main()
 
     float data_limit = ceil(DataLength) - 1.0;
     vec4 center_sample = fetch_input_sample(Source, config.SourceSize.xy, sample_index, storage_width, data_limit);
-
-#ifdef OPTION_CRISPY
-    FragColor = apply_display_yc_amp(center_sample);
-    return;
-#endif  // OPTION_CRISPY
 
 #ifdef OPTION_DEBUG
     if (DEBUG_SHARPEN_BYPASS >= 0.5) {

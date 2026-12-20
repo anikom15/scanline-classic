@@ -156,20 +156,6 @@ vec4 display_rgb_sample(
     } else {
 #endif  // OPTION_DEBUG
 
-#ifdef OPTION_CRISPY
-    float Tout = max(invDelta, EPS);
-    float zoh_sum = 0.0;
-    int zoh_taps = max(int(ceil(Tout)) + 1, 1);
-    for (int k = 0; k < zoh_taps; ++k) {
-        float coeff = zoh_area(float(k) - frac_offset, 1.0, Tout);
-        float sample_index = clamp(float(input_index_int + k), 0.0, input_data_limit);
-        vec3 rgb = fetch_input_sample(source, source_size, sample_index, input_storage_width, input_data_limit).rgb;
-
-        color += coeff * rgb;
-        zoh_sum += coeff;
-    }
-    color /= max(zoh_sum, EPS);
-#else
     // Standard FIR convolution (Kaiser)
     for (int k = 0; k < n_taps; ++k) {
         int tap_offset = k - center;
@@ -181,7 +167,6 @@ vec4 display_rgb_sample(
         color += coeff * rgb;
     }
     color /= kfilt.gain;
-#endif  // OPTION_CRISPY
 
 #ifdef OPTION_DEBUG
     }  // end filter bypass

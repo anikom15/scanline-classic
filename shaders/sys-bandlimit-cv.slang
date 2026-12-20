@@ -91,12 +91,11 @@ void main()
     vec4 filter_state = system_setup_bandlimit(SystemSetup);
     GaussianFilter gfilt = GaussianFilter(filter_state.x, filter_state.y, filter_state.z, filter_state.w);
     bool bypass = false;
+
 #ifdef OPTION_DEBUG
     bypass = config.SYS_CV_BANDLIMIT_BYPASS > 0.5;
 #endif
-#ifdef OPTION_CRISPY
-    bypass = true;
-#endif
+
     FragColor = sys_bandlimit_sample(
         Sum, config.SumSize.xy, vTexCoord * config.OutputSize.xy,
         timing.packed_width, geometry.y, input_length, geometry.x,

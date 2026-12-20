@@ -13,7 +13,7 @@ https://github.com/anikom15/scanline-classic
 A general-purpose RetroArch Slang shader suite with an emphasis on realism
 while maintaining a high degree of flexibility and aesthetic quality.
 
-Version 10.1
+Version 11.0 beta
 
 ## Quick Start
 
@@ -118,35 +118,10 @@ Global options are compile-time toggles, so they affect shader behavior globally
 
 `REGION_SELECT_525` and `REGION_SELECT_625` select the region for each line
 standard; their defaults can be set with `OPTION_DEFAULT_REGION_525` and
-`OPTION_DEFAULT_REGION_625` in `config/options.cfg`. The selectors can also be
-overridden at runtime. Display decoder setup and colorimetry follow the selected
-region by default, with runtime overrides available. Encoder setup remains a
-system property: presets can disable or enable it, or use “match display” when
-that system follows the display standard. PAL 625-line modes share timing when
-no regional system profile exists; PAL-N uses its own display chroma carrier,
-and the RF filter selects regional bandwidth and roll-off automatically. If a
-PAL-M or PAL-N system timing is unavailable, the system falls back to NTSC-M
-or PAL-G respectively while the display still decodes the selected PAL region.
-This intentional mismatch can cause distortion or loss of color.
+`OPTION_DEFAULT_REGION_625` in `config/options.cfg`.
 
-`OPTION_DEBUG` enables `DEBUG_PAL`, which forces PAL phase alternation when
-enabled. Timing profiles select their mode from the source refresh rate and
-region selection. Profile 0 means no timing profile is implemented; its
-fallback values are not a supported timing configuration.
-
-Available options in the skeleton include:
-
-- `OPTION_DEBUG`: enables debug parameters in shaders
-- `OPTION_NOBEZEL`: disables bezel and glow rendering
-- `OPTION_NOGLOW`: disables glow rendering when bezel is enabled
-- `OPTION_NOBEZEL_ZOOM <value>`: zoom compensation when bezel is disabled (default `1.07`)
-- `OPTION_NOCOLOR`: disables color correction (effectively Rec.709 behavior)
-- `OPTION_NOCAT`: disables chromatic adaptation
-- `OPTION_FLAT`: forces flat geometry with no curvature or distortion
-- `OPTION_NOSCANLINES`: disables blank scanlines
-- `OPTION_NOMASK`: disables mask effects
-- `OPTION_NOPHOSPHOR`: disables phosphor decay effects
-- `OPTION_CRISPY`: disables R/G/B/Y bandwidth filters (and sharpening circuit), while keeping chroma/special filters active
+Users of wide gamut color displays and HDR displays should review the config file
+and configure options appropriate for their viewing environments.
 
 ## Installing additional presets
 
@@ -213,30 +188,6 @@ To enable local pre-commit shader lint in this repo, run once:
 
 - `git config core.hooksPath .githooks`
 
-Default lint checks include:
-
-- Spaces-only policy (tab characters are not allowed)
-
-Strict-mode lint checks (`--strict-structure`) include:
-
-- Header checks preserve include order rather than imposing a fixed sequence.
-  The optional global options include must precede `OPTION_*` checks through
-  nested includes. Missing includes and include cycles are reported; build-only
-  timing and filter includes are generated in a temporary directory for this check.
-- Variant macros and helper includes must still be ordered for their consumers;
-  strict lint does not infer those dependencies or reorder headers automatically.
-- Enforced order in `.slang` files: parameter pragmas -> push block definition -> push semantic defines -> UBO definition -> UBO semantic defines
-- Push-constant size budgeting against a 128-byte limit
-- Push/UBO optimization warning when push constants are below 128 bytes and non-`MVP` semantics still live in UBO (evaluated against max possible push size across conditional paths)
-- Stage flow in `.slang`: exactly 1 vertex section and 1 fragment section, ordered as universal declarations -> vertex -> fragment
-- `.inc` files must not declare shader stages unless explicitly marked
-  `// lint: allow-stage-template`; marked templates must contain exactly one
-  vertex stage followed by one fragment stage
-- Parameter-only includes under `menus/parameters/` are retained as menu metadata
-  even when the consuming shader does not reference their parameters directly
-- Universal functions/variables in `.slang` are expected to be shared by both vertex and fragment; stage-specific declarations are flagged for relocation into their respective section
-- Intentional exceptions can be explicitly marked with `// lint: allow-stage-local` immediately above a declaration when stage-local placement is required
-
 For day-to-day authoring guidance, see `doc/SHADER_AUTHORING_CHECKLIST.md`.
 
 Continuous integration runs build-path lint gating via `.github/workflows/shader-lint.yml`.
@@ -253,16 +204,6 @@ See the `shaders/` directory for the complete and current pass set.
 
 For a quick reference to common preset and shader parameters, see
 [doc/PARAMETERS.md](doc/PARAMETERS.md).
-
-### SDR, WCG, and HDR Output
-
-The project does not ship separate `*-sdr.slang`, `*-wcg.slang`, or
-`*-hdr.slang` pipeline variants. Output behavior is controlled by global
-options in `config/options.cfg`, including output gamut, tone mapping, color
-bit depth, and HDR viewing environment. Configure these for the display and
-output path in use; see [doc/PARAMETERS.md](doc/PARAMETERS.md) and
-`config/options.skel.cfg` for the available controls. The HDR test shader is a
-test utility, not a production HDR preset.
 
 ## Bugs
 

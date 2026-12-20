@@ -162,20 +162,7 @@ vec4 display_component_sample(
     }
 
     vec3 filtered_component;
-#ifdef OPTION_CRISPY
-    float Tout = max(invDelta, EPS);
-    float zoh_sum = 0.0;
-    filtered_component = vec3(0.0);
-    int zoh_taps = max(int(ceil(Tout)) + 1, 1);
-    for (int k = 0; k < zoh_taps; ++k) {
-        float coeff = zoh_area(float(k) - frac_offset, 1.0, Tout);
-        float sample_index = clamp(float(input_index_int + k), 0.0, input_data_limit);
-        vec3 sample_value = fetch_input_sample(source, source_size, sample_index, input_storage_width, input_data_limit).rgb;
-        filtered_component += coeff * display_component_to_ybr(sample_value, weights, ypbpr);
-        zoh_sum += coeff;
-    }
-    filtered_component /= max(zoh_sum, EPS);
-#else
+
     float y_out = 0.0;
     int n_taps_y = int(yfilt.taps);
     int center_y = (n_taps_y - 1) / 2;
@@ -202,7 +189,6 @@ vec4 display_component_sample(
     c_out /= cfilt.gain;
 
     filtered_component = vec3(y_out, c_out);
-#endif  // OPTION_CRISPY
 
     vec3 component = componentGain * (filtered_component + componentBias);
     vec3 color = display_component_output(component, weights, monochrome);

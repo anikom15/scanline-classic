@@ -126,9 +126,7 @@ void main()
 #ifdef OPTION_DEBUG
     bypass = config.SYS_RGB_BANDLIMIT_BYPASS > 0.5;
 #endif
-#ifdef OPTION_CRISPY
-    bypass = true;
-#endif
+
     FragColor = sys_bandlimit_sample(Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         InputPackedWidth, OutputPackedWidth, InputDataLength, OutputDataLength,
         InputFrameWidth, OutputFrameWidth, InputTextureFits, gfilt, config.SYS_FILTER_TYPE,

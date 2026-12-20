@@ -123,12 +123,11 @@ layout(set = 0, binding = 2) uniform sampler2D Source;
 void main()
 {
     bool bypass = false;
+
 #ifdef OPTION_DEBUG
     bypass = config.SYS_RGB_BANDLIMIT_BYPASS > 0.5;
 #endif
-#ifdef OPTION_CRISPY
-    bypass = true;
-#endif
+
     FragColor = sys_bandlimit_sample(
         Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         InputPackedWidth, OutputPackedWidth, InputDataLength, OutputDataLength,

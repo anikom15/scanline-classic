@@ -126,11 +126,6 @@ void main()
     vec2 component_gain = vec2(db_to_linear(config.DISPLAY_GAIN_Y),
         db_to_linear(config.DISPLAY_GAIN_C) * color_lock);
 
-#ifdef OPTION_CRISPY
-    FragColor = apply_display_yc_amp(center_sample, component_gain);
-    return;
-#endif  // OPTION_CRISPY
-
 #ifdef OPTION_DEBUG
     if (config.DEBUG_SHARPEN_BYPASS >= 0.5) {
         FragColor = apply_display_yc_amp(center_sample, component_gain);
