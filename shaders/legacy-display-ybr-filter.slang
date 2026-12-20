@@ -125,14 +125,16 @@ void main()
     int timingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
     vec3 componentGain;
     vec3 componentBias;
-    display_component_frame(timingProfileMode, config.OriginalSize, config.SourceSize, config.OutputSize,
+    display_component_frame(
+        timingProfileMode, config.OriginalSize, config.SourceSize, config.OutputSize,
         config.FrameCount, config.FIELD_ODD, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625,
         DISPLAY_CUTOFF_Y, DISPLAY_STOPBAND_Y, DISPLAY_CUTOFF_BR, DISPLAY_STOPBAND_BR,
         0.0, 0.0, 0.0, 0.0, false,
         yfilt, cfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
         InputFrameWidth, OutputFrameWidth, componentGain, componentBias, DeskewSampleRatio,
         LineCarryClocksOut, ClockFactorOut, InputPackedWidth, InputTextureFits,
-        BaseFrameWidthOut, vRasterPattern, vRasterExceptions);
+        BaseFrameWidthOut, vRasterPattern, vRasterExceptions
+    );
 }
 
 #pragma stage fragment

@@ -35,27 +35,29 @@
 #pragma parameter DISPLAY_RGB_FILTER_BYPASS "Bypass display RGB filter" 0.0 0.0 1.0 1.0
 #pragma parameter DESKEW_BYPASS "Bypass integrated deskew" 0.0 0.0 1.0 1.0
 
-
 layout(push_constant) uniform Push
 {
     vec4 OriginalSize;
     vec4 SourceSize;
     vec4 OutputSize;
     float OriginalFPS;
+    uint FrameCount;
+
     float VGA_OUTPUT_FS;
 
     float DISPLAY_CUTOFF;
     float DISPLAY_STOPBAND;
-    uint FrameCount;
     float FIELD_ODD;
     float TIMING_PROFILE;
     float TIMING_MODE;
     float REGION_SELECT_525;
     float REGION_SELECT_625;
+
 #ifdef OPTION_DEBUG
     float DISPLAY_RGB_FILTER_BYPASS;
     float DESKEW_BYPASS;
 #endif
+
 } config;
 
 layout(std140, set = 0, binding = 0) uniform UBO
@@ -86,14 +88,18 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int mode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS,
-        config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-    display_rgb_frame(mode, config.OriginalSize, config.SourceSize, config.OutputSize,
+    int mode = timing_profile_select(
+        config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS,
+        config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE
+    );
+    display_rgb_frame(
+        mode, config.OriginalSize, config.SourceSize, config.OutputSize,
         config.FrameCount, config.FIELD_ODD, 0.0, config.VGA_OUTPUT_FS, true,
         config.DISPLAY_CUTOFF, config.DISPLAY_STOPBAND, kfilt, OutputFrameHeight,
         InputDataLength, OutputDataLength, InputFrameWidth, OutputFrameWidth, InputPackedWidth,
         InputTextureFits, BaseFrameWidthOut, DeskewSampleRatio, LineCarryClocksOut, ClockFactorOut,
-        vRasterPattern, vRasterExceptions);
+        vRasterPattern, vRasterExceptions
+    );
 }
 
 #pragma stage fragment
@@ -119,10 +125,12 @@ void main()
 {
     float filter_bypass = 0.0;
     float deskew_bypass = 0.0;
+
 #ifdef OPTION_DEBUG
     filter_bypass = config.DISPLAY_RGB_FILTER_BYPASS;
     deskew_bypass = config.DESKEW_BYPASS;
 #endif
+
     FragColor = display_rgb_sample(
         Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         kfilt, OutputFrameHeight, InputDataLength, OutputDataLength,

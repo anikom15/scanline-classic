@@ -30,11 +30,8 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "menus/parameters/aaa-user-common.inc"
+#include "menus/parameters/aba-user-video.inc"
 #include "menus/parameters/cfa-service-yc-amp.inc"
-
-#pragma parameter DEBUG_SHARPEN_HEADER " —— Debug Sharpen —— " 0.0 0.0 0.0 0.0
-#pragma parameter DEBUG_SHARPEN_BYPASS "Bypass sharpener" 0.0 0.0 1.0 1.0
 
 #define FRAMEH_STATE_DATA_ONLY
 #include "include/common.inc"
@@ -46,18 +43,25 @@
 #include "include/contract-storage.inc"
 #include "include/timing-send.inc"
 
+#pragma parameter DEBUG_SHARPEN_HEADER " —— Debug Sharpen —— " 0.0 0.0 0.0 0.0
+#pragma parameter DEBUG_SHARPEN_BYPASS "Bypass sharpener" 0.0 0.0 1.0 1.0
+
 layout(push_constant) uniform Push
 {
     vec4 SourceSize;
     vec4 OutputSize;
+
     float USER_SHARPNESS;
+
     float DISPLAY_GAIN_Y;
     float DISPLAY_GAIN_C;
     float DISPLAY_BIAS_Y;
     float DISPLAY_BIAS_C;
+
 #ifdef OPTION_DEBUG
     float DEBUG_SHARPEN_BYPASS;
 #endif
+
 } config;
 
 layout(std140, set = 0, binding = 0) uniform UBO

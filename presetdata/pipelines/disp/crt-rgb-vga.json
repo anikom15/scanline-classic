@@ -13,7 +13,7 @@
         "curve" : "crt-curve"
     },
     "options" : {
-        "input" : {
+        "filter" : {
             "scale_type" : ["absolute", "absolute"],
             "scale" : [2048.0, 512.0]
         },

@@ -30,12 +30,6 @@
 #include "include/noise-render.inc"
 #include "include/noise-render-debug.inc"
 
-#pragma parameter DEBUG_TRACE_NOISE_HEADER " —— Debug Trace Noise —— " 0.0 0.0 0.0 0.0
-#pragma parameter TRACE_NOISE_BYPASS "Bypass trace noise" 0.0 0.0 1.0 1.0
-#pragma parameter TRACE_NOISE_VIEW_MAG_DELTAV "View trace signed DeltaV" 0.0 0.0 1.0 1.0
-#pragma parameter TRACE_NOISE_MAG_DELTAV_MIP_LOD "Trace DeltaV stage LOD" 0.0 0.0 20.0 1.0
-#pragma parameter TRACE_NOISE_EXP "Trace noise exponent" 1.0 1.0 10.0 0.1
-#pragma parameter TRACE_NOISE_SAMPLING "Trace DeltaV shaping (fixed, uniform, triangular)" 0.0 0.0 2.0 1.0
 #pragma parameter DEBUG_RGB_NOISE_HEADER " —— Debug Tx/Rx Noise —— " 0.0 0.0 0.0 0.0
 #pragma parameter TXRX_NOISE_BYPASS "Bypass Tx/Rx noise" 0.0 0.0 1.0 1.0
 #pragma parameter TXRX_NOISE_VIEW_MAG_DELTAV "View signed DeltaV" 0.0 0.0 1.0 1.0
@@ -56,17 +50,20 @@ layout(push_constant) uniform Push
     vec4 SourceSize;
     vec4 OutputSize;
     float OriginalFPS;
+    uint FrameCount;
+    uint CurrentSubFrame;
+    uint TotalSubFrames;
+
     float TXRX_NOISE_FEEDBACK_DB;
     float TXRX_NOISE_XTALK_DB;
     float TXRX_NOISE_AWGN_DB;
-    uint FrameCount;
+
     float FIELD_ODD;
     float TIMING_PROFILE;
     float TIMING_MODE;
     float REGION_SELECT_525;
     float REGION_SELECT_625;
-    uint CurrentSubFrame;
-    uint TotalSubFrames;
+
 #ifdef OPTION_DEBUG
     float TXRX_NOISE_BYPASS;
     float TXRX_NOISE_VIEW_MAG_DELTAV;
@@ -107,9 +104,11 @@ void main()
         config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
     timing_profile_raster_descriptor(mode, config.OriginalSize.y, config.FrameCount,
         config.FIELD_ODD, vRasterPattern, vRasterExceptions);
-    NoiseFrame frame = noise_frame(mode, config.OriginalSize.xy, config.SourceSize.xy,
+    NoiseFrame frame = noise_frame(
+        mode, config.OriginalSize.xy, config.SourceSize.xy,
         config.OutputSize.xy, config.FrameCount, config.FIELD_ODD, false,
-        false, OPTION_XTALK_SAMPLE_COUNT);
+        false, OPTION_XTALK_SAMPLE_COUNT
+    );
     vNoiseState.frame_width = frame.frame_width;
     vNoiseState.data_length = frame.data_length;
     vNoiseState.storage_width = frame.storage_width;
@@ -130,6 +129,13 @@ layout(set = 0, binding = 1) uniform sampler2D Source;
 
 void main()
 {
+#ifdef OPTION_DEBUG
+    if (config.TXRX_NOISE_BYPASS > 0.5) {
+        FragColor = texture(Source, vTexCoord);
+        return;
+    }
+#endif  // OPTION_DEBUG
+
     NoiseRenderParameters p;
     p.frame = NoiseFrame(vNoiseState.frame_width, vNoiseState.data_length,
         vNoiseState.storage_width, vNoiseState.texture_fits, vNoiseState.max_lod);

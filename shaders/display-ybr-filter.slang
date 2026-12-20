@@ -136,13 +136,15 @@ void main()
     float filter_bypass = 0.0;
     float deskew_bypass = 0.0;
 #ifdef OPTION_DEBUG
-    component_bypass = config.DISPLAY_COMPONENT_BYPASS;
-    filter_bypass = config.DISPLAY_COMPONENT_FILTER_BYPASS;
+    component_bypass = config.DISPLAY_YBR_BYPASS;
+    filter_bypass = config.DISPLAY_YBR_FILTER_BYPASS;
     deskew_bypass = config.DESKEW_BYPASS;
 #endif
-    FragColor = display_component_sample(Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
+    FragColor = display_component_sample(
+        Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         kfilty, kfiltc, timing.height, geometry.x, output_length, input_width, output_width,
         vec3(1.0), vec3(0.0), DSP_SD_OUTPUT_FS / max(pixel_rate, EPS), 0.0, timing.factor,
         geometry.y, fits, timing.width, timing.pattern, timing.exceptions, RGB_TO_Y_601, false, true,
-        config.USER_MONOCHROME, component_bypass, filter_bypass, deskew_bypass);
+        config.USER_MONOCHROME, component_bypass, filter_bypass, deskew_bypass
+    );
 }

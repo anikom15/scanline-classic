@@ -67,10 +67,14 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    vTimingMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS,
-        config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-    vClampState = clamp_state(vTimingMode, config.OriginalSize.xy, config.SourceSize.xy,
-        config.OutputSize.xy, config.FrameCount, config.FIELD_ODD, DSP_SD_WORKING_FS / 1.0e6);
+    vTimingMode = timing_profile_select(
+        config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS,
+        config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE
+    );
+    vClampState = clamp_state(
+        vTimingMode, config.OriginalSize.xy, config.SourceSize.xy,
+        config.OutputSize.xy, config.FrameCount, config.FIELD_ODD, DSP_SD_WORKING_FS / 1.0e6
+    );
 }
 
 #pragma stage fragment

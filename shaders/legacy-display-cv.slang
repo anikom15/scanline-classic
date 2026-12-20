@@ -21,7 +21,7 @@
 // Input: composite baseband in R. Output: luma in R, modulated chroma in G.
 // Both widths specify the full bandwidth around the subcarrier.
 
-#pragma name DisplayCompositePrefilter
+#pragma name DisplayCV
 #pragma format R16G16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"

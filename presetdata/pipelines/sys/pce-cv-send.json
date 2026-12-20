@@ -17,17 +17,20 @@
             "scale_type": ["absolute", "absolute"],
             "scale": [11.0, 1.0]
         },
-        "system-setup": {
-            "scale_type": ["absolute", "absolute"],
-            "scale": [3.0, 1.0]
-        },
         "frame": {
             "scale_type": ["absolute", "absolute"],
             "scale": [2048.0, 2048.0]
         },
+        "system-setup": {
+            "scale_type": ["absolute", "absolute"],
+            "scale": [3.0, 1.0]
+        },
         "bandlimit": {
             "scale_type": ["absolute", "absolute"],
             "scale": [1024.0, 1024.0]
+        },
+        "noise-txrx": {
+            "alias" : "InputSignal"
         }
     },
     "parameters": {

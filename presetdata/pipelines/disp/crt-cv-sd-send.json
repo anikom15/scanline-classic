@@ -23,7 +23,7 @@
             "scale_type" : ["absolute", "absolute"],
             "scale" : [6.0, 1.0]
         },
-        "input" : {
+        "prefilter" : {
             "scale_type" : ["absolute", "absolute"],
             "scale" : [1024.0, 1024.0]
         },
