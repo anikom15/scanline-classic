@@ -12,7 +12,7 @@ jobs:
     name: Build Lint Gate
     runs-on: ubuntu-latest
     env:
-      BUILD_ARGS: "--lint-shaders"
+      BUILD_ARGS: "--lint-shaders --lint-python"
 
     steps:
       - name: Checkout
@@ -31,15 +31,18 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r external/presetgen/requirements.txt
 
+      - name: Run Python lint
+        run: python scripts/lint_py.py
+
       - name: Run tests
         run: python -m unittest discover -s tests -p "test_*.py"
 
       - name: Select build lint mode
         run: |
           if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/master" ]; then
-            echo "BUILD_ARGS=--lint-shaders --strict-structure" >> "$GITHUB_ENV"
+            echo "BUILD_ARGS=--lint-shaders --lint-python --strict-structure" >> "$GITHUB_ENV"
           elif [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ github.base_ref }}" = "master" ]; then
-            echo "BUILD_ARGS=--lint-shaders --strict-structure" >> "$GITHUB_ENV"
+            echo "BUILD_ARGS=--lint-shaders --lint-python --strict-structure" >> "$GITHUB_ENV"
           fi
 
       - name: Run build lint gate
