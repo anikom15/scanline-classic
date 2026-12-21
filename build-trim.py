@@ -1,3 +1,5 @@
+"""Build a trimmed Scanline Classic distribution."""
+
 import os
 import shutil
 import sys
@@ -186,6 +188,8 @@ def copy_and_trim(verbose=False):
         print(f"Removed {empty_dirs_removed} empty directory(ies)")
 
 def main():
+    """Run trimmed distribution generation."""
+
     verbose = '--verbose' in sys.argv
     
     print("Building trimmed distribution...")

@@ -28,6 +28,7 @@ Version 11.0 beta
 1. Build presets: `python build.py`
 2. Build with shader lint gate: `python build.py --lint-shaders`
 3. Build with strict shader-structure gate: `python build.py --lint-shaders --strict-structure`
+4. Test compilation in RetroArch: see [RetroArch compilation testing](#retroarch-compilation-testing).
 
 Generated presets are written to `out/presets/` (for example `out/presets/arcade`, `out/presets/consumer`, and `out/presets/professional`).
 The build generates `out/shaders/include/timing-profiles.inc`,
@@ -143,10 +144,81 @@ From the repository root, run Python `unittest` discovery with:
 python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-The current `tests/` tree has no Python `test_*.py` files. In that case,
-`unittest` exits with status 5 (`NO TESTS RAN`), so CI stops at discovery rather
-than reaching the build gate until automated tests are added. See
-`CONTRIBUTING.md` for validation guidance.
+Install the test dependencies listed in [CONTRIBUTING.md](CONTRIBUTING.md#2-local-environment)
+before running the suite. These unit tests do not validate shaders on a GPU.
+
+### RetroArch compilation testing
+
+The compilation tester runs built presets in stable and nightly RetroArch with
+Vulkan and, on Windows, D3D12. It is a separate, local test; the Python unit
+suite does not launch RetroArch. From a source checkout:
+
+1. Install the build dependencies in [CONTRIBUTING.md](CONTRIBUTING.md#2-local-environment)
+   and run `python build.py`.
+2. Copy [`.vscode/retroarch.example.json`](.vscode/retroarch.example.json) to
+   `.vscode/retroarch.local.json`. Replace the example paths with the stable and
+   nightly RetroArch executables, a Vulkan cfg, and on Windows a D3D12 cfg.
+   Provide a compatible core and content file for each system; both RetroArch
+   versions use the same core and content paths.
+3. The shared [`.vscode/retroarch.json`](.vscode/retroarch.json) contains the
+   portable preset directory, timeout, and system-specific `presets` patterns.
+   Patterns are case-sensitive and match paths relative to `preset_dir`; `*`
+   also matches directory separators. An unmapped preset produces a warning
+   and is skipped. A preset mapped to a system without a local core and content
+   also warns and is skipped. Generic presets named `aaa-generic-*.slangp`
+   automatically run on every locally configured system, including systems
+   without portable mappings. Relative paths in each JSON file are resolved
+   from that file's directory.
+   If upgrading an existing local configuration, move its `preset_dir`,
+   `timeout_seconds`, and system `presets` patterns into the shared file;
+   the local file should contain only executable, cfg, core, and content paths.
+4. For rapid development, run a focused test from the repository root:
+
+   ```bash
+   python tests/harness/compile-retroarch.py --system sfc --release stable --driver vulkan
+   ```
+
+   To test one preset, select it by its exact path relative to `preset_dir`:
+
+   ```bash
+   python tests/harness/compile-retroarch.py --release stable --driver vulkan --system sfc --preset consumer/sfc_snes.slangp
+   ```
+
+   An unmapped preset can also be tested by specifying both `--preset` and
+   `--system`. Selectors can be repeated. Both releases, the platform's
+   required cfg files, and every configured system are validated even for a
+   subset. Use `--config PATH` to select a different local JSON file or
+   `--portable-config PATH` for a different portable JSON file. Set
+   `timeout_seconds` in the portable file to change the per-case timeout.
+
+   Add `--dry-run` to preview the selected cases without launching RetroArch or
+   creating logs. For example:
+
+   ```bash
+   python tests/harness/compile-retroarch.py --system sfc --release stable --driver vulkan --dry-run
+   ```
+
+   The dry run still validates the configuration and reports mapping warnings;
+   it does not compile shaders. A successful dry run exits with code 0.
+
+Before committing, consider running the full matrix with
+`python tests/harness/compile-retroarch.py` or the **Compile Scanline Classic
+presets** VS Code task. Resolve mapping warnings first for complete preset
+coverage. A system-specific preset matching multiple systems is an error.
+
+Each case uses a separate RetroArch process and an empty temporary shader
+cache. Use dedicated test cfg files and content: although configuration saves
+are disabled, RetroArch and cores may still write saves or other data. The log
+checks require English RetroArch messages and an enabled audio driver that
+emits the debug startup marker.
+
+Results and per-case log paths are printed to the console; logs are stored in
+`out/retroarch-test-logs/`. A subsequent build replaces `out/`, so save logs
+elsewhere first if needed. Exit codes are 0 for all passes, 1 for
+RetroArch-reported errors or a fallback to the stock shader, 2 for timeouts,
+and 3 for configuration or process errors. This checks preset loading and
+compilation, not rendered or visual correctness.
+See [CONTRIBUTING.md](CONTRIBUTING.md#retroarch-preset-compilation) for details.
 
 ## Linting shader formatting
 
@@ -178,6 +250,19 @@ For day-to-day authoring guidance, see `doc/SHADER_AUTHORING_CHECKLIST.md`.
 
 Continuous integration runs build-path lint gating via `.github/workflows/shader-lint.yml`.
 CI executes `python build.py --lint-shaders --jobs 1` by default, and uses `python build.py --lint-shaders --strict-structure --jobs 1` for `master` pushes and pull requests targeting `master`.
+
+## Linting Python sources
+
+To enforce module, class, and function docstrings plus Python syntax:
+
+- `python scripts/lint_py.py`
+
+The linter includes tests and repository scripts while excluding virtual
+environments, generated output, and the `external/` submodule tree.
+
+To gate a build on both shader and Python lint:
+
+- `python build.py --lint-shaders --lint-python`
 
 ## Usage
 

@@ -1,0 +1,195 @@
+"""Tests for filter, RF, and timing data generation."""
+
+import copy
+from fractions import Fraction
+import json
+import math
+from pathlib import Path
+import tempfile
+import unittest
+from unittest import mock
+
+from scripts import generate_filter_taps as filters
+from scripts import generate_timing_profiles as timing
+from scripts import rf_taps
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class FilterGeneratorTests(unittest.TestCase):
+    """Check filter calculations and their source input validation."""
+
+    def test_numeric_expressions_reject_code_and_unsupported_operators(self):
+        """Only supported arithmetic is accepted in shader constants."""
+        self.assertEqual(filters._number_expression("-(2 + 6) / 4"), -2)
+        for expression in ("2 ** 3", "True", "float(1)", "a + 1"):
+            with self.subTest(expression=expression), self.assertRaises(ValueError):
+                filters._number_expression(expression)
+
+    def test_parameter_validation_and_duplicate_constants(self):
+        """Parameter ranges and unique constant declarations are validated."""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "parameters.inc"
+            path.write_text(
+                '#pragma parameter GAIN "Gain" 2.0 0.0 4.0 0.5\n'
+                'const float LIMIT = 2.0 * 4.0;\n',
+                encoding="utf-8",
+            )
+            self.assertEqual(filters._parameter(path, "GAIN"), (0.0, 4.0))
+            self.assertEqual(filters._constant(path, "LIMIT"), 8.0)
+            path.write_text(
+                '#pragma parameter GAIN "Gain" 5.0 0.0 4.0 0.5\n'
+                'const float LIMIT = 1.0;\nconst float LIMIT = 2.0;\n',
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "Invalid GAIN"):
+                filters._parameter(path, "GAIN")
+            with self.assertRaisesRegex(ValueError, "Expected one LIMIT"):
+                filters._constant(path, "LIMIT")
+
+    def test_gaussian_and_kaiser_design_bounds(self):
+        """Reference filter designs use bounded physically meaningful inputs."""
+        sigma = filters._sigma(1_000_000, 3)
+        self.assertAlmostEqual(sigma, math.sqrt(0.3 * math.log(10)) / (2 * math.pi * 1_000_000))
+        taps = filters._gaussian_taps(sigma, 32_000_000, 0.01)
+        self.assertEqual(taps, 27)
+        self.assertEqual(filters._kaiser_taps(32_000_000, 1_000_000, 40), 73)
+        self.assertEqual(filters._butterworth_taps(
+            1_000_000, 0, 32_000_000, 0.01, 1e-6,
+            guarded_sigma=True, clamp_cutoff=False,
+        ), 1)
+        with self.assertRaises(ValueError):
+            filters._sigma(0, 3)
+        with self.assertRaises(ValueError):
+            filters._kaiser_taps(32_000_000, 0, 40)
+        with self.assertRaises(ValueError):
+            filters._butterworth_taps(
+                17_000_000, 3, 32_000_000, 0.01, 1e-6,
+                guarded_sigma=False, clamp_cutoff=False,
+            )
+
+    def test_hilbert_coefficients_are_antisymmetric(self):
+        """The generated Hilbert kernel has odd symmetry."""
+        coeffs = filters._iq_hilbert_coefficients(0.01)
+        self.assertGreater(len(coeffs), 2)
+        self.assertNotIn(0, coeffs)
+        for offset, coefficient in coeffs.items():
+            self.assertAlmostEqual(coefficient, -coeffs[-offset])
+
+    def test_generator_writes_only_to_selected_output_and_is_stable(self):
+        """Generator output is confined to the requested directory and unchanged on reruns."""
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "output"
+            fake_rf = ({"rf-taps.inc": "rf\n", "rf-cheb-taps.inc": "cheb\n"}, {"taps": 1})
+            with mock.patch.object(filters, "render_rf_taps", return_value=fake_rf):
+                filters.generate_filter_taps(ROOT, output)
+                files = {path.name: path.read_bytes() for path in output.iterdir()}
+                with mock.patch.object(Path, "write_text", side_effect=AssertionError("unchanged output rewritten")):
+                    filters.generate_filter_taps(ROOT, output)
+            self.assertEqual(set(files), {"filter-taps.inc", "rf-taps.inc", "rf-cheb-taps.inc"})
+            self.assertEqual((output / "rf-taps.inc").read_bytes(), b"rf\n")
+
+
+class RfGeneratorTests(unittest.TestCase):
+    """Check RF filter symmetry, normalization, and signal behavior."""
+
+    def test_hamming_tables_have_unit_carrier_gain_and_zero_vsb_shelf(self):
+        """RF kernels preserve carrier gain and VSB omits the consumer shelf."""
+        radius, tables, _ = rf_taps.hamming_tables(16.0)
+        self.assertGreater(radius, 0)
+        for receiver, consumer, vsb in tables:
+            for kind in (receiver, consumer, vsb):
+                gain = kind[0][0].real + 2 * sum(base.real for base, _ in kind[1:])
+                self.assertAlmostEqual(gain, 1.0, places=12)
+            self.assertTrue(all(shelf == 0j for _, shelf in vsb))
+        with self.assertRaisesRegex(ValueError, "Invalid RF region"):
+            rf_taps.hamming_tables(4.0)
+
+    def test_hamming_kernel_conjugate_symmetry(self):
+        """Complex RF taps have even real and odd imaginary parts."""
+        region = rf_taps.RF_REGION_SETS[0]
+        for vsb in (False, True):
+            positive = rf_taps.hamming_kernel(3, region, 16.0, vsb)
+            negative = rf_taps.hamming_kernel(-3, region, 16.0, vsb)
+            for plus, minus in zip(positive, negative):
+                self.assertAlmostEqual(plus.real, minus.real)
+                self.assertAlmostEqual(plus.imag, -minus.imag)
+
+    def test_chebyshev_sections_are_stable_and_normalized(self):
+        """Chebyshev sections have stable poles and unit DC response."""
+        sections = rf_taps.chebyshev_edge(0.5, 16.0)
+        self.assertTrue(sections)
+        self.assertAlmostEqual(abs(rf_taps._cascade_gain(sections, 0)), 1.0, places=10)
+        for _, _, _, a1, a2 in sections:
+            roots = ((-a1 + complex(a1 * a1 - 4 * a2) ** 0.5) / 2,
+                     (-a1 - complex(a1 * a1 - 4 * a2) ** 0.5) / 2)
+            self.assertTrue(all(abs(root) < 1 for root in roots))
+
+    def test_response_and_group_delay_of_delayed_impulse(self):
+        """A delayed unit impulse has flat magnitude and the expected delay."""
+        taps = [0j, 0j, 1 + 0j]
+        self.assertAlmostEqual(abs(rf_taps.response(taps, 0.7)), 1.0)
+        self.assertAlmostEqual(rf_taps.group_delay(taps, 0.7), 2.0, places=8)
+        self.assertEqual(rf_taps.apply_equalizer(taps, []), taps)
+
+    def test_chebyshev_impulse_has_normalized_carrier_and_stopband_rejection(self):
+        """A representative RF design rejects the stopband and preserves the carrier."""
+        region = rf_taps.RF_REGION_SETS[0]
+        base, shelf = rf_taps.chebyshev_impulse(region, 16, 1024)
+        self.assertAlmostEqual(abs(rf_taps.response(base, 0)), 1.0, places=8)
+        self.assertAlmostEqual(abs(rf_taps.response(shelf, 0)), 0.0, places=8)
+        self.assertLess(rf_taps.stopband_peak(base, region, 16, points=128), 0.01)
+
+
+class TimingGeneratorTests(unittest.TestCase):
+    """Check validation against the timing profile source of truth."""
+
+    @classmethod
+    def setUpClass(cls):
+        """Load the catalog used by the build."""
+        cls.data = json.loads((ROOT / "presetdata" / "timing-profiles.json").read_text(encoding="utf-8"))
+
+    def test_catalog_generates_all_expected_runtime_includes(self):
+        """Validated timing catalog generation is deterministic and does not mutate input."""
+        before = copy.deepcopy(self.data)
+        source, parts = timing.generate_source_parts(self.data)
+        self.assertEqual(self.data, before)
+        self.assertTrue(source)
+        self.assertTrue(parts)
+        self.assertTrue(all(name.endswith(".inc") and text for name, text in parts.items()))
+        with tempfile.TemporaryDirectory() as directory:
+            timing.generate_timing_profiles(ROOT, directory)
+            written = {path.name: path.read_text(encoding="utf-8") for path in Path(directory).iterdir()}
+        self.assertEqual(written, parts)
+
+    def test_duplicate_profile_id_and_invalid_clock_are_rejected(self):
+        """Duplicate profile IDs and nonpositive line lengths are invalid."""
+        duplicate = copy.deepcopy(self.data)
+        duplicate["profiles"][1]["id"] = duplicate["profiles"][0]["id"]
+        with self.assertRaisesRegex(ValueError, "duplicate profile ID"):
+            timing.generate_source(duplicate)
+        invalid = copy.deepcopy(self.data)
+        invalid["profiles"][0]["modes"][0]["clocks_per_line"] = 0
+        with self.assertRaisesRegex(ValueError, "Invalid clocks_per_line"):
+            timing.generate_source(invalid)
+
+    def test_invalid_line_override_contradicting_field_clocks_is_rejected(self):
+        """Per-line clock overrides must agree with the catalog field duration."""
+        data = copy.deepcopy(self.data)
+        mode = data["profiles"][0]["modes"][0]
+        override = mode["line_overrides"][0]
+        override["clocks"] += 1
+        with self.assertRaisesRegex(ValueError, "contradict field clocks"):
+            timing.generate_source(data)
+
+    def test_rational_clock_bounds_and_bool_rejection(self):
+        """Field clocks preserve exact ratios and enforce shader precision bounds."""
+        self.assertEqual(timing._field_clocks([6, 4], "field"), Fraction(3, 2))
+        for value in (True, 0, [1, 0], [1, 2 ** 20 + 1], 2 ** 52):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                timing._field_clocks(value, "field")
+
+
+if __name__ == "__main__":
+    unittest.main()

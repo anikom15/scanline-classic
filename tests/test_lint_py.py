@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.lint_py import iter_python_files, lint_python_file
+from scripts.lint_py import iter_python_files, lint_python_file, main
 
 
 class LintPyTests(unittest.TestCase):
@@ -53,6 +53,27 @@ class LintPyTests(unittest.TestCase):
             issues = lint_python_file(path)
 
             self.assertEqual(issues, [])
+
+    def test_invalid_syntax_reports_the_source_line(self):
+        """Syntax errors are findings rather than uncaught exceptions."""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "broken.py"
+            path.write_text('"""Module."""\ndef broken(:\n', encoding="utf-8")
+            issues = lint_python_file(path)
+        self.assertEqual(len(issues), 1)
+        self.assertEqual(issues[0].line, 2)
+        self.assertIn("syntax error", issues[0].message)
+
+    def test_main_reports_failure_and_honors_exclusion(self):
+        """CLI status reflects findings and excludes the named directory."""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "valid.py").write_text('"""Module."""\n', encoding="utf-8")
+            ignored = root / "ignored"
+            ignored.mkdir()
+            (ignored / "bad.py").write_text("value = 1\n", encoding="utf-8")
+            self.assertEqual(main([str(root)]), 1)
+            self.assertEqual(main([str(root), "--exclude-dir", "ignored"]), 0)
 
 
 if __name__ == "__main__":

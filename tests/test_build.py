@@ -1,0 +1,166 @@
+"""Tests for full and trimmed distribution build workflows."""
+
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest import mock
+
+import build
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("build_trim", ROOT / "build-trim.py")
+build_trim = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(build_trim)
+
+
+class BuildTests(unittest.TestCase):
+    """Test isolated build preparation, normalization, and orchestration."""
+
+    def test_prepare_out_copies_sources_without_ide_prototypes(self):
+        """Only runtime shader sources and requested top-level files are copied."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            include = root / "shaders" / "include"
+            include.mkdir(parents=True)
+            (include / "filter-taps.inc").write_text("prototype", encoding="utf-8")
+            (include / "runtime.inc").write_text("runtime", encoding="utf-8")
+            (root / "README.md").write_text("readme", encoding="utf-8")
+            out = root / "out"
+            out.mkdir()
+            (out / "stale").write_text("stale", encoding="utf-8")
+            with mock.patch.multiple(build, ROOT=str(root), OUT=str(out),
+                                     PRESETS_OUT=str(out / "presets"),
+                                     top_files=["README.md"], top_dirs=["shaders"]):
+                build.prepare_out_folder()
+            self.assertTrue((out / "presets").is_dir())
+            self.assertFalse((out / "stale").exists())
+            self.assertFalse((out / "shaders" / "include" / "filter-taps.inc").exists())
+            self.assertEqual((out / "shaders" / "include" / "runtime.inc").read_text(), "runtime")
+            self.assertEqual((out / "README.md").read_text(), "readme")
+
+    def test_normalize_preset_paths_and_final_scale_only(self):
+        """Normalize legacy references without removing earlier-pass scaling."""
+        with tempfile.TemporaryDirectory() as directory:
+            preset = Path(directory) / "example.slangp"
+            preset.write_text(
+                "shaders = 2\nshader0 = ../../../shaders/a.slang\n"
+                "scale_type0 = source\nscale_type1 = viewport\nscale_type_x1 = source\n",
+                encoding="utf-8",
+            )
+            with mock.patch.object(build, "PRESETS_OUT", directory):
+                build.normalize_flat_preset_paths()
+            text = preset.read_text(encoding="utf-8")
+            self.assertIn("shader0 = ..\\..\\shaders/a.slang", text)
+            self.assertIn("scale_type0 = source", text)
+            self.assertNotIn("scale_type1 =", text)
+            self.assertNotIn("scale_type_x1 =", text)
+
+    def test_run_presetgen_uses_each_input_and_staged_generated_shaders(self):
+        """Each JSON input is passed to PresetGen with a staged shader tree."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            data = root / "presetdata"
+            (data / "input" / "nested").mkdir(parents=True)
+            (data / "input" / "one.json").write_text("{}", encoding="utf-8")
+            (data / "input" / "nested" / "two.JSON").write_text("{}", encoding="utf-8")
+            (data / "presetgen.json").write_text(
+                json.dumps({"pipeline_root": "pipelines", "parameter_root": "params"}),
+                encoding="utf-8",
+            )
+            out = root / "out"
+            (out / "shaders").mkdir(parents=True)
+            (out / "shaders" / "generated.inc").write_text("generated", encoding="utf-8")
+            captured = []
+
+            def run(command, check):
+                """Inspect the staged configuration while its temporary directory exists."""
+                self.assertTrue(check)
+                config = json.loads(Path(command[command.index("--config") + 1]).read_text())
+                self.assertEqual((Path(config["root_path"]) / "generated.inc").read_text(), "generated")
+                self.assertEqual(config["pipeline_root"], str(data / "pipelines"))
+                captured.append(Path(command[command.index("--input") + 1]).name)
+
+            with mock.patch.multiple(build, ROOT=str(root), OUT=str(out), PRESETDATA=str(data)), \
+                 mock.patch.object(build, "get_python_executable", return_value="python"), \
+                 mock.patch.object(build.subprocess, "run", side_effect=run):
+                build.run_presetgen(jobs=1)
+            self.assertCountEqual(captured, ["one.json", "two.JSON"])
+
+    def test_build_rejects_strict_structure_without_shader_lint(self):
+        """Invalid lint combinations fail before output is modified."""
+        with mock.patch.object(build.sys, "argv", ["build.py", "--strict-structure"]), \
+             mock.patch.object(build, "prepare_out_folder") as prepare, \
+             self.assertRaises(SystemExit) as caught:
+            build.main()
+        self.assertEqual(caught.exception.code, 2)
+        prepare.assert_not_called()
+
+    def test_lint_subprocess_failure_stops_build(self):
+        """A failing linter must not be reported as a successful build."""
+        with mock.patch.object(build, "get_python_executable", return_value="python"), \
+             mock.patch.object(build.subprocess, "run", side_effect=subprocess.CalledProcessError(1, "lint")), \
+             self.assertRaises(SystemExit) as caught:
+            build.run_python_lint()
+        self.assertEqual(caught.exception.code, 1)
+
+
+class TrimBuildTests(unittest.TestCase):
+    """Test trim rules and the resulting isolated distribution."""
+
+    def test_trim_rules_keep_examples_and_apply_patterns(self):
+        """Rule matches cannot remove documented example presets."""
+        with tempfile.TemporaryDirectory() as directory:
+            rules_path = Path(directory) / "rules.txt"
+            rules_path.write_text("# comment\n\n*\n", encoding="utf-8")
+            rules = build_trim.load_trim_rules(rules_path)
+        self.assertEqual(rules, ["*"])
+        for name in ("sfc.slangp", "snes-rgb.slangp", "aaa-generic.slangp"):
+            self.assertFalse(build_trim.should_remove_preset(Path(name), rules))
+        self.assertTrue(build_trim.should_remove_preset(Path("psx.slangp"), rules))
+
+    def test_copy_and_trim_preserves_source_and_rewrites_presets(self):
+        """Trimming removes selected assets only from the copied distribution."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            out = root / "out"
+            preset_dir = out / "presets" / "consumer"
+            preset_dir.mkdir(parents=True)
+            (preset_dir / "sfc.slangp").write_text("image = mask.png\n", encoding="utf-8")
+            (preset_dir / "psx.slangp").write_text("image = mask.png\n", encoding="utf-8")
+            (out / "doc").mkdir()
+            (out / "doc" / "PARAMETERS.md").write_text("keep", encoding="utf-8")
+            (out / "doc" / "other.md").write_text("remove", encoding="utf-8")
+            (out / "share").mkdir()
+            (out / "share" / "mask.png").write_bytes(b"png")
+            (out / "share" / "mask.jpg").write_bytes(b"jpg")
+            rules = root / "rules.txt"
+            rules.write_text("psx*\n", encoding="utf-8")
+            trimmed = root / "trimmed"
+            with mock.patch.multiple(build_trim, OUT=out, OUT_TRIM=trimmed, TRIM_RULES_FILE=rules):
+                build_trim.copy_and_trim()
+            self.assertEqual((preset_dir / "sfc.slangp").read_text(), "image = mask.png\n")
+            self.assertTrue((preset_dir / "psx.slangp").exists())
+            self.assertEqual((trimmed / "presets" / "consumer" / "sfc.slangp").read_text(),
+                             "image = mask.jpg\n")
+            self.assertFalse((trimmed / "presets" / "consumer" / "psx.slangp").exists())
+            self.assertFalse((trimmed / "share" / "mask.png").exists())
+            self.assertTrue((trimmed / "share" / "mask.jpg").exists())
+            self.assertTrue((trimmed / "doc" / "PARAMETERS.md").exists())
+            self.assertFalse((trimmed / "doc" / "other.md").exists())
+
+    def test_missing_source_exits_with_failure(self):
+        """A trim build with no full distribution exits nonzero."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with mock.patch.multiple(build_trim, OUT=root / "missing", OUT_TRIM=root / "trimmed"), \
+                 self.assertRaises(SystemExit) as caught:
+                build_trim.copy_and_trim()
+        self.assertEqual(caught.exception.code, 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

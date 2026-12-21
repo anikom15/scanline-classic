@@ -1,0 +1,12 @@
+{
+  "preset_dir": "../out/presets",
+  "timeout_seconds": 120,
+  "systems": {
+    "sfc": {
+      "presets": ["consumer/sfc*", "professional/sfc*", "arcade/nss.slangp"]
+    },
+    "psx": {
+      "presets": ["hdtv/psx*", "professional/psx*"]
+    }
+  }
+}

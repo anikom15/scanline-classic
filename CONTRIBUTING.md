@@ -33,6 +33,7 @@ Generated output folders are:
 
 ```bash
 python -m pip install -r external/presetgen/requirements.txt
+python -m pip install -r tools/requirements.txt
 ```
 
 ### Optional
@@ -90,13 +91,90 @@ CI uses Python `unittest` discovery from the repository root:
 python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-The current `tests/` tree contains no Python `test_*.py` files, so this command
-exits with status 5 (`NO TESTS RAN`) and CI does not reach the build step. When
-adding tests, use focused regressions for observable behavior and meaningful
+When adding tests, use focused regressions for observable behavior and meaningful
 edge cases; prefer independent expected values over generated output as the
 oracle, and avoid source-text assertions. Timing expectations should be derived
 from `presetdata/timing-profiles.json`. Do not treat CPU-side shader
 compatibility checks as GPU validation.
+
+### RetroArch preset compilation
+
+Build first with `python build.py`. Copy `.vscode/retroarch.example.json` to
+`.vscode/retroarch.local.json` and replace the example paths. Configure both
+stable and nightly RetroArch executables, a Vulkan cfg, and on Windows a D3D12
+cfg. Cores and content are shared between the two releases. The local file
+contains only executable, cfg, core, and content paths. Add a local system for
+each core/content pair available on the machine.
+
+The shared `.vscode/retroarch.json` contains `preset_dir`, `timeout_seconds`,
+and system `presets` patterns. Patterns match paths relative to `preset_dir`,
+using case-sensitive shell-style wildcards (`*` also matches directory
+separators). An unmapped system-specific preset is warned about and skipped; a
+preset matching multiple systems is an error. A preset mapped to a system not
+configured locally is also warned about and skipped. Generic
+`aaa-generic-*.slangp` presets automatically run on every locally configured
+system, including systems without portable mappings. Portable mappings can
+include systems that are not configured locally.
+
+Relative paths are resolved against their respective JSON file, not the current
+directory. Use `--config PATH` to select a different local file and
+`--portable-config PATH` to select a different portable file. To upgrade an
+older local configuration, move its `preset_dir`, `timeout_seconds`, and each
+system's `presets` patterns into the portable file; these fields are rejected
+in the local file so they cannot be silently ignored.
+
+For rapid development, select one system and, optionally, one preset:
+
+```bash
+python tests/harness/compile-retroarch.py --system sfc --release stable --driver vulkan
+python tests/harness/compile-retroarch.py --system sfc --preset consumer/sfc_snes.slangp --release stable --driver vulkan
+```
+
+An unmapped preset can be run by explicitly providing both `--preset` and
+`--system`. Selectors can be repeated, and `--preset` requires an exact path
+relative to `preset_dir`. Both releases, the platform's required cfg files, and
+every configured system are validated even when running a subset.
+
+Add `--dry-run` to list the cases that would run, including for the full matrix:
+
+```bash
+python tests/harness/compile-retroarch.py --system sfc --release stable --driver vulkan --dry-run
+```
+
+Dry runs perform the same configuration and selection validation and report
+mapping warnings, but do not launch RetroArch, compile shaders, or create logs.
+A successful dry run exits with code 0; configuration and selection errors
+return code 3.
+
+Before committing, consider running the full matrix from the repository root:
+
+```bash
+python tests/harness/compile-retroarch.py
+```
+
+The **Compile Scanline Classic presets** VS Code task runs the full matrix.
+Resolve mapping warnings first for complete coverage; warnings do not cause a
+failure status.
+
+Each case starts a separate RetroArch process, passes the preset explicitly,
+and uses the selected cfg with a temporary override for the video driver,
+shader enablement, and disabling config saves. Each case gets an empty temporary
+RetroArch shader cache so an earlier run cannot substitute cached compilation
+results. Use cfg files appropriate for automated startup with the selected
+cores and content. RetroArch and cores may still write saves or other data
+according to those cfg files; use dedicated test configurations and content if
+isolation is required. The harness stops only the process it started.
+
+A pass requires RetroArch's log to report successful application of the
+requested preset, the requested driver, and content startup. The log checks
+currently require English RetroArch messages and an enabled audio driver that
+emits the debug startup marker. Errors, early exits, missing success markers,
+and timeouts do not pass. Logs are retained under `out/retroarch-test-logs/`;
+copy them elsewhere if needed before running `build.py`, which replaces `out/`.
+The exit code is 0 for all passes, 1 for RetroArch-reported errors or a fallback
+to the stock shader, 2 for timeouts, and 3 for configuration or process errors.
+If several outcomes occur, the highest applicable code is returned. The harness
+does not verify rendered output or visual correctness.
 
 Python functions and methods in the root scripts, `scripts/`, and `tools/`
 require nonempty docstrings, including nested and asynchronous functions;
@@ -175,6 +253,7 @@ python build-trim.py
 
 Current CI lint gate (`.github/workflows/shader-lint.yml`) runs:
 
+- Python docstring and syntax lint: `python scripts/lint_py.py`
 - Python unittest discovery: `python -m unittest discover -s tests -p "test_*.py"`
 - Default: `python build.py --lint-shaders --jobs 1`
 - Strict for pushes to `master` and PRs targeting `master`:

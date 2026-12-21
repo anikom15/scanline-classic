@@ -1,0 +1,407 @@
+"""Focused tests for the RetroArch compilation harness."""
+
+import importlib.util
+import contextlib
+import io
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest import mock
+
+
+HARNESS_PATH = Path(__file__).parent / "harness" / "compile-retroarch.py"
+SPEC = importlib.util.spec_from_file_location("compile_retroarch", HARNESS_PATH)
+harness = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(harness)
+
+
+class RetroArchHarnessTests(unittest.TestCase):
+    """Test RetroArch preset compilation harness behavior."""
+
+    def setUp(self):
+        """Create isolated preset and executable fixtures."""
+
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.preset_dir = self.root / "presets"
+        self.preset_dir.mkdir()
+        self.preset = self.preset_dir / "sfc.slangp"
+        self.preset.touch()
+        for name in ("stable", "nightly", "vulkan", "d3d12", "core", "content"):
+            (self.root / name).touch()
+        self.config = {
+            "retroarch": {"stable": "stable", "nightly": "nightly"},
+            "drivers": {"vulkan": "vulkan", "d3d12": "d3d12"},
+            "systems": {"sfc": {"core": "core", "content": "content"}},
+        }
+        self.portable = {
+            "preset_dir": "../presets",
+            "systems": {"sfc": {"presets": ["sfc*"]}},
+        }
+        self.config_path = self.root / "config.json"
+        self.portable_dir = self.root / "portable"
+        self.portable_dir.mkdir()
+        self.portable_path = self.portable_dir / "config.json"
+        self.args = ["--config", str(self.config_path), "--portable-config", str(self.portable_path)]
+
+    def load(self):
+        """Write and load the test configuration."""
+
+        self.load_config_file()
+        return harness.load_config(self.config_path, self.portable_path)
+
+    def test_matrix_assignments_and_relative_paths(self):
+        """Resolve releases, drivers, systems, and presets correctly."""
+
+        releases, drivers, systems, assignments, timeout = self.load()
+        self.assertEqual(set(releases), {"stable", "nightly"})
+        self.assertIn("vulkan", drivers)
+        self.assertEqual(systems["sfc"]["content"], self.root / "content")
+        self.assertEqual(assignments, [("sfc.slangp", self.preset, "sfc")])
+        self.assertEqual(timeout, 120)
+
+    def test_portable_mapping_for_unconfigured_system_is_skipped(self):
+        """A shared mapping does not require every system to be installed locally."""
+        (self.preset_dir / "psx.slangp").touch()
+        self.portable["systems"]["psx"] = {"presets": ["psx*"]}
+        self.load_config_file()
+        output, stderr = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(stderr), \
+             mock.patch.object(harness, "run_case") as run:
+            result = harness.main(self.args + ["--dry-run", "--release", "stable", "--driver", "vulkan"])
+        self.assertEqual(result, 0)
+        self.assertIn("maps to system psx, which is not configured locally", stderr.getvalue())
+        self.assertEqual(output.getvalue().splitlines(), [
+            "PLAN: stable / vulkan / sfc / sfc.slangp",
+            "Dry run: 1 cases; RetroArch was not launched.",
+        ])
+        run.assert_not_called()
+
+    def test_legacy_local_portable_settings_are_rejected(self):
+        """Require old local mappings and settings to be moved rather than ignored."""
+        for key, value in (("preset_dir", "presets"), ("timeout_seconds", 30)):
+            with self.subTest(key=key):
+                self.config[key] = value
+                with self.assertRaisesRegex(ValueError, "move .* from local to portable"):
+                    self.load()
+                del self.config[key]
+        self.config["systems"]["sfc"]["presets"] = ["sfc*"]
+        with self.assertRaisesRegex(ValueError, r"move systems\.sfc\.presets from local to portable"):
+            self.load()
+
+    def test_invalid_portable_mapping_is_rejected_even_without_local_system(self):
+        """Validate all shared mappings, including systems not installed locally."""
+        self.portable["systems"]["psx"] = {"presets": [""]}
+        with self.assertRaisesRegex(ValueError, r"portable systems\.psx\.presets"):
+            self.load()
+
+    def test_unmatched_presets_warn_without_blocking_mapped_presets(self):
+        """Report unassigned presets but run the configured cases."""
+        unmatched = self.preset_dir / "unmatched.slangp"
+        unmatched.touch()
+        self.load_config_file()
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr), \
+             mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness, "run_case", return_value=("PASS", [])) as run:
+            result = harness.main(self.args + ["--release", "stable", "--driver", "vulkan"])
+        self.assertEqual(result, 0)
+        self.assertIn("WARNING", stderr.getvalue())
+        self.assertIn("unmatched.slangp", stderr.getvalue())
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(run.call_args.args[4], self.preset)
+
+    def load_config_file(self):
+        """Write the current configurations without validating them."""
+        self.config_path.write_text(json.dumps(self.config), encoding="utf-8")
+        self.portable_path.write_text(json.dumps(self.portable), encoding="utf-8")
+
+    def test_unmapped_preset_can_run_with_explicit_system(self):
+        """Use an explicitly selected system to test an otherwise unmapped preset."""
+        unmapped = self.preset_dir / "unmapped.slangp"
+        unmapped.touch()
+        self.load_config_file()
+        args = self.args + ["--release", "stable", "--driver", "vulkan", "--preset", "unmapped.slangp"]
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr), \
+             mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness, "run_case", return_value=("PASS", [])) as run:
+            self.assertEqual(harness.main(args), 3)
+            self.assertIn("--system", stderr.getvalue())
+            self.assertEqual(harness.main(args + ["--system", "sfc"]), 0)
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(run.call_args.args[3]["core"], self.root / "core")
+        self.assertEqual(run.call_args.args[4], unmapped)
+
+    def test_no_runnable_presets_is_an_error(self):
+        """Do not report success when every preset is unmapped."""
+        self.portable["systems"]["sfc"]["presets"] = []
+        self.load_config_file()
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr), \
+             mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness, "run_case") as run:
+            result = harness.main(self.args)
+        self.assertEqual(result, 3)
+        self.assertIn("WARNING", stderr.getvalue())
+        self.assertIn("selection contains no presets", stderr.getvalue())
+        run.assert_not_called()
+
+    def test_dry_run_previews_full_matrix_without_running_or_creating_logs(self):
+        """List every selected case without launching RetroArch or creating logs."""
+        generic = self.preset_dir / "aaa-generic-rgb.slangp"
+        generic.touch()
+        self.config["systems"]["psx"] = {"core": "core", "content": "content"}
+        self.load_config_file()
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), \
+             mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness.sys, "platform", "win32"), \
+             mock.patch.object(harness, "run_case") as run, \
+             mock.patch.object(harness.subprocess, "Popen") as process:
+            result = harness.main(self.args + ["--dry-run"])
+        self.assertEqual(result, 0)
+        expected = {
+            f"PLAN: {release} / {driver} / {system} / {preset}"
+            for release in ("stable", "nightly")
+            for driver in ("vulkan", "d3d12")
+            for system, preset in (("sfc", "sfc.slangp"), ("sfc", generic.name), ("psx", generic.name))
+        }
+        lines = output.getvalue().splitlines()
+        self.assertCountEqual(lines[:-1], expected)
+        self.assertEqual(lines[-1], "Dry run: 12 cases; RetroArch was not launched.")
+        run.assert_not_called()
+        process.assert_not_called()
+        self.assertFalse((self.root / "out").exists())
+
+    def test_dry_run_honors_focused_unmapped_selection_and_reports_warnings(self):
+        """Preview an explicitly selected unmapped preset on the requested system."""
+        (self.preset_dir / "unmapped.slangp").touch()
+        self.load_config_file()
+        output, stderr = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(stderr), \
+             mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness, "run_case") as run:
+            result = harness.main(self.args + [
+                "--dry-run", "--release", "stable",
+                "--driver", "vulkan", "--system", "sfc", "--preset", "unmapped.slangp",
+            ])
+        self.assertEqual(result, 0)
+        self.assertEqual(output.getvalue().splitlines(), [
+            "PLAN: stable / vulkan / sfc / unmapped.slangp",
+            "Dry run: 1 cases; RetroArch was not launched.",
+        ])
+        self.assertIn("WARNING: preset unmapped.slangp", stderr.getvalue())
+        self.assertFalse((self.root / "out").exists())
+        run.assert_not_called()
+
+    def test_dry_run_rejects_invalid_or_empty_selection(self):
+        """Preserve normal selection errors when previewing."""
+        self.load_config_file()
+        for extra, message in (
+            (["--system", "missing"], "unknown system"),
+            (["--preset", "missing.slangp"], "unknown preset"),
+        ):
+            stderr = io.StringIO()
+            with self.subTest(extra=extra), contextlib.redirect_stderr(stderr), \
+                 mock.patch.object(harness, "run_case") as run:
+                result = harness.main(self.args + ["--dry-run"] + extra)
+            self.assertEqual(result, 3)
+            self.assertIn(message, stderr.getvalue())
+            run.assert_not_called()
+        self.portable["systems"]["sfc"]["presets"] = []
+        self.load_config_file()
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr), mock.patch.object(harness, "run_case") as run:
+            result = harness.main(self.args + ["--dry-run"])
+        self.assertEqual(result, 3)
+        self.assertIn("selection contains no presets", stderr.getvalue())
+        run.assert_not_called()
+
+    def test_generic_presets_run_on_every_system_and_support_focus(self):
+        """Generic presets run once per system, including systems without mappings."""
+        generic = self.preset_dir / "aaa-generic-rgb.slangp"
+        generic.touch()
+        (self.root / "other-core").touch()
+        (self.root / "other-content").touch()
+        self.portable["systems"]["sfc"]["presets"] = ["*"]
+        self.config["systems"]["psx"] = {"core": "other-core", "content": "other-content"}
+        self.load_config_file()
+        args = self.args
+        with mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness.sys, "platform", "win32"), \
+             mock.patch.object(harness, "run_case", return_value=("PASS", [])) as run:
+            self.assertEqual(harness.main(args), 0)
+            generic_cases = {
+                (call.args[0].name, call.args[2], call.args[3]["core"].name)
+                for call in run.call_args_list if call.args[4] == generic
+            }
+            self.assertEqual(generic_cases, {
+                (release, driver, core)
+                for release in ("stable", "nightly")
+                for driver in ("vulkan", "d3d12")
+                for core in ("core", "other-core")
+            })
+            self.assertEqual(run.call_count, 12)
+            run.reset_mock()
+            focused = args + ["--release", "stable", "--driver", "vulkan"]
+            self.portable["systems"]["psx"] = {"presets": ["aaa-generic*"]}
+            self.load_config_file()
+            self.assertEqual(harness.main(focused + ["--preset", generic.name]), 0)
+            self.assertEqual(run.call_count, 2)
+            run.reset_mock()
+            self.assertEqual(harness.main(focused + ["--system", "psx", "--preset", generic.name]), 0)
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(run.call_args.args[3]["core"], self.root / "other-core")
+            self.assertEqual(run.call_args.args[4], generic)
+            run.reset_mock()
+            self.assertEqual(harness.main(focused + ["--system", "sfc"]), 0)
+            self.assertCountEqual([call.args[4] for call in run.call_args_list], [generic, self.preset])
+            run.reset_mock()
+            self.assertEqual(harness.main(focused + ["--preset", self.preset.name]), 0)
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(run.call_args.args[4], self.preset)
+
+    def test_ambiguous_system_specific_preset_is_rejected(self):
+        """Report non-generic presets that match multiple systems."""
+        self.portable["systems"]["sfc"]["presets"] = ["*"]
+        self.portable["systems"]["other"] = self.portable["systems"]["sfc"].copy()
+        with self.assertRaisesRegex(ValueError, "matched: sfc, other"):
+            self.load()
+
+    def test_log_requires_requested_preset_driver_and_content(self):
+        """Require preset application, driver initialization, and audio startup."""
+
+        text = (
+            f'[INFO] [Shaders] Applying shader: "{self.preset}".\n'
+            '[INFO] [Vulkan] Initialized.\n'
+            '[DEBUG] [Audio] Started audio driver "xaudio".\n'
+        )
+        self.assertEqual(harness.inspect_log(text, "vulkan", self.preset), ([], True))
+        self.assertFalse(harness.inspect_log(text, "d3d12", self.preset)[1])
+        self.assertFalse(harness.inspect_log(text, "vulkan", self.root / "other.slangp")[1])
+        self.assertFalse(harness.inspect_log(text.replace("[DEBUG]", "[INFO]"), "vulkan", self.preset)[1])
+        errors, _ = harness.inspect_log(text + "[ERROR] [Shaders] Failed.\n", "vulkan", self.preset)
+        self.assertEqual(errors, ["[ERROR] [Shaders] Failed."])
+
+    def test_run_case_uses_requested_inputs_and_prioritizes_final_errors(self):
+        """Pass requested inputs and prioritize final shader errors."""
+
+        log_path = self.root / "case.log"
+        process = mock.Mock()
+        process.poll.side_effect = [None, None]
+
+        def start(command, cwd):
+            """Start the mocked process and create its initial log."""
+
+            self.assertEqual(cwd, self.root)
+            self.assertEqual(command[command.index("--set-shader") + 1], str(self.preset))
+            self.assertEqual(command[command.index("--config") + 1], str(self.root / "vulkan"))
+            self.assertEqual(command[command.index("-L") + 1:], [str(self.root / "core"), str(self.root / "content")])
+            override = Path(command[command.index("--appendconfig") + 1]).read_text()
+            self.assertIn('video_driver = "vulkan"', override)
+            self.assertIn('config_save_on_exit = "false"', override)
+            log_path.write_text(
+                f'[Shaders] Applying shader: "{self.preset}".\n'
+                '[Vulkan] Initialized.\n'
+                '[DEBUG] [Audio] Started audio driver "test".\n',
+                encoding="utf-8",
+            )
+            return process
+
+        def finish(timeout):
+            """Append a final compile error after the mock process exits."""
+
+            with log_path.open("a", encoding="utf-8") as stream:
+                stream.write("[ERROR] [Slang] Compile failed.\n")
+
+        process.wait.side_effect = finish
+        with mock.patch.object(harness.subprocess, "Popen", side_effect=start):
+            result, errors = harness.run_case(
+                self.root / "stable", self.root / "vulkan", "vulkan",
+                {"core": self.root / "core", "content": self.root / "content"},
+                self.preset, 1, log_path,
+            )
+        self.assertEqual(result, "FAIL")
+        self.assertEqual(errors, ["[ERROR] [Slang] Compile failed."])
+        process.terminate.assert_called_once()
+
+    def test_timeout_terminates_only_the_launched_process(self):
+        """Terminate the launched process after a timeout."""
+
+        process = mock.Mock()
+        process.poll.return_value = None
+        process.wait.side_effect = [subprocess.TimeoutExpired("retroarch", 5), None]
+        with mock.patch.object(harness.subprocess, "Popen", return_value=process):
+            result, _ = harness.run_case(
+                self.root / "stable", self.root / "vulkan", "vulkan",
+                {"core": self.root / "core", "content": self.root / "content"},
+                self.preset, 0, self.root / "missing.log",
+            )
+        self.assertEqual(result, "TIMEOUT")
+        process.terminate.assert_called_once()
+        process.kill.assert_called_once()
+
+    def test_run_case_passes_after_confirmed_shader_application(self):
+        """Report success after confirmed shader application."""
+
+        log_path = self.root / "case.log"
+        process = mock.Mock()
+        process.poll.return_value = None
+
+        def start(command, cwd):
+            """Start the mocked process and write a confirmed success log."""
+
+            log_path.write_text(
+                f'[Shaders] Deferred load complete: "{self.preset}".\n'
+                '[D3D12] Initialized.\n'
+                '[DEBUG] [Audio] Started audio driver "test".\n',
+                encoding="utf-8",
+            )
+            return process
+
+        with mock.patch.object(harness.subprocess, "Popen", side_effect=start):
+            result, errors = harness.run_case(
+                self.root / "nightly", self.root / "d3d12", "d3d12",
+                {"core": self.root / "core", "content": self.root / "content"},
+                self.preset, 1, log_path,
+            )
+        self.assertEqual((result, errors), ("PASS", []))
+        process.terminate.assert_called_once()
+
+    def test_main_runs_all_releases_and_drivers_for_each_preset(self):
+        """Run each preset across every release and video driver."""
+
+        self.load()
+        second = self.preset_dir / "sfc2.slangp"
+        second.touch()
+        with mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness.sys, "platform", "win32"), \
+             mock.patch.object(harness, "run_case", return_value=("PASS", [])) as run:
+            result = harness.main(self.args)
+        self.assertEqual(result, 0)
+        self.assertEqual(run.call_count, 8)
+        self.assertEqual({call.args[0].name for call in run.call_args_list}, {"stable", "nightly"})
+        self.assertEqual({call.args[2] for call in run.call_args_list}, {"vulkan", "d3d12"})
+        self.assertEqual({call.args[4] for call in run.call_args_list}, {self.preset, second})
+
+    def test_exited_process_without_success_is_error(self):
+        """Report an unexpected process exit as an error."""
+
+        process = mock.Mock()
+        process.poll.return_value = 1
+        with mock.patch.object(harness.subprocess, "Popen", return_value=process):
+            result, _ = harness.run_case(
+                self.root / "stable", self.root / "vulkan", "vulkan",
+                {"core": self.root / "core", "content": self.root / "content"},
+                self.preset, 1, self.root / "missing.log",
+            )
+        self.assertEqual(result, "ERROR")
+        process.terminate.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

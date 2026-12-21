@@ -48,14 +48,14 @@ otherwise it falls back to `python`.
 - Full build: `python build.py`
 - Shader lint and strict structural checks: `python build.py --lint-shaders --strict-structure`
 - Shader lint only: `python scripts/lint_shaders.py --strict-structure`
+- Python lint: `python scripts/lint_py.py`
 - Trimmed distribution (after a full build): `python build-trim.py`
 - Python test discovery, when `test_*.py` files are present:
   `python -m unittest discover -s tests -p "test_*.py" -v`
 
-CI runs unittest discovery before the shader-lint build gate. Python discovery
-returns status 5 when no tests are found; the current tree has no
-`test_*.py` files, so CI stops before the build gate until tests are added.
-Consult `CONTRIBUTING.md` for environment setup and submission checks.
+CI runs unittest discovery before the shader-lint build gate. Consult
+`CONTRIBUTING.md` for environment setup, RetroArch compilation testing, and
+submission checks.
 
 ## Detailed references
 

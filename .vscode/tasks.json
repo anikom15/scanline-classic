@@ -2,15 +2,11 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Run Scanline Classic",
-      "type": "shell",
-      "command": "powershell",
+      "label": "Compile Scanline Classic presets",
+      "type": "process",
+      "command": "python",
       "args": [
-        "-NoProfile",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-File",
-        "${workspaceFolder}/tools/launch-retroarch.ps1"
+        "${workspaceFolder}/tests/harness/compile-retroarch.py"
       ],
       "problemMatcher": []
     }

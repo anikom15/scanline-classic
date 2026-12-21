@@ -1,3 +1,5 @@
+"""Swap hexadecimal byte digits in text read from standard input."""
+
 import re
 import string
 import sys
@@ -12,6 +14,8 @@ def swap_hex_digits(value):
 
 
 def main():
+    """Process standard input and swap four-digit hexadecimal tokens."""
+
     for line_number, line in enumerate(sys.stdin, start=1):
         line_ending = '\n' if line.endswith('\n') else ''
         value = line[:-1] if line_ending else line

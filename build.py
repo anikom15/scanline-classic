@@ -14,6 +14,8 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+"""Build Scanline Classic output and enforce repository lint gates."""
+
 import argparse
 import concurrent.futures
 import json
@@ -287,6 +289,17 @@ def run_shader_lint(verbose=False, strict_structure=False):
         print(f"Error: shader lint failed: {exc}")
         sys.exit(1)
 
+def run_python_lint():
+    """Run the repository Python docstring and syntax linter."""
+    python_exec = get_python_executable()
+    cmd = [python_exec, os.path.join(ROOT, 'scripts', 'lint_py.py')]
+    print(f"Running: {' '.join(cmd)}")
+    try:
+        subprocess.run(cmd, check=True)
+    except Exception as exc:
+        print(f"Error: Python lint failed: {exc}")
+        sys.exit(1)
+
 def parse_args():
     """Create the build argument parser and return the parsed command-line options."""
     parser = argparse.ArgumentParser(description='Build scanline-classic output')
@@ -296,6 +309,11 @@ def parse_args():
         '--lint-shaders',
         action='store_true',
         help='Run shader lint (scripts/lint_shaders.py) before build steps',
+    )
+    parser.add_argument(
+        '--lint-python',
+        action='store_true',
+        help='Run Python lint (scripts/lint_py.py) before build steps',
     )
     parser.add_argument(
         '--strict-structure',
@@ -316,6 +334,8 @@ def main():
 
     if args.lint_shaders:
         run_shader_lint(verbose=verbose, strict_structure=args.strict_structure)
+    if args.lint_python:
+        run_python_lint()
 
     prepare_out_folder(verbose=verbose)
     generate_filter_taps(ROOT, os.path.join(OUT, 'shaders', 'include'))

@@ -14,6 +14,8 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+"""Generate Kaiser 601 filter coefficients."""
+
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.signal import freqz
@@ -25,25 +27,22 @@ def design_kaiser_fir(cutoff_mhz, stopband_mhz, sample_rate_mhz, atten_db=40, ta
     cutoff_mhz: cutoff frequency in MHz (passband edge)
     stopband_mhz: stopband frequency in MHz (start of stopband)
     sample_rate_mhz: sampling rate in MHz
-    beta: Kaiser window beta (default 4.5 for ~40 dB, ignored if precise)
-    precise: if True, use the more precise Kaiser formula for N and beta
-    atten_db: desired stopband attenuation (only used if precise=True)
+    atten_db: desired stopband attenuation used for beta and automatic tap count
+    taps_override: optional tap count, rounded up if even
     Returns: (taps, h, beta)
     """
     trans_width = max(stopband_mhz - cutoff_mhz, 1e-6)
+    if atten_db <= 21:
+        beta = 0.0
+    elif atten_db < 50:
+        beta = 0.5842 * (atten_db - 21) ** 0.4 + 0.07886 * (atten_db - 21)
+    else:
+        beta = 0.1102 * (atten_db - 8.7)
     if taps_override is not None:
         taps = int(taps_override)
         if taps % 2 == 0:
             taps += 1
     else:
-        # Precise method only
-        # Compute beta from attenuation
-        if atten_db <= 21:
-            beta = 0.0
-        elif atten_db < 50:
-            beta = 0.5842 * (atten_db - 21) ** 0.4 + 0.07886 * (atten_db - 21)
-        else:
-            beta = 0.1102 * (atten_db - 8.7)
         # Transition width in radians/sample for precise Kaiser formula
         delta_omega = 2 * np.pi * trans_width / sample_rate_mhz
         taps = int(np.ceil((atten_db - 8) / (2.285 * delta_omega)) + 1)

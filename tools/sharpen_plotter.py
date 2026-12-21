@@ -14,6 +14,8 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+"""Plot the response of the sharpen filter."""
+
 import argparse
 import numpy as np
 import matplotlib.pyplot as plt
@@ -143,6 +145,8 @@ def freq_response_db(h: np.ndarray, sample_rate_mhz: float, n_fft: int = 16384) 
 
 
 def main() -> None:
+    """Plot filter response for the configured sharpness value."""
+
     parser = argparse.ArgumentParser(
         description="Plot exact frequency response of shaders/display-yc-sharpen-amp.slang")
     parser.add_argument("--samplerate", type=float, default=32.0, help="Sample rate in MHz (default: 32)")
