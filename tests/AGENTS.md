@@ -14,6 +14,10 @@ established harness.
   function coverage, then tests aligned with the procedural structure of the
   code. Where harnesses exist, target RetroArch Vulkan on stable and nightly,
   and D3D12 on Windows.
+- For shader development, generate and compile the single-shader harness from
+  `tests/presetdata/shaders.json` first; use preset compilation for integration.
+  Keep one harness per source `.slang`, with only structural stubs and no
+  functional chains. See `CONTRIBUTING.md` for commands and limitations.
 - Do not claim GPU validation from CPU-side tests. State required tools and run
   the test command that covers the changed files.
 

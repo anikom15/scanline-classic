@@ -1,0 +1,4 @@
+{
+  "preset_dir": "../var/shader-compilation/presets",
+  "timeout_seconds": 120
+}

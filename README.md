@@ -235,6 +235,21 @@ errors. This is a compilation smoke test, not proof that the requested preset
 loaded or that rendering is visually correct.
 See [CONTRIBUTING.md](CONTRIBUTING.md#retroarch-preset-compilation) for details.
 
+### Single-shader compilation
+
+For development, generate just the shader under investigation and select its
+test preset:
+
+```bash
+python tests/harness/build-shader-presets.py --shader display-ybr-filter.slang
+python tests/harness/compile-retroarch.py --portable-config .vscode/retroarch.shaders.json --system sfc --release stable --driver vulkan --preset shaders/aaa-generic-display-ybr-filter.slangp --dry-run
+```
+
+Remove `--dry-run` to compile. Repeat for nightly and, on Windows, D3D12.
+These harnesses use structural stubs, not real signal chains, and are not
+rendering tests. Preset compilation remains the integration test. See
+[CONTRIBUTING.md](CONTRIBUTING.md#single-shader-compilation) for details.
+
 ## Linting shader formatting
 
 To keep `.slang` and `.inc` formatting consistent in `shaders/`, run:

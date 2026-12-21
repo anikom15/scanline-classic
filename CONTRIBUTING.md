@@ -189,6 +189,41 @@ Python functions and methods in the root scripts, `scripts/`, and `tools/`
 require nonempty docstrings, including nested and asynchronous functions;
 `main` is exempt.
 
+### Single-shader compilation
+
+For quick shader iteration, use the same local RetroArch configuration described
+above and generate one standalone harness:
+
+```bash
+python tests/harness/build-shader-presets.py --shader display-ybr-filter.slang
+python tests/harness/compile-retroarch.py --portable-config .vscode/retroarch.shaders.json --system sfc --release stable --driver vulkan --preset shaders/aaa-generic-display-ybr-filter.slangp --dry-run
+```
+
+Remove `--dry-run` to run the selected case. Use a configured local system,
+and test both releases with Vulkan and, on Windows, D3D12. Each invocation can
+select one preset, release, driver, and system to keep iteration focused.
+The preset selector uses `/` separators even on Windows.
+
+The shader path is relative to `shaders/` and includes `.slang`; for paths in
+subdirectories, replace `/` with `--` in the generated preset name. For
+example, `menus/menu-base.slang` becomes
+`shaders/aaa-generic-menus--menu-base.slangp`. Omit `--shader` to generate all
+harnesses, or repeat it to generate selected shaders. Generation writes inputs,
+generated includes, shaders, and presets under `var/shader-compilation/`, not
+the distribution in `out/`. It copies `config/` there, including a locally
+configured `options.cfg` when present; set compatibility options such as
+`OPTION_STABLE_HDR` as appropriate for the release under test.
+
+Maintain one entry per source `.slang` in `tests/presetdata/shaders.json`.
+List named samplers as stock placeholder pass aliases, self-feedback samplers
+by their full `*Feedback` name, or `BORDER` for the bezel texture. A prior
+pass's feedback uses the prior alias (for example, `CRTLinear`). PresetGen automatically prepends its
+generated menu pass; the menu-base harness tests that generated pass itself.
+The placeholders provide bindings, not valid timing or signal data. These are
+compilation smoke tests only: use ordinary preset compilation for chain
+integration, and separate rendering tests for visual correctness. Add new
+shaders and their structural dependencies to the catalog as they are introduced.
+
 Timing profiles are defined in `presetdata/timing-profiles.json`; `build.py`
 validates them and generates `out/shaders/include/timing-profiles.inc`. Profile ID 0
 means no profile is implemented; its bounded fallback is not a timing reference.
