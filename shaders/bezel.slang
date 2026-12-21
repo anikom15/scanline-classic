@@ -69,8 +69,19 @@ layout(push_constant) uniform Push
     float DEBUG_GLOW;
 #endif  // OPTION_DEBUG
 
+#ifndef OPTION_STABLE_HDR
     float EnableHDR;
+#endif
 } config;
+
+#ifdef OPTION_STABLE_HDR
+#if OPTION_STABLE_HDR != 0 && OPTION_STABLE_HDR != 1
+#error OPTION_STABLE_HDR must be 0 or 1
+#endif
+#define ENABLE_HDR float(OPTION_STABLE_HDR)
+#else
+#define ENABLE_HDR config.EnableHDR
+#endif
 
 #define VIEWPORT_V_POS config.VIEWPORT_V_POS
 
@@ -225,7 +236,7 @@ void main()
     viewport_max_dist = abs((final_border_size - corrected_size) * 0.5) * config.OutputSize.zw;
 
     // Select color conversion matrices based on HDR and gamut settings
-    if (config.EnableHDR > 0.5) {
+    if (ENABLE_HDR > 0.5) {
         color_to_xyz = BT2020_TO_XYZ;
         xyz_to_color = XYZ_TO_BT2020;
     } else if (GAMUT_SELECT < 0.5) {
@@ -351,7 +362,7 @@ vec3 process_glow_color(vec3 color, float compression, float temperature, float 
     vec3 xyz_base = xyz_in;
 
     if (amount > EPS || dither > EPS) {
-        if (config.EnableHDR > 0.5) {
+        if (ENABLE_HDR > 0.5) {
             // HDR processing path: RGB → XYZ → LMS(PQ) → ICtCp, then back to XYZ
             vec3 lms = XYZ_TO_LMS * xyz_in;
             vec3 lms_pq = lms_apply_pq(lms);
@@ -597,7 +608,7 @@ void write_output_color(vec3 linear, uint frame)
 {
     const int WORKING_BITS = 16;
 
-    if (config.EnableHDR > 0.5) {
+    if (ENABLE_HDR > 0.5) {
         // PQ output: SMPTE ST.2084 encoding for HDR10
         vec3 hdr_pq = pq(linear);
         hdr_pq = apply_dither_blue(hdr_pq, WORKING_BITS, 10, vTexCoord * config.OutputSize.xy, frame, 0xC6EF3720u);

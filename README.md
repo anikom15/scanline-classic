@@ -121,6 +121,12 @@ Global options are compile-time toggles, so they affect shader behavior globally
 standard; their defaults can be set with `OPTION_DEFAULT_REGION_525` and
 `OPTION_DEFAULT_REGION_625` in `config/options.cfg`.
 
+For RetroArch versions without the `EnableHDR` shader uniform, uncomment the
+deprecated `OPTION_STABLE_HDR` option and set it to `0` for SDR or `1` for HDR.
+Keep it consistent with RetroArch's HDR setting and reload the preset after
+changing it. Remove the option when using a newer RetroArch so HDR follows
+RetroArch automatically.
+
 Users of wide gamut color displays and HDR displays should review the config file
 and configure options appropriate for their viewing environments.
 
