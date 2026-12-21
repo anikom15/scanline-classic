@@ -29,6 +29,7 @@
 #include "menus/parameters/ada-user-input-common.inc"
 
 #include "include/display-rgb-filter.inc"
+#include "include/frame-width-transport.inc"
 
 #pragma parameter DEBUG_DISPLAY_RGB_BANDLIMIT_HEADER " —— Debug Display RGB Bandlimit —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_RGB_FILTER_BYPASS "Bypass display RGB filter" 0.0 0.0 1.0 1.0
@@ -68,8 +69,8 @@ layout(location = 2) flat out KaiserFilter kfilt;
 layout(location = 8) flat out float OutputFrameHeight;
 layout(location = 9) flat out float InputDataLength;
 layout(location = 10) flat out float OutputDataLength;
-layout(location = 11) flat out double InputFrameWidth;
-layout(location = 12) flat out double OutputFrameWidth;
+layout(location = 11) flat out vec3 InputFrameWidthParts;
+layout(location = 12) flat out vec3 OutputFrameWidthParts;
 layout(location = 16) flat out float InputPackedWidth;
 layout(location = 17) flat out float InputTextureFits;
 layout(location = 18) flat out float BaseFrameWidthOut;
@@ -87,6 +88,8 @@ void main()
         config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS,
         config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE
     );
+    double InputFrameWidth;
+    double OutputFrameWidth;
     display_rgb_frame(
         mode, config.OriginalSize, config.SourceSize, config.OutputSize,
         config.FrameCount, config.FIELD_ODD, DSP_SD_WORKING_FS / 1.0e6, DSP_SD_OUTPUT_FS / 1.0e6, false,
@@ -95,6 +98,8 @@ void main()
         InputTextureFits, BaseFrameWidthOut, DeskewSampleRatio, LineCarryClocksOut, ClockFactorOut,
         vRasterPattern, vRasterExceptions
     );
+    InputFrameWidthParts = frame_width_pack(InputFrameWidth);
+    OutputFrameWidthParts = frame_width_pack(OutputFrameWidth);
 }
 
 #pragma stage fragment
@@ -103,8 +108,8 @@ layout(location = 2) flat in KaiserFilter kfilt;
 layout(location = 8) flat in float OutputFrameHeight;
 layout(location = 9) flat in float InputDataLength;
 layout(location = 10) flat in float OutputDataLength;
-layout(location = 11) flat in double InputFrameWidth;
-layout(location = 12) flat in double OutputFrameWidth;
+layout(location = 11) flat in vec3 InputFrameWidthParts;
+layout(location = 12) flat in vec3 OutputFrameWidthParts;
 layout(location = 16) flat in float InputPackedWidth;
 layout(location = 17) flat in float InputTextureFits;
 layout(location = 18) flat in float BaseFrameWidthOut;
@@ -129,7 +134,8 @@ void main()
     FragColor = display_rgb_sample(
         Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         kfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
-        InputFrameWidth, OutputFrameWidth, InputPackedWidth, InputTextureFits, BaseFrameWidthOut,
+        frame_width_unpack(InputFrameWidthParts), frame_width_unpack(OutputFrameWidthParts),
+        InputPackedWidth, InputTextureFits, BaseFrameWidthOut,
         DeskewSampleRatio, LineCarryClocksOut, ClockFactorOut, vRasterPattern, vRasterExceptions,
         filter_bypass, deskew_bypass
     );

@@ -16,15 +16,16 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #include "frameh-state.inc"
+#include "frame-width-transport.inc"
 
 #ifndef TIMING_SEND_INC
 #define TIMING_SEND_INC
 
-// Version 1013 removes delivery timing history.
+// Version 1014 uses three floating-point components for the working width.
 vec4 timing_send_frameh_record(FrameHState state, vec2 sync_dimensions, ivec2 exception, int record)
 {
     if (record == 0)
-        return vec4(1013.0, float(state.mode), state.width, state.height);
+        return vec4(1014.0, float(state.mode), state.width, state.height);
     if (record == 1)
         return vec4(state.interlaced, state.field, state.clocks, state.factor);
     if (record == 2)
@@ -41,7 +42,7 @@ vec4 timing_send_frameh_record(FrameHState state, vec2 sync_dimensions, ivec2 ex
 bool timing_send_valid(sampler2D timing, vec2 size)
 {
     return size.x == 11.0 && size.y == 1.0
-        && texelFetch(timing, ivec2(0, 0), 0).x == 1013.0;
+        && texelFetch(timing, ivec2(0, 0), 0).x == 1014.0;
 }
 
 // Field and subframe rates followed by their respective validity flags.
@@ -50,19 +51,15 @@ vec4 timing_send_field_rates(sampler2D timing)
     return texelFetch(timing, ivec2(10, 0), 0);
 }
 
-// Four exact 16-bit numeric chunks preserve the binary64 bit pattern in RGBA32F.
+// Three binary32 components preserve valid binary64 frame widths in RGBA32F.
 vec4 timing_send_encode_double(double value)
 {
-    uvec2 bits = unpackDouble2x32(value);
-    return vec4(float(bits.x & 65535u), float(bits.x >> 16),
-        float(bits.y & 65535u), float(bits.y >> 16));
+    return vec4(frame_width_pack(value), 0.0);
 }
 
-double timing_send_decode_double(vec4 chunks)
+double timing_send_decode_double(vec4 parts)
 {
-    uvec2 bits = uvec2(uint(chunks.x) | (uint(chunks.y) << 16),
-        uint(chunks.z) | (uint(chunks.w) << 16));
-    return packDouble2x32(bits);
+    return frame_width_unpack(parts.xyz);
 }
 
 double timing_send_working_width(sampler2D timing)

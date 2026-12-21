@@ -106,6 +106,11 @@ For best results with Scanline Classic presets in RetroArch:
 
 These settings help ensure the presets display as designed and make it easy to recall your preferred look.
 
+D3D12 compatibility has not been verified for all presets. Its HLSL compiler
+can narrow double-precision rounding operations to float, so successful
+compilation does not guarantee accurate timing. Use Vulkan when timing
+accuracy is required.
+
 ## Global configuration options
 
 The distribution includes `config/options.skel.cfg` as a template for optional global shader defines.
@@ -222,11 +227,12 @@ confirm that the requested shader or driver loaded. Errors outside those
 patterns and errors occurring after the process is stopped are not detected.
 
 Results and per-case log paths are printed to the console; logs are stored in
-`out/retroarch-test-logs/`. A subsequent build replaces `out/`, so save logs
-elsewhere first if needed. Exit codes are 0 when all cases reach audio startup
-without a matching failure, 1 for matching video errors, 2 for timeouts, and 3
-for configuration or process errors. This is a compilation smoke test, not
-proof that the requested preset loaded or that rendering is visually correct.
+`var/retroarch-test-logs/` and are preserved across builds. The `var/` directory
+is for internal development output and is not included in user-facing builds.
+Exit codes are 0 when all cases reach audio startup without a matching failure,
+1 for matching video errors, 2 for timeouts, and 3 for configuration or process
+errors. This is a compilation smoke test, not proof that the requested preset
+loaded or that rendering is visually correct.
 See [CONTRIBUTING.md](CONTRIBUTING.md#retroarch-preset-compilation) for details.
 
 ## Linting shader formatting

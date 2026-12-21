@@ -83,7 +83,7 @@ layout(std140, set = 0, binding = 0) uniform UBO
 
 struct NoiseTxRxState
 {
-    double frame_width;
+    float frame_width;
     float data_length;
     float storage_width;
     float texture_fits;
@@ -109,7 +109,7 @@ void main()
     NoiseFrame frame = noise_frame(mode, config.OriginalSize.xy, config.SourceSize.xy,
         config.OutputSize.xy, config.FrameCount, config.FIELD_ODD, true,
         false, OPTION_XTALK_SAMPLE_COUNT);
-    vNoiseState.frame_width = frame.frame_width;
+    vNoiseState.frame_width = float(frame.frame_width);
     vNoiseState.data_length = frame.data_length;
     vNoiseState.storage_width = frame.storage_width;
     vNoiseState.texture_fits = frame.texture_fits;

@@ -120,11 +120,6 @@ BeamFrame beam_frame_from_timing(vec4 header, vec4 geometry, vec4 storage,
     return frame;
 }
 
-bool beam_valid_width_chunk(float value)
-{
-    return value >= 0.0 && value <= 65535.0 && value == floor(value);
-}
-
 void main()
 {
     if (!timing_send_valid(Timing, vec2(textureSize(Timing, 0)))) {
@@ -144,8 +139,7 @@ void main()
         || !(geometry.x == 0.0 || geometry.x == 1.0)
         || !(geometry.w > 0.0) || isinf(geometry.w)
         || isnan(placement.x) || isinf(placement.x) || isnan(active_top) || isinf(active_top)
-        || !beam_valid_width_chunk(chunks.x) || !beam_valid_width_chunk(chunks.y)
-        || !beam_valid_width_chunk(chunks.z) || !beam_valid_width_chunk(chunks.w)
+        || !(chunks.x > 0.0) || any(isnan(chunks)) || any(isinf(chunks)) || chunks.w != 0.0
         || timing_send_working_geometry(Timing).z != DSP_SD_WORKING_FS) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;

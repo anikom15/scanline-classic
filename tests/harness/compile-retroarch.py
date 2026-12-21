@@ -240,7 +240,7 @@ def main(argv=None):
                 count += 1
             print(f"Dry run: {count} cases; RetroArch was not launched.")
             return 0
-        log_root = ROOT / "out" / "retroarch-test-logs"
+        log_root = ROOT / "var" / "retroarch-test-logs"
         log_root.mkdir(parents=True, exist_ok=True)
         log_dir = Path(tempfile.mkdtemp(prefix="run-", dir=log_root))
         counts = {"PASS": 0, "FAIL": 0, "TIMEOUT": 0, "ERROR": 0}

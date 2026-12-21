@@ -59,8 +59,7 @@ void display_component_frame(
     OutputDataLength = max(timing_profile_storage_length(mode, original_size.y,
         frame_count, field_odd, OutputFrameWidth,
         contract_data_length(OutputFrameWidth, OutputFrameHeight)), 1.0);
-    yfilt.Delta = float(OutputFrameWidth / max(InputFrameWidth, 1.0lf));
-    cfilt.Delta = yfilt.Delta;
+    float Delta = float(OutputFrameWidth / max(InputFrameWidth, 1.0lf));
 
     float OutputSampleRate = contract_output_sample_rate(mode, (DSP_SD_WORKING_FS / 1.0e6), (DSP_SD_OUTPUT_FS / 1.0e6));
 
@@ -69,8 +68,8 @@ void display_component_frame(
     ClockFactorOut = ClockFactor;
 
     float WorkingSampleRate = contract_working_sample_rate(mode, (DSP_SD_WORKING_FS / 1.0e6));
-    yfilt = design_kaiser_filter(cutoff_y, stopband_y, WorkingSampleRate);
-    cfilt = design_kaiser_filter(cutoff_c, stopband_c, WorkingSampleRate);
+    yfilt = design_kaiser_filter(cutoff_y, stopband_y, WorkingSampleRate, Delta);
+    cfilt = design_kaiser_filter(cutoff_c, stopband_c, WorkingSampleRate, Delta);
 
     componentGain = vec3(
         db_to_linear(gain_y),

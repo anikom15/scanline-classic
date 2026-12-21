@@ -32,13 +32,13 @@ supplies the timing send. The prototype `sys-sync`, `noise-dac`, and
 Existing presets use the corresponding `legacy-*` shaders.
 The send selects its output record from interpolated `TexCoord` and
 `OutputSize`, keeping both required Slang vertex inputs active without
-using `gl_FragCoord`. Version 1013 carries the current field rate and its
+using `gl_FragCoord`. Version 1014 carries the current field rate and its
 subframe rate (computed independently using the contract), sync dimensions,
 the horizontal clamp porch end, one raster exception, pixel-domain YC phase
 and rates, PAL selection, working-domain geometry, profile horizontal
-frequency, beam active-top placement, and FrameH state. The working frame width is encoded as four numeric
-16-bit chunks in RGBA32F, preserving binary64 exactly; this is not half-float
-encoding. Its shared accessors live in
+frequency, beam active-top placement, and FrameH state. The working frame width
+is encoded as three binary32 components in RGBA32F, preserving binary64
+precision for valid widths; the fourth component is zero. Its shared accessors live in
 [`timing-send.inc`](../shaders/include/timing-send.inc); they reject older
 payload versions. The current catalog needs at most one exception per field;
 the new sync shader reports unsupported larger spans in magenta rather than

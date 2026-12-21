@@ -41,6 +41,7 @@
 #include "include/dsp.inc"
 #include "include/comb.inc"
 #include "include/contract.inc"
+#include "include/frame-width-transport.inc"
 #include "include/region-select.inc"
 #include "include/timing-profiles.inc"
 #include "include/raster-mapping.inc"
@@ -106,7 +107,7 @@ layout(std140, binding = 0) uniform UBO
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) flat out double FrameWidth;
+layout(location = 1) flat out vec3 FrameWidthParts;
 layout(location = 3) flat out float DataLength;
 layout(location = 4) flat out float InitialSubcarrierPhaseFrac;
 layout(location = 5) flat out float Fs;
@@ -143,7 +144,8 @@ void main()
         TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, FIELD_ODD,
         PHASE_ZERO, display_carrier_parts);
 
-    FrameWidth = contract_working_frame_width(TIMING_PROFILE_MODE, DSP_WORKING_FS);
+    double FrameWidth = contract_working_frame_width(TIMING_PROFILE_MODE, DSP_WORKING_FS);
+    FrameWidthParts = frame_width_pack(FrameWidth);
 
     float FrameHeight = V_FREQ;
 
@@ -164,7 +166,7 @@ void main()
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) flat in double FrameWidth;
+layout(location = 1) flat in vec3 FrameWidthParts;
 layout(location = 3) flat in float DataLength;
 layout(location = 4) flat in float InitialSubcarrierPhaseFrac;
 layout(location = 5) flat in float Fs;
@@ -238,6 +240,7 @@ void main()
     );
 
     // PAL V-axis alternation is applied after delay-line component separation.
+    double FrameWidth = frame_width_unpack(FrameWidthParts);
     vec2 raster = raster_position(vRasterPattern, vRasterExceptions, sample_index, FrameWidth);
     float decoder_pal = DecoderPal;
     float pal_v_sign = 1.0 - 2.0 * floor(mod(raster.y, 2.0)) * decoder_pal;

@@ -71,8 +71,9 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    yfilt = design_kaiser_filter(config.DISPLAY_CUTOFF_Y, config.DISPLAY_STOPBAND_Y, DSP_SD_WORKING_FS);
-    cfilt = design_kaiser_filter(config.DISPLAY_CUTOFF_BR, config.DISPLAY_STOPBAND_BR, DSP_SD_WORKING_FS);
+    // The fragment stage replaces the ratio after reading the timing texture.
+    yfilt = design_kaiser_filter(config.DISPLAY_CUTOFF_Y, config.DISPLAY_STOPBAND_Y, DSP_SD_WORKING_FS, 1.0);
+    cfilt = design_kaiser_filter(config.DISPLAY_CUTOFF_BR, config.DISPLAY_STOPBAND_BR, DSP_SD_WORKING_FS, 1.0);
 }
 
 #pragma stage fragment

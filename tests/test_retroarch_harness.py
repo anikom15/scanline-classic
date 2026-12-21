@@ -63,6 +63,42 @@ class RetroArchHarnessTests(unittest.TestCase):
         self.assertEqual(assignments, [("sfc.slangp", self.preset, "sfc")])
         self.assertEqual(timeout, 120)
 
+    def test_shared_mappings_cover_current_source_presets(self):
+        """Assign every non-generic source preset and its cross-category variants."""
+        root = HARNESS_PATH.resolve().parents[2]
+        self.portable = json.loads((root / ".vscode" / "retroarch.json").read_text(encoding="utf-8"))
+        preset_dir = self.root / "source-presets"
+        preset_dir.mkdir()
+        self.portable["preset_dir"] = str(preset_dir)
+        self.config["systems"] = {
+            name: {"core": "core", "content": "content"} for name in self.portable["systems"]
+        }
+        source_paths = set()
+        for path in (root / "presetdata" / "input").rglob("*.json"):
+            preset = json.loads(path.read_text(encoding="utf-8"))
+            relative = f'{preset["type"]}/{preset["filename"]}.slangp'
+            target = preset_dir / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.touch()
+            if not preset["filename"].startswith("aaa-generic-"):
+                source_paths.add(relative)
+        _, _, _, assignments, _ = self.load()
+        mapped = {relative: system for relative, _, system in assignments if relative in source_paths}
+        self.assertEqual(set(mapped), source_paths)
+        self.assertNotIn(None, mapped.values())
+        for preset, system in {
+            "arcade/m6.slangp": "md",
+            "computer/teradrive.slangp": "md",
+            "professional/wmega.slangp": "md",
+            "computer/pckd863g.slangp": "pce",
+            "consumer/pceav-send.slangp": "pce",
+            "professional/pceav-send.slangp": "pce",
+            "arcade/neogeo.slangp": "neogeo",
+            "arcade/nss.slangp": "sfc",
+        }.items():
+            with self.subTest(preset=preset):
+                self.assertEqual(mapped[preset], system)
+
     def test_portable_mapping_for_unconfigured_system_is_skipped(self):
         """A shared mapping does not require every system to be installed locally."""
         (self.preset_dir / "psx.slangp").touch()
@@ -175,6 +211,29 @@ class RetroArchHarnessTests(unittest.TestCase):
         self.assertEqual(lines[-1], "Dry run: 12 cases; RetroArch was not launched.")
         run.assert_not_called()
         process.assert_not_called()
+        self.assertFalse((self.root / "var").exists())
+
+    def test_runs_store_logs_in_separate_persistent_var_directories(self):
+        """Retain each run's logs outside the replaceable build output."""
+        self.load_config_file()
+
+        def run_case(*args):
+            """Record a completed case in the requested log path."""
+            args[-1].write_text("case log", encoding="utf-8")
+            return "PASS", []
+
+        with contextlib.redirect_stdout(io.StringIO()), \
+             mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness, "run_case", side_effect=run_case):
+            args = self.args + ["--release", "stable", "--driver", "vulkan"]
+            self.assertEqual(harness.main(args), 0)
+            self.assertEqual(harness.main(args), 0)
+
+        log_root = self.root / "var" / "retroarch-test-logs"
+        runs = list(log_root.iterdir())
+        self.assertEqual(len(runs), 2)
+        for run in runs:
+            self.assertEqual((run / "0001-stable-vulkan.log").read_text(encoding="utf-8"), "case log")
         self.assertFalse((self.root / "out").exists())
 
     def test_dry_run_honors_focused_unmapped_selection_and_reports_warnings(self):

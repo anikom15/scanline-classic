@@ -27,7 +27,7 @@ ClampState clamp_state_from_timing(FrameHState timing, double width, vec3 geomet
     vec2 sync, float porch_end, float pixel_rate, vec2 source_size, vec2 output_size)
 {
     ClampState state;
-    state.width = width;
+    state.width = frame_width_pack(width);
     state.base_width = timing.width;
     state.data_length = geometry.x;
     state.packed_width = geometry.y;

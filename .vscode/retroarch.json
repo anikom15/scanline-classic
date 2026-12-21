@@ -7,6 +7,21 @@
     },
     "psx": {
       "presets": ["hdtv/psx*", "professional/psx*"]
+    },
+    "md": {
+      "presets": [
+        "arcade/m6.slangp",
+        "computer/teradrive.slangp",
+        "consumer/md*",
+        "professional/md*",
+        "professional/wmega.slangp"
+      ]
+    },
+    "pce": {
+      "presets": ["computer/pckd863g.slangp", "consumer/pce*", "professional/pce*"]
+    },
+    "neogeo": {
+      "presets": ["arcade/neogeo.slangp", "consumer/neogeo*", "professional/neogeo*"]
     }
   }
 }

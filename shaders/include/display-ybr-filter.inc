@@ -35,9 +35,10 @@ const float KAISER_ATTEN_DB = 40.0;
 
 // cutoff_mhz/stopband_mhz are in MHz and fs_out is in samples/second. Returns
 // normalized cutoff (cycles/sample, capped below Nyquist), beta, odd tap count,
-// and an EPS-floored DC gain. A too-narrow transition is widened by the shared
-// minimum-transition rule; cutoff is not raised to match that widened stopband.
-KaiserFilter design_kaiser_filter(float cutoff_mhz, float stopband_mhz, float fs_out)
+// an EPS-floored DC gain, and the input-to-output sample ratio. A too-narrow
+// transition is widened by the shared minimum-transition rule; cutoff is not
+// raised to match that widened stopband.
+KaiserFilter design_kaiser_filter(float cutoff_mhz, float stopband_mhz, float fs_out, float delta)
 {
     KaiserFilter filt;
 
@@ -48,6 +49,7 @@ KaiserFilter design_kaiser_filter(float cutoff_mhz, float stopband_mhz, float fs
     filt.taps = display_kaiser_taps(
         cutoff, stopband, max(fs_out, EPS), KAISER_ATTEN_DB, float(MAX_TAPS));
     filt.gain = max(kaiser_sinc_gain(filt.fc_norm, filt.taps, filt.beta), EPS);
+    filt.Delta = delta;
 
     return filt;
 }

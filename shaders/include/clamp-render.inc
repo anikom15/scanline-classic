@@ -19,12 +19,13 @@
 #include "dsp.inc"
 #include "raster-mapping.inc"
 #include "random.inc"
+#include "frame-width-transport.inc"
 
 #ifndef CLAMP_RENDER_INC
 #define CLAMP_RENDER_INC
 
 struct ClampState {
-    double width;
+    vec3 width;
     float base_width;
     float data_length;
     float packed_width;
@@ -125,7 +126,8 @@ bool clamp_reference(sampler2D source, vec2 source_size, float index,
     ClampState state, int mode, float source_width, uint frame, float horizontal_count,
     bool sync_measurement, out vec4 reference)
 {
-    vec2 raster = raster_position(state.pattern, state.exceptions, index, state.width);
+    double width = frame_width_unpack(state.width);
+    vec2 raster = raster_position(state.pattern, state.exceptions, index, width);
     float line = raster.y;
     float previous_line = line > 0.0 ? line - 1.0 : 1.0;
     float left = clamp_active_left(state, mode, source_width, line);
@@ -138,9 +140,9 @@ bool clamp_reference(sampler2D source, vec2 source_size, float index,
         state.maximum_porch_clocks, state.guard_clocks, previous_v_sync, mode == 0, sync_measurement);
     vec2 h_clocks = raster_line_range(state.pattern, state.exceptions, line, double(state.base_width));
     vec2 hp_clocks = raster_line_range(state.pattern, state.exceptions, previous_line, double(state.base_width));
-    vec2 h_window = clamp_sample_window(state.pattern, state.exceptions, line, state.width,
+    vec2 h_window = clamp_sample_window(state.pattern, state.exceptions, line, width,
         state.base_width, h.x, h.y);
-    vec2 hp_window = clamp_sample_window(state.pattern, state.exceptions, previous_line, state.width,
+    vec2 hp_window = clamp_sample_window(state.pattern, state.exceptions, previous_line, width,
         state.base_width, hp.x, hp.y);
     h_window.y = min(h_window.y, state.data_length);
     hp_window.y = min(hp_window.y, state.data_length);

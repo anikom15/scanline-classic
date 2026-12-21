@@ -93,7 +93,7 @@ layout(std140, set = 0, binding = 0) uniform UBO
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) flat out double FrameWidth;
+layout(location = 1) flat out float FrameWidth;
 layout(location = 3) flat out float DataLength;
 layout(location = 4) flat out float InitialSubcarrierPhaseFrac;
 layout(location = 5) flat out float Fs;
@@ -116,7 +116,7 @@ void main()
         FIELD_ODD, config.OriginalFPS, DEBUG_PAL_VALUE);
     SysYCFrame frame = sys_yc_frame(timingProfileMode, config.OriginalSize.xy,
         config.FrameCount, FIELD_ODD, config.PHASE_ZERO, true);
-    FrameWidth = frame.width;
+    FrameWidth = float(frame.width);
     DataLength = frame.data_length;
     StorageWidth = contract_pixel_packed_width(DataLength);
     TextureFits = contract_pixel_texture_fits(config.OutputSize.xy, DataLength, StorageWidth) ? 1.0 : 0.0;
@@ -127,7 +127,7 @@ void main()
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) flat in double FrameWidth;
+layout(location = 1) flat in float FrameWidth;
 layout(location = 3) flat in float DataLength;
 layout(location = 4) flat in float InitialSubcarrierPhaseFrac;
 layout(location = 5) flat in float Fs;

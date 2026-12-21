@@ -21,6 +21,7 @@
 #pragma format R16G16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
+
 #include "menus/parameters/daa-factory-region.inc"
 #include "menus/parameters/fba-sys-encode.inc"
 #include "menus/parameters/maa-sys-timing.inc"
@@ -31,6 +32,7 @@
 #include "include/color.inc"
 #include "include/dsp.inc"
 #include "include/contract.inc"
+#include "include/frame-width-transport.inc"
 #include "include/region-select.inc"
 #include "include/timing-profiles.inc"
 #include "include/raster-mapping.inc"
@@ -104,7 +106,7 @@ layout(std140, set = 0, binding = 0) uniform UBO
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) flat out double FrameWidth;
+layout(location = 1) flat out vec3 FrameWidthParts;
 layout(location = 3) flat out float DataLength;
 layout(location = 4) flat out float InitialSubcarrierPhaseFrac;
 layout(location = 5) flat out float Fs;
@@ -130,7 +132,7 @@ void main()
         FIELD_ODD, config.OriginalFPS, DEBUG_PAL_VALUE);
     SysYCFrame frame = sys_yc_frame(timingProfileMode, config.OriginalSize.xy,
         config.FrameCount, FIELD_ODD, config.PHASE_ZERO, false);
-    FrameWidth = frame.width;
+    FrameWidthParts = frame_width_pack(frame.width);
     DataLength = frame.data_length;
     StorageWidth = contract_pixel_packed_width(DataLength);
     TextureFits = contract_pixel_texture_fits(config.OutputSize.xy, DataLength, StorageWidth) ? 1.0 : 0.0;
@@ -144,7 +146,7 @@ void main()
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) flat in double FrameWidth;
+layout(location = 1) flat in vec3 FrameWidthParts;
 layout(location = 3) flat in float DataLength;
 layout(location = 4) flat in float InitialSubcarrierPhaseFrac;
 layout(location = 5) flat in float Fs;
@@ -196,7 +198,8 @@ void main()
 
     vec3 component = fetch_input_sample(Source, config.OutputSize.xy, sample_index, storage_width, ceil(DataLength) - 1.0).rgb;
 
-    vec2 raster = raster_position(vRasterPattern, vRasterExceptions, sample_index, FrameWidth);
+    vec2 raster = raster_position(vRasterPattern, vRasterExceptions, sample_index,
+        frame_width_unpack(FrameWidthParts));
     vec2 yc = modulate_sys_component_yc(
         component, sample_index, raster.y, Fsc, Fs, InitialSubcarrierPhaseFrac,
         c_leakage, g_iq, p_iq, config.CV_DIFFERENTIAL_GAIN / 100.0,

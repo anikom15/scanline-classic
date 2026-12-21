@@ -73,7 +73,7 @@ layout(location = 2) flat out float DataLength;
 layout(location = 3) flat out float StorageWidth;
 layout(location = 4) flat out float TextureFits;
 layout(location = 5) flat out float InitialPhase;
-layout(location = 6) flat out double CarrierPerClock;
+layout(location = 6) flat out vec2 CarrierPerClockOperands;
 layout(location = 8) flat out float PalMode;
 layout(location = 9) flat out vec4 ActivePlacement;
 layout(location = 10) flat out float ClockFactor;
@@ -107,8 +107,8 @@ void main()
     float fsc = contract_subcarrier_freq_hz(TIMING_PROFILE_MODE);
     float fs = contract_fs_original(TIMING_PROFILE_MODE);
     dvec2 ratio = timing_profile_pixel_ratio(TIMING_PROFILE_MODE);
-    CarrierPerClock = fsc == 0.0 ? 0.0lf
-        : ratio.x > 0.0lf ? ratio.y / ratio.x : double(fsc) / double(max(fs, EPS));
+    CarrierPerClockOperands = fsc == 0.0 ? vec2(0.0, 1.0)
+        : ratio.x > 0.0lf ? vec2(float(ratio.y), float(ratio.x)) : vec2(fsc, max(fs, EPS));
     InitialPhase = contract_initial_subcarrier_phase_frac(
         TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD,
         config.PHASE_ZERO + timing_profile_initial_phase(TIMING_PROFILE_MODE, 0.0), vec3(-1.0));
@@ -276,7 +276,7 @@ layout(location = 2) flat in float DataLength;
 layout(location = 3) flat in float StorageWidth;
 layout(location = 4) flat in float TextureFits;
 layout(location = 5) flat in float InitialPhase;
-layout(location = 6) flat in double CarrierPerClock;
+layout(location = 6) flat in vec2 CarrierPerClockOperands;
 layout(location = 8) flat in float PalMode;
 layout(location = 9) flat in vec4 ActivePlacement;
 layout(location = 10) flat in float ClockFactor;
@@ -323,6 +323,7 @@ void main()
     float voltage_low_emph = IRE_LOW_TABLE_EMPH[color_index][level_index] / 100.0;
     float voltage_high_emph = IRE_HIGH_TABLE_EMPH[color_index][level_index] / 100.0;
 
+    double CarrierPerClock = double(CarrierPerClockOperands.x) / double(CarrierPerClockOperands.y);
     if (CarrierPerClock == 0.0lf) {
         float voltage = famicom_monochrome_voltage(color, emphasis,
             voltage_low, voltage_high, voltage_low_emph, voltage_high_emph);

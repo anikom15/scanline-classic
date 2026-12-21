@@ -47,6 +47,7 @@
 #include "include/filter-taps.inc"
 #include "include/display-component-frame.inc"
 #include "include/contract.inc"
+#include "include/frame-width-transport.inc"
 #include "include/display-ybr-filter.inc"
 
 #pragma parameter DEBUG_DISPLAY_SVIDEO_FILTER_HEADER " —— Debug Display S-Video Filter —— " 0.0 0.0 0.0 0.0
@@ -107,8 +108,8 @@ layout(location = 7) flat out KaiserFilter cfilt;
 layout(location = 12) flat out float OutputFrameHeight;
 layout(location = 13) flat out float InputDataLength;
 layout(location = 14) flat out float OutputDataLength;
-layout(location = 15) flat out double InputFrameWidth;
-layout(location = 16) flat out double OutputFrameWidth;
+layout(location = 15) flat out vec3 InputFrameWidthParts;
+layout(location = 16) flat out vec3 OutputFrameWidthParts;
 layout(location = 17) flat out float DeskewSampleRatio;
 layout(location = 18) flat out float LineCarryClocksOut;
 layout(location = 19) flat out float ClockFactorOut;
@@ -125,6 +126,8 @@ void main()
     int timingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
     vec3 componentGain;
     vec3 componentBias;
+    double InputFrameWidth;
+    double OutputFrameWidth;
     display_component_frame(
         timingProfileMode, config.OriginalSize, config.SourceSize, config.OutputSize,
         config.FrameCount, config.FIELD_ODD, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625,
@@ -135,6 +138,8 @@ void main()
         LineCarryClocksOut, ClockFactorOut, InputPackedWidth, InputTextureFits,
         BaseFrameWidthOut, vRasterPattern, vRasterExceptions
     );
+    InputFrameWidthParts = frame_width_pack(InputFrameWidth);
+    OutputFrameWidthParts = frame_width_pack(OutputFrameWidth);
 }
 
 #pragma stage fragment
@@ -144,8 +149,8 @@ layout(location = 7) flat in KaiserFilter cfilt;
 layout(location = 12) flat in float OutputFrameHeight;
 layout(location = 13) flat in float InputDataLength;
 layout(location = 14) flat in float OutputDataLength;
-layout(location = 15) flat in double InputFrameWidth;
-layout(location = 16) flat in double OutputFrameWidth;
+layout(location = 15) flat in vec3 InputFrameWidthParts;
+layout(location = 16) flat in vec3 OutputFrameWidthParts;
 layout(location = 17) flat in float DeskewSampleRatio;
 layout(location = 18) flat in float LineCarryClocksOut;
 layout(location = 19) flat in float ClockFactorOut;
@@ -170,7 +175,8 @@ void main()
     FragColor = display_component_sample(
         Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         yfilt, cfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
-        InputFrameWidth, OutputFrameWidth, vec3(1.0), vec3(0.0), DeskewSampleRatio,
+        frame_width_unpack(InputFrameWidthParts), frame_width_unpack(OutputFrameWidthParts),
+        vec3(1.0), vec3(0.0), DeskewSampleRatio,
         LineCarryClocksOut, ClockFactorOut, InputPackedWidth, InputTextureFits, BaseFrameWidthOut,
         vRasterPattern, vRasterExceptions, RGB_TO_Y_601, false, true,
         config.USER_MONOCHROME, component_bypass, filter_bypass, deskew_bypass

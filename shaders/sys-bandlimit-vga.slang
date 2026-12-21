@@ -67,10 +67,10 @@ layout(location = 2) flat out float InputPackedWidth;
 layout(location = 3) flat out GaussianFilter gfilt;
 layout(location = 9) flat out float InputDataLength;
 layout(location = 10) flat out float OutputDataLength;
-layout(location = 11) flat out double OutputFrameWidth;
+layout(location = 11) flat out float OutputFrameWidth;
 layout(location = 12) flat out float InputTextureFits;
 layout(location = 13) flat out float OutputPackedWidth;
-layout(location = 14) flat out double InputFrameWidth;
+layout(location = 14) flat out float InputFrameWidth;
 
 void main()
 {
@@ -90,7 +90,7 @@ void main()
     float WorkingSampleRate = contract_working_sample_rate(timingProfileMode, 0.0);
 
 
-    OutputFrameWidth = contract_working_frame_width(timingProfileMode, 0.0);
+    OutputFrameWidth = float(contract_working_frame_width(timingProfileMode, 0.0));
     InputDataLength = max(timing_profile_storage_length(timingProfileMode, config.OriginalSize.y,
         config.FrameCount, config.FIELD_ODD, BaseFrameWidth,
         contract_data_length(BaseFrameWidth, InputFrameHeight)), 1.0);
@@ -113,10 +113,10 @@ layout(location = 2) flat in float InputPackedWidth;
 layout(location = 3) flat in GaussianFilter gfilt;
 layout(location = 9) flat in float InputDataLength;
 layout(location = 10) flat in float OutputDataLength;
-layout(location = 11) flat in double OutputFrameWidth;
+layout(location = 11) flat in float OutputFrameWidth;
 layout(location = 12) flat in float InputTextureFits;
 layout(location = 13) flat in float OutputPackedWidth;
-layout(location = 14) flat in double InputFrameWidth;
+layout(location = 14) flat in float InputFrameWidth;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 2) uniform sampler2D Source;
 

@@ -97,6 +97,10 @@ oracle, and avoid source-text assertions. Timing expectations should be derived
 from `presetdata/timing-profiles.json`. Do not treat CPU-side shader
 compatibility checks as GPU validation.
 
+For the SFC PAL frame-width precision reference and CPU packing experiment, run
+`python tools/frame_width_precision_reference.py` with `g++` available. It
+reports profile-derived numerical boundaries; it does not validate GPU behavior.
+
 ### RetroArch preset compilation
 
 Build first with `python build.py`. Copy `.vscode/retroarch.example.json` to
@@ -176,9 +180,8 @@ the debug startup marker.
 Audio startup is a stopping point, not positive confirmation that the requested
 preset or video driver loaded. Errors after the process is stopped cannot be
 detected, and the harness does not verify rendered output or visual correctness.
-Logs are retained under `out/retroarch-test-logs/`; copy them elsewhere if
-needed before running `build.py`, which replaces `out/`. The exit code is 0 for
-all passes, 1 for matching video errors, 2 for timeouts, and 3 for configuration
+Logs are retained under `var/retroarch-test-logs/` across builds. The exit code is
+0 for all passes, 1 for matching video errors, 2 for timeouts, and 3 for configuration
 or process errors. If several outcomes occur, the highest applicable code is
 returned.
 
