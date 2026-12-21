@@ -137,30 +137,16 @@ After building, the shaders can be found in the `out` directory.
 
 ## Running Tests
 
-From the repository root, run all tests with:
+From the repository root, run Python `unittest` discovery with:
 
 ```bash
 python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-Tests are organized into `tests/timing`, `tests/unit`, and `tests/integration`.
-Timing tests use the timing profile JSON as the source of truth; unit tests are
-named for their source file and function, while integration tests cover
-relationships between functions.
-
-To run each suite separately in PowerShell:
-
-```powershell
-python -m unittest discover -s tests\timing -t tests -v
-python -m unittest discover -s tests\unit -t tests -v
-python -m unittest discover -s tests\integration -t tests -v
-```
-
-Use the platform's path separator in other shells. Shader-derived tests use
-`g++` and a C++17 compatibility harness, not a GPU. The timing suite fails
-when `g++` is unavailable; other shader-derived tests are skipped. Harnesses
-compile without optimizations because they verify behavior, not performance.
-See [the testing plan](doc/TESTING_PLAN.md) for remaining coverage priorities.
+The current `tests/` tree has no Python `test_*.py` files. In that case,
+`unittest` exits with status 5 (`NO TESTS RAN`), so CI stops at discovery rather
+than reaching the build gate until automated tests are added. See
+`CONTRIBUTING.md` for validation guidance.
 
 ## Linting shader formatting
 

@@ -84,56 +84,23 @@ python scripts/lint_shaders.py --strict-structure
 
 ### Tests
 
-Run all tests from the repository root:
+CI uses Python `unittest` discovery from the repository root:
 
 ```bash
 python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-In PowerShell, run an individual suite with:
-
-```powershell
-python -m unittest discover -s tests\timing -t tests -v
-python -m unittest discover -s tests\unit -t tests -v
-python -m unittest discover -s tests\integration -t tests -v
-```
-
-Use the platform's path separator in other shells. Shader-derived tests execute
-generated or extracted functions in a C++17 compatibility harness, not GLSL on
-a GPU. They require `g++`; the timing suite fails if it is unavailable, while
-other shader-derived tests currently skip. Harnesses use `-O0` because they test
-behavior, not performance.
-
-#### Test architecture and guidance
-
-- **Timing** (`tests/timing/`) is the highest-priority, separate suite for
-  timing generation and the timing/contract API. Test reported texture size and
-  FPS through profile selection and contract functions against expectations
-  independently derived from `presetdata/timing-profiles.json`. Exercise every
-  profile and mode, as well as relevant boundaries and invalid inputs. Use exact
-  arithmetic where appropriate for clocks and phase; state justified tolerances
-  for floating-point results. A few focused regressions may use independent
-  fixed references, but generated output must not be its own oracle.
-- **Unit** (`tests/unit/`) tests individual, self-contained functions. Name a
-  file `test_<source_filename>.py` (normalize hyphens to underscores and omit
-  the source extension), and name tests `test_<function>[_<case>]` so the
-  function under test is clear.
-- **Integration** (`tests/integration/`) tests meaningful behavior across
-  functions or components. Name tests for the relationship and observable
-  result rather than treating them as unit tests.
-
-Add focused tests for behavior introduced or fixed, including meaningful edge
-cases; avoid tests for visual output, fixed preset/pipeline inventories or
-layouts, and static checks better handled by lint or IDE tooling. This does not
-preclude unit tests of the lint tool's own behavior. Prefer independent expected
-results and stable interfaces over assertions on source text or implementation
-details. The timing suite covers selection, geometry, phase and raster
-boundaries, but not every possible input combination or actual GPU execution.
-See [the testing plan](doc/TESTING_PLAN.md) for verified gaps and priorities.
+The current `tests/` tree contains no Python `test_*.py` files, so this command
+exits with status 5 (`NO TESTS RAN`) and CI does not reach the build step. When
+adding tests, use focused regressions for observable behavior and meaningful
+edge cases; prefer independent expected values over generated output as the
+oracle, and avoid source-text assertions. Timing expectations should be derived
+from `presetdata/timing-profiles.json`. Do not treat CPU-side shader
+compatibility checks as GPU validation.
 
 Python functions and methods in the root scripts, `scripts/`, and `tools/`
 require nonempty docstrings, including nested and asynchronous functions;
-`main` is exempt. The unit suite checks this requirement.
+`main` is exempt.
 
 Timing profiles are defined in `presetdata/timing-profiles.json`; `build.py`
 validates them and generates `out/shaders/include/timing-profiles.inc`. Profile ID 0
@@ -193,9 +160,10 @@ sub-clock storage format.
 Durations are pixel-clock counts: either positive integers
 or `[numerator, denominator]` pairs. Reduced numerators must be less than
 2^52 and denominators at most 2^20. `first_field` specifies the field-zero
-parity; `FIELD_ODD` reverses it. Tests include equal half-line fields and
-fractional clocks at long field counts. The Famicom waveform shader also uses
-these explicit durations; SFC profile 1 may be used as an estimate for Famicom.
+parity; `FIELD_ODD` reverses it. Timing regressions should cover equal half-line
+fields and fractional clocks at long field counts. The Famicom waveform shader
+also uses these explicit durations; SFC profile 1 may be used as an estimate
+for Famicom.
 
 ### Trim distribution
 
@@ -207,7 +175,7 @@ python build-trim.py
 
 Current CI lint gate (`.github/workflows/shader-lint.yml`) runs:
 
-- All test suites: `python -m unittest discover -s tests -p "test_*.py"`
+- Python unittest discovery: `python -m unittest discover -s tests -p "test_*.py"`
 - Default: `python build.py --lint-shaders --jobs 1`
 - Strict for pushes to `master` and PRs targeting `master`:
   - `python build.py --lint-shaders --strict-structure --jobs 1`
@@ -297,9 +265,8 @@ When editing `shaders/*.slang` or `shaders/*.inc`, follow:
   `out/shaders/include/`.
 - Use the generated filter-tap caps and coefficients, and filter-design helpers
   for runtime tap counts; do not hardcode filter tap counts or loop limits.
-  `tests/integration/test_filter_generation.py` checks prototype declarations
-  against generated output, and `tests/unit/test_generate_filter_taps.py` tests
-  the tap calculations.
+  Keep IDE prototype declarations synchronized with generated output and run
+  focused tests when available.
 
 ## 7) Packaging and trim standards
 
@@ -328,7 +295,7 @@ Each PR should:
 
 - [ ] Changes are in source-of-truth files (not manual edits under `out/` or `out-trim/`).
 - [ ] Relevant lint/build commands were run locally.
-- [ ] Relevant tests were run locally, including the timing suite for timing changes.
+- [ ] Relevant tests were run locally when coverage exists for the change.
 - [ ] Strict structure checks were run when required.
 - [ ] `build-trim.py` was run when trim/packaging logic changed.
 - [ ] Documentation was updated when workflow or behavior changed.
