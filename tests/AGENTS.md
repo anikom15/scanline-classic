@@ -10,10 +10,11 @@ established harness.
 - Use independent expected values; for timing behavior, treat
   `presetdata/timing-profiles.json` as the source of truth rather than generated
   shader output.
-- Prioritize shader validation as compatibility harness compilation, pure
-  function coverage, then tests aligned with the procedural structure of the
-  code. Where harnesses exist, target RetroArch Vulkan on stable and nightly,
-  and D3D12 on Windows.
+- Follow the coverage priorities in `doc/VULKAN_SHADER_TEST_PLAN.md`: nightly
+  compilation parity, stable compilation parity, legacy-to-send contract
+  migration, timing, pure functions, precomputation procedures, render
+  procedures, and other coverage. Where harnesses exist, target RetroArch Vulkan
+  on stable and nightly, and D3D12 on Windows.
 - For shader development, generate and compile the single-shader harness from
   `tests/presetdata/shaders.json` first; use preset compilation for integration.
   Keep one harness per source `.slang`, with only structural stubs and no
