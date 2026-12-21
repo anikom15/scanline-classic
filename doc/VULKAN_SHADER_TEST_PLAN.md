@@ -79,6 +79,16 @@ parity, migration, and timing coverage in that order where applicable.
   compose several helpers and read actual textures.
 - The existing [frame-width precision tool](../tools/frame_width_precision_reference.py)
   is a CPU reference and experiment, not a GPU execution test.
+- An initial compute-only Vulkan harness and opt-in
+  [frame-width tests](../tests/test_vulkan_frame_width.py) execute production
+  include code on the GPU and check profile-derived raster boundaries. This
+  slice includes no general Slang extraction, texture-backed procedures,
+  production pseudo-FP64 implementation, or D3D execution.
+- Test-only FP32 raster-boundary and integer-limb modular-arithmetic
+  prototypes and differential experiments are documented in the
+  [nightly compatibility investigation](RETROARCH_NIGHTLY_COMPATIBILITY.md#initial-gpu-prototype-uniform-raster-boundaries).
+  They cover only bounded operations; the remaining differential precision work
+  below is still needed.
 
 ## Proposed architecture
 

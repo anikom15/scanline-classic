@@ -101,6 +101,44 @@ For the SFC PAL frame-width precision reference and CPU packing experiment, run
 `python tools/frame_width_precision_reference.py` with `g++` available. It
 reports profile-derived numerical boundaries; it does not validate GPU behavior.
 
+### Vulkan shader execution tests
+
+The initial GPU tests execute the production frame-width transport and raster
+mapping functions in compute shaders. They compare readback with profile-derived
+expectations and demonstrate the effect of narrowing a width to binary32. The
+narrowed control is not a pseudo-FP64 implementation. These tests do not yet
+provide general Slang function extraction, texture-backed procedure coverage, or
+D3D execution.
+
+Install the Vulkan SDK and a C11 `gcc`, and put `gcc`, `glslangValidator`, and
+`spirv-val` on `PATH`. On Windows, set `VULKAN_SDK` to the SDK root if the
+environment does not already contain it. The selected physical GPU must support
+Vulkan compute and `shaderFloat64`. Set `SCANLINE_VULKAN_TESTS=1` to request
+the tests; without it, normal test discovery reports them as skipped. For
+example, in PowerShell:
+
+```powershell
+$env:VULKAN_SDK = 'C:\VulkanSDK\1.4.370.0' # Replace with the installed SDK.
+$env:SCANLINE_VULKAN_TESTS = '1'
+python -m unittest discover -s tests -p "test_vulkan_frame_width.py" -v
+```
+
+The runner selects a GPU automatically only when exactly one discrete or
+integrated GPU is available. If there are multiple GPUs, set
+`SCANLINE_VULKAN_DEVICE` to the Vulkan physical-device index reported by
+`vulkaninfo --summary`. A missing tool, unsupported device, or GPU error fails
+the requested test rather than falling back to software. Generated timing
+includes, preprocessed GLSL, SPIR-V, and native binaries are cached in
+`var/vulkan-tests/`; compilation and readback do not use RetroArch.
+
+For the experimental FP32 raster-boundary and integer-limb timing comparisons
+and their isolated RetroArch compilation probes, see
+[`doc/RETROARCH_NIGHTLY_COMPATIBILITY.md`](doc/RETROARCH_NIGHTLY_COMPATIBILITY.md#initial-gpu-prototype-uniform-raster-boundaries).
+Run their focused GPU regression cases with
+`python -m unittest discover -s tests -p "test_vulkan_pseudo64_*.py" -v` after
+setting `SCANLINE_VULKAN_TESTS=1`. The experiments are not validated
+replacements for FP64.
+
 ### RetroArch preset compilation
 
 Build first with `python build.py`. Copy `.vscode/retroarch.example.json` to

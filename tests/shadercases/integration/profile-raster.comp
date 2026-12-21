@@ -1,0 +1,27 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "timing-profiles.inc"
+#include "contract.inc"
+#include "raster-mapping.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 6u;
+    float sample_rate_mhz = uintBitsToFloat(results.words[base]);
+    int mode = int(results.words[base + 1u]);
+    float line = uintBitsToFloat(results.words[base + 2u]);
+    double width = contract_working_frame_width(mode, sample_rate_mhz);
+    vec4 pattern;
+    ivec2 exceptions;
+    timing_profile_raster_descriptor(mode, 240.0, 0u, 0.0, pattern, exceptions);
+    uvec2 width_bits = unpackDouble2x32(width);
+    results.words[base + 3u] = width_bits.x;
+    results.words[base + 4u] = width_bits.y;
+    results.words[base + 5u] = floatBitsToUint(raster_line_range(pattern, exceptions, line, width).x);
+}

@@ -145,8 +145,103 @@ precision prototype for frame-width boundary and phase operations, compare
 against independent profile-derived references and the existing binary64
 behavior, then test actual shader results and compilation on stable and
 nightly Vulkan and Windows D3D12. Measure performance before choosing a
-general representation. None of these candidates has yet been validated on
-the RSLC D3D12 path.
+general representation. No complete replacement has been validated on the
+RSLC D3D12 path.
+
+### Initial GPU prototype: uniform raster boundaries
+
+The test-only [FP32 expansion](../tests/shadercases/integration/pseudo64-raster.inc)
+computes the start of a uniform raster line from the existing three-float
+width encoding. It uses compensated float arithmetic without `fma`; one variant
+also accounts for binary64 product rounding before `ceil`. It is not production
+shader code, a general binary64 implementation, or an implementation of the
+full profile raster procedure.
+
+On an NVIDIA RTX 4060 Ti, the
+[experiment](../tests/harness/pseudo64_raster_experiment.py) compared GPU
+results with the current FP64 `raster_line_range` uniform branch and an
+independent rational oracle. Its 23,916 cases comprise 19,683 profile-derived
+width/line combinations, 137 adversarial boundary cases, and 4,096 seeded
+cases. Profile widths use the production working-width contract's binary64
+pixel clock; the uniform branch is used for the differential comparison even
+when a profile's actual raster is not uniform. The tested starts are below
+`2^24`. The candidate SPIR-V was checked to contain no FP64 types or capability.
+
+| Candidate | Boundaries differing from GPU FP64 | Maximum difference |
+| --- | ---: | ---: |
+| Width narrowed to one float | 209 | 1 sample |
+| Two-float expansion | 31 | 1 sample |
+| Three-float expansion, without binary64 product rounding | 74 | 1 sample |
+| Three-float expansion, with rounding correction | 0 | 0 samples |
+
+These are sample counts, not a proof of equivalence or an error-rate estimate
+for real content. The two-float input loses width bits in 15,498 of these
+cases, even though its 31 observed boundary errors were all in adversarial
+cases. For width `0x1.02aaaaaaaaaaap+5` at line 3, the two-float candidate
+returns 98 while FP64 returns 97. The uncorrected three-float candidate
+instead tracks the exact product of the *rounded binary64 width*: for width
+`0x1.fc71c71c71c72p+10` at line 9 it returns 18305, while the FP64 product
+rounds to the integer 18304 before `ceil`. These are reference distinctions,
+not by themselves evidence of a shader bug.
+
+Separately, 19,683 first-field progressive cases exercised the actual generated
+profile descriptor, `contract_working_frame_width`, and `raster_line_range`,
+including alternating line clocks. They agreed with the exact profile-clock
+boundary oracle on this GPU. This checks the existing FP64 path, not the
+experimental replacement for the nonuniform profile path.
+
+A single-pass [compilation probe](../tests/shadercases/integration/pseudo64-raster.slang)
+compiled on RetroArch 1.22.2 nightly Git `9561845` and stable Git `69a4f0e`,
+on both Vulkan and Windows D3D12. The nightly D3D12 log confirms RSLC and its
+HLSL/tables path. This establishes only compilation of the isolated
+float-only probe, not that RSLC preserves its numerical assumptions or that D3D
+executes it correctly.
+
+### Initial GPU prototype: phase modular multiplication
+
+A separate test-only [integer-limb prototype](../tests/shadercases/unit/pseudo64-mod.inc)
+uses pairs of 32-bit unsigned integers for modular multiplication, without
+`double` or `umulExtended`. On the same Vulkan GPU,
+[`pseudo64_phase_experiment.py`](../tests/harness/pseudo64_phase_experiment.py)
+compared the production FP64 `timing_multiply_mod` and the limb implementation
+against exact host integer arithmetic. Both matched all 2,028 cases: 704
+profile-derived operand cases, 300 boundary cases, and 1,024 seeded cases,
+with operands below `2^53` and positive modulus below `2^53`. The candidate
+SPIR-V contains no FP64 capability or type.
+
+The isolated [limb compilation probe](../tests/shadercases/unit/pseudo64-mod.slang)
+also compiled on nightly D3D12 with RSLC's HLSL/tables path. This tests a
+building block, not the complete phase procedure, and does not establish D3D
+numerical behavior. Its bounded loops have not been performance-tested.
+
+**Assessment:** A rounding-aware three-float approach is promising for this
+bounded uniform operation, and integer limbs are promising for the tested phase
+primitive, but neither is a demonstrated resolution to the D3D12 blocker. The
+raster experiment obtains its three input components using the existing FP64
+packing shader; a double-free producer is still needed. Profile clock division,
+nonuniform rasters, positions, complete phase arithmetic, timing sends,
+texture-backed procedures, D3D numerical behavior, and performance remain
+unvalidated. In particular, Vulkan `precise`/`NoContraction` behavior does not
+establish that RSLC's emitted HLSL preserves the same operations.
+
+Run the GPU measurement using the Vulkan SDK prerequisites in
+[`CONTRIBUTING.md`](../CONTRIBUTING.md#vulkan-shader-execution-tests):
+
+```text
+python tests/harness/pseudo64_raster_experiment.py
+python tests/harness/pseudo64_phase_experiment.py
+```
+
+For the isolated RetroArch probe, first run the same command with
+`--prepare-retroarch`, then run one release/driver at a time:
+
+```text
+python tests/harness/compile-retroarch.py --portable-config var/pseudo64-compilation/retroarch.json --system sfc --preset aaa-generic-pseudo64-raster.slangp --release nightly --driver d3d12
+```
+
+Use `pseudo64_phase_experiment.py --prepare-retroarch` and the resulting
+`var/pseudo64-phase-compilation/retroarch.json` and
+`aaa-generic-pseudo64-mod.slangp` to compile the limb probe separately.
 
 ## Double rounding precision risk
 

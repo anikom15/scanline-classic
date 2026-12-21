@@ -1,0 +1,23 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "timing-profiles.inc"
+#include "frame-width-transport.inc"
+#include "raster-mapping.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 5u;
+    double width = packDouble2x32(uvec2(results.words[base], results.words[base + 1u]));
+    float line = uintBitsToFloat(results.words[base + 2u]);
+    double restored = frame_width_unpack(frame_width_pack(width));
+    vec2 range = raster_line_range(vec4(1.0), ivec2(-1, 0), line, restored);
+    vec2 narrowed = raster_line_range(vec4(1.0), ivec2(-1, 0), line, double(float(width)));
+    results.words[base + 3u] = floatBitsToUint(range.x);
+    results.words[base + 4u] = floatBitsToUint(narrowed.x);
+}

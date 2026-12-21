@@ -1,0 +1,21 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "pseudo64-raster.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 7u;
+    vec3 width = vec3(uintBitsToFloat(results.words[base]),
+        uintBitsToFloat(results.words[base + 1u]),
+        uintBitsToFloat(results.words[base + 2u]));
+    float line = uintBitsToFloat(results.words[base + 3u]);
+    results.words[base + 4u] = floatBitsToUint(experiment_raster_start(vec3(width.xy, 0.0), line, false));
+    results.words[base + 5u] = floatBitsToUint(experiment_raster_start(width, line, false));
+    results.words[base + 6u] = floatBitsToUint(experiment_raster_start(width, line, true));
+}

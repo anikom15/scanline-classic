@@ -1,0 +1,21 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "timing-profiles.inc"
+#include "contract.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 8u;
+    double a = packDouble2x32(uvec2(results.words[base], results.words[base + 1u]));
+    double b = packDouble2x32(uvec2(results.words[base + 2u], results.words[base + 3u]));
+    double modulus = packDouble2x32(uvec2(results.words[base + 4u], results.words[base + 5u]));
+    uvec2 result = unpackDouble2x32(timing_multiply_mod(a, b, modulus));
+    results.words[base + 6u] = result.x;
+    results.words[base + 7u] = result.y;
+}
