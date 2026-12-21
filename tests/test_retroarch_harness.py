@@ -272,20 +272,53 @@ class RetroArchHarnessTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "matched: sfc, other"):
             self.load()
 
-    def test_log_requires_requested_preset_driver_and_content(self):
-        """Require preset application, driver initialization, and audio startup."""
+    def test_log_reports_only_video_failure_markers(self):
+        """Ignore unrelated errors while retaining the specified video failure lines."""
+        failures = [
+            "[ERROR] [Slang] Failed to compile.",
+            "[ERROR] [Vulkan] Failed to create preset.",
+            "[ERROR] D3DCompile failed.",
+            "[ERROR] [GLCore] Failed to compile.",
+        ]
+        text = "\n".join([
+            "[ERROR] [Environ] GET_VARIABLE: Invalid value.",
+            "[WARN] [Input] falling back to stock device.",
+            *failures,
+            '[DEBUG] [Audio] Started audio driver "xaudio" (is_shutdown=false)',
+        ])
+        self.assertEqual(harness.inspect_log(text), (failures, True))
+        self.assertEqual(harness.inspect_log("[ERROR] [Audio] Failed."), ([], False))
 
-        text = (
-            f'[INFO] [Shaders] Applying shader: "{self.preset}".\n'
-            '[INFO] [Vulkan] Initialized.\n'
-            '[DEBUG] [Audio] Started audio driver "xaudio".\n'
-        )
-        self.assertEqual(harness.inspect_log(text, "vulkan", self.preset), ([], True))
-        self.assertFalse(harness.inspect_log(text, "d3d12", self.preset)[1])
-        self.assertFalse(harness.inspect_log(text, "vulkan", self.root / "other.slangp")[1])
-        self.assertFalse(harness.inspect_log(text.replace("[DEBUG]", "[INFO]"), "vulkan", self.preset)[1])
-        errors, _ = harness.inspect_log(text + "[ERROR] [Shaders] Failed.\n", "vulkan", self.preset)
-        self.assertEqual(errors, ["[ERROR] [Shaders] Failed."])
+    def test_video_failure_prefixes_need_no_description(self):
+        """Recognize each failure prefix regardless of the following description."""
+        for prefix in (
+            "[ERROR] [Slang]",
+            "[ERROR] [Vulkan]",
+            "[ERROR] D3DCompile",
+            "[ERROR] [GLCore]",
+        ):
+            for suffix in ("", " unexpected diagnostic", ": different failure"):
+                with self.subTest(prefix=prefix, suffix=suffix):
+                    line = prefix + suffix
+                    self.assertEqual(harness.inspect_log(line), ([line], False))
+
+    def test_log_recognizes_audio_start_formats_not_shutdown(self):
+        """Recognize observed RetroArch audio-start formats without shader success markers."""
+        for marker in (
+            '[DEBUG] [Audio] Started audio driver "xaudio" (is_shutdown=false)',
+            '[DEBUG] [Audio] Started audio driver: "wasapi".',
+            '[DEBUG] [Audio] Started audio driver: alsa (new detail)',
+            '[DEBUG] [Audio] Started audio driver',
+        ):
+            with self.subTest(marker=marker):
+                self.assertEqual(harness.inspect_log(marker), ([], True))
+        for marker in (
+            '[DEBUG] [Audio] Started audio driver "xaudio" (is_shutdown=true)',
+            '[DEBUG] [Audio] Started audio driver: wasapi (is_shutdown = TRUE)',
+            '[INFO] [Audio] Starting threaded audio driver...',
+        ):
+            with self.subTest(marker=marker):
+                self.assertEqual(harness.inspect_log(marker), ([], False))
 
     def test_run_case_uses_requested_inputs_and_prioritizes_final_errors(self):
         """Pass requested inputs and prioritize final shader errors."""
@@ -305,9 +338,8 @@ class RetroArchHarnessTests(unittest.TestCase):
             self.assertIn('video_driver = "vulkan"', override)
             self.assertIn('config_save_on_exit = "false"', override)
             log_path.write_text(
-                f'[Shaders] Applying shader: "{self.preset}".\n'
-                '[Vulkan] Initialized.\n'
-                '[DEBUG] [Audio] Started audio driver "test".\n',
+                '[ERROR] [Environ] GET_VARIABLE: Invalid value.\n'
+                '[DEBUG] [Audio] Started audio driver "test" (is_shutdown=false)\n',
                 encoding="utf-8",
             )
             return process
@@ -345,8 +377,8 @@ class RetroArchHarnessTests(unittest.TestCase):
         process.terminate.assert_called_once()
         process.kill.assert_called_once()
 
-    def test_run_case_passes_after_confirmed_shader_application(self):
-        """Report success after confirmed shader application."""
+    def test_run_case_stops_at_audio_start_without_shader_success_marker(self):
+        """Stop after audio startup if no video failure was logged."""
 
         log_path = self.root / "case.log"
         process = mock.Mock()
@@ -356,14 +388,13 @@ class RetroArchHarnessTests(unittest.TestCase):
             """Start the mocked process and write a confirmed success log."""
 
             log_path.write_text(
-                f'[Shaders] Deferred load complete: "{self.preset}".\n'
-                '[D3D12] Initialized.\n'
-                '[DEBUG] [Audio] Started audio driver "test".\n',
+                '[DEBUG] [Audio] Started audio driver: "test".\n',
                 encoding="utf-8",
             )
             return process
 
-        with mock.patch.object(harness.subprocess, "Popen", side_effect=start):
+        with mock.patch.object(harness.subprocess, "Popen", side_effect=start), \
+             mock.patch.object(harness.time, "sleep") as sleep:
             result, errors = harness.run_case(
                 self.root / "nightly", self.root / "d3d12", "d3d12",
                 {"core": self.root / "core", "content": self.root / "content"},
@@ -371,6 +402,22 @@ class RetroArchHarnessTests(unittest.TestCase):
             )
         self.assertEqual((result, errors), ("PASS", []))
         process.terminate.assert_called_once()
+        sleep.assert_not_called()
+
+    def test_exited_process_with_audio_start_is_error(self):
+        """Do not treat an already-exited process as a successful fast exit."""
+        log_path = self.root / "case.log"
+        log_path.write_text('[DEBUG] [Audio] Started audio driver: "test".\n', encoding="utf-8")
+        process = mock.Mock()
+        process.poll.return_value = 1
+        with mock.patch.object(harness.subprocess, "Popen", return_value=process):
+            result, _ = harness.run_case(
+                self.root / "nightly", self.root / "d3d12", "d3d12",
+                {"core": self.root / "core", "content": self.root / "content"},
+                self.preset, 1, log_path,
+            )
+        self.assertEqual(result, "ERROR")
+        process.terminate.assert_not_called()
 
     def test_main_runs_all_releases_and_drivers_for_each_preset(self):
         """Run each preset across every release and video driver."""

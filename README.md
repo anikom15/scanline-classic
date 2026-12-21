@@ -210,14 +210,17 @@ Each case uses a separate RetroArch process and an empty temporary shader
 cache. Use dedicated test cfg files and content: although configuration saves
 are disabled, RetroArch and cores may still write saves or other data. The log
 checks require English RetroArch messages and an enabled audio driver that
-emits the debug startup marker.
+emits the debug startup marker. The tester stops at that marker and checks for
+Slang, Vulkan, D3DCompile, and GLCore error markers; it does not positively
+confirm that the requested shader or driver loaded. Errors outside those
+patterns and errors occurring after the process is stopped are not detected.
 
 Results and per-case log paths are printed to the console; logs are stored in
 `out/retroarch-test-logs/`. A subsequent build replaces `out/`, so save logs
-elsewhere first if needed. Exit codes are 0 for all passes, 1 for
-RetroArch-reported errors or a fallback to the stock shader, 2 for timeouts,
-and 3 for configuration or process errors. This checks preset loading and
-compilation, not rendered or visual correctness.
+elsewhere first if needed. Exit codes are 0 when all cases reach audio startup
+without a matching failure, 1 for matching video errors, 2 for timeouts, and 3
+for configuration or process errors. This is a compilation smoke test, not
+proof that the requested preset loaded or that rendering is visually correct.
 See [CONTRIBUTING.md](CONTRIBUTING.md#retroarch-preset-compilation) for details.
 
 ## Linting shader formatting

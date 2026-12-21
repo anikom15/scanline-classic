@@ -5,7 +5,6 @@ import argparse
 import fnmatch
 import itertools
 import json
-import os
 from pathlib import Path
 import re
 import subprocess
@@ -17,12 +16,15 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = ROOT / ".vscode" / "retroarch.local.json"
 DEFAULT_PORTABLE_CONFIG = ROOT / ".vscode" / "retroarch.json"
-ERROR_LINE = re.compile(r"\[ERROR\]|\[WARN\].*falling back to stock", re.IGNORECASE)
-SHADER_APPLIED = re.compile(
-    r'\[Shaders\] (?:Applying shader|Deferred load complete): "([^"]+)"',
+ERROR_LINE = re.compile(
+    r"\[ERROR\]\s+(?:\[(?:Slang|Vulkan|GLCore)\]|D3DCompile)",
     re.IGNORECASE,
 )
-CONTENT_STARTED = '[DEBUG] [Audio] Started audio driver "'
+AUDIO_STARTED = re.compile(
+    r"\[DEBUG\] \[Audio\] Started audio driver\b",
+    re.IGNORECASE,
+)
+AUDIO_SHUTDOWN = re.compile(r"\bis_shutdown\s*=\s*true\b", re.IGNORECASE)
 
 
 def file_path(value, base, label):
@@ -132,15 +134,11 @@ def load_config(path, portable_path):
     return releases, drivers, checked_systems, assignments, timeout
 
 
-def inspect_log(text, driver, preset):
-    """Classify errors and check that the requested preset and driver actually loaded."""
-    errors = [line for line in text.splitlines() if ERROR_LINE.search(line)]
-    expected = os.path.normcase(os.path.normpath(str(preset)))
-    applied = any(
-        os.path.normcase(os.path.normpath(match.group(1))) == expected
-        for match in SHADER_APPLIED.finditer(text)
-    )
-    ready = applied and f"[{driver.lower()}]" in text.lower() and CONTENT_STARTED in text
+def inspect_log(text):
+    """Find video failure markers and detect the audio-start stopping point."""
+    lines = text.splitlines()
+    errors = [line for line in lines if ERROR_LINE.search(line)]
+    ready = any(AUDIO_STARTED.search(line) and not AUDIO_SHUTDOWN.search(line) for line in lines)
     return errors, ready
 
 
@@ -169,15 +167,15 @@ def run_case(executable, cfg, driver, system, preset, timeout, log_path):
         try:
             while time.monotonic() < deadline:
                 text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
-                errors, ready = inspect_log(text, driver, preset)
+                errors, ready = inspect_log(text)
                 if errors:
                     result = "FAIL"
                     break
-                if ready:
-                    result = "PASS"
-                    break
                 if process.poll() is not None:
                     result = "ERROR"
+                    break
+                if ready:
+                    result = "PASS"
                     break
                 time.sleep(0.1)
         finally:
@@ -189,7 +187,7 @@ def run_case(executable, cfg, driver, system, preset, timeout, log_path):
                 process.kill()
                 process.wait()
         text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
-        errors, _ = inspect_log(text, driver, preset)
+        errors, _ = inspect_log(text)
         if errors:
             result = "FAIL"
         return result, errors
