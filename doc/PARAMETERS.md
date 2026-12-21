@@ -282,7 +282,7 @@ The sync channel is used for noise modeling.
 
   * TIMING_PROFILE - Timing reference: Selects the build-generated system timing profile. Profile 0 means not implemented; profiles 1–6 are SFC, PSX, canonical SD, Mega Drive, Neo Geo, and PC Engine. Region selectors remap supported profiles to PAL-M or PAL-N where selected. See [the timing profile reference](https://www.scanlineclassic.com/theory/timings.html).
   * TIMING_MODE - Timing mode (0 auto, 1–8 explicit): An explicit value selects the one-based mode order in the profile data, bypassing automatic size, refresh and region remapping. Profile 0 supports only auto. A value beyond the selected profile's mode count is invalid.
-  * PHASE_ZERO - Initial phase offset (°): Phase of the first clock of the first field
+  * PHASE_ZERO - Initial phase offset (°): Phase of the first clock of the first field, from -180° to 180°; the default remains 0°. To express an old setting above 180°, subtract 360°.
   * FIELD_ODD - Reverse standard field order (off, on): NTSC starts with the even field and PAL starts with the odd field; enabling this reverses the order
   * BLANKING_COLOR_R/G/B - Frame blank color R/G/B: The signal value used for the blanking area outside of h-sync and v-sync
 
