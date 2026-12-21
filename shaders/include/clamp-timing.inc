@@ -46,7 +46,7 @@ ClampState clamp_state_from_timing(FrameHState timing, double width, vec3 geomet
     state.texture_fits = 0.0;
     state.valid = 0.0;
 
-    if (timing.mode < 0 || !(width > 0.0lf) || isinf(width)
+    if (timing.mode < 0 || !frame_width_positive_finite(width)
         || !(state.base_width > 0.0 && state.base_width < 2147483648.0)
         || !(geometry.x >= 1.0 && geometry.x < 2147483648.0)
         || !(geometry.y > 0.0) || isinf(geometry.y)

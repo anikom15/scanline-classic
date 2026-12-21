@@ -20,6 +20,9 @@ ERROR_LINE = re.compile(
     r"\[ERROR\]\s+(?:\[(?:Slang|Vulkan|GLCore)\]|D3DCompile)",
     re.IGNORECASE,
 )
+NIGHTLY_FORMAT_ERROR = re.compile(
+    r'^\[ERROR\] \[Slang\] Failed to find format "(?:R16G16|R32G32)_(?:UINT|SINT|SFLOAT)"\.$'
+)
 AUDIO_STARTED = re.compile(
     r"\[DEBUG\] \[Audio\] Started audio driver\b",
     re.IGNORECASE,
@@ -142,7 +145,14 @@ def inspect_log(text):
     return errors, ready
 
 
-def run_case(executable, cfg, driver, system, preset, timeout, log_path):
+def unexpected_video_errors(errors, allow_format_xfail):
+    """Keep every video error except the narrowly scoped nightly format defect."""
+    return [line for line in errors if not (
+        allow_format_xfail and NIGHTLY_FORMAT_ERROR.fullmatch(line)
+    )]
+
+
+def run_case(executable, cfg, driver, system, preset, timeout, log_path, allow_format_xfail=False):
     """Run one isolated RetroArch process and return its result and diagnostics."""
     with tempfile.TemporaryDirectory(prefix="retroarch-compile-") as directory:
         override = Path(directory) / "override.cfg"
@@ -167,8 +177,10 @@ def run_case(executable, cfg, driver, system, preset, timeout, log_path):
         try:
             while time.monotonic() < deadline:
                 text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
+                if allow_format_xfail and text and not text.endswith(("\n", "\r")):
+                    text = text.rpartition("\n")[0]
                 errors, ready = inspect_log(text)
-                if errors:
+                if unexpected_video_errors(errors, allow_format_xfail):
                     result = "FAIL"
                     break
                 if process.poll() is not None:
@@ -188,8 +200,10 @@ def run_case(executable, cfg, driver, system, preset, timeout, log_path):
                 process.wait()
         text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
         errors, _ = inspect_log(text)
-        if errors:
+        if unexpected_video_errors(errors, allow_format_xfail):
             result = "FAIL"
+        elif errors and result == "PASS":
+            result = "XFAIL"
         return result, errors
 
 
@@ -243,18 +257,23 @@ def main(argv=None):
         log_root = ROOT / "var" / "retroarch-test-logs"
         log_root.mkdir(parents=True, exist_ok=True)
         log_dir = Path(tempfile.mkdtemp(prefix="run-", dir=log_root))
-        counts = {"PASS": 0, "FAIL": 0, "TIMEOUT": 0, "ERROR": 0}
+        counts = {"PASS": 0, "XFAIL": 0, "FAIL": 0, "TIMEOUT": 0, "ERROR": 0}
         for index, (release, driver, (relative, preset, system_name)) in enumerate(cases, 1):
             log_path = log_dir / f"{index:04d}-{release}-{driver}.log"
             print(f"RUN: {release} / {driver} / {system_name} / {relative}", flush=True)
             try:
                 result, errors = run_case(
-                    releases[release], drivers[driver], driver, systems[system_name], preset, timeout, log_path
+                    releases[release], drivers[driver], driver, systems[system_name], preset, timeout, log_path,
+                    allow_format_xfail=release == "nightly",
                 )
             except OSError as exc:
                 result, errors = "ERROR", [str(exc)]
             counts[result] += 1
             print(f"{result}: {relative} (log: {log_path})", flush=True)
+            if result != "XFAIL" and release == "nightly" and any(
+                NIGHTLY_FORMAT_ERROR.fullmatch(error) for error in errors
+            ):
+                print("XFAIL: known RetroArch two-channel format lookup (libretro/RetroArch#20365)", flush=True)
             for error in errors:
                 print(error, flush=True)
         print("Summary: " + ", ".join(f"{key}={value}" for key, value in counts.items()))

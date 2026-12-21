@@ -124,7 +124,7 @@ void main()
     double width = timing_send_working_width(Timing);
     float max_lod = system_setup_noise_max_lod(SystemSetup);
     if (timing.mode < 0 || timing.exceptions.y < 0 || timing.exceptions.y > 1
-        || !(width > 0.0lf) || isinf(width)
+        || !frame_width_positive_finite(width)
         || !(geometry.x >= 1.0) || geometry.x >= 2147483648.0 || isnan(geometry.x)
         || !(geometry.y > 0.0) || isinf(geometry.y)
         || !(max_lod >= 0.0) || max_lod > float(OPTION_XTALK_SAMPLE_COUNT - 1) || floor(max_lod) != max_lod) {

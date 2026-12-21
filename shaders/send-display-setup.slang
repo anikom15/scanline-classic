@@ -26,9 +26,8 @@
 #include "menus/parameters/ceb-service-video-cv.inc"
 #include "menus/parameters/daa-factory-region.inc"
 
-#define FRAMEH_STATE_DATA_ONLY
 #include "include/common.inc"
-#include "include/timing-send.inc"
+#include "include/timing-send-read.inc"
 #include "include/display-cv-setup.inc"
 #include "include/display-yc-sharpen-setup.inc"
 

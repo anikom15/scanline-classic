@@ -18,6 +18,12 @@
 #ifndef FRAME_WIDTH_TRANSPORT_INC
 #define FRAME_WIDTH_TRANSPORT_INC
 
+// Compare against the binary64 maximum without a double isinf intrinsic.
+bool frame_width_positive_finite(double width)
+{
+    return width > 0.0lf && width <= 1.7976931348623157e308lf;
+}
+
 // Frame widths between 1 and 2^31 retain all binary64 bits in three floats.
 vec3 frame_width_pack(double width)
 {

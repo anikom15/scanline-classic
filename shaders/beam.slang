@@ -145,7 +145,7 @@ void main()
         return;
     }
     double working_width = timing_send_decode_double(chunks);
-    if (!(working_width > 0.0lf) || isinf(working_width)) {
+    if (!frame_width_positive_finite(working_width)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }

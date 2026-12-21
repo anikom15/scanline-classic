@@ -80,7 +80,7 @@ void main()
     FrameHState timing = timing_send_read_frameh(Timing, config.TimingSize.xy, empty);
     vec3 geometry = timing_send_working_geometry(Timing);
     double output_width = timing_send_working_width(Timing);
-    if (!(output_width > 0.0lf) || isinf(output_width)) {
+    if (!frame_width_positive_finite(output_width)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }

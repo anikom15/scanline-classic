@@ -143,7 +143,7 @@ void main()
     float data_length = geometry.x;
     float storage_width = geometry.y;
     float taps = signal.w;
-    if (!(frame_width > 0.0lf) || isinf(frame_width) || !(data_length >= 1.0)
+    if (!frame_width_positive_finite(frame_width) || !(data_length >= 1.0)
         || data_length >= 2147483648.0 || isnan(data_length)
         || !(storage_width > 0.0) || isinf(storage_width)
         || !(taps >= 1.0 && taps <= float(DISPLAY_COMPOSITE_MAX_TAPS)) || floor(taps) != taps

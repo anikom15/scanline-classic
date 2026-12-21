@@ -1,12 +1,13 @@
 """Reference SFC PAL frame-width precision and experiment with CPU shader math.
 
 The rational reference is derived independently from the timing profile. The C++
-experiment executes the shader's packing functions on the CPU; it does not
-validate GLSL, HLSL, compiler translation, or GPU behavior.
+experiment executes the shader's packing and width-validation functions on the
+CPU; it does not validate GLSL, HLSL, compiler translation, or GPU behavior.
 """
 
 import json
 import math
+import re
 import shutil
 import struct
 import subprocess
@@ -71,6 +72,12 @@ int main(int argc, char **argv) {
     if (!isnan(frame_width_unpack(frame_width_pack(invalid)))
         || !isinf(frame_width_unpack(frame_width_pack(infinite))))
         return 5;
+    const double samples[] = {invalid, infinite, -infinite, 0.0, -0.0, -1.0,
+        std::numeric_limits<double>::denorm_min(), 1.0, pal_width,
+        std::numeric_limits<double>::max()};
+    for (double value : samples)
+        if (frame_width_positive_finite(value) != (value > 0.0 && std::isfinite(value)))
+            return 8;
     return 0;
 }
 """
@@ -106,6 +113,11 @@ def main():
         source = Path(directory) / "transport.cpp"
         executable = Path(directory) / "transport"
         source.write_text(HARNESS, encoding="utf-8")
+        # GLSL's double literal suffix is not part of C++11 syntax.
+        shader_source = (ROOT / "shaders" / "include" / "frame-width-transport.inc").read_text(encoding="utf-8")
+        (Path(directory) / "frame-width-transport.inc").write_text(
+            re.sub(r"(?<=\d)lf\b", "", shader_source), encoding="utf-8"
+        )
         subprocess.run(
             [compiler, "-O0", "-std=c++11", "-I", str(ROOT / "shaders" / "include"),
              str(source), "-o", str(executable)],
@@ -118,7 +130,7 @@ def main():
         )
         if result.returncode:
             raise SystemExit(f"CPU shader experiment failed (check {result.returncode})")
-    print("CPU pack/unpack experiment passed for 100,000 sampled widths; GPU behavior was not tested.")
+    print("CPU pack/unpack and finite-width checks passed; GPU behavior was not tested.")
 
 
 if __name__ == "__main__":

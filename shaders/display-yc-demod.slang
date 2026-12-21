@@ -122,7 +122,7 @@ void main()
     double FrameWidth = timing_send_working_width(Timing);
     if (any(isnan(decoder)) || any(isinf(decoder))
         || isnan(receiver.y) || isinf(receiver.y) || isnan(receiver.z) || isinf(receiver.z)
-        || !(FrameWidth > 0.0lf) || isinf(FrameWidth) || !(Fs > 0.0) || isinf(Fs)) {
+        || !frame_width_positive_finite(FrameWidth) || !(Fs > 0.0) || isinf(Fs)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }

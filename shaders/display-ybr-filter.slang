@@ -106,7 +106,7 @@ void main()
     double input_width = timing_send_working_width(Timing);
     vec3 geometry = timing_send_working_geometry(Timing);
     float pixel_rate = timing_send_yc_signal(Timing).y;
-    if (!(input_width > 0.0lf) || isinf(input_width)
+    if (!frame_width_positive_finite(input_width)
         || !(timing.width > 0.0) || isinf(timing.width)
         || !(timing.height > 0.0 && timing.height < 2147483648.0)
         || !(geometry.x >= 1.0 && geometry.x < 2147483648.0)

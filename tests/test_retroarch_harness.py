@@ -217,8 +217,9 @@ class RetroArchHarnessTests(unittest.TestCase):
         """Retain each run's logs outside the replaceable build output."""
         self.load_config_file()
 
-        def run_case(*args):
+        def run_case(*args, allow_format_xfail=False):
             """Record a completed case in the requested log path."""
+            self.assertFalse(allow_format_xfail)
             args[-1].write_text("case log", encoding="utf-8")
             return "PASS", []
 
@@ -462,6 +463,135 @@ class RetroArchHarnessTests(unittest.TestCase):
         self.assertEqual((result, errors), ("PASS", []))
         process.terminate.assert_called_once()
         sleep.assert_not_called()
+
+    def test_nightly_format_failure_is_expected_only_without_other_failures(self):
+        """Report known nightly format errors without concealing other errors."""
+        log_path = self.root / "case.log"
+        known = '[ERROR] [Slang] Failed to find format "R16G16_SFLOAT".'
+        other = "[ERROR] [Slang] rslc rejected the vertex stage: expected a type, got dvec4"
+        ready = '[DEBUG] [Audio] Started audio driver: "test".'
+        for enabled, text, expected in (
+            (True, f"{known}\n{ready}\n", "XFAIL"),
+            (False, f"{known}\n{ready}\n", "FAIL"),
+            (True, f"{known}\n{other}\n{ready}\n", "FAIL"),
+            (True, f'{known}\n[ERROR] [Vulkan] Failed to compile shader: "test".\n', "FAIL"),
+            (True, f'[ERROR] [Slang] Failed to find format "R16G16B16A16_SFLOAT".\n{ready}\n', "FAIL"),
+            (True, f"{ready}\n", "PASS"),
+        ):
+            with self.subTest(enabled=enabled, expected=expected):
+                log_path.write_text(text, encoding="utf-8")
+                process = mock.Mock()
+                process.poll.return_value = None
+                with mock.patch.object(harness.subprocess, "Popen", return_value=process):
+                    result, _ = harness.run_case(
+                        self.root / "nightly", self.root / "vulkan", "vulkan",
+                        {"core": self.root / "core", "content": self.root / "content"},
+                        self.preset, 1, log_path, allow_format_xfail=enabled,
+                    )
+                self.assertEqual(result, expected)
+
+    def test_known_format_error_does_not_stop_before_later_errors(self):
+        """Continue after the known metadata error to observe later failures."""
+        log_path = self.root / "case.log"
+        known = '[ERROR] [Slang] Failed to find format "R16G16_SFLOAT".'
+        other = "[ERROR] [Slang] rslc rejected the vertex stage."
+        log_path.write_text(known + "\n", encoding="utf-8")
+        process = mock.Mock()
+        process.poll.return_value = None
+
+        def append_error(_delay):
+            """Simulate a later shader compiler failure."""
+            with log_path.open("a", encoding="utf-8") as stream:
+                stream.write(other + "\n")
+
+        with mock.patch.object(harness.subprocess, "Popen", return_value=process), \
+             mock.patch.object(harness.time, "sleep", side_effect=append_error) as sleep:
+            result, errors = harness.run_case(
+                self.root / "nightly", self.root / "vulkan", "vulkan",
+                {"core": self.root / "core", "content": self.root / "content"},
+                self.preset, 1, log_path, allow_format_xfail=True,
+            )
+        self.assertEqual((result, errors), ("FAIL", [known, other]))
+        sleep.assert_called_once()
+
+    def test_all_affected_two_channel_formats_are_expected(self):
+        """Recognize each format affected by the nightly lookup defect."""
+        log_path = self.root / "case.log"
+        ready = '[DEBUG] [Audio] Started audio driver: "test".'
+        for channels in ("R16G16", "R32G32"):
+            for kind in ("UINT", "SINT", "SFLOAT"):
+                with self.subTest(channels=channels, kind=kind):
+                    error = f'[ERROR] [Slang] Failed to find format "{channels}_{kind}".'
+                    log_path.write_text(f"{error}\n{ready}\n", encoding="utf-8")
+                    process = mock.Mock()
+                    process.poll.return_value = None
+                    with mock.patch.object(harness.subprocess, "Popen", return_value=process):
+                        result, errors = harness.run_case(
+                            self.root / "nightly", self.root / "vulkan", "vulkan",
+                            {"core": self.root / "core", "content": self.root / "content"},
+                            self.preset, 1, log_path, allow_format_xfail=True,
+                        )
+                    self.assertEqual((result, errors), ("XFAIL", [error]))
+
+    def test_partial_format_error_waits_for_the_complete_line(self):
+        """Do not misclassify a known error while RetroArch is writing it."""
+        log_path = self.root / "case.log"
+        log_path.write_text('[ERROR] [Slang] Failed to find format "R16G', encoding="utf-8")
+        process = mock.Mock()
+        process.poll.return_value = None
+
+        def finish_line(_delay):
+            """Finish the diagnostic and report audio startup."""
+            with log_path.open("a", encoding="utf-8") as stream:
+                stream.write('16_SFLOAT".\n[DEBUG] [Audio] Started audio driver: "test".\n')
+
+        with mock.patch.object(harness.subprocess, "Popen", return_value=process), \
+             mock.patch.object(harness.time, "sleep", side_effect=finish_line) as sleep:
+            result, errors = harness.run_case(
+                self.root / "nightly", self.root / "vulkan", "vulkan",
+                {"core": self.root / "core", "content": self.root / "content"},
+                self.preset, 1, log_path, allow_format_xfail=True,
+            )
+        self.assertEqual((result, errors), (
+            "XFAIL", ['[ERROR] [Slang] Failed to find format "R16G16_SFLOAT".']
+        ))
+        sleep.assert_called_once()
+
+    def test_expected_format_error_does_not_hide_timeout_or_exit(self):
+        """A known diagnostic is not enough to excuse an incomplete run."""
+        log_path = self.root / "case.log"
+        log_path.write_text('[ERROR] [Slang] Failed to find format "R32G32_UINT".\n', encoding="utf-8")
+        for timeout, poll, expected in ((0, None, "TIMEOUT"), (1, 1, "ERROR")):
+            with self.subTest(expected=expected):
+                process = mock.Mock()
+                process.poll.return_value = poll
+                with mock.patch.object(harness.subprocess, "Popen", return_value=process):
+                    result, _ = harness.run_case(
+                        self.root / "nightly", self.root / "vulkan", "vulkan",
+                        {"core": self.root / "core", "content": self.root / "content"},
+                        self.preset, timeout, log_path, allow_format_xfail=True,
+                    )
+                self.assertEqual(result, expected)
+
+    def test_main_reports_expected_format_failures_and_preserves_other_failures(self):
+        """Summarize expected failures without suppressing independent errors."""
+        self.load_config_file()
+        known = '[ERROR] [Slang] Failed to find format "R16G16_SFLOAT".'
+        cases = (
+            ("XFAIL", [known], 0, "XFAIL=1"),
+            ("FAIL", [known, "[ERROR] [Slang] rslc rejected the vertex stage."], 1, "FAIL=1"),
+        )
+        for result, errors, expected_exit, summary in cases:
+            with self.subTest(result=result):
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output), mock.patch.object(harness, "ROOT", self.root), \
+                     mock.patch.object(harness, "run_case", return_value=(result, errors)) as run:
+                    exit_code = harness.main(self.args + ["--release", "nightly", "--driver", "vulkan"])
+                self.assertEqual(exit_code, expected_exit)
+                self.assertIn(summary, output.getvalue())
+                self.assertIn("XFAIL:", output.getvalue())
+                self.assertIn(known, output.getvalue())
+                self.assertTrue(run.call_args.kwargs["allow_format_xfail"])
 
     def test_exited_process_with_audio_start_is_error(self):
         """Do not treat an already-exited process as a successful fast exit."""

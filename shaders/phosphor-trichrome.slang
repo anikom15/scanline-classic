@@ -34,10 +34,9 @@
 #pragma parameter DEBUG_PHOSPHOR_TRICHROME_HEADER " —— Debug Phosphor Trichrome —— " 0.0 0.0 0.0 0.0
 #pragma parameter PHOSPHOR_BYPASS "Phosphor trichrome bypass" 0.0 0.0 1.0 1.0
 
-#define FRAMEH_STATE_DATA_ONLY
 #include "include/region-select.inc"
 #include "include/phosphor-trichrome.inc"
-#include "include/timing-send.inc"
+#include "include/timing-send-read.inc"
 
 layout(push_constant) uniform Push
 {

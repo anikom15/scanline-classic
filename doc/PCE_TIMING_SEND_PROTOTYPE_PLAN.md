@@ -38,9 +38,11 @@ the horizontal clamp porch end, one raster exception, pixel-domain YC phase
 and rates, PAL selection, working-domain geometry, profile horizontal
 frequency, beam active-top placement, and FrameH state. The working frame width
 is encoded as three binary32 components in RGBA32F, preserving binary64
-precision for valid widths; the fourth component is zero. Its shared accessors live in
-[`timing-send.inc`](../shaders/include/timing-send.inc); they reject older
-payload versions. The current catalog needs at most one exception per field;
+precision for valid widths; the fourth component is zero. Shared accessors live in
+[`timing-send.inc`](../shaders/include/timing-send.inc); float-only consumers can
+include [`timing-send-read.inc`](../shaders/include/timing-send-read.inc) without
+requiring double support. The validity accessor rejects older payload versions.
+The current catalog needs at most one exception per field;
 the new sync shader reports unsupported larger spans in magenta rather than
 misreading them. Regenerate the prototype preset and shaders together.
 

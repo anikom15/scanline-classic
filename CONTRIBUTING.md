@@ -172,18 +172,25 @@ isolation is required. The harness stops only the process it started.
 The harness stops at RetroArch's debug audio-driver-start marker and reports a
 pass if no `[ERROR] [Slang]`, `[ERROR] [Vulkan]`, `[ERROR] D3DCompile`, or
 `[ERROR] [GLCore]` marker appears before termination. The final log is checked
-again after termination. Other errors and warnings do not fail compilation
-tests; a process exit before the stopping point and a timeout are errors. The
-checks require English RetroArch messages and an enabled audio driver that emits
-the debug startup marker.
+again after termination. Nightly runs treat the exact two-channel format lookup
+errors tracked by [RetroArch #20365](https://github.com/libretro/RetroArch/issues/20365)
+as expected failures (`XFAIL`), but continue to the usual stopping point to
+look for other errors. Any other video error still makes the case fail, even if
+it may be a consequence of the format error; both are reported. Stable runs
+do not have this exception. A case without the diagnostic reports `PASS`,
+not `XPASS`. Other errors and warnings do not fail compilation tests; a process
+exit before the stopping point and a timeout are errors. The checks require
+English RetroArch messages and an enabled audio driver that emits the debug
+startup marker.
 
 Audio startup is a stopping point, not positive confirmation that the requested
 preset or video driver loaded. Errors after the process is stopped cannot be
 detected, and the harness does not verify rendered output or visual correctness.
 Logs are retained under `var/retroarch-test-logs/` across builds. The exit code is
-0 for all passes, 1 for matching video errors, 2 for timeouts, and 3 for configuration
-or process errors. If several outcomes occur, the highest applicable code is
-returned.
+0 for passes and expected failures, 1 for other matching video errors, 2 for
+timeouts, and 3 for configuration or process errors. If several outcomes occur,
+the highest applicable code is returned. An expected failure is not a successful
+compilation and may prevent later shader passes from being tested.
 
 Python functions and methods in the root scripts, `scripts/`, and `tools/`
 require nonempty docstrings, including nested and asynchronous functions;

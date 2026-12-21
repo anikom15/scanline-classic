@@ -17,6 +17,7 @@
 
 #include "frameh-state.inc"
 #include "frame-width-transport.inc"
+#include "timing-send-read.inc"
 
 #ifndef TIMING_SEND_INC
 #define TIMING_SEND_INC
@@ -39,18 +40,6 @@ vec4 timing_send_frameh_record(FrameHState state, vec2 sync_dimensions, ivec2 ex
     return vec4(vec2(exception), 0.0, 0.0);
 }
 
-bool timing_send_valid(sampler2D timing, vec2 size)
-{
-    return size.x == 11.0 && size.y == 1.0
-        && texelFetch(timing, ivec2(0, 0), 0).x == 1014.0;
-}
-
-// Field and subframe rates followed by their respective validity flags.
-vec4 timing_send_field_rates(sampler2D timing)
-{
-    return texelFetch(timing, ivec2(10, 0), 0);
-}
-
 // Three binary32 components preserve valid binary64 frame widths in RGBA32F.
 vec4 timing_send_encode_double(double value)
 {
@@ -65,17 +54,6 @@ double timing_send_decode_double(vec4 parts)
 double timing_send_working_width(sampler2D timing)
 {
     return timing_send_decode_double(texelFetch(timing, ivec2(8, 0), 0));
-}
-
-// Output data length, packed width, and working sample rate.
-vec3 timing_send_working_geometry(sampler2D timing)
-{
-    return texelFetch(timing, ivec2(9, 0), 0).xyz;
-}
-
-float timing_send_horizontal_frequency(sampler2D timing)
-{
-    return texelFetch(timing, ivec2(9, 0), 0).w;
 }
 
 // The caller must first check timing_send_valid.
@@ -98,12 +76,6 @@ float timing_send_clamp_porch_end(sampler2D timing)
 float timing_send_beam_active_top(sampler2D timing)
 {
     return texelFetch(timing, ivec2(6, 0), 0).w;
-}
-
-// Phase fraction, pixel rate, subcarrier rate, and profile PAL selection.
-vec4 timing_send_yc_signal(sampler2D timing)
-{
-    return texelFetch(timing, ivec2(7, 0), 0);
 }
 
 FrameHState timing_send_read_frameh(sampler2D timing, vec2 size, FrameHState fallback)
