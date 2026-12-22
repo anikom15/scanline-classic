@@ -1,0 +1,31 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-famicom-phase.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results { uint words[]; } results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 11u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame = results.words[base + 2u];
+    float field = uintBitsToFloat(results.words[base + 3u]);
+    float offset = uintBitsToFloat(results.words[base + 4u]);
+    uint sample_index = results.words[base + 5u];
+    uint line = results.words[base + 6u];
+    bool pal = mode != 1 || results.words[base + 7u] != 0u;
+    float initial;
+    float phase;
+    if (!experiment_famicom_phase(mode, height, frame, field, offset, sample_index,
+                                  line, pal, initial, phase)) {
+        results.words[base + 8u] = 0x7fc00000u;
+        results.words[base + 9u] = 0x7fc00000u;
+        results.words[base + 10u] = 0xffffffffu;
+        return;
+    }
+    results.words[base + 8u] = floatBitsToUint(initial);
+    results.words[base + 9u] = floatBitsToUint(phase);
+    results.words[base + 10u] = uint(mod(floor(fma(12.0, phase, 1e-4)), 12.0));
+}

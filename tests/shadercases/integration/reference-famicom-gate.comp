@@ -1,0 +1,30 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+bool phase_gate_high(int color_phase, int phase_index)
+{
+    return int(mod(float(color_phase + phase_index), 12.0)) < 6;
+}
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 5u;
+    uint sample_index = results.words[base];
+    uint color = results.words[base + 1u];
+    uint emphasis = results.words[base + 2u];
+    double carrier = 3579545.0lf / 21477270.0lf;
+    double phase = fract(double(sample_index) * carrier);
+    int phase_index = int(mod(floor(12.0 * phase + 1e-4), 12.0));
+    int wave_phase = int(mod(float(color + phase_index), 12.0));
+    bool emph_active = color < 14u &&
+        (((emphasis & 1u) != 0u && phase_gate_high(12, phase_index)) ||
+         ((emphasis & 2u) != 0u && phase_gate_high(4, phase_index)) ||
+         ((emphasis & 4u) != 0u && phase_gate_high(8, phase_index)));
+    results.words[base + 3u] = emph_active ? 2u : (wave_phase < 6 ? 1u : 0u);
+    results.words[base + 4u] = floatBitsToUint(float(phase));
+}

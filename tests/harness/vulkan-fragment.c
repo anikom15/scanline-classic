@@ -84,20 +84,24 @@ int main(int argc, char **argv)
     if (timing && strcmp(timing, "0") != 0 && !timestamps) {
         fprintf(stderr, "SCANLINE_VULKAN_TIMESTAMPS must be 0 or 1\n"); return 1;
     }
-    if (argc != 6 && argc != 7) {
-        fprintf(stderr, "Usage: vulkan-fragment VERT WRITER READER ROWS DEVICE_INDEX [BUFFER_WORDS]\n");
+    if (argc != 6 && argc != 7 && argc != 9) {
+        fprintf(stderr, "Usage: vulkan-fragment VERT WRITER READER ROWS DEVICE_INDEX [BUFFER_WORDS [SOURCE_WIDTH SOURCE_ROWS]]\n");
         return 1;
     }
-    uint32_t rows, requested, buffer_words;
+    uint32_t rows, requested, buffer_words, source_width = 11u, source_rows = 1u;
     if (!parse_uint(argv[4], &rows) || !rows || rows > 4096) {
         fprintf(stderr, "Invalid row count\n"); return 1;
     }
     if (!parse_uint(argv[5], &requested)) { fprintf(stderr, "Invalid device index\n"); return 1; }
     uint32_t output_words = rows * 11u * 4u;
     buffer_words = output_words;
-    if ((argc == 7 && (!parse_uint(argv[6], &buffer_words) || buffer_words < output_words
+    if ((argc >= 7 && (!parse_uint(argv[6], &buffer_words) || buffer_words < output_words
                        || buffer_words > 4194304u))) {
         fprintf(stderr, "Invalid storage buffer word count\n"); return 1;
+    }
+    if (argc == 9 && (!parse_uint(argv[7], &source_width) || !source_width
+                      || !parse_uint(argv[8], &source_rows) || !source_rows)) {
+        fprintf(stderr, "Invalid source image size\n"); return 1;
     }
 #ifdef _WIN32
     if (_setmode(_fileno(stdin), _O_BINARY) == -1 || _setmode(_fileno(stdout), _O_BINARY) == -1) {
@@ -138,7 +142,9 @@ int main(int argc, char **argv)
         VK_VERSION_PATCH(properties.apiVersion));
     VkFormatFeatureFlags needed = VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT;
     if (!available.shaderFloat64 || (format.optimalTilingFeatures & needed) != needed
-        || rows > properties.limits.maxImageDimension2D) {
+        || rows > properties.limits.maxImageDimension2D
+        || source_width > properties.limits.maxImageDimension2D
+        || source_rows > properties.limits.maxImageDimension2D) {
         fprintf(stderr, "Required FP64 or RGBA32F image support unavailable\n"); goto cleanup;
     }
     uint32_t family_count = 0, family = UINT32_MAX;
@@ -187,7 +193,8 @@ int main(int argc, char **argv)
     for (int i = 0; i < 2; ++i) {
         VkImageCreateInfo image_info = { .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
             .imageType = VK_IMAGE_TYPE_2D, .format = VK_FORMAT_R32G32B32A32_SFLOAT,
-            .extent = {11, i == 0 ? 1u : (uint32_t)rows, 1}, .mipLevels = 1, .arrayLayers = 1,
+            .extent = {i == 0 ? source_width : 11u, i == 0 ? source_rows : rows, 1},
+            .mipLevels = 1, .arrayLayers = 1,
             .samples = VK_SAMPLE_COUNT_1_BIT, .tiling = VK_IMAGE_TILING_OPTIMAL,
             .usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT
                 | (i == 0 ? VK_IMAGE_USAGE_SAMPLED_BIT : VK_IMAGE_USAGE_TRANSFER_SRC_BIT),
@@ -222,7 +229,8 @@ int main(int argc, char **argv)
         CHECK(vkCreateRenderPass(device, &render_info, NULL, &render[i]));
         VkFramebufferCreateInfo frame_info = { .sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO,
             .renderPass = render[i], .attachmentCount = 1, .pAttachments = &view[i],
-            .width = 11, .height = i == 0 ? 1u : (uint32_t)rows, .layers = 1 };
+            .width = i == 0 ? source_width : 11u,
+            .height = i == 0 ? source_rows : rows, .layers = 1 };
         CHECK(vkCreateFramebuffer(device, &frame_info, NULL, &framebuffer[i]));
     }
     VkSamplerCreateInfo sampler_info = { .sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
@@ -276,8 +284,10 @@ int main(int argc, char **argv)
     VkPipelineColorBlendStateCreateInfo blend = { .sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
         .attachmentCount = 1, .pAttachments = &blend_attachment };
     for (int i = 0; i < 2; ++i) {
-        viewport.height = i == 0 ? 1.0f : (float)rows;
-        scissor.extent.height = i == 0 ? 1u : (uint32_t)rows;
+        viewport.width = (float)(i == 0 ? source_width : 11u);
+        viewport.height = (float)(i == 0 ? source_rows : rows);
+        scissor.extent.width = i == 0 ? source_width : 11u;
+        scissor.extent.height = i == 0 ? source_rows : rows;
         VkPipelineShaderStageCreateInfo stages[2] = {
             { .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, .stage = VK_SHADER_STAGE_VERTEX_BIT,
               .module = shaders[0], .pName = "main" },
@@ -305,7 +315,7 @@ int main(int argc, char **argv)
             vkCmdWriteTimestamp(command, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, query_pool, 0);
         VkRenderPassBeginInfo render_begin = { .sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
             .renderPass = render[i], .framebuffer = framebuffer[i],
-            .renderArea = {{0, 0}, {11, i == 0 ? 1u : (uint32_t)rows}} };
+            .renderArea = {{0, 0}, {i == 0 ? source_width : 11u, i == 0 ? source_rows : rows}} };
         vkCmdBeginRenderPass(command, &render_begin, VK_SUBPASS_CONTENTS_INLINE);
         vkCmdBindPipeline(command, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline[i]);
         vkCmdBindDescriptorSets(command, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &set, 0, NULL);

@@ -163,7 +163,8 @@ def execute(spirv, data, groups, timestamps=False):
     return result.stdout, result.stderr.decode(errors="replace").strip()
 
 
-def execute_fragments(vertex, writer, reader, data, rows=1, timestamps=False, buffer_words=None):
+def execute_fragments(vertex, writer, reader, data, rows=1, timestamps=False, buffer_words=None,
+                      source_size=None):
     """Render a producer into RGBA32F, then sample it from a second fragment pass."""
     row_size = 11 * 4 * 4
     if sys.byteorder != "little":
@@ -182,6 +183,11 @@ def execute_fragments(vertex, writer, reader, data, rows=1, timestamps=False, bu
                str(vertex), str(writer), str(reader), str(rows), device]
     if buffer_words is not None:
         command.append(str(buffer_words))
+    if source_size is not None:
+        if buffer_words is None or len(source_size) != 2 or any(
+                not isinstance(value, int) or value <= 0 for value in source_size):
+            raise ValueError("A positive source image size requires an extended input buffer")
+        command.extend(str(value) for value in source_size)
     result = run_checked(
         command, input=data if buffer_words is not None else padded,
         timeout=30, env=environment,

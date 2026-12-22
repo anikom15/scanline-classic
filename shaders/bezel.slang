@@ -43,10 +43,12 @@
 layout(push_constant) uniform Push
 {
     vec4 OutputSize;
-    vec4 BORDERSize;
     uint FrameCount;
     uint CurrentSubFrame;
     uint TotalSubFrames;
+    float ASPECT;
+    float BEZEL_ZOOM;
+    float VIEWPORT_H_POS;
     float VIEWPORT_V_POS;
     float BEZEL_GAIN;
     float BEZEL_BIAS;
@@ -58,9 +60,6 @@ layout(push_constant) uniform Push
     float GLOW_TEMPERATURE;
     float GLOW_RADIUS_PERCENT;
     float EDGE_GUARD_PERCENT;
-
-    float GAMUT_SELECT;
-    float COLOR_OUTPUT_BIT_DEPTH;
 
 #ifdef OPTION_DEBUG
     float BEZEL_BYPASS;
@@ -134,13 +133,10 @@ const float DEBUG_GLOW = 0.0;
 layout(std140, set = 0, binding = 0) uniform UBO
 {
     mat4 MVP;
-    float ASPECT;
-    float BEZEL_ZOOM;
-    float VIEWPORT_H_POS;
 } global;
-#define ASPECT global.ASPECT
-#define VIEWPORT_H_POS global.VIEWPORT_H_POS
-#define BEZEL_ZOOM global.BEZEL_ZOOM
+#define ASPECT config.ASPECT
+#define VIEWPORT_H_POS config.VIEWPORT_H_POS
+#define BEZEL_ZOOM config.BEZEL_ZOOM
 
 #pragma stage vertex
 #ifdef OPTION_OUTPUT_GAMUT_SELECT
@@ -169,10 +165,8 @@ void main()
     vec2 tex = TexCoord.xy; // Unmodified coords for background/border sampling
 
     // Fit border in display area based on texture to ouput aspect ratio
-    float border_dar = config.BORDERSize.x / config.BORDERSize.y;
-
     // RA has a bug where BORDERSize is not updated when loading presets, so use 16:9 for now
-    border_dar = 16.0 / 9.0;
+    float border_dar = 16.0 / 9.0;
     float output_dar = config.OutputSize.x / config.OutputSize.y;
 
     vec2 corrected_size;

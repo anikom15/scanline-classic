@@ -30,14 +30,23 @@ def cache_text(path, content):
         raise RuntimeError(f"Cached timing shader differs: {path}")
 
 
-def compile_reader():
-    """Include the production Famicom phase and gate routines in the texture reader."""
-    root = vulkan_compute.ROOT
-    source = (root / "shaders" / "famicom-special.slang").read_text(encoding="utf-8")
+def famicom_phase_source():
+    """Extract the actual Famicom phase and gate functions."""
+    source = (vulkan_compute.ROOT / "shaders" / "famicom-special.slang").read_text(encoding="utf-8")
     gate = source.split("const float FAMICOM_PHASE_OFFSET_CYCLES_NTSC", 1)[1]
     gate = "const float FAMICOM_PHASE_OFFSET_CYCLES_NTSC" + gate.split("float famicom_monochrome_voltage", 1)[0]
     cycles = source.split("float famicom_phase_cycles(", 1)[1].split("\nlayout(location = 0)", 1)[0]
-    content = gate + "float famicom_phase_cycles(" + cycles
+    phase_index = source.split("    int phase_index = ", 1)[1].split("\n", 1)[0]
+    return (gate + "float famicom_phase_cycles(" + cycles
+            + "\nint experiment_famicom_phase_index(float phase_cycles) {\n"
+            + "    int phase_index = " + phase_index + "\n"
+            + "    return phase_index;\n}\n")
+
+
+def compile_reader():
+    """Include the production Famicom phase and gate routines in the texture reader."""
+    root = vulkan_compute.ROOT
+    content = famicom_phase_source()
     demod_source = (root / "shaders" / "display-yc-demod.slang").read_text(encoding="utf-8")
     demod = demod_source.split("    float phase = 2.0 * PI * carrier_phase(", 1)[1]
     demod = "    float phase = 2.0 * PI * carrier_phase(" + demod.split(
@@ -84,9 +93,10 @@ def compile_producer():
         "layout(location = 0) out vec4 FragColor;\n"
         "void main()\n{\n"
         "    Push config;\n"
-        "    config.OriginalSize = vec4(256.0, uintBitsToFloat(input_data.words[1]), 0.0, 0.0);\n"
+        "    config.OriginalSize = vec4(input_data.words[16] != 0u ? uintBitsToFloat(input_data.words[16]) : 256.0,\n"
+        "        uintBitsToFloat(input_data.words[1]), 0.0, 0.0);\n"
         "    config.OutputSize = vec4(11.0, 1.0, 0.0, 0.0);\n"
-        "    config.OriginalFPS = 59.94;\n"
+        "    config.OriginalFPS = input_data.words[17] != 0u ? uintBitsToFloat(input_data.words[17]) : 59.94;\n"
         "    config.FrameCount = input_data.words[2];\n"
         "    config.TotalSubFrames = 1u;\n"
         "    config.FIELD_ODD = uintBitsToFloat(input_data.words[3]);\n"

@@ -80,13 +80,16 @@ legacy results for enormous offsets where FP64 arithmetic loses phase.
 - Extend invalid-input comparisons where the GPU profile lookup cannot
   represent malformed generated data, and exercise the real production
   profile representation once a double-free replacement exists.
-- The final candidate's normalization and tiny-offset branches, and the
-  production carrier endpoint fix, have not been compiled by RetroArch.
-  Repeat focused stable/nightly Vulkan/D3D12 probes when live compilation is
-  permitted. Measure real-pass cost and worst-case loop behavior before
-  migration; existing timestamps are isolated compute dispatches.
+- The final generated-profile phase candidate, including its normalization
+  and tiny-offset branches, compiled in focused stable/nightly Vulkan and
+  Windows D3D12 RetroArch probes; see the
+  [stage 4 compiler matrix](PSEUDO64_STAGE4_REPORT.md#candidate-compiler-matrix).
+  The production carrier endpoint fix has not been compiled by those probes.
+  Measure real-pass cost and worst-case loop behavior before migration;
+  existing timestamps are isolated compute dispatches.
 
 Open questions: do the full timing-texture pipelines preserve endpoint
-equivalence, and what are the costs in real passes? Do the final probes compile
-on all four targeted RetroArch paths? Other drivers' arithmetic and subnormal
-behavior remain unverified but are out of scope for stage 1.
+equivalence, and what are the costs in real passes? Does the production
+endpoint fix compile on all four targeted RetroArch paths? Other drivers'
+arithmetic and subnormal behavior remain unverified but are out of scope for
+stage 1.

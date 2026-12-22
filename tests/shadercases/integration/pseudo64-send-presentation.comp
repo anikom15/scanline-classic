@@ -1,0 +1,29 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-send-presentation.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results { uint words[]; } results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 8u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame = results.words[base + 2u];
+    float field = uintBitsToFloat(results.words[base + 3u]);
+    vec2 size = vec2(uintBitsToFloat(results.words[base + 4u]),
+                     uintBitsToFloat(results.words[base + 5u]));
+    ExperimentGeometry geometry;
+    uvec2 clock;
+    vec3 parts;
+    experiment_profile_width(mode, 32.0, 0.0, false, clock, parts);
+    if (!experiment_geometry_profile(mode, height, frame, field, geometry)) {
+        results.words[base + 6u] = 0u;
+        return;
+    }
+    ivec2 exceptions = geometry.exception_line == 0u ? ivec2(-1, 0) : ivec2(0, 1);
+    results.words[base + 6u] = uint(experiment_send_presentation_fits(parts, geometry.lines,
+        float(geometry.nominal), vec4(float(geometry.odd), float(geometry.even), 0.0, 0.0),
+        exceptions, ivec2(geometry.exception_line, geometry.exception_delta), size));
+}

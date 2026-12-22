@@ -1,0 +1,29 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-profile-presentation.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 9u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame_count = results.words[base + 2u];
+    float field_odd = uintBitsToFloat(results.words[base + 3u]);
+    float texture_width = uintBitsToFloat(results.words[base + 4u]);
+    float texture_height = uintBitsToFloat(results.words[base + 5u]);
+    float output_rate = uintBitsToFloat(results.words[base + 6u]);
+    bool vga = results.words[base + 7u] != 0u;
+
+    uvec2 clock;
+    vec3 parts;
+    uvec2 width = experiment_profile_width(mode, vga ? output_rate : 32.0,
+                                          vga ? 0.0 : output_rate, !vga, clock, parts);
+    results.words[base + 7u] = width.y;
+    results.words[base + 8u] = uint(experiment_profile_presentation_fits(
+        mode, height, frame_count, field_odd, width, vec2(texture_width, texture_height)));
+}

@@ -1,0 +1,36 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-profile-raster.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 9u;
+    int mode = int(results.words[base]);
+    float working = uintBitsToFloat(results.words[base + 1u]);
+    float height = uintBitsToFloat(results.words[base + 2u]);
+    uint frame_count = results.words[base + 3u];
+    float field_odd = uintBitsToFloat(results.words[base + 4u]);
+    float legacy = uintBitsToFloat(results.words[base + 5u]);
+    uint nominal = results.words[base + 6u];
+    uint field_clocks = results.words[base + 7u];
+
+    uvec2 clock;
+    vec3 parts;
+    uvec2 width = experiment_profile_width(mode, working, 0.0, false, clock, parts);
+    if (mode == 0) {
+        results.words[base + 8u] = floatBitsToUint(max(ceil(legacy), 1.0));
+    } else if (mode < 0 || width.y == 0x7ff00000u || nominal == 0u
+               || field_clocks == 0u || isnan(height) || isinf(height) || height <= 0.0
+               || width.y >= 0x7ff00000u) {
+        results.words[base + 8u] = 0xffffffffu;
+    } else {
+        uint length = experiment_geometry_boundary(width, field_clocks, nominal);
+        results.words[base + 8u] = length == 0xffffffffu
+            ? 0xffffffffu : floatBitsToUint(max(float(length), 1.0));
+    }
+}

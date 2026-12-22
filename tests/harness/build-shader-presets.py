@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -81,8 +82,11 @@ def write_inputs(output, shader, dependencies):
         pipeline = {"shaders": stages, "options": options}
         if "BORDER" in dependencies:
             pipeline["textures"] = ["BORDER"]
+            preset_dir = output / "presets" / "shaders"
+            border_source = os.path.relpath(
+                ROOT / "share" / "bezel-tv.png", preset_dir)
             pipeline["texture_options"] = {
-                "BORDER": {"source": "../../../../share/bezel-tv.png"}
+                "BORDER": {"source": Path(border_source).as_posix()}
             }
         (pipeline_dir / (name + ".json")).write_text(json.dumps(pipeline, indent=2) + "\n", encoding="utf-8")
     path = input_dir / (name + ".json")
@@ -90,10 +94,18 @@ def write_inputs(output, shader, dependencies):
     return path
 
 
-def build_presets(catalog, shaders, output):
+def build_presets(catalog, shaders, output, release=None):
     """Generate requested PresetGen inputs and presets without changing the distribution."""
     output.mkdir(parents=True, exist_ok=True)
     shutil.copytree(ROOT / "config", output / "config", dirs_exist_ok=True)
+    options_cfg = output / "config" / "options.cfg"
+    if release == "stable":
+        options_cfg.write_text("#define OPTION_STABLE_HDR 0\n", encoding="utf-8")
+    elif release == "nightly":
+        if options_cfg.is_file():
+            options_cfg.unlink()
+    elif release is not None:
+        raise ValueError(f"unsupported release: {release}")
     with tempfile.TemporaryDirectory(prefix="shader-sources-", dir=output) as temporary:
         staged_shaders = Path(temporary) / "shaders"
         shutil.copytree(ROOT / "shaders", staged_shaders)
@@ -118,13 +130,18 @@ def main(argv=None):
     """Generate all harnesses or a selected shader harness."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--shader", action="append", help="shader path relative to shaders/, including .slang")
+    parser.add_argument("--release", action="append", choices=("stable", "nightly"),
+                        help="generate separate stable-fallback or nightly-runtime options")
     args = parser.parse_args(argv)
     try:
         catalog = load_catalog()
         unknown = set(args.shader or ()) - set(catalog)
         if unknown:
             raise ValueError("unknown shader: " + ", ".join(sorted(unknown)))
-        build_presets(catalog, args.shader or sorted(catalog), OUTPUT)
+        releases = args.release or ["stable", "nightly"]
+        for release in releases:
+            build_presets(catalog, args.shader or sorted(catalog),
+                          OUTPUT / release, release)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1

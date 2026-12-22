@@ -1,0 +1,18 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 8u;
+    results.words[base + 7u] = uint(timing_profile_select(
+        uintBitsToFloat(results.words[base]),
+        vec2(uintBitsToFloat(results.words[base + 1u]), uintBitsToFloat(results.words[base + 2u])),
+        uintBitsToFloat(results.words[base + 3u]), uintBitsToFloat(results.words[base + 4u]),
+        uintBitsToFloat(results.words[base + 5u]), uintBitsToFloat(results.words[base + 6u])));
+}

@@ -1,0 +1,32 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+#include "contract.inc"
+#include "signal-standard.inc"
+#include "famicom-phase-test.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results { uint words[]; } results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 11u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame = results.words[base + 2u];
+    float field = uintBitsToFloat(results.words[base + 3u]);
+    float offset = uintBitsToFloat(results.words[base + 4u]);
+    float sample_index = float(results.words[base + 5u]);
+    float line = float(results.words[base + 6u]);
+    float debug_pal = float(results.words[base + 7u]);
+    float initial = contract_initial_subcarrier_phase_frac(
+        mode, height, frame, field, offset + timing_profile_initial_phase(mode, 0.0), vec3(-1.0));
+    dvec2 ratio = timing_profile_pixel_ratio(mode);
+    vec2 operands = vec2(float(ratio.y), float(ratio.x));
+    double carrier = double(operands.x) / double(operands.y);
+    float pal = signal_pal(mode, height, frame, field, 59.94, debug_pal);
+    float phase = famicom_phase_cycles(sample_index, carrier, initial, line, pal);
+    results.words[base + 8u] = floatBitsToUint(initial);
+    results.words[base + 9u] = floatBitsToUint(phase);
+    results.words[base + 10u] = uint(experiment_famicom_phase_index(phase));
+}

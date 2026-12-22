@@ -1,0 +1,25 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+#include "contract.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 9u;
+    int mode = int(results.words[base]);
+    float working = uintBitsToFloat(results.words[base + 1u]);
+    float height = uintBitsToFloat(results.words[base + 2u]);
+    uint frame_count = results.words[base + 3u];
+    float field_odd = uintBitsToFloat(results.words[base + 4u]);
+    float legacy = uintBitsToFloat(results.words[base + 5u]);
+    double width = contract_working_frame_width(mode, working);
+    float uniform_length = contract_data_length(width, height);
+    float length = timing_profile_storage_length(
+        mode, height, frame_count, field_odd, width, uniform_length);
+    results.words[base + 8u] = floatBitsToUint(max(length, 1.0));
+}

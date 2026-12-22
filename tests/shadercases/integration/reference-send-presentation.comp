@@ -1,0 +1,29 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+#define TIMING_SEND_RASTER_INC
+#include "display-component-timing.inc"
+#include "contract.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results { uint words[]; } results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 8u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame = results.words[base + 2u];
+    float field = uintBitsToFloat(results.words[base + 3u]);
+    vec2 size = vec2(uintBitsToFloat(results.words[base + 4u]),
+                     uintBitsToFloat(results.words[base + 5u]));
+    vec4 pattern;
+    ivec2 exceptions;
+    timing_profile_raster_descriptor(mode, height, frame, field, pattern, exceptions);
+    float nominal = timing_profile_clocks_per_line(mode);
+    float lines = timing_profile_v_freq(mode, height, frame, field, 59.94);
+    double input_width = contract_working_frame_width(mode, 32.0);
+    double output_width = display_component_output_width(input_width);
+    results.words[base + 6u] = uint(display_component_presentation_fits(
+        lines, nominal, output_width, pattern, exceptions, size));
+}

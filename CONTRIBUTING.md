@@ -246,14 +246,21 @@ For quick shader iteration, use the same local RetroArch configuration described
 above and generate one standalone harness:
 
 ```bash
-python tests/harness/build-shader-presets.py --shader display-ybr-filter.slang
-python tests/harness/compile-retroarch.py --portable-config .vscode/retroarch.shaders.json --system sfc --release stable --driver vulkan --preset shaders/aaa-generic-display-ybr-filter.slangp --dry-run
+python tests/harness/build-shader-presets.py --shader display-ybr-filter.slang --release stable --release nightly
+python tests/harness/compile-retroarch.py --portable-config .vscode/retroarch.shaders-stable.json --system sfc --release stable --driver vulkan --preset shaders/aaa-generic-display-ybr-filter.slangp --dry-run
+python tests/harness/compile-retroarch.py --portable-config .vscode/retroarch.shaders-nightly.json --system sfc --release nightly --driver vulkan --preset shaders/aaa-generic-display-ybr-filter.slangp --dry-run
 ```
 
 Remove `--dry-run` to run the selected case. Use a configured local system,
 and test both releases with Vulkan and, on Windows, D3D12. Each invocation can
 select one preset, release, driver, and system to keep iteration focused.
 The preset selector uses `/` separators even on Windows.
+
+Stable variants contain `#define OPTION_STABLE_HDR 0` in their isolated
+`config/options.cfg`; nightly variants omit that fallback and therefore exercise
+the runtime `EnableHDR` semantic. Use the matching `retroarch.shaders-stable.json`
+or `retroarch.shaders-nightly.json` portable configuration so the compiler does
+not mix the stable and nightly shader variants.
 
 The shader path is relative to `shaders/` and includes `.slang`; for paths in
 subdirectories, replace `/` with `--` in the generated preset name. For

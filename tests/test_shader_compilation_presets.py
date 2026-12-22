@@ -21,6 +21,19 @@ SPEC.loader.exec_module(harness)
 class ShaderCompilationPresetTests(unittest.TestCase):
     """Verify coverage and the generated standalone preset structure."""
 
+    def test_release_options_keep_runtime_and_stable_fallback_separate(self):
+        """Stable presets define the fallback; nightly presets omit it."""
+        catalog = harness.load_catalog()
+        selected = ["bezel.slang"]
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            harness.build_presets(catalog, selected, output / "stable", "stable")
+            harness.build_presets(catalog, selected, output / "nightly", "nightly")
+            stable_options = (output / "stable" / "config" / "options.cfg").read_text(encoding="utf-8")
+            nightly_options = output / "nightly" / "config" / "options.cfg"
+            self.assertEqual(stable_options, "#define OPTION_STABLE_HDR 0\n")
+            self.assertFalse(nightly_options.exists())
+
     def test_catalog_covers_each_shader_and_its_sampler_dependencies(self):
         """Every source shader has one harness and all named samplers are supplied."""
         catalog = harness.load_catalog()
@@ -68,7 +81,7 @@ class ShaderCompilationPresetTests(unittest.TestCase):
                             self.assertEqual(pipeline["options"]["subject"]["alias"], name[:-len("Feedback")])
                     if "BORDER" in dependencies:
                         self.assertEqual(pipeline["textures"], ["BORDER"])
-                        preset_dir = harness.OUTPUT / "presets" / "shaders"
+                        preset_dir = output / "presets" / "shaders"
                         texture = pipeline["texture_options"]["BORDER"]["source"]
                         self.assertTrue((preset_dir / texture).resolve().is_file())
 
