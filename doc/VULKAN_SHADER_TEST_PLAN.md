@@ -79,11 +79,12 @@ parity, migration, and timing coverage in that order where applicable.
   compose several helpers and read actual textures.
 - The existing [frame-width precision tool](../tools/frame_width_precision_reference.py)
   is a CPU reference and experiment, not a GPU execution test.
-- An initial compute-only Vulkan harness and opt-in
-  [frame-width tests](../tests/test_vulkan_frame_width.py) execute production
-  include code on the GPU and check profile-derived raster boundaries. This
-  slice includes no general Slang extraction, texture-backed procedures,
-  production pseudo-FP64 implementation, or D3D execution.
+- Opt-in Vulkan compute tests execute production include code and check
+  profile-derived raster boundaries. A focused offscreen fragment harness
+  also exercises an actual RGBA32F timing send and selected consumers; see
+  [stage 3 feedback](PSEUDO64_EVALUATION_PLAN.md#stage-3-feedback-texture-and-consumer-evaluation).
+  These harnesses do not yet provide general Slang extraction, a production
+  pseudo-FP64 implementation, or D3D numerical execution.
 - Test-only FP32 raster-boundary and integer-limb modular-arithmetic
   prototypes and differential experiments are documented in the
   [nightly compatibility investigation](RETROARCH_NIGHTLY_COMPATIBILITY.md#initial-gpu-prototype-uniform-raster-boundaries).
@@ -246,6 +247,14 @@ and a rounded binary64 answer can differ at a boundary.
   exceptional-line cases; check samples immediately before, at, and after
   boundaries and round-trip positions. Derive expected geometry from the
   profile JSON. Add phase cases using virtual history from frame count zero.
+- **Phase storage:** test bounded offset and normalized cycle-phase values
+  through legacy and timing-send storage, transport, and consumers. Phase
+  `0.0` and `1.0` are equal; verify both endpoints produce equivalent
+  downstream behavior. Include normalization of finite external or older
+  stored offsets and explicit nonfinite-input handling. An unwrapped stored
+  phase is a design defect, not a legacy result to preserve. No automatic
+  preset migration is required: no forward-compatible presets from an
+  official release exist.
 - **Precomputation:** test state-construction and send-related procedures with
   controlled inputs and observable results, including the boundary and invalid
   cases needed by migrating consumers.
@@ -326,6 +335,11 @@ Report both counts and representative worst cases, not just averages:
 
 Report against both the FP64 baseline and the independent oracle, so a change
 from FP64 is not confused with a change from the mathematical reference.
+For normalized phase, compare circularly, treating `0.0` and `1.0` as equal;
+the acceptance bound is one degree. Report raw bits as diagnostics rather than
+counting an endpoint representation difference as a phase error. Flag
+non-normalized stored phase as a separate invariant violation even when its
+wrapped value is physically equivalent.
 Where useful, capture intermediate observable checkpoints to locate the first
 divergence without replacing production logic. A known mismatch should produce
 an explicit failing regression if it violates a required invariant; exploratory

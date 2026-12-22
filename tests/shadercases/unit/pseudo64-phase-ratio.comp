@@ -1,0 +1,17 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "../integration/pseudo64-field-phase.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 5u;
+    uvec2 numerator = uvec2(results.words[base], results.words[base + 1u]);
+    uvec2 denominator = uvec2(results.words[base + 2u], results.words[base + 3u]);
+    results.words[base + 4u] = floatBitsToUint(experiment_ratio_float(numerator, denominator));
+}

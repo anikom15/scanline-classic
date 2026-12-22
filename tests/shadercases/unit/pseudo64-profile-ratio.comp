@@ -1,0 +1,32 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "../integration/pseudo64-profile-phase.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 13u;
+    ExperimentProfile profile;
+    profile.pixel_numerator = uvec2(results.words[base], 0u);
+    profile.pixel_denominator = uvec2(results.words[base + 1u], 0u);
+    profile.carrier_ticks = uvec2(results.words[base + 2u], results.words[base + 3u]);
+    profile.fixed_clock = results.words[base + 4u] != 0u;
+    vec3 receiver = vec3(uintBitsToFloat(results.words[base + 5u]),
+                         uintBitsToFloat(results.words[base + 6u]),
+                         uintBitsToFloat(results.words[base + 7u]));
+    uvec2 numerator;
+    uvec2 denominator;
+    bool valid = experiment_carrier_ratio(profile, receiver, numerator, denominator);
+    results.words[base + 8u] = uint(valid);
+    if (valid) {
+        results.words[base + 9u] = numerator.x;
+        results.words[base + 10u] = numerator.y;
+        results.words[base + 11u] = denominator.x;
+        results.words[base + 12u] = denominator.y;
+    }
+}

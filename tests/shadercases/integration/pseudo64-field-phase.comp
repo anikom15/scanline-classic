@@ -1,0 +1,22 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "pseudo64-field-phase.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 18u;
+    uvec2 even_clocks = uvec2(results.words[base + 4u], results.words[base + 5u]);
+    uvec2 odd_clocks = uvec2(results.words[base + 6u], results.words[base + 7u]);
+    uvec2 numerator = uvec2(results.words[base + 8u], results.words[base + 9u]);
+    uvec2 denominator = uvec2(results.words[base + 10u], results.words[base + 11u]);
+    float offset = uintBitsToFloat(results.words[base + 16u]);
+    float phase = experiment_field_phase_offset(even_clocks, odd_clocks, numerator, denominator,
+        results.words[base + 2u], results.words[base + 12u] != 0u, offset);
+    results.words[base + 17u] = floatBitsToUint(phase);
+}

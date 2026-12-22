@@ -45,6 +45,7 @@ int main(int argc, char **argv)
     VkShaderModule shader = VK_NULL_HANDLE;
     VkPipeline pipeline = VK_NULL_HANDLE;
     VkCommandPool command_pool = VK_NULL_HANDLE;
+    VkQueryPool query_pool = VK_NULL_HANDLE;
     VkFence fence = VK_NULL_HANDLE;
     VkPhysicalDevice *physical_devices = NULL;
     VkQueueFamilyProperties *families = NULL;
@@ -57,7 +58,13 @@ int main(int argc, char **argv)
     uint32_t physical_count = 0, family_count = 0, queue_family = UINT32_MAX;
     uint32_t selected = UINT32_MAX, eligible = 0, memory_type = UINT32_MAX;
     long code_size;
+    const char *timing_option = getenv("SCANLINE_VULKAN_TIMESTAMPS");
+    int timestamps = timing_option && strcmp(timing_option, "1") == 0;
 
+    if (timing_option && strcmp(timing_option, "0") != 0 && !timestamps) {
+        fprintf(stderr, "SCANLINE_VULKAN_TIMESTAMPS must be 0 or 1\n");
+        return 1;
+    }
     if (argc != 5 || !parse_uint(argv[2], &words) || !words
         || !parse_uint(argv[3], &groups) || !groups
         || !parse_uint(argv[4], &requested_device)) {
@@ -150,6 +157,10 @@ int main(int argc, char **argv)
         fprintf(stderr, "Selected GPU has no compute queue\n");
         goto cleanup;
     }
+    if (timestamps && !families[queue_family].timestampValidBits) {
+        fprintf(stderr, "Selected compute queue does not support timestamp queries\n");
+        goto cleanup;
+    }
     float priority = 1.0f;
     VkDeviceQueueCreateInfo queue_info = { .sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
         .queueFamilyIndex = queue_family, .queueCount = 1, .pQueuePriorities = &priority };
@@ -159,6 +170,11 @@ int main(int argc, char **argv)
     CHECK(vkCreateDevice(physical, &device_info, NULL, &device));
     VkQueue queue;
     vkGetDeviceQueue(device, queue_family, 0, &queue);
+    if (timestamps) {
+        VkQueryPoolCreateInfo query_info = { .sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO,
+            .queryType = VK_QUERY_TYPE_TIMESTAMP, .queryCount = 2 };
+        CHECK(vkCreateQueryPool(device, &query_info, NULL, &query_pool));
+    }
 
     VkDeviceSize size = (VkDeviceSize)words * sizeof(uint32_t);
     VkBufferCreateInfo buffer_info = { .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
@@ -236,9 +252,15 @@ int main(int argc, char **argv)
     VkCommandBufferBeginInfo begin = { .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
         .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT };
     CHECK(vkBeginCommandBuffer(command, &begin));
+    if (timestamps) {
+        vkCmdResetQueryPool(command, query_pool, 0, 2);
+        vkCmdWriteTimestamp(command, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, query_pool, 0);
+    }
     vkCmdBindPipeline(command, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline);
     vkCmdBindDescriptorSets(command, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline_layout, 0, 1, &descriptor_set, 0, NULL);
     vkCmdDispatch(command, groups, 1, 1);
+    if (timestamps)
+        vkCmdWriteTimestamp(command, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, query_pool, 1);
     VkMemoryBarrier barrier = { .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
         .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT, .dstAccessMask = VK_ACCESS_HOST_READ_BIT };
     vkCmdPipelineBarrier(command, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_HOST_BIT,
@@ -252,6 +274,15 @@ int main(int argc, char **argv)
     submitted = 1;
     CHECK(vkWaitForFences(device, 1, &fence, VK_TRUE, UINT64_C(10000000000)));
     submitted = 0;
+    if (timestamps) {
+        uint64_t times[2];
+        CHECK(vkGetQueryPoolResults(device, query_pool, 0, 2, sizeof(times), times, sizeof(times[0]),
+            VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT));
+        uint32_t valid_bits = families[queue_family].timestampValidBits;
+        uint64_t mask = valid_bits == 64 ? UINT64_MAX : (UINT64_C(1) << valid_bits) - 1;
+        uint64_t ticks = (times[1] - times[0]) & mask;
+        fprintf(stderr, "GPU dispatch nanoseconds: %.0f\n", (double)ticks * properties.limits.timestampPeriod);
+    }
     if (!(memory_properties.memoryTypes[memory_type].propertyFlags & VK_MEMORY_PROPERTY_HOST_COHERENT_BIT))
         CHECK(vkInvalidateMappedMemoryRanges(device, 1, &range));
     if (fwrite(mapped, sizeof(uint32_t), words, stdout) != words || fflush(stdout)) {
@@ -271,6 +302,7 @@ cleanup:
     if (mapped) vkUnmapMemory(device, memory);
     if (fence) vkDestroyFence(device, fence, NULL);
     if (command_pool) vkDestroyCommandPool(device, command_pool, NULL);
+    if (query_pool) vkDestroyQueryPool(device, query_pool, NULL);
     if (pipeline) vkDestroyPipeline(device, pipeline, NULL);
     if (shader) vkDestroyShaderModule(device, shader, NULL);
     if (pipeline_layout) vkDestroyPipelineLayout(device, pipeline_layout, NULL);

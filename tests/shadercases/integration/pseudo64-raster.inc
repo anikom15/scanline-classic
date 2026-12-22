@@ -1,4 +1,6 @@
 // Experimental FP32 expansion for the uniform raster boundary only.
+#ifndef EXPERIMENT_PSEUDO64_RASTER_INC
+#define EXPERIMENT_PSEUDO64_RASTER_INC
 vec2 experiment_two_sum(float a, float b)
 {
     precise float sum = a + b;
@@ -54,3 +56,5 @@ float experiment_raster_start(vec3 width, float line, bool round_binary64)
     }
     return base + adjustment;
 }
+
+#endif

@@ -1,0 +1,23 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "timing-profiles.inc"
+#include "contract.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 18u;
+    vec3 receiver = vec3(uintBitsToFloat(results.words[base + 13u]),
+                         uintBitsToFloat(results.words[base + 14u]),
+                         uintBitsToFloat(results.words[base + 15u]));
+    float phase = contract_initial_subcarrier_phase_frac(
+        int(results.words[base]), uintBitsToFloat(results.words[base + 1u]),
+        results.words[base + 2u], float(results.words[base + 3u]),
+        uintBitsToFloat(results.words[base + 16u]), receiver);
+    results.words[base + 17u] = floatBitsToUint(phase);
+}

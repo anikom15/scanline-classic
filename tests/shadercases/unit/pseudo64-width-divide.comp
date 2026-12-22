@@ -1,0 +1,19 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "../integration/pseudo64-profile-width.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 6u;
+    uvec2 width = experiment_width_divide(
+        results.words[base], results.words[base + 1u],
+        uvec2(results.words[base + 2u], results.words[base + 3u]));
+    results.words[base + 4u] = width.x;
+    results.words[base + 5u] = width.y;
+}

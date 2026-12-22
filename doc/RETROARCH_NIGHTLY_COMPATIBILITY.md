@@ -148,7 +148,52 @@ nightly Vulkan and Windows D3D12. Measure performance before choosing a
 general representation. No complete replacement has been validated on the
 RSLC D3D12 path.
 
+### Profile-derived width producer
+
+The test-only [limb producer](../tests/shadercases/integration/pseudo64-profile-width.inc)
+now constructs working/output width components on the GPU from a
+JSON-derived profile catalog and feeds them directly to the uniform raster
+prototype. On the RTX 4060 Ti, 5,914 sampled cases had zero candidate/FP64
+width or classification differences, zero unequal reconstructions among
+5,757 in-range widths, and zero differences among 5,624 eligible start/end
+pairs below `2^24`. The candidate SPIR-V has no FP64. The gradual-underflow
+oracle disagreed with both GPU paths for 72 positive-subnormal rate cases;
+other implementations' behavior remains open. Additional synthetic division
+and packing studies matched their GPU FP64 and exact oracles in 16,849 and
+20,107 cases respectively. A separate subnormal study confirmed the observed
+input flushing in the sampled Vulkan wrappers, not a cross-driver guarantee.
+
+The isolated generated-profile width probe passed individual live stable and
+nightly Vulkan and Windows D3D12 compilation tests. Nightly D3D12 reported
+RSLC with its HLSL and tables directly; these tests do not establish D3D
+numerical behavior.
+
+### Profile-derived nonuniform geometry
+
+The test-only [geometry candidate](../tests/shadercases/integration/pseudo64-profile-raster.inc)
+matched FP64 production boundaries and positions in 16,422 sampled profile
+cases on the RTX 4060 Ti, within its documented bounded domain. Its isolated
+[fragment probe](../tests/shadercases/integration/pseudo64-profile-geometry.slang)
+compiled on stable and nightly Vulkan and Windows D3D12; nightly D3D12 used
+RSLC's HLSL and tables directly. This does not establish D3D numerical
+correctness or production migration readiness. A real Vulkan RGBA32F
+texture test now feeds the candidate width and descriptor into an FP64-free
+fragment consumer. An isolated texture-consumer probe also compiled on all
+four targets. A sampled discrete phase gate can change with tiny phase changes
+or contraction, and an isolated candidate fragment pass was substantially
+slower than FP64 on the tested GPU. See the
+[evaluation plan](PSEUDO64_EVALUATION_PLAN.md#stage-3-feedback-bounded-profile-geometry)
+for limits and remaining work.
+Isolated dispatch timings were close and noisy, not evidence of real-pass
+performance. Exact counts, arithmetic bounds, limitations, and next steps are
+in the [evaluation plan](PSEUDO64_EVALUATION_PLAN.md#stage-2-implementation-feedback).
+Alternating/exceptional geometry, texture transport, and a complete production
+replacement remain unvalidated.
+
 ### Initial GPU prototype: uniform raster boundaries
+
+The remaining evaluation work is tracked in the separate
+[pseudo-FP64 evaluation plan](PSEUDO64_EVALUATION_PLAN.md).
 
 The test-only [FP32 expansion](../tests/shadercases/integration/pseudo64-raster.inc)
 computes the start of a uniform raster line from the existing three-float
@@ -214,15 +259,177 @@ also compiled on nightly D3D12 with RSLC's HLSL/tables path. This tests a
 building block, not the complete phase procedure, and does not establish D3D
 numerical behavior. Its bounded loops have not been performance-tested.
 
+### Initial GPU prototype: profile field phase
+
+The original test-only [integer-field phase candidate](../tests/shadercases/integration/pseudo64-field-phase.inc)
+composed the limb primitive and rounded the resulting phase ratio to binary32.
+Its inputs were supplied independently from the timing-profile JSON. It handled
+integer field clocks, the profile carrier, and zero initial phase; it was not
+the complete production procedure.
+
+On the RTX 4060 Ti, the
+[experiment](../tests/harness/pseudo64_field_phase_experiment.py) compared
+1,496 cases with the actual GPU `contract_initial_subcarrier_phase_frac` and an
+exact rational oracle rounded directly to binary32. Cases cover progressive and
+interlaced clocks explicitly present in the JSON, both field-order inputs,
+frame-count boundaries through `2^32 - 1`, and eight additional counts from
+seed 7411. The raw JSON does not specify interlaced field clocks for the two PC
+Engine modes, so those scans were omitted rather than inferred.
+
+The candidate matched the oracle's binary32 bits in every case; the FP64
+contract matched numerically in every case. In the first wrapper, which passed
+literal zero as the phase offset, the FP64 contract returned negative zero in
+all 68 zero-carrier Neo Geo MVS cases while the oracle and candidate returned
+positive zero. After changing the wrapper to pass zero from the input buffer,
+the same GPU returned positive zero for those cases. This demonstrates that
+the observed sign is sensitive to the compiled wrapper; neither sign should be
+assumed as a cross-compiler bitwise contract. Both paths had maximum circular
+error of approximately `2.98e-8` cycles against the exact rational phase,
+due to binary32 output. These samples do not establish equivalence for
+untested inputs or devices.
+
+The current in-tree consumers treat the phase numerically: the zero-carrier
+YC and YC3 modulators and the trace carrier short-circuit without using it,
+and the decoder's color-lock path bypasses chroma when the system carrier is
+zero. The Famicom and nonzero-carrier paths add or wrap the phase rather than
+testing its sign bit. A Vulkan regression compares the actual modulation,
+trace-carrier, and `carrier_phase` helpers for both signed zeros at four sample
+indices with zero and nonzero carriers; their tested outputs were numerically
+equal. Thus preserving the zero sign is not necessary for the reviewed in-tree
+numerical behavior. The timing send writes phase to an
+`R32G32B32A32_SFLOAT` record, so a raw bit observer could distinguish the signs
+if preserved by the graphics path; texture transport, third-party consumers,
+other GPUs, and D3D execution were not tested. No production change is needed
+solely to reproduce the observed sign.
+
+For receiver overrides, a separate 880-case experiment supplied PAL-M and
+PAL-N carrier values to the real FP64 contract. It supplied independently
+reduced JSON-derived ratios to the limb candidate, including fixed-clock and
+zero-carrier profiles. Both matched the exact rational oracle's binary32 bits
+in all cases; maximum circular error was approximately `2.96e-8` cycles.
+This initial experiment supplied those reduced ratios on the host; the later
+generated-profile experiment below constructs them on the GPU.
+
+As a control, 880 nonzero-offset cases added the offset only *after* rounding
+the limb phase to binary32. This naive approach differed from the FP64 GPU
+output in 135 cases; its maximum circular error against the rational oracle
+was approximately `7.95e-8` cycles. Both implementations also returned
+`1.0` where the exact wrapped oracle returns `0.0` in 14 cases; those are
+equal as normalized phase, though their floating-point bits differ. The
+rounded-first control is not a proposed replacement: phase and offset must be
+combined with sufficient precision before the final rounding and wrap.
+
+The original candidate SPIR-V has no FP64 type or capability. Its
+[single-pass compilation probe](../tests/shadercases/integration/pseudo64-field-phase.slang)
+passed nightly and stable D3D12; the nightly log confirms RSLC and its direct
+HLSL/tables path. This does not test D3D numerical execution. Fractional field
+clocks, GPU-side receiver-ratio construction, nonzero offsets, invalid inputs,
+profile production, other shader stages, and performance were outside that
+original probe.
+
+### Generated-profile phase experiment
+
+The current test-only [profile procedure](../tests/shadercases/integration/pseudo64-profile-phase.inc)
+uses a JSON-derived generated GPU lookup, integer limbs, receiver decimal-tick
+conversion, GCD cancellation and checked products. The host-provided
+clock/ratio slots are poisoned in this path. A three-float expansion combines
+the residue and offset before final rounding; a special integer path handles
+tiny normal offsets when the phase is zero. Finite offsets are normalized
+modulo 360 degrees to `[-180, 180]`. Its SPIR-V has no FP64 types or
+capability. This is a new test representation, not a production profile
+generator replacement, and it supports only integral field clocks.
+
+On the RTX 4060 Ti, Vulkan API 1.4.357, the generated-profile experiment
+compared the actual FP64 contract and candidate with a JSON-derived exact
+rational oracle. The cases include supported JSON scan modes, both field-order
+inputs, frame counts up to `2^32 - 1`, offsets within `[-720, 720]`, and
+receiver overrides. Counts below are samples, not error rates or proofs.
+
+| Cases | Count | Candidate bit differences vs oracle | Candidate bit differences vs FP64 |
+| --- | ---: | ---: | ---: |
+| Profile carrier, zero offset | 1,496 | 0 | 0 |
+| PAL-M/PAL-N receiver override, zero offset | 880 | 0 | 0 |
+| Fixed nonzero offsets | 880 | 0 | 14 |
+| Wrap-adjacent offsets, seed 9202 | 708 | 63 | 92 |
+| Seeded offsets, seed 9202 | 4,096 | 0 | 0 |
+| Seeded receiver overrides and offsets, seed 29017 | 1,024 | 0 | 0 |
+| Full-range finite offsets, seed 54021; normalized FP64 | 2,048 | 20 | 15 |
+
+All 63 candidate/oracle bit differences in the wrap-adjacent sample were
+`0.0` versus `1.0`, which are equal as normalized phase. Maximum circular
+error across the table was approximately
+`2.98e-8` cycles. The FP64 result itself differs from the exact oracle in
+13 non-wrap cases in the wrap-adjacent sample. A separate cancellation
+regression for Neo Geo AES PAL progressive, frame `3338865849`, odd field,
+offset `-29.88070297241211` yielded exact/candidate `0x2da4be8d` versus FP64
+`0x2da4be8b` on this GPU. More accurate agreement with the physical oracle is
+not the same as reproducing the current FP64 bits.
+
+The full-range sample includes both signs, values around 180 and 360 degrees,
+large exponents and the largest finite binary32 value. Its maximum circular
+error versus the exact oracle was `2.99e-8` cycles, and versus the FP64
+procedure with an independently normalized offset was `1.47e-39` cycles;
+both are below the one-degree (`1/360` cycle) acceptance limit. Four of its
+20 candidate/oracle bit differences were circularly equivalent zero/one.
+The measured comparison is not an exhaustive proof. The report classifies
+zero and one as the same phase while retaining their bits as diagnostics.
+
+The existing FP64 procedure does not normalize first: in the same full-range
+sample it differed from the candidate in 746 bit patterns, with maximum
+circular difference of 180 degrees. For Mega Drive PAL 320 interlaced, frame
+3, field-odd input 0, offset bits `0xf714fe6c` normalize to zero; the old
+FP64 result is `0x00000000`, while the normalized candidate and exact oracle
+give `0x3f000000`. FP64 loses the half-cycle when adding the huge offset.
+Normalization therefore corrects existing extreme-input behavior: unwrapped
+stored phase was not intended, and offsets differing by whole turns represent
+the same physical phase. The shared UI now uses `-180..180` degrees. No
+automatic preset migration is required because no forward-compatible presets
+from an official release exist.
+
+The production `carrier_phase` helper now maps the full-cycle endpoint to zero
+before adding the sample phase. Without this correction, a Vulkan test of the
+production YC/YC3 and trace helpers observed endpoint-dependent differences of
+up to `7.31e-7` in their outputs. The same tests now produce numerically
+identical results for both endpoints. This covers the actual helpers, not
+texture-backed transport or a complete preset chain.
+
+For tiny normal input `0x00800000` at zero phase, the initial expansion lost
+the subnormal result; the new integer branch reproduces FP64 and the oracle
+(`0x00005b06`) in the focused Vulkan regression. On this GPU, subnormal input
+`0x00000167` instead produced zero from both shader paths while the exact
+oracle gives `0x00000001`; other devices and float controls remain untested.
+Invalid modes, receiver components, clock ratios and overflow have focused
+comparisons with the production procedure; malformed generated field-clock
+data and all invalid paths are not exhaustively covered.
+
+An earlier version of this generated-profile probe passed individual nightly
+and stable Vulkan and D3D12 compilation tests. The nightly D3D12 log
+`var/retroarch-test-logs/run-pq77ecq0/0001-nightly-d3d12.log` confirms RSLC's
+direct HLSL/tables path. The current normalization and tiny-offset branches
+were added afterward: the revised probe is staged but has **not** been compiled
+in RetroArch.
+Neither version has been numerically executed on D3D.
+
+Vulkan timestamp queries measured 1,024-invocation compute dispatches after
+two warmups, with five samples each. Median FP64 versus candidate times were
+167.232 versus 61.760 microseconds for profile carriers, 312.064 versus
+273.248 microseconds for receiver overrides, and 587.136 versus 331.840
+microseconds for a synthetic 55-step Fibonacci GCD. A largest-finite binary32
+offset measured 172.896 versus 59.648 microseconds, exercising normalization;
+the unnormalized FP64 path does not necessarily produce equivalent results for
+such an offset. Each run used a separate
+process/pipeline; timestamps cover dispatch, not host setup. These are not
+real-pass costs, general device comparisons, or worst-case guarantees.
+
 **Assessment:** A rounding-aware three-float approach is promising for this
 bounded uniform operation, and integer limbs are promising for the tested phase
 primitive, but neither is a demonstrated resolution to the D3D12 blocker. The
 raster experiment obtains its three input components using the existing FP64
 packing shader; a double-free producer is still needed. Profile clock division,
-nonuniform rasters, positions, complete phase arithmetic, timing sends,
-texture-backed procedures, D3D numerical behavior, and performance remain
-unvalidated. In particular, Vulkan `precise`/`NoContraction` behavior does not
-establish that RSLC's emitted HLSL preserves the same operations.
+nonuniform rasters, positions, production phase normalization, timing sends,
+texture-backed procedures, D3D numerical behavior, and real-pass performance
+remain unvalidated. In particular, Vulkan `precise`/`NoContraction` behavior
+does not establish that RSLC's emitted HLSL preserves the same operations.
 
 Run the GPU measurement using the Vulkan SDK prerequisites in
 [`CONTRIBUTING.md`](../CONTRIBUTING.md#vulkan-shader-execution-tests):
@@ -230,6 +437,8 @@ Run the GPU measurement using the Vulkan SDK prerequisites in
 ```text
 python tests/harness/pseudo64_raster_experiment.py
 python tests/harness/pseudo64_phase_experiment.py
+python tests/harness/pseudo64_field_phase_experiment.py --generated-profiles
+python tests/harness/pseudo64_field_phase_experiment.py --benchmark
 ```
 
 For the isolated RetroArch probe, first run the same command with
@@ -242,6 +451,9 @@ python tests/harness/compile-retroarch.py --portable-config var/pseudo64-compila
 Use `pseudo64_phase_experiment.py --prepare-retroarch` and the resulting
 `var/pseudo64-phase-compilation/retroarch.json` and
 `aaa-generic-pseudo64-mod.slangp` to compile the limb probe separately.
+For the generated-profile phase probe, use
+`pseudo64_field_phase_experiment.py --prepare-retroarch --generated-profiles`
+and select the printed content-addressed configuration and preset.
 
 ## Double rounding precision risk
 

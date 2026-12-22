@@ -1,0 +1,41 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "pseudo64-profile-width.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 14u;
+    uvec2 clock;
+    vec3 parts;
+    uvec2 width = experiment_profile_width(
+        int(results.words[base]), uintBitsToFloat(results.words[base + 1u]),
+        uintBitsToFloat(results.words[base + 2u]), results.words[base + 3u] != 0u,
+        clock, parts);
+    results.words[base + 5u] = width.x;
+    results.words[base + 6u] = width.y;
+    results.words[base + 7u] = clock.x;
+    results.words[base + 8u] = clock.y;
+    results.words[base + 9u] = floatBitsToUint(parts.x);
+    results.words[base + 10u] = floatBitsToUint(parts.y);
+    results.words[base + 11u] = floatBitsToUint(parts.z);
+    float line = uintBitsToFloat(results.words[base + 4u]);
+    float invalid = uintBitsToFloat(0x7fc00000u);
+    float start = invalid;
+    float end = invalid;
+    if (parts.x >= 1.0 && parts.x <= 2147483648.0 && line >= 0.0
+        && (line + 1.0) * parts.x < 16777232.0) {
+        float candidate_end = experiment_raster_start(parts, line + 1.0, true);
+        if (candidate_end < 16777216.0) {
+            start = experiment_raster_start(parts, line, true);
+            end = candidate_end;
+        }
+    }
+    results.words[base + 12u] = floatBitsToUint(start);
+    results.words[base + 13u] = floatBitsToUint(end);
+}

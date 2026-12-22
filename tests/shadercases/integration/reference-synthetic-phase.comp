@@ -1,0 +1,33 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "timing-profiles.inc"
+#include "contract.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+double experiment_integer(uint low, uint high)
+{
+    return double(high) * 4294967296.0lf + double(low);
+}
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 18u;
+    double even_clocks = experiment_integer(results.words[base + 4u], results.words[base + 5u]);
+    double odd_clocks = experiment_integer(results.words[base + 6u], results.words[base + 7u]);
+    double carrier = experiment_integer(results.words[base + 8u], results.words[base + 9u]);
+    vec3 receiver = vec3(uintBitsToFloat(results.words[base + 13u]),
+                         uintBitsToFloat(results.words[base + 14u]),
+                         uintBitsToFloat(results.words[base + 15u]));
+    float phase = timing_initial_subcarrier_phase_frac(
+        results.words[base + 2u], false, 0.0, false,
+        dvec2(double(results.words[base + 10u]), double(results.words[base + 11u])),
+        uintBitsToFloat(results.words[base + 16u]),
+        dvec4(even_clocks, odd_clocks, even_clocks, odd_clocks),
+        dvec4(1.0lf), float(results.words[base + 12u]), carrier, receiver);
+    results.words[base + 17u] = floatBitsToUint(phase);
+}

@@ -1,4 +1,6 @@
 // Experimental unsigned integer-limb arithmetic for timing residues below 2^53.
+#ifndef EXPERIMENT_PSEUDO64_MOD_INC
+#define EXPERIMENT_PSEUDO64_MOD_INC
 bool experiment_ge(uvec2 a, uvec2 b)
 {
     return a.y > b.y || (a.y == b.y && a.x >= b.x);
@@ -52,3 +54,5 @@ uvec2 experiment_multiply_mod(uvec2 a, uvec2 b, uvec2 modulus)
     }
     return result;
 }
+
+#endif

@@ -1,0 +1,17 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "../integration/pseudo64-profile-raster.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 5u;
+    results.words[base + 4u] = experiment_geometry_boundary(
+        uvec2(results.words[base], results.words[base + 1u]),
+        results.words[base + 2u], results.words[base + 3u]);
+}

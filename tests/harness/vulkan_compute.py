@@ -52,14 +52,14 @@ def publish(temporary, destination):
         pass
 
 
-def build_runner():
+def build_runner(source=RUNNER_SOURCE):
     """Build the native runner from its source and installed Vulkan SDK."""
     compiler = tool("gcc")
     sdk_value = os.environ.get("VULKAN_SDK")
     if sys.platform == "win32" and not sdk_value:
         raise RuntimeError("Set VULKAN_SDK to the installed Vulkan SDK directory")
     flags = ["-std=c11", "-O0", "-Wall", "-Wextra", "-Werror"]
-    dependencies = [RUNNER_SOURCE]
+    dependencies = [source]
     link = ["-lvulkan"]
     if sdk_value:
         sdk = Path(sdk_value)
@@ -78,11 +78,11 @@ def build_runner():
     hasher = hashlib.sha256(identity + str(compiler).encode() + repr(flags + link).encode())
     digest_files(hasher, dependencies)
     CACHE.mkdir(parents=True, exist_ok=True)
-    binary = CACHE / (f"compute-{hasher.hexdigest()}" + (".exe" if sys.platform == "win32" else ""))
+    binary = CACHE / (f"{source.stem}-{hasher.hexdigest()}" + (".exe" if sys.platform == "win32" else ""))
     if not binary.is_file():
         with tempfile.TemporaryDirectory(prefix="runner-", dir=CACHE) as directory:
             temporary = Path(directory) / binary.name
-            run_checked([str(compiler), *flags, str(RUNNER_SOURCE), "-o", str(temporary), *link])
+            run_checked([str(compiler), *flags, str(source), "-o", str(temporary), *link])
             publish(temporary, binary)
     return binary
 
@@ -127,7 +127,7 @@ def compile_shader(path, include_dirs):
     hasher = hashlib.sha256(identity + str(compiler).encode() + repr(flags).encode() + preprocessed)
     CACHE.mkdir(parents=True, exist_ok=True)
     spirv = CACHE / f"{source.stem}-{hasher.hexdigest()}.spv"
-    expanded = CACHE / f"{source.stem}-{hasher.hexdigest()}.comp"
+    expanded = CACHE / f"{source.stem}-{hasher.hexdigest()}{source.suffix}"
     if not expanded.is_file():
         with tempfile.TemporaryDirectory(prefix="source-", dir=CACHE) as directory:
             temporary = Path(directory) / expanded.name
@@ -144,18 +144,42 @@ def compile_shader(path, include_dirs):
     return spirv
 
 
-def execute(spirv, data, groups):
+def execute(spirv, data, groups, timestamps=False):
     """Run a bounded GPU dispatch and return its raw storage-buffer bytes."""
     if sys.byteorder != "little":
         raise RuntimeError("The Vulkan test buffer protocol requires a little-endian host")
     if not data or len(data) % 4:
         raise ValueError("Vulkan input must be a nonempty array of 32-bit words")
     device = os.environ.get("SCANLINE_VULKAN_DEVICE", "4294967295")
+    environment = dict(os.environ, SCANLINE_VULKAN_TIMESTAMPS="1") if timestamps else None
     result = run_checked(
         [str(build_runner()), str(spirv), str(len(data) // 4), str(groups), device],
         input=data,
         timeout=30,
+        env=environment,
     )
     if len(result.stdout) != len(data):
         raise RuntimeError(f"Vulkan runner returned {len(result.stdout)} bytes, expected {len(data)}")
+    return result.stdout, result.stderr.decode(errors="replace").strip()
+
+
+def execute_fragments(vertex, writer, reader, data, rows=1, timestamps=False):
+    """Render a producer into RGBA32F, then sample it from a second fragment pass."""
+    row_size = 11 * 4 * 4
+    if sys.byteorder != "little" or len(data) != row_size:
+        raise ValueError("Timing fragment input must contain exactly one 11-texel RGBA32F row")
+    if not 1 <= rows <= 4096:
+        raise ValueError("Fragment output row count must be between 1 and 4096")
+    device = os.environ.get("SCANLINE_VULKAN_DEVICE", "4294967295")
+    padded = data + bytes(row_size * (rows - 1))
+    environment = dict(os.environ, SCANLINE_VULKAN_TIMESTAMPS="1") if timestamps else None
+    result = run_checked(
+        [str(build_runner(ROOT / "tests" / "harness" / "vulkan-fragment.c")),
+         str(vertex), str(writer), str(reader), str(rows), device],
+        input=padded, timeout=30, env=environment,
+    )
+    if b"Validation Error:" in result.stderr:
+        raise RuntimeError(result.stderr.decode(errors="replace"))
+    if len(result.stdout) != len(padded):
+        raise RuntimeError(f"Vulkan fragment runner returned {len(result.stdout)} bytes, expected {len(padded)}")
     return result.stdout, result.stderr.decode(errors="replace").strip()

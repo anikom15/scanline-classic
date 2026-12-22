@@ -1,0 +1,18 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "../integration/pseudo64-profile-width.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 6u;
+    vec3 parts = experiment_width_pack(uvec2(results.words[base], results.words[base + 1u]));
+    results.words[base + 2u] = floatBitsToUint(parts.x);
+    results.words[base + 3u] = floatBitsToUint(parts.y);
+    results.words[base + 4u] = floatBitsToUint(parts.z);
+}

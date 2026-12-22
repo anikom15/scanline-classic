@@ -118,7 +118,7 @@ float carrier_phase(float sample_index, float f, float Fs, float phi)
     float fn = fract(f / max(Fs, EPS));
     float N = 1.0 / max(fn, EPS);
 
-    return fract((sample_index - N * floor(sample_index / N)) * fn + phi);
+    return fract((sample_index - N * floor(sample_index / N)) * fn + (phi == 1.0 ? 0.0 : phi));
 }
 
 #endif  // DSP_INC
