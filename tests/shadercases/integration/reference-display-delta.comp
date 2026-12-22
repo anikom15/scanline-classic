@@ -1,0 +1,58 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+#include "timing-presentation.inc"
+#include "generated-filter-taps.inc"
+#include "display-rgb-filter.inc"
+#include "display-output-width.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 16u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    float rate = uintBitsToFloat(results.words[base + 2u]);
+    bool vga = results.words[base + 3u] != 0u;
+    KaiserFilter kfilt;
+    float output_height, input_length, output_length, packed_width, fits, base_width;
+    float deskew, carry, factor;
+    double input_width, output_width;
+    vec4 pattern;
+    ivec2 exceptions;
+    display_rgb_frame(mode, vec4(256.0, height, 0.0, 0.0), vec4(1.0),
+        vec4(2048.0, 2048.0, 0.0, 0.0), 0u, 0.0,
+        vga ? 0.0 : 32.0, vga ? rate : 16.0, vga, 4.0, 5.0,
+        kfilt, output_height, input_length, output_length, input_width, output_width,
+        packed_width, fits, base_width, deskew, carry, factor, pattern, exceptions);
+    precise float narrowed_input = float(input_width);
+    precise float narrowed_output = float(output_width);
+    precise float narrowed_delta = narrowed_output / max(narrowed_input, 1.0);
+    precise float rate_hz = rate * 1.0e6;
+    precise float simplified_ratio = rate_hz / float(timing_profile_pixel_clock_exact_hz(mode));
+    precise float minimum_ratio = 1.0 / narrowed_input;
+    float simplified_delta = rate > 0.0 ? max(simplified_ratio, minimum_ratio) : 1.0;
+    double send_width = display_component_output_width(input_width);
+    float send_delta = float(send_width / max(input_width, 1.0lf));
+    precise float narrowed_half = max(narrowed_input * 0.5, 1.0);
+    uvec2 input_bits = unpackDouble2x32(input_width);
+    uvec2 output_bits = unpackDouble2x32(output_width);
+    uvec2 send_bits = unpackDouble2x32(send_width);
+    uvec2 narrowed_half_bits = unpackDouble2x32(double(narrowed_half));
+    results.words[base + 4u] = floatBitsToUint(kfilt.Delta);
+    results.words[base + 5u] = floatBitsToUint(narrowed_delta);
+    results.words[base + 6u] = floatBitsToUint(send_delta);
+    results.words[base + 7u] = input_bits.x;
+    results.words[base + 8u] = input_bits.y;
+    results.words[base + 9u] = output_bits.x;
+    results.words[base + 10u] = output_bits.y;
+    results.words[base + 11u] = send_bits.x;
+    results.words[base + 12u] = send_bits.y;
+    results.words[base + 13u] = narrowed_half_bits.x;
+    results.words[base + 14u] = narrowed_half_bits.y;
+    results.words[base + 15u] = floatBitsToUint(simplified_delta);
+}

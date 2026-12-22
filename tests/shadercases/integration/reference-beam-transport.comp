@@ -1,0 +1,50 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+#include "contract.inc"
+#include "timing-send.inc"
+#include "beam-render.inc"
+#include "display-output-width.inc"
+#include "generated-beam-frame.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 18u;
+    double input_width = results.words[base] == 0u
+        ? packDouble2x32(uvec2(results.words[base + 1u], results.words[base + 2u]))
+        : contract_working_frame_width(int(results.words[base + 1u]),
+                                       uintBitsToFloat(results.words[base + 2u]));
+    vec4 chunks = timing_send_encode_double(input_width);
+    results.words[base + 3u] = floatBitsToUint(chunks.x);
+    results.words[base + 4u] = floatBitsToUint(chunks.y);
+    results.words[base + 5u] = floatBitsToUint(chunks.z);
+    double decoded = timing_send_decode_double(chunks);
+    bool valid = chunks.x > 0.0 && !any(isnan(chunks)) && !any(isinf(chunks))
+        && chunks.w == 0.0 && frame_width_positive_finite(decoded);
+    results.words[base + 6u] = uint(valid);
+    if (!valid) {
+        for (uint i = 7u; i < 16u; ++i)
+            results.words[base + i] = 0xffffffffu;
+        return;
+    }
+    float height = uintBitsToFloat(results.words[base + 16u]);
+    float interlaced = float(results.words[base + 17u]);
+    BeamFrame frame = beam_frame_from_timing(vec4(1014.0, 23.0, 1364.0, height),
+        vec4(interlaced, 0.0, 0.0, 4.0), vec4(0.0, 0.0, 0.0, height),
+        vec4(252.0, 0.0, 0.0, 0.0), decoded, 18.0,
+        vec4(256.0, height, 0.0, 0.0), vec4(1024.0), 0.0);
+    results.words[base + 7u] = floatBitsToUint(frame.mask_aspect);
+    results.words[base + 8u] = floatBitsToUint(frame.original_width);
+    results.words[base + 9u] = floatBitsToUint(frame.original_height);
+    results.words[base + 10u] = floatBitsToUint(frame.full_height);
+    results.words[base + 11u] = floatBitsToUint(frame.interlaced);
+    results.words[base + 12u] = floatBitsToUint(frame.output_width);
+    results.words[base + 13u] = floatBitsToUint(frame.output_height);
+    results.words[base + 14u] = floatBitsToUint(frame.active_center.x);
+    results.words[base + 15u] = floatBitsToUint(frame.active_center.y);
+}

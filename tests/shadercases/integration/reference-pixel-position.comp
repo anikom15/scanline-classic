@@ -1,0 +1,39 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+#include "contract.inc"
+#include "raster-mapping.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 9u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame = results.words[base + 2u];
+    float field = uintBitsToFloat(results.words[base + 3u]);
+    float sample_index = uintBitsToFloat(results.words[base + 4u]);
+    double width = double(contract_frame_width(mode));
+    vec4 pattern;
+    ivec2 span;
+    timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
+    vec2 position = raster_position(pattern, span, sample_index, width);
+    results.words[base + 5u] = floatBitsToUint(position.x);
+    results.words[base + 6u] = floatBitsToUint(position.y);
+    if (span.x >= 0 && span.y == 0 && pattern.x == pattern.z && pattern.y == pattern.z) {
+        precise float quotient = sample_index / float(width);
+        float line = floor(quotient);
+        float line_clock = raster_clock_start(line, pattern, span);
+        precise float product = line_clock * float(width);
+        precise float start_ratio = product / pattern.z;
+        results.words[base + 7u] = floatBitsToUint(sample_index - ceil(start_ratio));
+        results.words[base + 8u] = floatBitsToUint(line);
+    } else {
+        results.words[base + 7u] = 0xffffffffu;
+        results.words[base + 8u] = 0xffffffffu;
+    }
+}

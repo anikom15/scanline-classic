@@ -1,0 +1,65 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+#include "noise-frame.inc"
+#include "rf-frame.inc"
+#include "sys-yc-frame.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 22u;
+    uint kind = results.words[base];
+    int mode = int(results.words[base + 1u]);
+    vec2 original = vec2(uintBitsToFloat(results.words[base + 2u]),
+                         uintBitsToFloat(results.words[base + 3u]));
+    uint frame = results.words[base + 4u];
+    float field = uintBitsToFloat(results.words[base + 5u]);
+    vec2 source = vec2(uintBitsToFloat(results.words[base + 6u]),
+                       uintBitsToFloat(results.words[base + 7u]));
+    vec2 output_size = vec2(uintBitsToFloat(results.words[base + 8u]),
+                            uintBitsToFloat(results.words[base + 9u]));
+    for (uint i = 12u; i < 22u; ++i)
+        results.words[base + i] = 0u;
+    if (kind <= 2u) {
+        NoiseFrame state = noise_frame(mode, original, source, output_size, frame, field,
+                                       kind == 0u, kind == 2u, int(results.words[base + 10u]));
+        uvec2 width = unpackDouble2x32(state.frame_width);
+        results.words[base + 12u] = width.x;
+        results.words[base + 13u] = width.y;
+        results.words[base + 14u] = floatBitsToUint(state.data_length);
+        results.words[base + 15u] = floatBitsToUint(state.storage_width);
+        results.words[base + 16u] = floatBitsToUint(state.texture_fits);
+        results.words[base + 17u] = floatBitsToUint(state.max_lod);
+        if (kind == 0u) {
+            float phase = contract_initial_subcarrier_phase_frac(mode, original.y, frame, field,
+                uintBitsToFloat(results.words[base + 11u]) + timing_profile_initial_phase(mode, 0.0),
+                vec3(-1.0));
+            results.words[base + 18u] = floatBitsToUint(phase);
+            results.words[base + 19u] = floatBitsToUint(contract_fs_original(mode));
+            results.words[base + 20u] = floatBitsToUint(contract_subcarrier_freq_hz(mode));
+        }
+    } else if (kind <= 5u) {
+        RfFrame state = rf_frame(mode, original, source, output_size, frame, field,
+                                 kind != 3u, kind != 5u);
+        results.words[base + 12u] = floatBitsToUint(state.cv_length);
+        results.words[base + 13u] = floatBitsToUint(state.iq_length);
+        results.words[base + 14u] = floatBitsToUint(state.cv_width);
+        results.words[base + 15u] = floatBitsToUint(state.iq_width);
+        results.words[base + 16u] = floatBitsToUint(state.texture_fits);
+    } else {
+        SysYCFrame state = sys_yc_frame(mode, original, frame, field,
+                                        uintBitsToFloat(results.words[base + 11u]), kind == 6u);
+        uvec2 width = unpackDouble2x32(state.width);
+        results.words[base + 12u] = width.x;
+        results.words[base + 13u] = width.y;
+        results.words[base + 14u] = floatBitsToUint(state.data_length);
+        results.words[base + 15u] = floatBitsToUint(state.phase);
+        results.words[base + 16u] = floatBitsToUint(state.fs);
+        results.words[base + 17u] = floatBitsToUint(state.fsc);
+    }
+}

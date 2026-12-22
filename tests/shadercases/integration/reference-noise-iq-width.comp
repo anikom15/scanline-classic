@@ -1,0 +1,35 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+#include "noise-frame.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 7u;
+    double input_width;
+    double output_width;
+    if (results.words[base] == 0u) {
+        int mode = int(results.words[base + 1u]);
+        float height = uintBitsToFloat(results.words[base + 2u]);
+        input_width = contract_working_frame_width(mode, DSP_SD_WORKING_FS / 1.0e6);
+        NoiseFrame frame = noise_frame(mode, vec2(256.0, height), vec2(1024.0),
+            vec2(1024.0), 0u, 0.0, false, true, 8);
+        output_width = frame.frame_width;
+    } else {
+        input_width = packDouble2x32(uvec2(results.words[base + 1u], results.words[base + 2u]));
+        output_width = input_width * double(DSP_SD_IQ_WORKING_FS / DSP_SD_WORKING_FS);
+    }
+    precise float narrowed = float(input_width);
+    precise float narrowed_half = narrowed * (DSP_SD_IQ_WORKING_FS / DSP_SD_WORKING_FS);
+    uvec2 output_bits = unpackDouble2x32(output_width);
+    uvec2 narrowed_bits = unpackDouble2x32(double(narrowed_half));
+    results.words[base + 3u] = output_bits.x;
+    results.words[base + 4u] = output_bits.y;
+    results.words[base + 5u] = narrowed_bits.x;
+    results.words[base + 6u] = narrowed_bits.y;
+}

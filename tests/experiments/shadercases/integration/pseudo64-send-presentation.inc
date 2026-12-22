@@ -1,4 +1,12 @@
 #include "pseudo64-profile-raster.inc"
+#include "pseudo64-scale.inc"
+
+uvec2 experiment_send_half_width(uvec2 width)
+{
+    if (width.y < 0x40000000u)
+        return uvec2(0u, 0x3ff00000u);
+    return experiment_pseudo64_half(width);
+}
 
 bool experiment_send_presentation_fits(vec3 parts, float height, float nominal, vec4 pattern,
     ivec2 exceptions, ivec2 exception, vec2 texture_size)
@@ -6,11 +14,7 @@ bool experiment_send_presentation_fits(vec3 parts, float height, float nominal, 
     if (!(height > 0.0) || !(nominal > 0.0) || !(texture_size.y >= ceil(height))
         || !(parts.x >= 1.0))
         return false;
-    uvec2 width = experiment_geometry_unpack_width(parts);
-    if (width.y < 0x40000000u)
-        width = uvec2(0u, 0x3ff00000u);
-    else
-        width.y -= 0x00100000u;
+    uvec2 width = experiment_send_half_width(experiment_geometry_unpack_width(parts));
     float maximum = nominal;
     if (exceptions.x != -1) {
         float lines = ceil(height);

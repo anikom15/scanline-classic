@@ -1,0 +1,55 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-profile-storage.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 8u;
+    int mode = int(results.words[base]);
+    float rate = uintBitsToFloat(results.words[base + 1u]);
+    float height = uintBitsToFloat(results.words[base + 2u]);
+    uint frame = results.words[base + 3u];
+    float field = uintBitsToFloat(results.words[base + 4u]);
+    ExperimentGeometry geometry;
+    uvec2 clock;
+    vec3 parts;
+    uvec2 width = experiment_profile_width(mode, rate, 0.0, false, clock, parts);
+    if (!experiment_geometry_profile(mode, height, frame, field, geometry)
+        || isnan(rate) || isinf(rate) || (rate > 0.0 && rate < 0.001)
+        || isnan(height) || isinf(height) || !(height > 0.0)
+        || width.y < 0x3ff00000u || width.y > 0x41e00000u
+        || (width.y == 0x41e00000u && width.x != 0u)) {
+        results.words[base + 5u] = 0xffffffffu;
+        results.words[base + 6u] = 0xffffffffu;
+        results.words[base + 7u] = 0xffffffffu;
+        return;
+    }
+    float pairs = floor(geometry.lines * 0.5);
+    float clocks = pairs * float(geometry.odd + geometry.even)
+        + (geometry.lines - pairs * 2.0) * float(geometry.odd);
+    if (geometry.exception_line != 0u && geometry.lines >= float(geometry.exception_line))
+        clocks += float(geometry.exception_delta);
+    if (!(clocks > 0.0 && clocks < 16777216.0 && floor(clocks) == clocks)) {
+        results.words[base + 5u] = 0xffffffffu;
+        results.words[base + 6u] = 0xffffffffu;
+        results.words[base + 7u] = 0xffffffffu;
+        return;
+    }
+    float length;
+    if (!experiment_profile_storage_length(geometry, width, length)) {
+        results.words[base + 5u] = 0xffffffffu;
+        results.words[base + 6u] = 0xffffffffu;
+        results.words[base + 7u] = 0xffffffffu;
+        return;
+    }
+    precise float product = clocks * parts.x;
+    precise float quotient = product / float(geometry.nominal);
+    results.words[base + 5u] = floatBitsToUint(max(ceil(quotient), 1.0));
+    results.words[base + 6u] = floatBitsToUint(length);
+    results.words[base + 7u] = rate <= 0.0 ? floatBitsToUint(max(clocks, 1.0)) : 0xffffffffu;
+}

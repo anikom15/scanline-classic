@@ -1,0 +1,24 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 17u;
+    int mode = int(results.words[base]);
+    dvec4 numerators = timing_profile_field_clock_numerators(mode);
+    dvec4 denominators = timing_profile_field_clock_denominators(mode);
+    for (uint i = 0u; i < 4u; ++i) {
+        uvec2 numerator = unpackDouble2x32(numerators[i]);
+        uvec2 denominator = unpackDouble2x32(denominators[i]);
+        results.words[base + 1u + 2u * i] = numerator.x;
+        results.words[base + 2u + 2u * i] = numerator.y;
+        results.words[base + 9u + 2u * i] = denominator.x;
+        results.words[base + 10u + 2u * i] = denominator.y;
+    }
+}

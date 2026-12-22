@@ -25,10 +25,11 @@ consumers. For width and raster, test threshold behavior and exact discrete
 boundaries independently: tiny numerical differences cannot be excused by the
 phase tolerance. Preserve invalid-input and zero-fallback behavior explicitly.
 
-Real GPU execution is explicitly required for numerical acceptance. CPU
-compilation, source inspection and independent host oracles are preparatory
-evidence only. Vulkan execution on the NVIDIA RTX 4060 Ti is the numerical
-reference. RetroArch compilation probes establish only supported
+Real GPU execution is explicitly required for this evaluation and for
+numerical acceptance; completing the map does not waive it. CPU compilation,
+source inspection and independent host oracles are preparatory evidence only.
+Vulkan execution on the NVIDIA RTX 4060 Ti is the numerical reference.
+RetroArch compilation probes establish only supported
 shader/compiler paths and do not establish numerical equivalence or replace
 live GPU execution. D3D12 numerical execution is outside the local reference
 scope unless separately evaluated.
@@ -73,9 +74,9 @@ device, required capabilities or reference result is unavailable.
 
 ## FP64 mitigation priority
 
-Use the lowest feasible priority first. A lower-number technique is preferred,
-but it is only selected when the real operation sequence and discrete decisions
-remain exact within the documented supported domain.
+Prefer lower numerical priority values when their behavior meets the
+documented operation contract. A proposed priority is the lowest demonstrated
+viable choice among the methods evaluated, not necessarily a proven minimum.
 
 | Priority | Technique | Preferred use |
 | --- | --- | --- |
@@ -91,8 +92,65 @@ remain exact within the documented supported domain.
 The priority describes mitigation risk and target complexity, not a mandate to
 rewrite production code. Direct demotion is not acceptable when it changes
 discrete indices, gate decisions, exact width transport or rounding-sensitive
-boundaries. Integer-limb emulation is reserved for operations that need
-binary64 rounding and cannot be safely replaced by simpler bounded arithmetic.
+boundaries. Bounded integer limbs are a fallback where simpler methods have
+not been shown sufficient, not a requirement for every operation.
+
+### Bounded priority investigation
+
+The following finite families bound representative priority investigation.
+For each operation, select one representative concrete method per applicable
+family and record its domain and result, or explicitly mark the family
+inapplicable or deferred. Testing one method does not rule out other methods
+in that family or tier; optional further optimization is separate work.
+
+| Priority | Representative families |
+| --- | --- |
+| 0 | Direct FP32 demotion preserving the original operation order |
+| 1 | Exact cancellation; power-of-two scaling or another applicable identity |
+| 2 | Periodic reduction; bounded normalization or offset reduction |
+| 3 | Precomputed constants; split high/low representation |
+| 4 | Error-compensated sum; error-compensated product or quotient |
+| 5 | Bounded integer or fixed-point arithmetic; bounded modular arithmetic |
+| 6 | Fixed-size integer-limb arithmetic with explicit binary64 rounding |
+| 7 | General software binary64 arithmetic |
+
+Investigate technically plausible lower-numbered methods for the actual
+production domain, but do not require exhaustive mathematical exploration.
+One real-domain counterexample rejects the tested method, not its entire
+priority tier. For example, an entry proposing priority 1 needs evidence
+against the tested priority-0 method, not against priorities 2 and above.
+Do not claim an untested alternative failed. Record plausible untested
+alternatives and deferred work as residual uncertainty.
+
+Stop when a viable approach or fallback covers the required domain, the
+representative lower-priority families have been evaluated, marked
+inapplicable or explicitly deferred, and the evidence and uncertainty are
+recorded. Further optimization does not block mapping unless needed for
+feasibility or another explicit evaluation criterion. A provisional priority
+may be recorded for a viable approach with deferred alternatives; distinguish
+it from a proven minimum. A candidate is numerically accepted only under the
+GPU acceptance criteria below. An untested proposed priority must be labeled
+as such, not described as demonstrated.
+
+### Contract and representation
+
+For each method distinguish:
+
+- **Semantics:** required values, intermediate rounding, comparisons, invalid
+  and fallback behavior, and supported domain.
+- **Transport:** information that must survive storage, stage boundaries and
+  forwarding to each consumer.
+- **Computation:** the representation and precision required by that consumer.
+
+Use the representation each contract requires: binary32, canonical components,
+bounded integers, binary64 bits or another defined representation. Exact
+binary64 bits are a fallback, not a universal interface requirement.
+Different methods may use different internals behind stable contract
+interfaces. A shared method may dispatch to domain-specific implementations
+when their conditions and behavior are documented, each preserves the full
+applicable contract, and an identified general fallback covers other supported
+inputs. Do not expand a supported domain merely to make an algorithm universal
+or substitute preset-specific shortcuts for a shared contract.
 
 ## Evaluation exit criteria
 
@@ -167,52 +225,46 @@ work are recorded in
 
 ## Stage 4 implementation: other consumers
 
-The [stage 4 report](PSEUDO64_STAGE4_REPORT.md) inventories the remaining
-operation families and records the first consumer and precomputation probes.
-Stage 4 is **in progress**: bounded uniform-field length, physical deskew and
-clamp-window candidates exist. Deskew includes selected texture-backed and
-below-one cases; behavior outside its stated domain is out of scope.
-The clamp candidate does not cover the complete clamp procedure. A bounded
-first-line RGB nearest-selection sample exists, but does not cover deskew,
-FIR taps or filtered output. Field-rate candidates still require full-caller
-coverage. Presentation-fit candidates have sampled shipped-preset mode,
-full-filter and compiler evidence, but not whole-preset rendering or production
-migration. The bounded Famicom candidate has sampled full-waveform
-and compiler evidence on the reference GPU, but is not a production migration;
-several transport consumers still lack accepted double-free paths. In
-particular, do not simplify a 2:1 display
-sample ratio without reproducing the current separately rounded operations
-and discrete sample decisions.
-
-Continue by implementing and testing these paths against production procedures
-and independent rounded oracles, extending texture-backed sampling and
-comparison-edge coverage. Distinguish finite bounded candidates from invalid
-modes, zero and unsupported rates; malformed descriptors and transport are
-excluded. Record where source inputs or real configurations limit a proposed
-bound; do not extend results from synthetic offsets to a complete production
-pass. Resolve the discrete
-gate semantics before accepting any phase approximation at a gate. Stage 5
-must still compile every proposed candidate on the required RetroArch targets.
-Malformed descriptors and other GPUs are excluded from this evaluation;
-candidate results are for valid generated descriptors on the reference GPU.
+The [stage 4 report](PSEUDO64_STAGE4_REPORT.md) tracks outstanding decisions,
+coverage and blockers; detailed evidence remains in its linked subreports.
+Stage 4 is **in progress**. Investigations must identify the outstanding map
+decision or acceptance criterion they address. Preserve separate operation
+rounding and discrete decisions, and do not infer full production-pass
+coverage from sampled or synthetic inputs. Resolve discrete gate semantics
+before accepting any phase approximation at a gate. The compatibility exit
+criterion still applies to candidates being accepted.
 
 ## Stage 4.5: code-change priority mapping
 
-Stage 4.5 maps each real shader or generated-code change to the mitigation
-priority table and records why that technique is applicable. Mapping is
-operation-level, not file-level:
+Stage 4.5 is a finite operation-level classification and feasibility
+exercise. Cover production and generated shader occurrences, declarations,
+packaged shaders and unused helpers, including their real callers. A
+production occurrence is mapped when the map records:
 
-- identify the exact production operation sequence and caller;
-- identify the supported real-preset domain;
-- select the lowest feasible priority with exact or explicitly accepted
-  rounding behavior;
-- require a real Vulkan reference and candidate test;
-- record incompatibilities, blockers and any required follow-up candidate.
+- the operation or declaration, affected callers, and a concrete removal,
+  interface change or replacement;
+- supported-domain and numerical requirements, with unresolved assumptions
+  explicitly identified;
+- a technically viable implementation approach or fallback for the required
+  domain, with supporting evidence and outstanding feasibility obligations;
+- its priority and evidence, or explicit provisional or unresolved priority
+  status and residual uncertainty.
 
-Completed mappings and open mappings remain in
-[PSEUDO64_STAGE4_REPORT.md](PSEUDO64_STAGE4_REPORT.md). A mapping is not an
-acceptance claim; it becomes accepted only after numerical and compatibility
-evidence under the stage exit criteria.
+A bounded prototype that covers only part of the required domain does not by
+itself establish a fallback for the rest. An unresolved priority alone does
+not make an otherwise complete mapping unmapped. Split entries when their
+operations require different priorities, but do not introduce mode-specific
+function separation for a genuinely shared operation.
+
+The [priority map](PSEUDO64_STAGE4_MAPPING.md) tracks proposals and the
+[stage 4 report](PSEUDO64_STAGE4_REPORT.md) tracks mapping coverage separately
+from priority resolution and acceptance. Mapping completion requires every
+occurrence to meet the rule above; it does not require production migration,
+exhaustive optimization or final numerical, compiler and performance
+acceptance. Real Vulkan reference and candidate execution remains mandatory
+for numerical acceptance, not a prerequisite for recording an untested
+fallback as a mapping proposal. Untested feasibility and acceptance
+obligations must remain visible and cannot support a positive decision.
 
 ## Method and boundaries
 
@@ -228,6 +280,12 @@ evidence under the stage exit criteria.
   profiles. A sampled pass is not proof of equivalence.
 - Keep RetroArch runs narrowly scoped: one shader or preset and one
   release/driver at a time; do not run the full compilation matrix by default.
+- Run focused tests that cover the change or decision; do not run unrelated
+  tests without a reason. Consolidate redundant tests, fixtures and test
+  functions when their distinct behavioral, negative-control and GPU/resource
+  coverage remains intact. Deprecate tests that no longer provide useful
+  coverage only after preserving any evidence and regression protection still
+  needed by the map or acceptance criteria.
 - Preserve the coverage ordering in the
   [Vulkan test plan](VULKAN_SHADER_TEST_PLAN.md#coverage-priorities). Expand
   the Vulkan runner and shader extraction only as needed for real procedures;

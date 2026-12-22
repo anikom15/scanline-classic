@@ -1,0 +1,38 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+#include "contract.inc"
+#include "raster-mapping.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 18u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame = results.words[base + 2u];
+    float field = uintBitsToFloat(results.words[base + 3u]);
+    float sample_index = uintBitsToFloat(results.words[base + 4u]);
+    float width = contract_frame_width(mode);
+    vec4 pattern;
+    ivec2 span;
+    timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
+    vec2 position = raster_position(pattern, span, sample_index, double(width));
+    vec2 range = raster_line_range(pattern, span, position.y, double(width));
+    results.words[base + 5u] = floatBitsToUint(width);
+    for (uint i = 0u; i < 4u; ++i)
+        results.words[base + 6u + i] = floatBitsToUint(pattern[i]);
+    results.words[base + 10u] = uint(span.x);
+    results.words[base + 11u] = uint(span.y);
+    ivec2 exception = span.y == 1 ? TIMING_RASTER_EXCEPTIONS[span.x] : ivec2(0);
+    results.words[base + 12u] = uint(exception.x);
+    results.words[base + 13u] = uint(exception.y);
+    results.words[base + 14u] = floatBitsToUint(position.x);
+    results.words[base + 15u] = floatBitsToUint(position.y);
+    results.words[base + 16u] = floatBitsToUint(range.x);
+    results.words[base + 17u] = floatBitsToUint(range.y);
+}

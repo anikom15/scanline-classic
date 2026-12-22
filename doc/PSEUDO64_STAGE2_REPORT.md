@@ -90,9 +90,8 @@ matches the actual contract.
 Eight focused Vulkan tests cover profile/rate selection, invalid and nonfinite
 inputs, rate-conversion and division boundaries, packing ties and transport
 endpoints, subnormal selection, and the SFC PAL boundaries and contiguous
-lines. They are opt-in. The
-`contract_frame_width_at_sample_rate` helper has no callers in the current
-`shaders/` tree; its different semantics have not been implemented here.
+lines. They are opt-in. The unused `contract_frame_width_at_sample_rate`
+helper was removed rather than replacing its different semantics.
 
 With 1,024 invocations, two warmups and five measured runs, isolated
 producer-plus-raster dispatch median timings were 14,496 ns FP64 versus

@@ -33,11 +33,15 @@ def _filter_taps():
     return output.parent
 
 
-def compile_filter(component, candidate, presentation_include):
-    """Compile the real filter with only its fit decision experimentally substituted."""
+def compile_filter(component, candidate, presentation_include, fixed_delta=False):
+    """Compile the real filter with selected experimental substitutions."""
     root = vulkan_compute.ROOT
     filename = "display-component-frame.inc" if component else "display-rgb-filter.inc"
     frame = (root / "shaders" / "include" / filename).read_text(encoding="utf-8")
+    if fixed_delta:
+        frame = _replace_once(frame, "float Delta = float(OutputFrameWidth / max(InputFrameWidth, 1.0lf));",
+                              "float Delta = experiment_sd_filter_delta();")
+        frame = '#include "pseudo64-sd-delta.inc"\n' + frame
     if candidate:
         decision = """timing_profile_presentation_fits(mode, original_size.y, frame_count,
             field_odd, OutputFrameWidth, """
@@ -127,8 +131,8 @@ void main()
     return vulkan_compute.compile_shader(path, includes)
 
 
-def compile_send_filter(candidate):
-    """Run the actual timing-send filter with timing texels in the source image's first row."""
+def compile_send_filter(candidate, fixed_delta=False):
+    """Run the timing-send filter with selected experimental substitutions."""
     root = vulkan_compute.ROOT
     shader = (root / "shaders" / "display-ybr-filter.slang").read_text(encoding="utf-8")
     fragment = shader.split("#pragma stage fragment\n", 1)[1]
@@ -136,6 +140,9 @@ def compile_send_filter(candidate):
     body = _replace_once(body, "vec2 timing_size = vec2(textureSize(Timing, 0));",
                          "vec2 timing_size = vec2(11.0, 1.0);")
     body = _replace_once(body, "vTexCoord * config.OutputSize.xy", "pixel")
+    if fixed_delta:
+        body = _replace_once(body, "kfilty.Delta = float(output_width / max(input_width, 1.0lf));",
+                             "kfilty.Delta = experiment_sd_filter_delta();")
     if candidate:
         body = _replace_once(body, """display_component_presentation_fits(timing.height, timing.width, output_width,
             timing.pattern, timing.exceptions, config.OutputSize.xy)""",
@@ -152,6 +159,8 @@ def compile_send_filter(candidate):
 """
     if candidate:
         source += '#include "pseudo64-send-presentation.inc"\n'
+    if fixed_delta:
+        source += '#include "pseudo64-sd-delta.inc"\n'
     source += """layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 layout(location = 0) out vec4 FragColor;

@@ -1,0 +1,24 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+#include "beam-frame.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 5u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    float working = uintBitsToFloat(results.words[base + 2u]);
+    float output_rate = uintBitsToFloat(results.words[base + 3u]);
+    float mask, original_width, original_height, full_height, interlaced, output_width, output_height;
+    vec2 center;
+    beam_frame(mode, vec4(256.0, height, 0.0, 0.0), vec4(1024.0),
+        0u, 0.0, working, output_rate, 0.0, mask, original_width, original_height,
+        full_height, interlaced, output_width, output_height, center);
+    results.words[base + 4u] = floatBitsToUint(output_width);
+}

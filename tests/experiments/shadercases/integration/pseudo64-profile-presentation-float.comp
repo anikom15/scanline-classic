@@ -1,0 +1,46 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-profile-raster.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 9u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame = results.words[base + 2u];
+    float field = uintBitsToFloat(results.words[base + 3u]);
+    vec2 texture_size = vec2(uintBitsToFloat(results.words[base + 4u]),
+                             uintBitsToFloat(results.words[base + 5u]));
+    float rate = uintBitsToFloat(results.words[base + 6u]);
+    bool vga = results.words[base + 7u] != 0u;
+    uvec2 clock;
+    vec3 parts;
+    experiment_profile_width(mode, vga ? rate : 32.0, vga ? 0.0 : rate, !vga, clock, parts);
+    ExperimentGeometry geometry;
+    if (!experiment_geometry_profile(mode, height, frame, field, geometry)) {
+        results.words[base + 7u] = 0xffffffffu;
+        results.words[base + 8u] = 0xffffffffu;
+        return;
+    }
+    uint lines = uint(ceil(geometry.lines));
+    bool fits = texture_size.y >= float(lines);
+    bool rearranged_fits = fits;
+    for (uint line = 0u; line < lines; ++line) {
+        uint clocks = experiment_geometry_clock_start(line + 1u, geometry)
+            - experiment_geometry_clock_start(line, geometry);
+        precise float product = float(clocks) * parts.x;
+        precise float quotient = product / float(geometry.nominal);
+        precise float threshold = texture_size.x * float(geometry.nominal);
+        if (!(texture_size.x >= ceil(quotient)))
+            fits = false;
+        if (!(product <= threshold))
+            rearranged_fits = false;
+    }
+    results.words[base + 7u] = uint(rearranged_fits);
+    results.words[base + 8u] = uint(fits);
+}

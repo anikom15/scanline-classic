@@ -121,18 +121,6 @@ float contract_frame_width(int mode)
     return timing_profile_clocks_per_line(mode);
 }
 
-// Returns the stored line width that corresponds to a given sample rate.
-double contract_frame_width_at_sample_rate(
-    float base_frame_width,
-    float sample_rate,
-    float fs_original)
-{
-    float safe_fs_original = max(fs_original, EPS);
-    float safe_base_frame_width = max(base_frame_width, 1.0);
-
-    return max(1.0lf, double(safe_base_frame_width) * double(max(sample_rate, EPS)) / double(safe_fs_original));
-}
-
 // Returns the framed-signal sample rate emitted by `frameh.slang`.
 float contract_fs_original(int mode)
 {

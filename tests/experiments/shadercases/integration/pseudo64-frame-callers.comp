@@ -1,0 +1,95 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-frame-caller-fp32.inc"
+#include "pseudo64-profile-storage.inc"
+#include "pseudo64-profile-phase.inc"
+#include "pseudo64-scale.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 22u;
+    uint kind = results.words[base];
+    int mode = int(results.words[base + 1u]);
+    float height = uintBitsToFloat(results.words[base + 3u]);
+    uint frame = results.words[base + 4u];
+    float field = uintBitsToFloat(results.words[base + 5u]);
+    vec2 source = vec2(uintBitsToFloat(results.words[base + 6u]),
+                       uintBitsToFloat(results.words[base + 7u]));
+    vec2 output_size = vec2(uintBitsToFloat(results.words[base + 8u]),
+                            uintBitsToFloat(results.words[base + 9u]));
+    bool pixel_domain = kind == 0u || kind == 6u;
+    uvec2 clock;
+    vec3 parts;
+    uvec2 width = experiment_profile_width(mode, pixel_domain ? 0.0 : 32.0, 0.0, false, clock, parts);
+    ExperimentGeometry geometry;
+    float length;
+    bool valid = mode >= 0 && kind <= 7u
+        && width.y >= 0x3ff00000u && width.y <= 0x41e00000u
+        && (width.y != 0x41e00000u || width.x == 0u);
+    if (valid) {
+        if (mode == 0)
+            valid = experiment_uniform_data_length(width, 59.94, length);
+        else
+            valid = experiment_geometry_profile(mode, height, frame, field, geometry)
+                && experiment_profile_storage_length(geometry, width, length);
+    }
+    for (uint i = 12u; i < 22u; ++i)
+        results.words[base + i] = valid ? 0u : 0xffffffffu;
+    if (!valid)
+        return;
+    if (kind <= 2u) {
+        if (kind == 2u) {
+            length = ceil(length * 0.5);
+            width = experiment_pseudo64_half(width);
+        }
+        float packed_width = contract_pixel_packed_width(length);
+        bool fits = contract_pixel_texture_fits(source, length, packed_width)
+            && contract_pixel_texture_fits(output_size, length, packed_width);
+        results.words[base + 12u] = width.x;
+        results.words[base + 13u] = width.y;
+        results.words[base + 14u] = floatBitsToUint(length);
+        results.words[base + 15u] = floatBitsToUint(packed_width);
+        results.words[base + 16u] = floatBitsToUint(float(fits));
+        results.words[base + 17u] = floatBitsToUint(float(dyadic_max_lod(int(ceil(length)),
+                                                                         int(results.words[base + 10u]))));
+        if (kind == 0u) {
+            float offset = uintBitsToFloat(results.words[base + 11u])
+                + timing_profile_initial_phase(mode, 0.0);
+            results.words[base + 18u] = floatBitsToUint(
+                experiment_profile_phase(mode, height, frame, field, offset, vec3(-1.0)));
+            results.words[base + 19u] = floatBitsToUint(contract_fs_original(mode));
+            results.words[base + 20u] = floatBitsToUint(contract_subcarrier_freq_hz(mode));
+        }
+    } else if (kind <= 5u) {
+        float iq_length = ceil(length * 0.5);
+        float cv_width = contract_pixel_packed_width(length);
+        float iq_width = contract_pixel_packed_width(iq_length);
+        bool source_iq = kind != 3u;
+        bool output_iq = kind != 5u;
+        bool fits = contract_pixel_texture_fits(source, source_iq ? iq_length : length,
+                                                source_iq ? iq_width : cv_width)
+            && contract_pixel_texture_fits(output_size, output_iq ? iq_length : length,
+                                           output_iq ? iq_width : cv_width);
+        results.words[base + 12u] = floatBitsToUint(length);
+        results.words[base + 13u] = floatBitsToUint(iq_length);
+        results.words[base + 14u] = floatBitsToUint(cv_width);
+        results.words[base + 15u] = floatBitsToUint(iq_width);
+        results.words[base + 16u] = floatBitsToUint(float(fits));
+    } else {
+        float offset = uintBitsToFloat(results.words[base + 11u])
+            + timing_profile_initial_phase(mode, 0.0);
+        float phase = experiment_profile_phase(mode, height, frame, field, offset, vec3(-1.0));
+        float fs = pixel_domain ? contract_fs_original(mode) : contract_working_sample_rate(mode, 32.0);
+        results.words[base + 12u] = width.x;
+        results.words[base + 13u] = width.y;
+        results.words[base + 14u] = floatBitsToUint(length);
+        results.words[base + 15u] = floatBitsToUint(phase);
+        results.words[base + 16u] = floatBitsToUint(fs);
+        results.words[base + 17u] = floatBitsToUint(contract_subcarrier_freq_hz(mode));
+    }
+}

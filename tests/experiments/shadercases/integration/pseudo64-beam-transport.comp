@@ -1,0 +1,38 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-beam-transport.inc"
+#include "generated-beam-frame-candidate.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 18u;
+    vec4 chunks = vec4(uintBitsToFloat(results.words[base + 3u]),
+        uintBitsToFloat(results.words[base + 4u]), uintBitsToFloat(results.words[base + 5u]), 0.0);
+    bool valid = experiment_beam_transport_valid(chunks);
+    results.words[base + 6u] = uint(valid);
+    if (!valid) {
+        for (uint i = 7u; i < 16u; ++i)
+            results.words[base + i] = 0xffffffffu;
+        return;
+    }
+    float height = uintBitsToFloat(results.words[base + 16u]);
+    float interlaced = float(results.words[base + 17u]);
+    BeamFrame frame = beam_frame_from_timing(vec4(1014.0, 23.0, 1364.0, height),
+        vec4(interlaced, 0.0, 0.0, 4.0), vec4(0.0, 0.0, 0.0, height),
+        vec4(252.0, 0.0, 0.0, 0.0), chunks, 18.0,
+        vec4(256.0, height, 0.0, 0.0), vec4(1024.0), 0.0);
+    results.words[base + 7u] = floatBitsToUint(frame.mask_aspect);
+    results.words[base + 8u] = floatBitsToUint(frame.original_width);
+    results.words[base + 9u] = floatBitsToUint(frame.original_height);
+    results.words[base + 10u] = floatBitsToUint(frame.full_height);
+    results.words[base + 11u] = floatBitsToUint(frame.interlaced);
+    results.words[base + 12u] = floatBitsToUint(frame.output_width);
+    results.words[base + 13u] = floatBitsToUint(frame.output_height);
+    results.words[base + 14u] = floatBitsToUint(frame.active_center.x);
+    results.words[base + 15u] = floatBitsToUint(frame.active_center.y);
+}

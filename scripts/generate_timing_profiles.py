@@ -696,8 +696,9 @@ def generate_source_parts(data):
             condition = f"height {'>' if scan == 'interlaced' else '<='} {threshold} && {'odd' if parity == 'odd' else '!odd'}"
             count = _glsl(mode['field_lines'][scan][parity])
             clocks = _line_clock_sum(mode, scan, parity, count)
-            lines += [f'        if ({condition})',
-                      f'            return float(ceil(double({clocks}) * double(width) / double({scale})));']
+            lines += [f'        if ({condition}) {{',
+                      f'            precise double samples = double({clocks}) * double(width) / double({scale});',
+                      '            return float(ceil(samples));', '        }']
         lines += ['    }']
     lines += ['    return uintBitsToFloat(0x7fc00000u);', '}', '']
     raster_start = len(lines)

@@ -1,0 +1,51 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-pixel-raster.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 11u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame = results.words[base + 2u];
+    float field = uintBitsToFloat(results.words[base + 3u]);
+    float line = uintBitsToFloat(results.words[base + 4u]);
+    ExperimentGeometry geometry;
+    if (!experiment_pixel_geometry(mode, height, frame, field, geometry)
+        || isnan(height) || isinf(height) || !(height > 0.0)
+        || isnan(field) || isinf(field) || !(line >= 0.0)
+        || line != floor(line) || line >= ceil(geometry.lines)) {
+        results.words[base + 5u] = 0xffffffffu;
+        results.words[base + 6u] = 0xffffffffu;
+        results.words[base + 7u] = 0xffffffffu;
+        results.words[base + 8u] = 0xffffffffu;
+        return;
+    }
+    float start = experiment_pixel_clock_start(line, geometry);
+    float end = experiment_pixel_clock_start(line + 1.0, geometry);
+    if (!(start >= 0.0 && end < 16777216.0 && end >= start)) {
+        results.words[base + 5u] = 0xffffffffu;
+        results.words[base + 6u] = 0xffffffffu;
+        results.words[base + 7u] = 0xffffffffu;
+        results.words[base + 8u] = 0xffffffffu;
+        return;
+    }
+    results.words[base + 5u] = floatBitsToUint(start);
+    results.words[base + 6u] = floatBitsToUint(end);
+    if (mode == 0) {
+        results.words[base + 7u] = floatBitsToUint(ceil(line * float(geometry.nominal)));
+        results.words[base + 8u] = floatBitsToUint(ceil((line + 1.0) * float(geometry.nominal)));
+    } else {
+        precise float start_product = start * float(geometry.nominal);
+        precise float end_product = end * float(geometry.nominal);
+        precise float start_ratio = start_product / float(geometry.nominal);
+        precise float end_ratio = end_product / float(geometry.nominal);
+        results.words[base + 7u] = floatBitsToUint(ceil(start_ratio));
+        results.words[base + 8u] = floatBitsToUint(ceil(end_ratio));
+    }
+}

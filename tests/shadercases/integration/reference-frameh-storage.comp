@@ -1,0 +1,23 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+#include "contract.inc"
+#include "frameh-state.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 7u;
+    int mode = int(results.words[base]);
+    vec2 original_size = vec2(uintBitsToFloat(results.words[base + 1u]),
+                              uintBitsToFloat(results.words[base + 2u]));
+    uint frame = results.words[base + 3u];
+    float field = uintBitsToFloat(results.words[base + 4u]);
+    FrameHState state = frameh_legacy_state(mode, original_size, frame, field);
+    results.words[base + 5u] = floatBitsToUint(state.data_length);
+    results.words[base + 6u] = floatBitsToUint(state.packed_width);
+}
