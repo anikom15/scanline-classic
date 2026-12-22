@@ -69,7 +69,7 @@ width fallback. Rejection is an experimental unsupported result, not a claim
 that production already has these invalid-input semantics. This is a
 uniform-field calculation; alternating/exceptional clock lengths,
 presentation fitting and texture sampling are not covered. A fragment
-adaptation of this candidate passed the [RetroArch compiler matrix](PSEUDO64_STAGE4_PRESENTATION_COMPILATION.md#candidate-compiler-matrix).
+adaptation of this candidate passed the [RetroArch compiler matrix](PSEUDO64_STAGE4_COMPILATION.md#candidate-compiler-matrix).
 
 The candidate's worst-case loops are statically bounded: the width producer
 uses at most 24 product, 53 normalization and 52 quotient iterations; the

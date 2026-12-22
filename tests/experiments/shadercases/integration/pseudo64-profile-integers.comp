@@ -1,0 +1,35 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-profile-data.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 10u;
+    int mode = int(results.words[base]);
+    if (mode == 0) {
+        results.words[base + 1u] = 1u;
+        // Legacy carrier ticks as low/high 32-bit words.
+        results.words[base + 2u] = 1472214432u;
+        results.words[base + 3u] = 83u;
+        results.words[base + 4u] = 2u;
+        results.words[base + 5u] = 0u;
+        results.words[base + 6u] = 1u;
+        return;
+    }
+    ExperimentProfile profile;
+    if (!experiment_profile(mode, 1.0, profile)) {
+        results.words[base + 1u] = 0u;
+        return;
+    }
+    results.words[base + 1u] = 1u;
+    results.words[base + 2u] = profile.carrier_ticks.x;
+    results.words[base + 3u] = profile.carrier_ticks.y;
+    results.words[base + 4u] = profile.fixed_clock ? 0u : 1u;
+    results.words[base + 5u] = profile.fixed_clock ? 0u : profile.pixel_numerator.x;
+    results.words[base + 6u] = profile.fixed_clock ? profile.pixel_numerator.x : profile.pixel_denominator.x;
+}

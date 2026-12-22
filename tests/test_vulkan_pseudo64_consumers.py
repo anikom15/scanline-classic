@@ -362,6 +362,54 @@ def _vga_boundary_rates(case, modes):
 class VulkanConsumerPrecisionTests(unittest.TestCase):
     """Compare production expressions and functions with independent rounding."""
 
+    def test_profile_integer_lookups(self):
+        """Compare generated carrier ticks and tagged ratios with FP64 and JSON."""
+        data = json.loads((raster.ROOT / "presetdata" / "timing-profiles.json").read_text(
+            encoding="utf-8"))
+        modes = [mode for profile in data["profiles"] for mode in profile["modes"]]
+        expected = [(357954500000, 2, -1, 1)]
+        for mode in modes:
+            ticks = Fraction(str(mode.get("subcarrier_hz", 0))) * 100000
+            self.assertEqual(ticks.denominator, 1)
+            self.assertLess(ticks.numerator, 2**53)
+            if "pixel_clock_hz" in mode:
+                ratio = (0, 0, mode["pixel_clock_hz"])
+            else:
+                value = Fraction(*mode["pixel_clock_multiplier"])
+                ratio = (1, value.numerator, value.denominator)
+            self.assertTrue(all(0 <= value < 2**32 for value in ratio[1:]))
+            expected.append((ticks.numerator, *ratio))
+        invalid_modes = (len(modes) + 1, 0x7fffffff, 0x80000000, 0xffffffff)
+        words = [word for mode in (*range(len(expected)), *invalid_modes)
+                 for word in (mode, *([0] * 9))]
+        reference = vulkan_compute.compile_shader(
+            Path("integration") / "reference-profile-integers.comp",
+            [vulkan_compute.generate_timing_include()])
+        candidate = vulkan_compute.compile_shader(
+            raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-profile-integers.comp",
+            [field_phase.generated_profile_include()])
+        raster.require_no_fp64(candidate)
+        actual, device = raster.dispatch_words(reference, words, 10)
+        proposed, other = raster.dispatch_words(candidate, words, 10)
+        self.assertEqual(device, other)
+        for index in range(len(expected) + len(invalid_modes)):
+            base = index * 10
+            reference_values = [struct.unpack("<d", struct.pack(
+                "<Q", actual[base + offset] | (actual[base + offset + 1] << 32)))[0]
+                for offset in (1, 3, 5)]
+            with self.subTest(mode=words[base]):
+                if index >= len(expected):
+                    self.assertTrue(all(math.isnan(value) for value in reference_values))
+                    self.assertEqual(proposed[base + 1], 0)
+                    continue
+                ticks, tag, first, second = expected[index]
+                self.assertEqual(reference_values, [float(ticks), float(first), float(second)])
+                self.assertEqual(proposed[base + 1], 1)
+                self.assertEqual(proposed[base + 2] | (proposed[base + 3] << 32), ticks)
+                self.assertEqual(proposed[base + 4], tag)
+                self.assertEqual(proposed[base + 5], 0 if tag == 2 else first)
+                self.assertEqual(proposed[base + 6], second)
+
     def test_field_clock_lookup_fp32(self):
         """Check direct FP32 demotion of all generated field-clock components."""
         data = json.loads((raster.ROOT / "presetdata" / "timing-profiles.json").read_text(

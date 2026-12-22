@@ -34,6 +34,15 @@ shader/compiler paths and do not establish numerical equivalence or replace
 live GPU execution. D3D12 numerical execution is outside the local reference
 scope unless separately evaluated.
 
+For Stage 4 unresolved entries, define the required domains from real
+production presets and their reachable configurations, rather than all
+conceivable shader inputs and outputs. Include supported parameter ranges
+and runtime states represented by those presets, not just sampled defaults.
+For a packaged shader without an associated preset, explicitly define and
+justify its domain instead; for example, Famicom uses SFC timing modes.
+This bounds the evaluation, not a license to silently change production
+behavior outside it. A sampled pass is not proof for an entire domain.
+
 Texture-backed and fragment-stage claims require actual Vulkan images or
 samplers, stage transitions and sampled fetches as applicable. Compute-buffer
 or host stand-ins may cover arithmetic but must not be presented as texture or
@@ -98,10 +107,11 @@ not been shown sufficient, not a requirement for every operation.
 ### Bounded priority investigation
 
 The following finite families bound representative priority investigation.
-For each operation, select one representative concrete method per applicable
-family and record its domain and result, or explicitly mark the family
-inapplicable or deferred. Testing one method does not rule out other methods
-in that family or tier; optional further optimization is separate work.
+For each operation, define the finite set of representative concrete methods,
+selecting at least one per applicable family, and record each method's domain
+and disposition. Identify a structural reason when a family is inapplicable.
+Testing one method does not rule out other methods in that family or tier;
+optional further optimization is separate work.
 
 | Priority | Representative families |
 | --- | --- |
@@ -114,23 +124,36 @@ in that family or tier; optional further optimization is separate work.
 | 6 | Fixed-size integer-limb arithmetic with explicit binary64 rounding |
 | 7 | General software binary64 arithmetic |
 
-Investigate technically plausible lower-numbered methods for the actual
-production domain, but do not require exhaustive mathematical exploration.
-One real-domain counterexample rejects the tested method, not its entire
-priority tier. For example, an entry proposing priority 1 needs evidence
-against the tested priority-0 method, not against priorities 2 and above.
-Do not claim an untested alternative failed. Record plausible untested
-alternatives and deferred work as residual uncertainty.
+Prefer inexpensive analytical screening before additional prototypes.
+Classify each selected method or explicitly bounded family as:
 
-Stop when a viable approach or fallback covers the required domain, the
-representative lower-priority families have been evaluated, marked
-inapplicable or explicitly deferred, and the evidence and uncertainty are
-recorded. Further optimization does not block mapping unless needed for
-feasibility or another explicit evaluation criterion. A provisional priority
-may be recorded for a viable approach with deferred alternatives; distinguish
-it from a proven minimum. A candidate is numerically accepted only under the
-GPU acceptance criteria below. An untested proposed priority must be labeled
-as such, not described as demonstrated.
+- **Rejected empirically:** identify the tested method, applicable domain and
+  reproducible counterexample.
+- **Excluded analytically:** give the assumptions, domain and mathematical
+  argument, such as information loss or an insufficient precision bound.
+- **Inapplicable:** explain why the specific defining mechanism cannot address
+  the operation; do not extend that conclusion to unrelated methods.
+- **Not certified:** evaluation has not established that the method satisfies
+  its contract, but neither a rejection nor an exclusion has been established.
+- **Deferred:** the selected investigation has not yet been carried out.
+
+Also record a viable candidate and its evidence and domain separately from
+these dispositions. Failure to establish correctness is not proof of
+infeasibility. One counterexample or analytical argument rejects only the
+identified method or bounded family, not automatically its entire priority
+tier. An entry proposing priority 1 needs a disposition for its selected
+priority-0 method, not priorities 2 and above. Record plausible alternatives
+outside the selected finite set as residual uncertainty; do not require
+exhaustive exploration of conceivable algorithms.
+
+A provisional priority can be recorded when lower-priority representatives
+are deferred or not certified, but **either status blocks Stage 4 completion**
+until each selected representative is shown viable, rejected, excluded or
+inapplicable on its stated domain. An unresolved proposed candidate or required
+domain likewise remains a blocker. Dispositions and bounded mapping do not
+certify a candidate for production: real-GPU numerical and other acceptance
+criteria still apply. Do not describe an untested proposal as demonstrated or
+a provisional priority as a proven minimum.
 
 ### Contract and representation
 
@@ -182,9 +205,10 @@ resolve it. Do not relabel an untested operation as acceptable.
    and fields, RGBA32F send/read, and each required consumer; document exact
    bounds, unsupported inputs, subnormal policy, and zero/fallback semantics.
    Malformed descriptors and transport are out of scope; tests may assume valid
-   generated descriptors. A positive recommendation must cover all
-   currently supported inputs or explicitly identify a separately approved
-   scope restriction; a sampled pass is not a universal proof.
+   generated descriptors. A positive Stage 4 recommendation must address
+   the preset-derived domains and explicitly defined domains for packaged
+   shaders without presets; identify unassessed production behavior outside
+   that evaluation scope. A sampled pass is not a universal proof.
 4. **Compatibility.** Verify every proposed candidate's transitive SPIR-V is
    FP64-free and run focused single-shader probes on stable and nightly
    Vulkan and Windows D3D12 as relevant, recording compiler paths. Record
@@ -200,6 +224,10 @@ resolve it. Do not relabel an untested operation as acceptable.
    unacceptable cases, open design choices, and an ordered migration plan with
    verification gates. The plan must not promise a complete migration where
    any required candidate or compatibility evidence remains missing.
+
+Stage 4 completion additionally requires that no selected priority
+representative remains **not certified** or **deferred**. This is separate
+from the occurrence-count metric and the numerical acceptance gates.
 
 ## Stage 2: double-free width production
 
@@ -234,6 +262,15 @@ coverage from sampled or synthetic inputs. Resolve discrete gate semantics
 before accepting any phase approximation at a gate. The compatibility exit
 criterion still applies to candidates being accepted.
 
+Prioritize unresolved operation-map entries ahead of other Stage 4 work and
+track their remaining count in the Stage 4 report. Resolve them as soon as
+practicable through analytical screening or focused evidence. Do not relabel
+an entry merely to lower the count; provisional priorities, deferred methods
+and acceptance obligations must retain their actual status.
+Resolve each entry for its applicable preset-derived domain, or the explicitly
+defined domain of a packaged shader without an associated preset; exhaustive
+enumeration of all possible inputs and outputs is not required.
+
 ## Stage 4.5: code-change priority mapping
 
 Stage 4.5 is a finite operation-level classification and feasibility
@@ -265,6 +302,8 @@ acceptance. Real Vulkan reference and candidate execution remains mandatory
 for numerical acceptance, not a prerequisite for recording an untested
 fallback as a mapping proposal. Untested feasibility and acceptance
 obligations must remain visible and cannot support a positive decision.
+Likewise, provisional mappings with deferred or not-certified priority
+representatives do not make those representatives nonblocking for Stage 4.
 
 ## Method and boundaries
 

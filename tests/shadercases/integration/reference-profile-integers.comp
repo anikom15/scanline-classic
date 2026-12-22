@@ -1,0 +1,24 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 10u;
+    int mode = int(results.words[base]);
+    dvec2 ratio = timing_profile_pixel_ratio(mode);
+    uvec2 ticks = unpackDouble2x32(timing_profile_subcarrier_ticks(mode));
+    uvec2 first = unpackDouble2x32(ratio.x);
+    uvec2 second = unpackDouble2x32(ratio.y);
+    results.words[base + 1u] = ticks.x;
+    results.words[base + 2u] = ticks.y;
+    results.words[base + 3u] = first.x;
+    results.words[base + 4u] = first.y;
+    results.words[base + 5u] = second.x;
+    results.words[base + 6u] = second.y;
+}

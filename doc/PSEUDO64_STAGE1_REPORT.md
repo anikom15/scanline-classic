@@ -83,7 +83,7 @@ legacy results for enormous offsets where FP64 arithmetic loses phase.
 - The final generated-profile phase candidate, including its normalization
   and tiny-offset branches, compiled in focused stable/nightly Vulkan and
   Windows D3D12 RetroArch probes; see the
-  [stage 4 compiler matrix](PSEUDO64_STAGE4_PRESENTATION_COMPILATION.md#candidate-compiler-matrix).
+  [stage 4 compiler matrix](PSEUDO64_STAGE4_COMPILATION.md#candidate-compiler-matrix).
   The production carrier endpoint fix has not been compiled by those probes.
   Measure real-pass cost and worst-case loop behavior before migration;
   existing timestamps are isolated compute dispatches.

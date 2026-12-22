@@ -9,36 +9,50 @@ entry is not an accepted production replacement.
 
 Cover production shader and generated-profile FP64 occurrences, declarations,
 packaged shaders and unused helpers. Malformed descriptors and transport are
-out of scope. Numerical results use the NVIDIA RTX 4060 Ti reference GPU;
-other GPUs are out of scope. RetroArch compiler probes do not demonstrate
-D3D12 numerical equivalence.
+out of scope. Resolve entries for domains represented by real presets,
+including their reachable parameter ranges and runtime states. For shaders
+without an associated preset, define the applicable domain explicitly;
+Famicom uses SFC timing modes 1-4. Numerical results use the NVIDIA RTX 4060
+Ti reference GPU; other GPUs are out of scope. RetroArch compiler probes do
+not demonstrate D3D12 numerical equivalence.
 
 ## Progress and decisions
 
 | Track | Current status | Completion condition |
 | --- | --- | --- |
-| Mapping coverage | Re-audit pending under the revised mapping rule below. | Every occurrence has a concrete change and viable approach or fallback, with domain assumptions and obligations recorded. |
-| Priority resolution | Existing entries have proposed or unresolved priorities; they have not been re-audited under the finite candidate-space rule. | Record the lowest demonstrated viable priority or provisional/unresolved status and residual uncertainty for each operation. A proven minimum is not required. |
+| Mapping coverage | **290 of 290 explicit reference lines** mapped; **0** remain in the lexical inventory. Implicit-operation audit remains open. | Every occurrence has a concrete change and viable approach or fallback, with domain assumptions and obligations recorded. |
+| Unresolved map entries | **19 of 47** operation-map entries are unresolved. This is the highest-priority Stage 4 blocker; the [breakdown](PSEUDO64_STAGE4_PRIORITY_AUDIT.md#unresolved-entry-progress) tracks remaining work. | Reach zero unresolved entries with an evidence-backed disposition; do not relabel or merge entries merely to improve the count. |
+| Provisional map entries | **8 of 47** entries separately identify provisional priorities with deferred alternatives. | Resolve the selected deferred or not-certified representatives; provisional classification does not remove this blocker. |
+| Priority resolution | **Blocking.** The [initial re-audit](PSEUDO64_STAGE4_PRIORITY_AUDIT.md) identifies analytical exclusions and empirical rejections, but representatives remain deferred or not certified. | Resolve those statuses for the defined representative space; record provisional priorities and residual uncertainty without requiring a proven global minimum. |
 | Candidate acceptance | Sampled GPU and compilation evidence exists, but acceptance is not established by mapping or this report. | Meet the plan's numerical, transport, compatibility and performance criteria. |
 | Overall evaluation | In progress. | Publish a supported feasibility decision and handoff, including any blockers. |
 
 ### Conservative line metric
 
-The previous, stricter priority-based inventory estimated **252** unaddressed
-lines out of **290** reference lines, with **38** addressed. This remains a
-baseline, not a measured count under the revised mapping criteria: unresolved
-priority no longer automatically makes a concrete viable mapping unaddressed.
-Re-audit the inventory before publishing a revised numeric mapping count; do
-not relabel all prior unresolved entries as mapped. The completion target
-remains **zero unaddressed occurrences**, including those missed by lexical
-line counting.
+The [width and length audit](PSEUDO64_STAGE4_API.md#width-and-length-occurrence-audit)
+reclassified 83 lines and the [profile-integer audit](PSEUDO64_STAGE4_API.md#proposed-profile-integer-contract-and-audit)
+mapped another 15, in addition to the previous 38. The [phase audit](PSEUDO64_STAGE4_PHASE_API.md#proposed-phase-arithmetic-contract-and-audit)
+maps 83 more to bounded candidates and a defined, unimplemented general
+fallback. The raster audit maps another 37 lines, the deskew, clamp,
+length and fitting audit maps 15, the sampling audit maps 15, and the
+Famicom carrier-phase audit maps 4.
+Unresolved priority no longer automatically makes a concrete viable
+mapping unaddressed. The completion target remains **zero unaddressed
+occurrences**, including those missed by lexical line counting.
 
-| Source | Reference lines | Previously addressed | Previous unaddressed baseline |
+The unresolved-entry metric counts rows in the operation-level priority map
+whose priority column starts with `Unresolved`, including unresolved interface
+rows. It is not a count of unresolved FP64 lines or of all Stage 4 blockers:
+provisional entries can still contain deferred or not-certified methods.
+Update the numerator, denominator and grouped breakdown when the map changes;
+split or merge only to reflect genuine operation granularity.
+
+| Source | Reference lines | Mapped | Unaddressed or not yet audited |
 | --- | ---: | ---: | ---: |
-| `contract.inc` | 110 | 11 | 99 |
-| Other production `.inc` and `.slang` files | 140 | 22 | 118 |
-| Generated shader source templates | 40 | 5 | 35 |
-| Total | 290 | 38 | **252** |
+| `contract.inc` | 110 | 110 | 0 |
+| Other production `.inc` and `.slang` files | 140 | 140 | 0 |
+| Generated shader source templates | 40 | 40 | 0 |
+| Total | 290 | 290 | **0** |
 
 Count a physical source line once if it contains an explicit `double`,
 `dvec*`, `dmat*`, double pack/unpack operation or `lf`-suffixed literal,
@@ -63,9 +77,9 @@ and generated field-clock lookups, declarations and field-rate forwarding
 | Operation family | Decision or blocker | Evidence and proposed changes |
 | --- | --- | --- |
 | Width production and transport | Establish the required semantics and information at each interface; audit fallback coverage, invalid inputs and provisional priorities. | [Width consumers](PSEUDO64_STAGE4_WIDTH_CONSUMERS.md), [stage 2](PSEUDO64_STAGE2_REPORT.md), [stage 3](PSEUDO64_STAGE3_REPORT.md) |
-| Raster, storage and clamp | Account for pixel and non-pixel domains, generated and legacy paths, field lengths and clamp windows; identify fallbacks beyond sampled bounds. | [Raster](PSEUDO64_STAGE4_RASTER.md), [storage and clamp](PSEUDO64_STAGE4_STORAGE_CLAMP.md) |
-| Sampling, deskew and fitting | Map rounding-sensitive filter positions, field lengths and fit decisions; separate bounded candidates from unverified full-domain behavior. | [Sampling and deskew](PSEUDO64_STAGE4_SAMPLING.md), [presentation](PSEUDO64_STAGE4_PRESENTATION_COMPILATION.md) |
-| Field rate, phase and gates | Record required arithmetic and supported inputs, including receiver overrides; retain discrete-gate requirements and identify remaining fallback obligations. | [Field and phase](PSEUDO64_STAGE4_FIELD_PHASE.md), [stage 1](PSEUDO64_STAGE1_REPORT.md) |
+| Raster, storage and clamp | Validate fallback domains and exceptional behavior beyond sampled bounded candidates. | [Raster](PSEUDO64_STAGE4_RASTER.md), [storage and clamp](PSEUDO64_STAGE4_STORAGE_CLAMP.md) |
+| Sampling, deskew and fitting | Validate full-domain behavior and filter output beyond the mapped bounded candidates. | [Sampling and deskew](PSEUDO64_STAGE4_SAMPLING.md), [presentation](PSEUDO64_STAGE4_PRESENTATION_COMPILATION.md) |
+| Field rate, phase and gates | Resolve contraction and exact gate semantics; validate general fallback and receiver overrides. | [Field and phase](PSEUDO64_STAGE4_FIELD_PHASE.md), [stage 1](PSEUDO64_STAGE1_REPORT.md) |
 | Declarations, forwarding and callers | Audit all occurrences, implicit operations and generated signatures against real consumers; do not require a single representation for every method. | [Code-change map and crosswalk](PSEUDO64_STAGE4_MAPPING.md) |
 
 Before a new investigation, identify the outstanding mapping decision or
@@ -73,7 +87,8 @@ acceptance criterion it addresses. Use focused real-GPU tests when numerical
 evidence is needed; consolidate redundant tests and retire obsolete tests
 only while preserving distinct evidence and regression coverage. Additional
 priority optimization is not a mapping blocker when the plan's stopping rule
-is met.
+is met. Deferred or not-certified selected priority representatives **do
+block Stage 4 completion**, even when their occurrences are mapped.
 
 ## Detailed reports
 
@@ -81,6 +96,12 @@ is met.
 - [Clamp and generated storage](PSEUDO64_STAGE4_STORAGE_CLAMP.md)
 - [Raster domains and VGA](PSEUDO64_STAGE4_RASTER.md)
 - [Field rate and Famicom phase](PSEUDO64_STAGE4_FIELD_PHASE.md)
-- [Width, noise and beam consumers](PSEUDO64_STAGE4_WIDTH_CONSUMERS.md)
-- [Presentation and compiler matrix](PSEUDO64_STAGE4_PRESENTATION_COMPILATION.md)
+- [Width and noise consumers](PSEUDO64_STAGE4_WIDTH_CONSUMERS.md)
+- [Beam and frame consumers](PSEUDO64_STAGE4_FRAME_CONSUMERS.md)
+- [Presentation](PSEUDO64_STAGE4_PRESENTATION_COMPILATION.md)
+- [Compiler matrix](PSEUDO64_STAGE4_COMPILATION.md)
 - [Code-change priority map and crosswalk](PSEUDO64_STAGE4_MAPPING.md)
+- [Priority disposition re-audit](PSEUDO64_STAGE4_PRIORITY_AUDIT.md)
+- [Width and profile API](PSEUDO64_STAGE4_API.md)
+- [Phase API](PSEUDO64_STAGE4_PHASE_API.md)
+- [Raster and consumer API](PSEUDO64_STAGE4_CONSUMER_API.md)

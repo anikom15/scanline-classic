@@ -2,6 +2,28 @@
 
 Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md).
 
+## Generated carrier and ratio components
+
+The [lookup regression](../tests/test_vulkan_pseudo64_consumers.py) compares
+the production binary64 carrier-tick and pixel-ratio lookups with the
+[generated integer-profile candidate](../tests/experiments/shadercases/integration/pseudo64-profile-integers.comp)
+and independently parsed timing JSON. On the RTX 4060 Ti, all **23** catalog
+modes and legacy mode zero match exactly. Four invalid modes produce NaN in
+the reference and an explicit invalid tag in the candidate. A tagged legacy
+ratio preserves the original `(-1, 1)` sentinel; fixed clocks and
+carrier-relative ratios have distinct tags. The test only checks lookup
+values and classification, not subsequent phase or waveform arithmetic.
+
+The candidate uses two integer limbs for carrier ticks and 32-bit integer
+ratio components. The largest catalog carrier value is **443,361,875,000**
+ticks; all fit below `2^53`. The generator validates fixed pixel clocks at
+1-500,000,000 Hz and reduced relative ratio components at or below `2^24`.
+The candidate compute SPIR-V has no FP64. The stage 1 generated-profile
+phase and receiver studies exercise these representations as inputs to a
+larger bounded candidate; fallback and complete phase/gate acceptance remain
+separate. No new RetroArch compilation or full consumer execution was
+performed for this lookup-specific test.
+
 ## Generated field-clock components
 
 The generated field-clock numerator and denominator lookups can return
@@ -72,7 +94,7 @@ zero subframes and invalid profile selections explicitly. Legacy mode 0 remains
 outside the candidate and retains its documented fallback behavior; malformed
 descriptors and transport are out of scope.
 The [focused Slang probe](../tests/experiments/shadercases/integration/pseudo64-profile-field-rate.slang)
-passed the [RetroArch compiler matrix](PSEUDO64_STAGE4_PRESENTATION_COMPILATION.md#candidate-compiler-matrix). This does not claim D3D numerical
+passed the [RetroArch compiler matrix](PSEUDO64_STAGE4_COMPILATION.md#candidate-compiler-matrix). This does not claim D3D numerical
 equivalence or full FrameV/phosphor integration.
 
 The [caller regression](../tests/test_vulkan_pseudo64_consumers.py) feeds
@@ -163,7 +185,7 @@ not a full preset rendering. The oracle models this GPU's binary32 reciprocal
 lowering for the voltage division, while candidate-versus-production output
 comparison is bit-exact.
 
-Both updated Famicom probes passed the [RetroArch compiler matrix](PSEUDO64_STAGE4_PRESENTATION_COMPILATION.md#candidate-compiler-matrix).
+Both updated Famicom probes passed the [RetroArch compiler matrix](PSEUDO64_STAGE4_COMPILATION.md#candidate-compiler-matrix).
 Famicom timing is restricted to SFC modes; zero carrier and unrelated timing
 modes are outside its scope. These are sampled results, not a proof over all
 frames, offsets or pixels. The packaged shader still contains FP64 and no
