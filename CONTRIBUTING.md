@@ -97,6 +97,12 @@ oracle, and avoid source-text assertions. Timing expectations should be derived
 from `presetdata/timing-profiles.json`. Do not treat CPU-side shader
 compatibility checks as GPU validation.
 
+Evaluation-only tests and their support live in `tests/experiments/`: they
+investigate candidates or synthetic behavior without testing production code,
+the build system, or tools. Tests that also check production behavior remain in
+the main test tree, even when they use experimental support. Shared harnesses
+remain in `tests/harness/`. Normal discovery includes both test trees.
+
 For the SFC PAL frame-width precision reference and CPU packing experiment, run
 `python tools/frame_width_precision_reference.py` with `g++` available. It
 reports profile-derived numerical boundaries; it does not validate GPU behavior.

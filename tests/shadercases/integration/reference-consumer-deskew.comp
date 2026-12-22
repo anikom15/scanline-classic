@@ -1,0 +1,22 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "contract-storage.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 8u;
+    double width = packDouble2x32(uvec2(results.words[base], results.words[base + 1u]));
+    float clocks = float(results.words[base + 2u]);
+    float nominal = float(results.words[base + 3u]);
+    float stored = float(results.words[base + 4u]);
+    double physical_start = double(clocks) * width / double(nominal);
+    uvec2 bits = unpackDouble2x32(physical_start);
+    results.words[base + 5u] = bits.x;
+    results.words[base + 6u] = bits.y;
+    results.words[base + 7u] = floatBitsToUint(contract_hsync_sample_offset(clocks, nominal, width, stored));
+}

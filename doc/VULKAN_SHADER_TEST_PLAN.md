@@ -82,7 +82,10 @@ parity, migration, and timing coverage in that order where applicable.
 - Opt-in Vulkan compute tests execute production include code and check
   profile-derived raster boundaries. A focused offscreen fragment harness
   also exercises an actual RGBA32F timing send and selected consumers; see
-  [stage 3 feedback](PSEUDO64_EVALUATION_PLAN.md#stage-3-feedback-texture-and-consumer-evaluation).
+  [stage 3 feedback](PSEUDO64_STAGE3_REPORT.md#texture-and-consumer-evaluation).
+  Its extended storage-buffer input mode lets fragment experiments provide
+  parameters alongside the fixed-size RGBA32F producer row while retaining
+  the normal rendered-output size.
   These harnesses do not yet provide general Slang extraction, a production
   pseudo-FP64 implementation, or D3D numerical execution.
 - Test-only FP32 raster-boundary and integer-limb modular-arithmetic

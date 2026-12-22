@@ -15,8 +15,8 @@ import struct
 import sys
 import tempfile
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from harness import pseudo64_raster_experiment as raster
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from experiments.harness import pseudo64_raster_experiment as raster
 from harness import vulkan_compute
 
 
@@ -163,7 +163,7 @@ def run_reference(selected):
 def run_candidate(selected):
     """Execute the double-free producer and its direct raster consumer."""
     shader = vulkan_compute.compile_shader(
-        Path("integration") / "pseudo64-profile-width.comp", [generated_width_include()]
+        raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-profile-width.comp", [generated_width_include()]
     )
     raster.require_no_fp64(shader)
     return raster.dispatch_words(shader, encode(selected), 14)
@@ -201,9 +201,9 @@ def compare_division(selected):
     """Compare synthetic limb division with FP64 GPU operations and exact arithmetic."""
     words = [word for base, rate, clock in selected
              for word in (base, rate, clock & 0xffffffff, clock >> 32, 0xdeadbeef, 0xdeadbeef)]
-    reference_shader = vulkan_compute.compile_shader(Path("unit") / "reference-width-divide.comp", [])
+    reference_shader = vulkan_compute.compile_shader(raster.EXPERIMENT_SHADERCASES / "unit" / "reference-width-divide.comp", [])
     candidate_shader = vulkan_compute.compile_shader(
-        Path("unit") / "pseudo64-width-divide.comp", [generated_width_include()]
+        raster.EXPERIMENT_SHADERCASES / "unit" / "pseudo64-width-divide.comp", [generated_width_include()]
     )
     raster.require_no_fp64(candidate_shader)
     reference, device = raster.dispatch_words(reference_shader, words, 6)
@@ -280,7 +280,7 @@ def subnormal_study():
     """Report input-comparison and conversion behavior without assuming denormal support."""
     rates = subnormal_cases()
     words = [word for rate in rates for word in (rate, 0xdeadbeef, 0xdeadbeef)]
-    shader = vulkan_compute.compile_shader(Path("unit") / "width-rate-subnormal.comp", [])
+    shader = vulkan_compute.compile_shader(raster.EXPERIMENT_SHADERCASES / "unit" / "width-rate-subnormal.comp", [])
     output, device = raster.dispatch_words(shader, words, 3)
     result = {"device": device, "cases": len(rates), "positive_subnormal_cases": 0,
               "positive_subnormal_compared_as_zero": 0, "positive_normal_compared_as_zero": 0,
@@ -324,7 +324,7 @@ def compare_packing(selected):
         Path("unit") / "frame-width.comp", [raster.ROOT / "shaders" / "include"]
     )
     candidate_shader = vulkan_compute.compile_shader(
-        Path("unit") / "pseudo64-width-pack.comp", [generated_width_include()]
+        raster.EXPERIMENT_SHADERCASES / "unit" / "pseudo64-width-pack.comp", [generated_width_include()]
     )
     raster.require_no_fp64(candidate_shader)
     reference, device = raster.dispatch_words(reference_shader, words, 6)
@@ -456,7 +456,7 @@ def compare(selected):
 def prepare_retroarch():
     """Stage a self-contained, generated-profile compilation probe under var."""
     data = generated_width_include() / "pseudo64-width-data.inc"
-    source = raster.ROOT / "tests" / "shadercases"
+    source = raster.EXPERIMENT_SHADERCASES
     paths = [
         Path("integration") / "pseudo64-profile-width.slang",
         Path("integration") / "pseudo64-profile-width.inc",
@@ -489,7 +489,7 @@ def benchmark():
             [vulkan_compute.generate_timing_include(), include],
         ),
         "limbs": vulkan_compute.compile_shader(
-            Path("integration") / "pseudo64-profile-width.comp", [generated_width_include()]
+            raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-profile-width.comp", [generated_width_include()]
         ),
     }
     raster.require_no_fp64(shaders["limbs"])

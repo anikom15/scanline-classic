@@ -1,0 +1,83 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+#include "contract.inc"
+#include "clamp-render.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 27u;
+    int mode = int(results.words[base]);
+    float rate = uintBitsToFloat(results.words[base + 1u]);
+    float height = uintBitsToFloat(results.words[base + 2u]);
+    uint frame = results.words[base + 3u];
+    float field = uintBitsToFloat(results.words[base + 4u]);
+    float line = float(results.words[base + 5u]);
+    float data_length = uintBitsToFloat(results.words[base + 6u]);
+    float active_left = uintBitsToFloat(results.words[base + 7u]);
+    float tracks = uintBitsToFloat(results.words[base + 8u]);
+    float active_top = uintBitsToFloat(results.words[base + 9u]);
+    float active_height = uintBitsToFloat(results.words[base + 10u]);
+    float sync = uintBitsToFloat(results.words[base + 11u]);
+    float porch_end = uintBitsToFloat(results.words[base + 12u]);
+    float maximum_porch = uintBitsToFloat(results.words[base + 13u]);
+    float guard = uintBitsToFloat(results.words[base + 14u]);
+    int phase_factor = int(results.words[base + 15u]);
+    int phase = int(results.words[base + 16u]);
+    bool sync_measurement = results.words[base + 17u] != 0u;
+    vec4 pattern;
+    ivec2 span;
+    timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
+    ClampState state;
+    state.base_width = timing_profile_clocks_per_line(mode);
+    state.data_length = data_length;
+    state.active_left_tracks_line = tracks;
+    state.active_left = active_left;
+    state.active_top = active_top;
+    state.active_height = active_height;
+    state.vertical_sync = active_top;
+    state.horizontal_sync = sync;
+    state.horizontal_porch_end = porch_end;
+    state.maximum_porch_clocks = maximum_porch;
+    state.guard_clocks = guard;
+    state.legacy_phase = ivec2(phase_factor, phase);
+    state.pattern = pattern;
+    state.exceptions = span;
+
+    float previous_line = line > 0.0 ? line - 1.0 : 1.0;
+    float left = clamp_active_left(state, mode, 256.0, line);
+    float previous_left = clamp_active_left(state, mode, 256.0, previous_line);
+    bool vertical_sync = clamp_in_vertical_sync(state, mode, line);
+    bool previous_vertical_sync = clamp_in_vertical_sync(state, mode, previous_line);
+    vec2 horizontal = clamp_horizontal_window(sync, min(left, porch_end), maximum_porch, guard,
+        vertical_sync, mode == 0, sync_measurement);
+    vec2 horizontal_previous = clamp_horizontal_window(sync, min(previous_left, porch_end),
+        maximum_porch, guard, previous_vertical_sync, mode == 0, sync_measurement);
+    vec2 clocks = raster_line_range(pattern, span, line, double(state.base_width));
+    vec2 previous_clocks = raster_line_range(pattern, span, previous_line, double(state.base_width));
+    double width = contract_working_frame_width(mode, rate);
+    vec2 window = clamp_sample_window(pattern, span, line, width, state.base_width,
+        horizontal.x, horizontal.y);
+    vec2 previous_window = clamp_sample_window(pattern, span, previous_line, width, state.base_width,
+        horizontal_previous.x, horizontal_previous.y);
+    window.y = min(window.y, data_length);
+    previous_window.y = min(previous_window.y, data_length);
+    bool valid = horizontal.y > horizontal.x && horizontal_previous.y > horizontal_previous.x
+        && horizontal.y <= clocks.y && horizontal_previous.y <= previous_clocks.y
+        && window.y > window.x && previous_window.y > previous_window.x;
+    uint result_base = base + 18u;
+    results.words[result_base] = floatBitsToUint(horizontal.x);
+    results.words[result_base + 1u] = floatBitsToUint(horizontal.y);
+    results.words[result_base + 2u] = floatBitsToUint(window.x);
+    results.words[result_base + 3u] = floatBitsToUint(window.y);
+    results.words[result_base + 4u] = floatBitsToUint(horizontal_previous.x);
+    results.words[result_base + 5u] = floatBitsToUint(horizontal_previous.y);
+    results.words[result_base + 6u] = floatBitsToUint(previous_window.x);
+    results.words[result_base + 7u] = floatBitsToUint(previous_window.y);
+    results.words[result_base + 8u] = uint(valid);
+}

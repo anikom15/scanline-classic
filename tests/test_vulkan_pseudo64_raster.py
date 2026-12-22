@@ -4,7 +4,7 @@ from fractions import Fraction
 import os
 import unittest
 
-from harness import pseudo64_raster_experiment as experiment
+from experiments.harness import pseudo64_raster_experiment as experiment
 
 
 @unittest.skipUnless(os.environ.get("SCANLINE_VULKAN_TESTS") == "1", "GPU test not requested")

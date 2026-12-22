@@ -1,0 +1,120 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-clamp.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 27u;
+    int mode = int(results.words[base]);
+    float rate = uintBitsToFloat(results.words[base + 1u]);
+    float height = uintBitsToFloat(results.words[base + 2u]);
+    uint frame = results.words[base + 3u];
+    float field = uintBitsToFloat(results.words[base + 4u]);
+    uint line = results.words[base + 5u];
+    float active_left = uintBitsToFloat(results.words[base + 7u]);
+    float tracks = uintBitsToFloat(results.words[base + 8u]);
+    float active_top = uintBitsToFloat(results.words[base + 9u]);
+    float active_height = uintBitsToFloat(results.words[base + 10u]);
+    float sync = uintBitsToFloat(results.words[base + 11u]);
+    float porch_end = uintBitsToFloat(results.words[base + 12u]);
+    float maximum_porch = uintBitsToFloat(results.words[base + 13u]);
+    float guard = uintBitsToFloat(results.words[base + 14u]);
+    int phase_factor = int(results.words[base + 15u]);
+    int phase = int(results.words[base + 16u]);
+    bool sync_measurement = results.words[base + 17u] != 0u;
+
+    uint nominal_bits;
+    uvec2 clock;
+    if (!experiment_width_profile(mode, nominal_bits, clock))
+        return;
+    uint nominal = uint(uintBitsToFloat(nominal_bits));
+    uvec2 clocks;
+    uvec2 next_clocks;
+    uvec2 previous_clocks;
+    uvec2 previous_next_clocks;
+    if (mode == 0) {
+        clocks = uvec2(line * nominal, 0u);
+        next_clocks = uvec2((line + 1u) * nominal, 0u);
+        previous_clocks = uvec2((line > 0u ? line - 1u : 1u) * nominal, 0u);
+        previous_next_clocks = previous_clocks + uvec2(nominal, 0u);
+    } else {
+        ExperimentGeometry geometry;
+        if (!experiment_geometry_profile(mode, height, frame, field, geometry)
+            || line >= uint(ceil(geometry.lines)))
+            return;
+        clocks = uvec2(experiment_geometry_clock_start(line, geometry), 0u);
+        next_clocks = uvec2(experiment_geometry_clock_start(line + 1u, geometry), 0u);
+        uint previous_line = line > 0u ? line - 1u : 1u;
+        previous_clocks = uvec2(experiment_geometry_clock_start(previous_line, geometry), 0u);
+        previous_next_clocks = uvec2(experiment_geometry_clock_start(previous_line + 1u, geometry), 0u);
+    }
+    float line_width = float(next_clocks.x - clocks.x);
+    uint previous_line = line > 0u ? line - 1u : 1u;
+    float previous_width = float(previous_next_clocks.x - previous_clocks.x);
+    float left = active_left;
+    float previous_left = active_left;
+    if (tracks > 0.5) {
+        left += line_width - float(nominal);
+        previous_left += previous_width - float(nominal);
+    }
+    if (mode == 0) {
+        left += float((int(line) * phase) % phase_factor);
+        previous_left += float((int(previous_line) * phase) % phase_factor);
+    }
+    bool vertical_sync = float(line) < active_top &&
+        (mode != 0 || float(line) < active_top || float(line) >= active_top + active_height);
+    bool previous_vertical_sync = float(previous_line) < active_top
+        && (mode != 0 || float(previous_line) < active_top
+            || float(previous_line) >= active_top + active_height);
+    vec2 horizontal;
+    vec2 horizontal_previous;
+    if (vertical_sync != sync_measurement) {
+        float end = mode == 0 ? min(sync, max(min(left, porch_end), 0.0)) : sync;
+        horizontal = vec2(max(0.0, end - maximum_porch) + guard, end - guard);
+    } else {
+        horizontal = vec2(sync + guard, min(min(left, porch_end) - guard, sync + maximum_porch));
+    }
+    if (previous_vertical_sync != sync_measurement) {
+        float end = mode == 0 ? min(sync, max(min(previous_left, porch_end), 0.0)) : sync;
+        horizontal_previous = vec2(max(0.0, end - maximum_porch) + guard, end - guard);
+    } else {
+        horizontal_previous = vec2(sync + guard,
+            min(min(previous_left, porch_end) - guard, sync + maximum_porch));
+    }
+    uint low;
+    uint high;
+    uint previous_low;
+    uint previous_high;
+    uvec2 current_window;
+    uvec2 prior_window;
+    if (!experiment_profile_clamp(mode, rate, height, frame, field, line,
+            horizontal.x, horizontal.y, current_window)
+        || !experiment_profile_clamp(mode, rate, height, frame, field, previous_line,
+            horizontal_previous.x, horizontal_previous.y, prior_window))
+        return;
+    low = current_window.x;
+    uint data_length = uint(uintBitsToFloat(results.words[base + 6u]));
+    high = min(current_window.y, data_length);
+    previous_low = prior_window.x;
+    previous_high = min(prior_window.y, data_length);
+    uint result_base = base + 18u;
+    results.words[result_base] = floatBitsToUint(horizontal.x);
+    results.words[result_base + 1u] = floatBitsToUint(horizontal.y);
+    results.words[result_base + 2u] = floatBitsToUint(float(low));
+    results.words[result_base + 3u] = floatBitsToUint(float(high));
+    results.words[result_base + 4u] = floatBitsToUint(horizontal_previous.x);
+    results.words[result_base + 5u] = floatBitsToUint(horizontal_previous.y);
+    results.words[result_base + 6u] = floatBitsToUint(float(previous_low));
+    results.words[result_base + 7u] = floatBitsToUint(float(previous_high));
+    uint current_clocks = mode == 0 ? nominal : next_clocks.x - clocks.x;
+    uint prior_clocks = mode == 0 ? nominal : previous_next_clocks.x - previous_clocks.x;
+    bool valid = horizontal.y > horizontal.x && horizontal_previous.y > horizontal_previous.x
+        && horizontal.y <= float(current_clocks) && horizontal_previous.y <= float(prior_clocks)
+        && high > low && previous_high > previous_low;
+    results.words[result_base + 8u] = uint(valid);
+}

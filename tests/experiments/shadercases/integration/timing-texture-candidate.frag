@@ -1,7 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "timing-send-read.inc"
-#include "pseudo64-profile-raster.inc"
+#include "pseudo64-deskew.inc"
 
 layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
 layout(set = 0, binding = 1) uniform sampler2D timing;
@@ -44,6 +44,36 @@ void main()
     ExperimentGeometry geometry = ExperimentGeometry(uint(pattern.x), uint(pattern.y), uint(pattern.z),
         pattern.w, uint(exception.x), exception.y);
     uvec2 width = experiment_geometry_unpack_width(parts);
+    if (input_data.words[12] == 4u) {
+        float nominal_value = texelFetch(timing, ivec2(1, 0), 0).z;
+        if (isnan(nominal_value) || isinf(nominal_value) || nominal_value < 1.0
+            || nominal_value >= 16777216.0 || nominal_value != floor(nominal_value)) {
+            result = vec4(uintBitsToFloat(0x7fc00000u));
+            return;
+        }
+        uint nominal = uint(nominal_value);
+        if (is_uniform && line > 16777215u / nominal) {
+            result = vec4(uintBitsToFloat(0x7fc00000u));
+            return;
+        }
+        uint clocks = is_uniform ? line * nominal : experiment_geometry_clock_start(line, geometry);
+        uvec2 output_width = width.y < 0x40000000u ? experiment_width_one()
+            : uvec2(width.x, width.y - 0x00100000u);
+        if (clocks >= 16777216u || output_width.y > 0x41e00000u
+            || (output_width.y == 0x41e00000u && output_width.x != 0u)) {
+            result = vec4(uintBitsToFloat(0x7fc00000u));
+            return;
+        }
+        uvec2 physical = experiment_geometry_scaled_width_impl(output_width, clocks, nominal, true);
+        uint stored = experiment_geometry_ceil_scaled(physical);
+        uint offset;
+        if (!experiment_deskew(output_width, clocks, nominal, stored, physical, offset)) {
+            result = vec4(uintBitsToFloat(0x7fc00000u));
+            return;
+        }
+        result = vec4(uintBitsToFloat(offset), float(clocks), float(stored), 1.0);
+        return;
+    }
     if (!is_uniform) {
         uint field_end = experiment_geometry_start(width, geometry, uint(ceil(geometry.lines)));
         if (field_end == 0xffffffffu || sample_index >= field_end) {

@@ -4,6 +4,7 @@
 #include "timing-profiles.inc"
 #include "common.inc"
 #include "contract.inc"
+#include "display-output-width.inc"
 #include "frameh-state.inc"
 #include "timing-send.inc"
 #include "sys-yc-modulate.inc"
@@ -23,6 +24,15 @@ void main()
     FrameHState fallback = frameh_legacy_state(int(input_data.words[0]),
         vec2(256.0, uintBitsToFloat(input_data.words[1])), input_data.words[2], uintBitsToFloat(input_data.words[3]));
     FrameHState state = timing_send_read_frameh(timing, vec2(textureSize(timing, 0)), fallback);
+    if (input_data.words[12] == 4u) {
+        float line = float(input_data.words[13]);
+        double width = display_component_output_width(timing_send_working_width(timing));
+        vec2 clocks = raster_line_range(state.pattern, state.exceptions, line, double(state.clocks));
+        vec2 samples = raster_line_range(state.pattern, state.exceptions, line, width);
+        result = vec4(contract_hsync_sample_offset(clocks.x, state.clocks, width, samples.x),
+                      clocks.x, samples.x, 1.0);
+        return;
+    }
     if (input_data.words[12] == 3u && record < 3) {
         uvec2 bits = experiment_geometry_unpack_width(texelFetch(timing, ivec2(8, 0), 0).xyz);
         uint line = input_data.words[13];

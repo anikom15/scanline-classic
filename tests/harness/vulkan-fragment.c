@@ -84,15 +84,21 @@ int main(int argc, char **argv)
     if (timing && strcmp(timing, "0") != 0 && !timestamps) {
         fprintf(stderr, "SCANLINE_VULKAN_TIMESTAMPS must be 0 or 1\n"); return 1;
     }
-    if (argc != 6) {
-        fprintf(stderr, "Usage: vulkan-fragment VERT WRITER READER ROWS DEVICE_INDEX\n");
+    if (argc != 6 && argc != 7) {
+        fprintf(stderr, "Usage: vulkan-fragment VERT WRITER READER ROWS DEVICE_INDEX [BUFFER_WORDS]\n");
         return 1;
     }
-    uint32_t rows, requested;
+    uint32_t rows, requested, buffer_words;
     if (!parse_uint(argv[4], &rows) || !rows || rows > 4096) {
         fprintf(stderr, "Invalid row count\n"); return 1;
     }
     if (!parse_uint(argv[5], &requested)) { fprintf(stderr, "Invalid device index\n"); return 1; }
+    uint32_t output_words = rows * 11u * 4u;
+    buffer_words = output_words;
+    if ((argc == 7 && (!parse_uint(argv[6], &buffer_words) || buffer_words < output_words
+                       || buffer_words > 4194304u))) {
+        fprintf(stderr, "Invalid storage buffer word count\n"); return 1;
+    }
 #ifdef _WIN32
     if (_setmode(_fileno(stdin), _O_BINARY) == -1 || _setmode(_fileno(stdout), _O_BINARY) == -1) {
         fprintf(stderr, "Cannot enable binary streams\n"); return 1;
@@ -160,7 +166,8 @@ int main(int argc, char **argv)
             .queryType = VK_QUERY_TYPE_TIMESTAMP, .queryCount = 2 };
         CHECK(vkCreateQueryPool(device, &query_info, NULL, &query_pool));
     }
-    VkDeviceSize size = (VkDeviceSize)rows * 11u * 4u * sizeof(uint32_t);
+    VkDeviceSize output_size = (VkDeviceSize)output_words * sizeof(uint32_t);
+    VkDeviceSize size = (VkDeviceSize)buffer_words * sizeof(uint32_t);
     VkBufferCreateInfo buffer_info = { .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, .size = size,
         .usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT };
     CHECK(vkCreateBuffer(device, &buffer_info, NULL, &buffer));
@@ -310,7 +317,7 @@ int main(int argc, char **argv)
     VkBufferMemoryBarrier before_copy = { .sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER,
         .srcAccessMask = VK_ACCESS_SHADER_READ_BIT, .dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
         .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .buffer = buffer, .offset = 0, .size = size };
+        .buffer = buffer, .offset = 0, .size = output_size };
     vkCmdPipelineBarrier(command, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
         0, 0, NULL, 1, &before_copy, 0, NULL);
     VkBufferImageCopy copy = { .imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
@@ -335,7 +342,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "GPU fragment pass nanoseconds: %.0f\n",
             (double)((times[1] - times[0]) & mask) * properties.limits.timestampPeriod);
     }
-    if (fwrite(mapped, 1, (size_t)size, stdout) != (size_t)size || fflush(stdout)) {
+    if (fwrite(mapped, 1, (size_t)output_size, stdout) != (size_t)output_size || fflush(stdout)) {
         fprintf(stderr, "Cannot write fragment results\n"); goto cleanup;
     }
     status = 0;

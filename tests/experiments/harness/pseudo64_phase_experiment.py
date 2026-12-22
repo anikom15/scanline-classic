@@ -9,8 +9,8 @@ import random
 import struct
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from harness import pseudo64_raster_experiment as raster
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from experiments.harness import pseudo64_raster_experiment as raster
 from harness import vulkan_compute
 
 
@@ -86,7 +86,7 @@ def compare(cases):
     include = raster.ROOT / "shaders" / "include"
     generated = vulkan_compute.generate_timing_include()
     reference_shader = vulkan_compute.compile_shader(Path("unit") / "reference-mod.comp", [generated, include])
-    candidate_shader = vulkan_compute.compile_shader(Path("unit") / "pseudo64-mod.comp", [])
+    candidate_shader = vulkan_compute.compile_shader(raster.EXPERIMENT_SHADERCASES / "unit" / "pseudo64-mod.comp", [])
     raster.require_no_fp64(candidate_shader)
     reference_words = []
     candidate_words = []
@@ -142,8 +142,8 @@ def main():
     args = parser.parse_args()
     if args.prepare_retroarch:
         preset, configuration = raster.prepare_retroarch(
-            raster.ROOT / "var" / "pseudo64-phase-compilation",
-            raster.ROOT / "tests" / "shadercases" / "unit" / "pseudo64-mod.slang",
+            raster.ROOT / "var" / "pseudo64-phase-compilation" / "experiments",
+            raster.EXPERIMENT_SHADERCASES / "unit" / "pseudo64-mod.slang",
         )
         print(f"Preset: {preset}\nPortable configuration: {configuration}")
         return

@@ -65,13 +65,14 @@ uint experiment_geometry_clock_start(uint line, ExperimentGeometry geometry)
     return clocks;
 }
 
-// Return the rounded-up sample boundary, or 0xffffffff when outside the tested domain.
-uint experiment_geometry_boundary(uvec2 width, uint clocks, uint nominal)
+// Rounded binary64 ratio; optionally preserve the sub-unit result rather than its boundary sentinel.
+uvec2 experiment_geometry_scaled_width_power(uvec2 width, uint clocks, uint nominal,
+                                             int power, bool preserve_small)
 {
     if (clocks == 0u)
-        return 0u;
+        return uvec2(0u);
     uvec2 significand = uvec2(width.x, (width.y & 0xfffffu) | 0x100000u);
-    int exponent = int((width.y >> 20u) & 0x7ffu) - 1023;
+    int exponent = int((width.y >> 20u) & 0x7ffu) - 1023 + power;
     uvec3 product = experiment_geometry_product(significand, clocks);
     bool guard = false;
     bool sticky = false;
@@ -100,10 +101,10 @@ uint experiment_geometry_boundary(uvec2 width, uint clocks, uint nominal)
         numerator = experiment_width_shift(numerator);
         --exponent;
     }
-    if (exponent < 0)
-        return 1u;
+    if (exponent < 0 && !preserve_small)
+        return uvec2(0u, 0xfffffffeu);
     if (exponent >= 24)
-        return 0xffffffffu;
+        return uvec2(0xffffffffu);
     uvec2 remainder = experiment_sub(numerator, denominator);
     uvec2 quotient = uvec2(0u, 0x100000u);
     for (int bit = 51; bit >= 0; --bit) {
@@ -126,8 +127,33 @@ uint experiment_geometry_boundary(uvec2 width, uint clocks, uint nominal)
         quotient = uvec2((quotient.x >> 1u) | (quotient.y << 31u), quotient.y >> 1u);
         ++exponent;
         if (exponent >= 24)
-            return 0xffffffffu;
+            return uvec2(0xffffffffu);
     }
+    return uvec2(quotient.x, (uint(exponent + 1023) << 20u) | (quotient.y & 0xfffffu));
+}
+
+uvec2 experiment_geometry_scaled_width_impl(uvec2 width, uint clocks, uint nominal, bool preserve_small)
+{
+    return experiment_geometry_scaled_width_power(width, clocks, nominal, 0, preserve_small);
+}
+
+uvec2 experiment_geometry_scaled_width(uvec2 width, uint clocks, uint nominal)
+{
+    return experiment_geometry_scaled_width_impl(width, clocks, nominal, false);
+}
+
+uint experiment_geometry_ceil_scaled(uvec2 value)
+{
+    if (value == uvec2(0u))
+        return 0u;
+    if (value == uvec2(0u, 0xfffffffeu))
+        return 1u;
+    if (value == uvec2(0xffffffffu))
+        return 0xffffffffu;
+    int exponent = int((value.y >> 20u) & 0x7ffu) - 1023;
+    if (exponent < 0)
+        return 1u;
+    uvec2 quotient = uvec2(value.x, (value.y & 0xfffffu) | 0x100000u);
     uint shift = uint(52 - exponent);
     uint whole = shift >= 32u ? quotient.y >> (shift - 32u)
                               : (quotient.x >> shift) | (quotient.y << (32u - shift));
@@ -136,6 +162,12 @@ uint experiment_geometry_boundary(uvec2 width, uint clocks, uint nominal)
         fractional = fractional || experiment_bit(quotient, bit);
     uint boundary = whole + uint(fractional);
     return boundary < 16777216u ? boundary : 0xffffffffu;
+}
+
+// Return the rounded-up sample boundary, or 0xffffffff when outside the tested domain.
+uint experiment_geometry_boundary(uvec2 width, uint clocks, uint nominal)
+{
+    return experiment_geometry_ceil_scaled(experiment_geometry_scaled_width(width, clocks, nominal));
 }
 
 uint experiment_geometry_start(uvec2 width, ExperimentGeometry geometry, uint line)

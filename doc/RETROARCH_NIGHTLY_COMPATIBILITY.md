@@ -144,13 +144,14 @@ display sampling, not just the texture representation. Start with a focused
 precision prototype for frame-width boundary and phase operations, compare
 against independent profile-derived references and the existing binary64
 behavior, then test actual shader results and compilation on stable and
-nightly Vulkan and Windows D3D12. Measure performance before choosing a
-general representation. No complete replacement has been validated on the
+nightly Vulkan and Windows D3D12. Generalize bounded work and invocation
+frequency before choosing a representation; production-pass timing is not an
+evaluation requirement. No complete replacement has been validated on the
 RSLC D3D12 path.
 
 ### Profile-derived width producer
 
-The test-only [limb producer](../tests/shadercases/integration/pseudo64-profile-width.inc)
+The test-only [limb producer](../tests/experiments/shadercases/integration/pseudo64-profile-width.inc)
 now constructs working/output width components on the GPU from a
 JSON-derived profile catalog and feeds them directly to the uniform raster
 prototype. On the RTX 4060 Ti, 5,914 sampled cases had zero candidate/FP64
@@ -170,10 +171,10 @@ numerical behavior.
 
 ### Profile-derived nonuniform geometry
 
-The test-only [geometry candidate](../tests/shadercases/integration/pseudo64-profile-raster.inc)
+The test-only [geometry candidate](../tests/experiments/shadercases/integration/pseudo64-profile-raster.inc)
 matched FP64 production boundaries and positions in 16,422 sampled profile
 cases on the RTX 4060 Ti, within its documented bounded domain. Its isolated
-[fragment probe](../tests/shadercases/integration/pseudo64-profile-geometry.slang)
+[fragment probe](../tests/experiments/shadercases/integration/pseudo64-profile-geometry.slang)
 compiled on stable and nightly Vulkan and Windows D3D12; nightly D3D12 used
 RSLC's HLSL and tables directly. This does not establish D3D numerical
 correctness or production migration readiness. A real Vulkan RGBA32F
@@ -182,20 +183,38 @@ fragment consumer. An isolated texture-consumer probe also compiled on all
 four targets. A sampled discrete phase gate can change with tiny phase changes
 or contraction, and an isolated candidate fragment pass was substantially
 slower than FP64 on the tested GPU. See the
-[evaluation plan](PSEUDO64_EVALUATION_PLAN.md#stage-3-feedback-bounded-profile-geometry)
+[stage 3 report](PSEUDO64_STAGE3_REPORT.md)
 for limits and remaining work.
 Isolated dispatch timings were close and noisy, not evidence of real-pass
 performance. Exact counts, arithmetic bounds, limitations, and next steps are
-in the [evaluation plan](PSEUDO64_EVALUATION_PLAN.md#stage-2-implementation-feedback).
-Alternating/exceptional geometry, texture transport, and a complete production
+in the [stage 2 report](PSEUDO64_STAGE2_REPORT.md#implementation-feedback).
+Full-domain geometry, all texture consumers, and a complete production
 replacement remain unvalidated.
+
+### Other consumer precision
+
+Stage 4's profile-derived Vulkan study found sample-index, nearest-sample,
+deskew and field-length differences in a simple FP32 control. Even a nominal
+2:1 display ratio can cross an integer boundary because production rounds the
+multiply and division separately. A bounded FP64-free uniform-field length
+candidate matched the sampled production path. A bounded physical deskew
+candidate also matched standalone and profile-derived Vulkan cases and five
+sampled-texture cases; its focused probe compiled on stable and nightly Vulkan
+and Windows D3D12. It now also covers below-one starts, including a targeted
+1 kHz width-record texture override. Other consumers and D3D numerical
+execution remain open. A separate bounded fractional-clock clamp-window
+candidate matched 45,871 production/oracle Vulkan records and compiled in
+focused stable/nightly Vulkan and Windows D3D12 probes; it does not cover the
+full profile-driven consumer. A bounded two-line RGBA32F sample/tap/read
+comparison now also matches production bit-for-bit on Vulkan. See the
+[stage 4 report](PSEUDO64_STAGE4_REPORT.md).
 
 ### Initial GPU prototype: uniform raster boundaries
 
 The remaining evaluation work is tracked in the separate
 [pseudo-FP64 evaluation plan](PSEUDO64_EVALUATION_PLAN.md).
 
-The test-only [FP32 expansion](../tests/shadercases/integration/pseudo64-raster.inc)
+The test-only [FP32 expansion](../tests/experiments/shadercases/integration/pseudo64-raster.inc)
 computes the start of a uniform raster line from the existing three-float
 width encoding. It uses compensated float arithmetic without `fma`; one variant
 also accounts for binary64 product rounding before `ceil`. It is not production
@@ -203,7 +222,7 @@ shader code, a general binary64 implementation, or an implementation of the
 full profile raster procedure.
 
 On an NVIDIA RTX 4060 Ti, the
-[experiment](../tests/harness/pseudo64_raster_experiment.py) compared GPU
+[experiment](../tests/experiments/harness/pseudo64_raster_experiment.py) compared GPU
 results with the current FP64 `raster_line_range` uniform branch and an
 independent rational oracle. Its 23,916 cases comprise 19,683 profile-derived
 width/line combinations, 137 adversarial boundary cases, and 4,096 seeded
@@ -235,7 +254,7 @@ including alternating line clocks. They agreed with the exact profile-clock
 boundary oracle on this GPU. This checks the existing FP64 path, not the
 experimental replacement for the nonuniform profile path.
 
-A single-pass [compilation probe](../tests/shadercases/integration/pseudo64-raster.slang)
+A single-pass [compilation probe](../tests/experiments/shadercases/integration/pseudo64-raster.slang)
 compiled on RetroArch 1.22.2 nightly Git `9561845` and stable Git `69a4f0e`,
 on both Vulkan and Windows D3D12. The nightly D3D12 log confirms RSLC and its
 HLSL/tables path. This establishes only compilation of the isolated
@@ -244,31 +263,31 @@ executes it correctly.
 
 ### Initial GPU prototype: phase modular multiplication
 
-A separate test-only [integer-limb prototype](../tests/shadercases/unit/pseudo64-mod.inc)
+A separate test-only [integer-limb prototype](../tests/experiments/shadercases/unit/pseudo64-mod.inc)
 uses pairs of 32-bit unsigned integers for modular multiplication, without
 `double` or `umulExtended`. On the same Vulkan GPU,
-[`pseudo64_phase_experiment.py`](../tests/harness/pseudo64_phase_experiment.py)
+[`pseudo64_phase_experiment.py`](../tests/experiments/harness/pseudo64_phase_experiment.py)
 compared the production FP64 `timing_multiply_mod` and the limb implementation
 against exact host integer arithmetic. Both matched all 2,028 cases: 704
 profile-derived operand cases, 300 boundary cases, and 1,024 seeded cases,
 with operands below `2^53` and positive modulus below `2^53`. The candidate
 SPIR-V contains no FP64 capability or type.
 
-The isolated [limb compilation probe](../tests/shadercases/unit/pseudo64-mod.slang)
+The isolated [limb compilation probe](../tests/experiments/shadercases/unit/pseudo64-mod.slang)
 also compiled on nightly D3D12 with RSLC's HLSL/tables path. This tests a
 building block, not the complete phase procedure, and does not establish D3D
 numerical behavior. Its bounded loops have not been performance-tested.
 
 ### Initial GPU prototype: profile field phase
 
-The original test-only [integer-field phase candidate](../tests/shadercases/integration/pseudo64-field-phase.inc)
+The original test-only [integer-field phase candidate](../tests/experiments/shadercases/integration/pseudo64-field-phase.inc)
 composed the limb primitive and rounded the resulting phase ratio to binary32.
 Its inputs were supplied independently from the timing-profile JSON. It handled
 integer field clocks, the profile carrier, and zero initial phase; it was not
 the complete production procedure.
 
 On the RTX 4060 Ti, the
-[experiment](../tests/harness/pseudo64_field_phase_experiment.py) compared
+[experiment](../tests/experiments/harness/pseudo64_field_phase_experiment.py) compared
 1,496 cases with the actual GPU `contract_initial_subcarrier_phase_frac` and an
 exact rational oracle rounded directly to binary32. Cases cover progressive and
 interlaced clocks explicitly present in the JSON, both field-order inputs,
@@ -298,9 +317,11 @@ indices with zero and nonzero carriers; their tested outputs were numerically
 equal. Thus preserving the zero sign is not necessary for the reviewed in-tree
 numerical behavior. The timing send writes phase to an
 `R32G32B32A32_SFLOAT` record, so a raw bit observer could distinguish the signs
-if preserved by the graphics path; texture transport, third-party consumers,
-other GPUs, and D3D execution were not tested. No production change is needed
-solely to reproduce the observed sign.
+if preserved by the graphics path; texture transport and third-party
+consumers were not tested. Numerical behavior on GPUs other than the RTX 4060
+Ti evaluation reference and D3D execution are outside this evaluation; focused
+D3D compilation is a separate compatibility check. No production change is
+needed solely to reproduce the observed sign.
 
 For receiver overrides, a separate 880-case experiment supplied PAL-M and
 PAL-N carrier values to the real FP64 contract. It supplied independently
@@ -320,7 +341,7 @@ rounded-first control is not a proposed replacement: phase and offset must be
 combined with sufficient precision before the final rounding and wrap.
 
 The original candidate SPIR-V has no FP64 type or capability. Its
-[single-pass compilation probe](../tests/shadercases/integration/pseudo64-field-phase.slang)
+[single-pass compilation probe](../tests/experiments/shadercases/integration/pseudo64-field-phase.slang)
 passed nightly and stable D3D12; the nightly log confirms RSLC and its direct
 HLSL/tables path. This does not test D3D numerical execution. Fractional field
 clocks, GPU-side receiver-ratio construction, nonzero offsets, invalid inputs,
@@ -329,7 +350,7 @@ original probe.
 
 ### Generated-profile phase experiment
 
-The current test-only [profile procedure](../tests/shadercases/integration/pseudo64-profile-phase.inc)
+The current test-only [profile procedure](../tests/experiments/shadercases/integration/pseudo64-profile-phase.inc)
 uses a JSON-derived generated GPU lookup, integer limbs, receiver decimal-tick
 conversion, GCD cancellation and checked products. The host-provided
 clock/ratio slots are poisoned in this path. A three-float expansion combines
@@ -421,35 +442,36 @@ such an offset. Each run used a separate
 process/pipeline; timestamps cover dispatch, not host setup. These are not
 real-pass costs, general device comparisons, or worst-case guarantees.
 
-**Assessment:** A rounding-aware three-float approach is promising for this
+**Initial assessment (historical):** A rounding-aware three-float approach is promising for this
 bounded uniform operation, and integer limbs are promising for the tested phase
 primitive, but neither is a demonstrated resolution to the D3D12 blocker. The
 raster experiment obtains its three input components using the existing FP64
 packing shader; a double-free producer is still needed. Profile clock division,
 nonuniform rasters, positions, production phase normalization, timing sends,
-texture-backed procedures, D3D numerical behavior, and real-pass performance
-remain unvalidated. In particular, Vulkan `precise`/`NoContraction` behavior
+texture-backed procedures, and D3D numerical behavior were then unvalidated.
+See the later stage reports above for subsequent progress. In particular,
+Vulkan `precise`/`NoContraction` behavior
 does not establish that RSLC's emitted HLSL preserves the same operations.
 
 Run the GPU measurement using the Vulkan SDK prerequisites in
 [`CONTRIBUTING.md`](../CONTRIBUTING.md#vulkan-shader-execution-tests):
 
 ```text
-python tests/harness/pseudo64_raster_experiment.py
-python tests/harness/pseudo64_phase_experiment.py
-python tests/harness/pseudo64_field_phase_experiment.py --generated-profiles
-python tests/harness/pseudo64_field_phase_experiment.py --benchmark
+python tests/experiments/harness/pseudo64_raster_experiment.py
+python tests/experiments/harness/pseudo64_phase_experiment.py
+python tests/experiments/harness/pseudo64_field_phase_experiment.py --generated-profiles
+python tests/experiments/harness/pseudo64_field_phase_experiment.py --benchmark
 ```
 
 For the isolated RetroArch probe, first run the same command with
 `--prepare-retroarch`, then run one release/driver at a time:
 
 ```text
-python tests/harness/compile-retroarch.py --portable-config var/pseudo64-compilation/retroarch.json --system sfc --preset aaa-generic-pseudo64-raster.slangp --release nightly --driver d3d12
+python tests/harness/compile-retroarch.py --portable-config var/pseudo64-compilation/experiments/retroarch.json --system sfc --preset aaa-generic-pseudo64-raster.slangp --release nightly --driver d3d12
 ```
 
 Use `pseudo64_phase_experiment.py --prepare-retroarch` and the resulting
-`var/pseudo64-phase-compilation/retroarch.json` and
+`var/pseudo64-phase-compilation/experiments/retroarch.json` and
 `aaa-generic-pseudo64-mod.slangp` to compile the limb probe separately.
 For the generated-profile phase probe, use
 `pseudo64_field_phase_experiment.py --prepare-retroarch --generated-profiles`

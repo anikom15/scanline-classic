@@ -1,0 +1,31 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+#include "contract.inc"
+#include "clamp-render.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 11u;
+    int mode = int(results.words[base]);
+    float rate = uintBitsToFloat(results.words[base + 1u]);
+    float height = uintBitsToFloat(results.words[base + 2u]);
+    uint frame = results.words[base + 3u];
+    float field = uintBitsToFloat(results.words[base + 4u]);
+    float line = float(results.words[base + 5u]);
+    float first = uintBitsToFloat(results.words[base + 6u]);
+    float end = uintBitsToFloat(results.words[base + 7u]);
+    vec4 pattern;
+    ivec2 span;
+    timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
+    vec2 window = clamp_sample_window(pattern, span, line, contract_working_frame_width(mode, rate),
+                                      timing_profile_clocks_per_line(mode), first, end);
+    results.words[base + 8u] = floatBitsToUint(window.x);
+    results.words[base + 9u] = floatBitsToUint(window.y);
+    results.words[base + 10u] = uint(window.y > window.x);
+}

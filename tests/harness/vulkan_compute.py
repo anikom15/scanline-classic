@@ -163,23 +163,32 @@ def execute(spirv, data, groups, timestamps=False):
     return result.stdout, result.stderr.decode(errors="replace").strip()
 
 
-def execute_fragments(vertex, writer, reader, data, rows=1, timestamps=False):
+def execute_fragments(vertex, writer, reader, data, rows=1, timestamps=False, buffer_words=None):
     """Render a producer into RGBA32F, then sample it from a second fragment pass."""
     row_size = 11 * 4 * 4
-    if sys.byteorder != "little" or len(data) != row_size:
-        raise ValueError("Timing fragment input must contain exactly one 11-texel RGBA32F row")
+    if sys.byteorder != "little":
+        raise ValueError("Timing fragment input requires a little-endian host")
     if not 1 <= rows <= 4096:
         raise ValueError("Fragment output row count must be between 1 and 4096")
+    if buffer_words is None:
+        if len(data) != row_size:
+            raise ValueError("Timing fragment input must contain exactly one 11-texel RGBA32F row")
+    elif buffer_words < rows * 11 * 4 or len(data) != buffer_words * 4:
+        raise ValueError("Extended fragment input must match its storage-buffer word count")
     device = os.environ.get("SCANLINE_VULKAN_DEVICE", "4294967295")
     padded = data + bytes(row_size * (rows - 1))
     environment = dict(os.environ, SCANLINE_VULKAN_TIMESTAMPS="1") if timestamps else None
+    command = [str(build_runner(ROOT / "tests" / "harness" / "vulkan-fragment.c")),
+               str(vertex), str(writer), str(reader), str(rows), device]
+    if buffer_words is not None:
+        command.append(str(buffer_words))
     result = run_checked(
-        [str(build_runner(ROOT / "tests" / "harness" / "vulkan-fragment.c")),
-         str(vertex), str(writer), str(reader), str(rows), device],
-        input=padded, timeout=30, env=environment,
+        command, input=data if buffer_words is not None else padded,
+        timeout=30, env=environment,
     )
     if b"Validation Error:" in result.stderr:
         raise RuntimeError(result.stderr.decode(errors="replace"))
-    if len(result.stdout) != len(padded):
-        raise RuntimeError(f"Vulkan fragment runner returned {len(result.stdout)} bytes, expected {len(padded)}")
+    output_size = row_size * rows
+    if len(result.stdout) != output_size:
+        raise RuntimeError(f"Vulkan fragment runner returned {len(result.stdout)} bytes, expected {output_size}")
     return result.stdout, result.stderr.decode(errors="replace").strip()

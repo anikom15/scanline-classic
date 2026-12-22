@@ -59,12 +59,59 @@ reference for this phase, while RetroArch compilation tests cover D3D.
    intended compiler path. Compilation is not D3D execution: track contraction,
    reassociation, subnormal handling and rounding assumptions explicitly, and
    do not infer D3D numerical equivalence from a Vulkan result.
-6. **Performance and decision.** Measure representative GPU workloads and
-   worst-case loop costs against the FP64 reference, including impact on real
-   passes. Report observed errors, coverage gaps, compilation and execution
-   environments, costs, and unacceptable cases. Only propose production
-   migration once the complete relevant paths, numerical behavior and
-   performance have defensible evidence.
+6. **Performance and decision.** Generalize performance from bounded operation
+   counts, execution frequency, representative isolated probes, and their
+   observed limitations. FP64-dependent code is not currently a performance
+   bottleneck; measurements of real production passes are not required.
+
+## Evaluation exit criteria
+
+The evaluation ends with a feasibility decision and a migration plan, not an
+automatic production rewrite. A positive recommendation requires all of the
+following; otherwise the decision is conditional or negative and the plan
+identifies each blocking operation, evidence gap, and the work needed to
+resolve it. Do not relabel an untested operation as acceptable.
+
+1. **Complete scope.** Inventory every reachable FP64 operation in the current
+   shader and generated-profile paths, including legacy, timing transport,
+   sampling, precomputation and discrete consumers. Identify callers, input
+   bounds, representation, fallback/invalid behavior, and whether it is covered
+   by a candidate, proven unnecessary, or still a blocker. Declarations and
+   unused helpers are distinguished from reachable operations.
+2. **Numerical acceptance.** For each proposed bounded candidate, independently
+   derive expected results and exercise real FP64 procedures on Vulkan at
+   normal, endpoint, invalid and adversarial rounding inputs. Within its stated
+   supported domain, require zero differences in discrete indices, ranges,
+   validity and fallback decisions, and exact width reconstruction where the
+   transport promises it. For other non-phase binary32 operation results,
+   require equal output bits on the same implementation, treating signed zeros
+   as equal and comparing NaN classification rather than payload. Phase error
+   must be at most one degree circularly; endpoints 0 and 1 are equivalent. A
+   phase tolerance does not authorize a changed discrete gate. Resolve gate
+   semantics explicitly before accepting such a path. Record maximum errors,
+   case counts, seeds and counterexamples.
+3. **Transport and domains.** Cover profile and legacy inputs, supported scans
+   and fields, RGBA32F send/read, and each required consumer; document exact
+   bounds, unsupported inputs, subnormal policy, and zero/fallback semantics.
+   Malformed descriptors and transport are out of scope; tests may assume valid
+   generated descriptors. A positive recommendation must cover all
+   currently supported inputs or explicitly identify a separately approved
+   scope restriction; a sampled pass is not a universal proof.
+4. **Compatibility.** Verify every proposed candidate's transitive SPIR-V is
+   FP64-free and run focused single-shader probes on stable and nightly
+   Vulkan and Windows D3D12 as relevant, recording compiler paths. Record
+   contraction, rounding and subnormal assumptions on the evaluation reference
+   GPU, NVIDIA RTX 4060 Ti. Numerical behavior on other GPUs is out of scope.
+   D3D compilation is not numerical execution.
+5. **Performance generalization.** State per-invocation bounded work and
+   whether it runs per frame, line, sample, fragment or tap. Use representative
+   isolated comparisons where useful, and explain plausible scaling and known
+   worst-case loop bounds. Do not infer real-pass timing from those probes or
+   require production-pass measurements to complete this evaluation.
+6. **Decision and handoff.** Publish the decision, evidence, limitations,
+   unacceptable cases, open design choices, and an ordered migration plan with
+   verification gates. The plan must not promise a complete migration where
+   any required candidate or compatibility evidence remains missing.
 
 ## Stage 2 implementation: double-free width production
 
@@ -88,8 +135,8 @@ end-to-end timing sends remain stage 3 work.
 Start with [`contract.inc`](../shaders/include/contract.inc),
 [`generate_timing_profiles.py`](../scripts/generate_timing_profiles.py),
 [`frame-width-transport.inc`](../shaders/include/frame-width-transport.inc),
-and [`pseudo64-raster.inc`](../tests/shadercases/integration/pseudo64-raster.inc).
-The existing [raster experiment](../tests/harness/pseudo64_raster_experiment.py)
+and [`pseudo64-raster.inc`](../tests/experiments/shadercases/integration/pseudo64-raster.inc).
+The existing [raster experiment](../tests/experiments/harness/pseudo64_raster_experiment.py)
 is a reference for oracles and GPU dispatch, but currently receives width
 components from the FP64 packing shader.
 
@@ -213,115 +260,8 @@ counterexamples, limits, compilation status, performance, and unanswered
 questions. Move completed stage 2 findings to a separate reference report when
 appropriate; do not treat a sampled pass as proof of general equivalence.
 
-### Stage 2 implementation feedback
-
-The test-only [width procedure](../tests/shadercases/integration/pseudo64-profile-width.inc)
-now derives working and output widths from a JSON-derived GPU catalog and
-passes the resulting components directly to the uniform raster candidate.
-The [experiment](../tests/harness/pseudo64_width_experiment.py) compares it
-with the actual generated profile, FP64 contract, transport pack/unpack, and
-uniform raster procedures. Its independent model uses the physical JSON clock,
-the separately rounded production clock, and the binary32 rate conversion.
-Generated catalog and staged probe files are kept under `var/`. Candidate
-SPIR-V contains no FP64 types or capability; per-case clock and width output
-slots are initially poisoned.
-
-The positive finite arithmetic multiplies two at-most-24-bit binary32
-significands into at most 48 bits. It normalizes the product against the
-53-bit binary64 clock significand and uses 52 quotient iterations with a
-guard/sticky decision and ties-to-even rounding. The shifted remainder is less
-than twice the 53-bit denominator, so it fits in two 32-bit limbs. The
-normalization shift is bounded by 53 iterations, and the multiplication by 24;
-there is no `umulExtended` or fused `fma` dependency. For these bounded operands,
-an exact binary64 division halfway tie cannot occur: normalization adds at
-least five zero bits to the at-most-48-bit numerator, and the 53 quotient
-positions require another 52; a 53-bit denominator cannot provide the extra
-factor of two needed for a half-integer quotient. The rounding branch remains
-implemented. Packing has separate binary32 halfway tests in both tie
-directions and around exponent transitions.
-
-On the NVIDIA RTX 4060 Ti, Vulkan API 1.4.357, **5,914 sampled cases**
-cover all 24 mode IDs including legacy, rate selection, invalid IDs, rate
-overflow, nonfinite values, exponent and transport boundaries, two
-MHz-to-Hz halfway ties and their neighbors, seeded inputs (seed 12479), and
-SFC PAL lines 234 and 237 and neighbors. The GPU reference returned 5,792
-finite widths, 120 infinities, and two NaNs. Candidate and reference had zero
-width/classification or clock mismatches, and their component values agreed
-ignoring equivalent signed zeros. All 5,757 sampled widths in `[1, 2^31]`
-reconstructed exactly; all 5,624 eligible uniform raster start/end pairs
-below `2^24` agreed, with no eligible pairs omitted. The rational
-binary64-product oracle also agreed for those raster pairs.
-
-There are **72 model/reference differences**, all involving positive
-subnormal rate inputs. For example, legacy mode with working-rate bits
-`0x00000001` returns nominal width `858` on both GPU paths, while the
-gradual-underflow model selects that positive rate and clamps the width to
-`1`. This is consistent with the GPU comparison treating the input as zero,
-not evidence of portable subnormal behavior. The exact physical widths differ
-from the rounded GPU widths in 5,170 samples; all 72 physical boundary
-differences and all 72 differences after rounding physical width to binary64
-are in these subnormal-model cases. No other physical boundary differences
-were observed. These observations are samples, not a proof or a policy for
-other drivers.
-
-#### Additional arithmetic and subnormal investigation
-
-The `--arithmetic-study` option adds two independent unit-level checks on the
-same GPU; unlike the profile integration test, their operands are supplied
-directly by the host. A synthetic FP64 shader evaluates the same
-multiply/divide/max expression, and a rational oracle independently rounds
-the exact quotient. Of 16,849 cases, including 16,384 seeded cases (seed
-42027) and 465 clock values constructed near binary64 quotient halfways
-across exponents 0 through 30, there were no candidate/FP64 or FP64/oracle
-differences; the maximum candidate error was zero ULP.
-
-The same study checks 20,107 binary64 widths against the actual FP64 packer,
-and independently derives each component from exact rational residuals. These
-include high-component halfway ties, positive and negative residual rounding
-ties, exponent transitions, 16,384 seeded widths (seed 42028), and the
-`2^31` boundary and neighbors. There were no component differences, including
-zero signs. All 20,106 in-range values reconstructed exactly in both the
-candidate and the production GPU unpacker. The single outside-range sample is
-reported separately and is not evidence that the transport guarantees values
-outside its documented range.
-
-The `--subnormal-study` option tests 138 positive and negative zero,
-subnormal, and adjacent normal inputs. In a separate comparison/multiplication
-wrapper, all 66 sampled positive subnormals compared as zero, while both
-sampled positive normals compared as positive. Conversion to Hz differed from
-the gradual-underflow model for 132 inputs: the sampled nonzero subnormals of
-both signs. In 1,656 working/output selection cases over three modes, the
-candidate and actual FP64 contract matched in every case; 594 differed from
-the gradual-underflow oracle, all with a positive subnormal selected by that
-oracle. This narrows the observed behavior on this GPU but does not establish
-portable treatment of subnormals or mandate that other implementations
-flush them. The regression accepts either behavior only when the candidate
-matches the actual contract.
-
-Eight focused Vulkan tests cover profile/rate selection, invalid and nonfinite
-inputs, rate-conversion and division boundaries, packing ties and transport
-endpoints, subnormal selection, and the SFC PAL boundaries and contiguous
-lines. They are opt-in. The
-`contract_frame_width_at_sample_rate` helper has no callers in the current
-`shaders/` tree; its different semantics have not been implemented here.
-
-With 1,024 invocations, two warmups and five measured runs, isolated
-producer-plus-raster dispatch median timings were 14,496 ns FP64 versus
-14,560 ns limbs for representative inputs, and 14,976 ns versus 14,432 ns
-for the boundary-input workload. Ranges overlapped substantially; these
-small dispatch measurements neither establish equivalent performance nor
-measure real-pass or worst-case costs. After live testing was authorized,
-the isolated generated-profile width probe passed individually on stable and
-nightly Vulkan and Windows D3D12. Nightly D3D12 reported RSLC with its HLSL
-and tables directly; nightly Vulkan reported RSLC. These are compilation
-smoke tests, not D3D numerical execution or real-pass validation.
-
-Remaining stage 2 follow-up: characterize
-subnormal input behavior on other implementations or decide its supported
-domain; expand adversarial/exhaustive arithmetic and transport coverage; and
-measure real passes and worst cases. The sampled result supports further
-investigation but does not establish migration readiness. Stage 3 must still
-cover nonuniform raster geometry, texture transport, and timing sends.
+Stage 2 findings and remaining questions are recorded in the
+[stage 2 report](PSEUDO64_STAGE2_REPORT.md).
 
 ## Stage 3 implementation: raster geometry and timing sends
 
@@ -355,114 +295,41 @@ needed. Follow up with narrowly selected RetroArch compilation probes and
 measurements, and document missing paths rather than treating an isolated
 compute result as full stage 3 coverage.
 
-### Stage 3 feedback: bounded profile geometry
+Stage 3 findings and remaining questions are recorded in the
+[stage 3 report](PSEUDO64_STAGE3_REPORT.md).
 
-On an NVIDIA GeForce RTX 4060 Ti, the FP64 production procedures and the
-test-only double-free candidate matched JSON-derived descriptors, widths,
-clock starts, line boundaries and sample positions in 16,422 Vulkan cases.
-The GPU candidate obtains its width directly from the stage 2 producer.
-Cases cover both field-order inputs and frame parities, supported progressive
-and interlaced scans, alternating clocks and exception-adjacent lines, and
-0.001, 0.0010005, 13.5, 13.500001, 32 and 54 MHz rates, and legacy mode
-0 at zero and the same rates. The sampled FP64 boundaries also matched
-the exact physical reference. PC Engine interlace is intentionally omitted:
-neither mode defines it.
+## Stage 4 implementation: other consumers
 
-An independent synthetic study exercised 4,229 nonuniform boundaries,
-including neighbors of exact integer boundaries and 4,096 seeded inputs
-(seed 11383). The candidate matched the production operation order and the
-separately rounded binary64 oracle; 166 out-of-range results were explicitly
-rejected. No sample-boundary differences were observed. These results are
-sampled evidence, not proof for every input or GPU.
+The [stage 4 report](PSEUDO64_STAGE4_REPORT.md) inventories the remaining
+operation families and records the first consumer and precomputation probes.
+Stage 4 is **in progress**: bounded uniform-field length, physical deskew and
+clamp-window candidates exist. Deskew includes selected texture-backed and
+below-one cases; behavior outside its stated domain is out of scope.
+The clamp candidate does not cover the complete clamp procedure. A bounded
+first-line RGB nearest-selection sample exists, but does not cover deskew,
+FIR taps or filtered output. Profile presentation fitting, Famicom gates,
+field-rate calculation and several transport consumers still lack accepted
+double-free paths. In particular, do not simplify a 2:1 display sample ratio
+without reproducing the current separately rounded operations and discrete
+sample decisions.
 
-The candidate uses integer limbs to reproduce binary64 multiplication and
-division rounding and then searches line boundaries for sample positions.
-Its supported profile subset requires at most one exception per field,
-integer clocks, widths from 1 through `2^31`, and field clock and sample
-endpoints below `2^24`. It rejects invalid inputs, rates below 1 kHz other
-than zero instead of silently approximating them. Uniform mode 0 has a
-separate candidate search, tested against the legacy division path on 512
-additional seeded cases. A synthetic alternating raster also tests empty
-lines and duplicate sample boundaries.
-Out-of-range profile data must fail generation rather than truncate.
-This prototype does not change production behavior or define unsupported
-input semantics for a future implementation.
-
-The revised isolated geometry fragment probe compiled individually on nightly and
-stable Vulkan and Windows D3D12. Nightly D3D12 used RSLC's HLSL and tables
-directly; nightly Vulkan also reported RSLC. Logs are under `var/`:
-`run-29f4_6sx`, `run-6dqdhd1g`, `run-4o5dc2qp` and `run-pnviswev`,
-respectively. These are compilation tests only, not D3D numerical or visual
-validation.
-
-### Stage 3 feedback: texture and consumer evaluation
-
-The [fragment harness](../tests/harness/vulkan-fragment.c) renders into an
-11-by-1 RGBA32F image, transitions it for sampled access, then runs a second
-fragment pass and copies its result to a host buffer. With Vulkan validation
-enabled, tests execute the actual `send-timing.slang` fragment body with
-test-provided vertex inputs, then production send readers and selected
-modulation, simple demodulation, trace and Famicom gate code. The candidate
-producer can replace only the width and phase results in that body. An
-independent FP64-free fragment consumer reads the actual texture components,
-descriptor and exception and feeds them into the candidate raster arithmetic.
-Its SPIR-V has no FP64 capability or type. The test wrapper is not the complete
-RetroArch pass, and Famicom gate code is exercised with a texture phase as a
-future consumer, not claimed to be a current send consumer.
-
-The texture tests cover legacy mode 0, selected SFC and PSX progressive and
-interlaced fields, width-component reconstruction, invalid version and size,
-and matching legacy/send descriptors and selected consumers. Candidate width
-and phase are fed through the GPU image without host round trips. Separately,
-7,818 valid widths, including exponent and halfway transitions and 4,096
-seeded values, decoded the three independently packed components back to
-the exact binary64 bits; the decoder assumes valid canonical packed components
-in `[1, 2^31]`, not arbitrary malformed texels. A rounded-up high component
-requires an extra bit while decoding near powers of two.
-
-On this GPU, RGBA32F fetch preserved sampled `+0`, `-0`, both subnormal
-extremes and the smallest normal phase as bits. Sampled subnormal phases
-were then flushed by `carrier_phase` arithmetic; modulation and trace
-agreed with zero to the tested tolerance. Endpoint phases 0 and 1 produced
-equal sampled modulation, simple demodulation and gate results. These are
-device-specific observations, not promises about other GPUs.
-
-**Discrete phase risk:** a one-degree circular tolerance does not preserve
-a gate decision. With sample index 0, NTSC offset and color phase 5,
-texture phases `0x3f3fff73` and `0x3f3fff75` produce gate values 0 and 1,
-despite differing by only two binary32 ULPs. At intermediate phase
-`0x3f3fff74`, the tested GPU selected phase bin 6; separately rounded
-binary32 evaluation of `12 * phase + 1e-4` selects bin 7, while a fused
-evaluation selects bin 6. The current source permits contraction. Decide
-the required gate semantics and cross-driver determinism before treating a
-bounded phase approximation as interchangeable at discrete gates; do not hide
-this difference under the phase tolerance.
-
-The isolated timing-texture consumer probe compiled individually on nightly
-and stable Vulkan and Windows D3D12 (`run-93ypbwka`, `run-rvp7rf1b`,
-`run-tvc3apr9`, `run-fk4jm9z2`). Nightly D3D12 used RSLC's direct HLSL and
-tables. These checks do not execute or numerically validate D3D.
-
-For an isolated texture-backed fragment comparison of 2,816 fragments after
-two warmups, five GPU timestamp samples on this GPU gave median FP64 versus
-candidate times of 7.168 versus 53.248 microseconds for the SFC exceptional
-line and 6.144 versus 52.224 microseconds for the PSX alternating line.
-The benchmark checks every output against the JSON oracle; its constant-input
-test pass is not a full production pass, and timestamp resolution is coarse.
-The candidate was roughly 7-9 times slower in these samples. Measure actual
-passes and optimize or redesign before choosing a production migration.
-
-Stage 3's bounded prototype and sampled local evaluation are complete.
-Carry forward the discrete-gate decision, canonical/malformed transport
-validation, broader geometry and other GPUs, D3D numerical execution, and
-full-pass performance to stages 4-6. Only one physical Vulkan GPU was
-available locally. The present results do not authorize a production
-migration or establish that all send consumers are covered.
+Continue by implementing and testing these paths against production procedures
+and independent rounded oracles, extending texture-backed sampling and
+comparison-edge coverage. Distinguish finite bounded candidates from invalid
+modes, zero and unsupported rates; malformed descriptors and transport are
+excluded. Record where source inputs or real configurations limit a proposed
+bound; do not extend results from synthetic offsets to a complete production
+pass. Resolve the discrete
+gate semantics before accepting any phase approximation at a gate. Stage 5
+must still compile every proposed candidate on the required RetroArch targets.
+Malformed descriptors and other GPUs are excluded from this evaluation;
+candidate results are for valid generated descriptors on the reference GPU.
 
 ## Method and boundaries
 
-- Keep experiments and GPU adapters in `tests/`, with generated data and caches
-  under `var/`. Execute production code in the reference, not a rewritten
+- Keep evaluation-only tests and support in `tests/experiments/`, shared GPU
+  adapters in `tests/harness/`, and generated data and caches under `var/`.
+  Execute production code in the reference, not a rewritten
   approximation. Report missing capabilities and tool failures explicitly.
 - Derive profile values independently from the JSON. Compare exact physical
   answers and the actual FP64 sequence separately; a difference between them

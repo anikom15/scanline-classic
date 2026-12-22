@@ -1,0 +1,66 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-deskew.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 9u;
+    int mode = int(results.words[base]);
+    float rate = uintBitsToFloat(results.words[base + 1u]);
+    float height = uintBitsToFloat(results.words[base + 2u]);
+    uint frame = results.words[base + 3u];
+    float field = uintBitsToFloat(results.words[base + 4u]);
+    uint line = results.words[base + 5u];
+    results.words[base + 6u] = 0xffffffffu;
+    results.words[base + 7u] = 0xffffffffu;
+    results.words[base + 8u] = 0xffffffffu;
+
+    uint rate_bits = floatBitsToUint(rate);
+    uint rate_magnitude = rate_bits & 0x7fffffffu;
+    if ((rate_magnitude != 0u && ((rate_bits & 0x80000000u) != 0u
+        || rate_magnitude < floatBitsToUint(0.001) || rate_magnitude >= 0x7f800000u))
+        || isnan(height) || isinf(height) || !(height > 0.0)
+        || isnan(field) || isinf(field) || line >= 16777216u)
+        return;
+    uint nominal_bits;
+    uvec2 clock;
+    if (!experiment_width_profile(mode, nominal_bits, clock))
+        return;
+    uint nominal = uint(uintBitsToFloat(nominal_bits));
+    uint clocks;
+    if (mode == 0) {
+        if (line > 16777215u / nominal)
+            return;
+        clocks = line * nominal;
+    } else {
+        ExperimentGeometry geometry;
+        if (!experiment_geometry_profile(mode, height, frame, field, geometry)
+            || line >= uint(ceil(geometry.lines)))
+            return;
+        clocks = experiment_geometry_clock_start(line, geometry);
+    }
+    if (clocks >= 16777216u)
+        return;
+    vec3 parts;
+    uvec2 working = experiment_profile_width(mode, rate, 0.0, false, clock, parts);
+    if ((working.y & 0x7ff00000u) == 0x7ff00000u)
+        return;
+    uvec2 output_width = working.y < 0x40000000u ? experiment_width_one()
+        : uvec2(working.x, working.y - 0x00100000u);
+    if (output_width.y > 0x41e00000u
+        || (output_width.y == 0x41e00000u && output_width.x != 0u))
+        return;
+    uvec2 physical = experiment_geometry_scaled_width_impl(output_width, clocks, nominal, true);
+    uint stored = experiment_geometry_ceil_scaled(physical);
+    uint offset;
+    if (!experiment_deskew(output_width, clocks, nominal, stored, physical, offset))
+        return;
+    results.words[base + 6u] = clocks;
+    results.words[base + 7u] = stored;
+    results.words[base + 8u] = offset;
+}

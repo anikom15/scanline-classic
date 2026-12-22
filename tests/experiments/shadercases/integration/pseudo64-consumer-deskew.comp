@@ -1,0 +1,31 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-deskew.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 8u;
+    uvec2 width = uvec2(results.words[base], results.words[base + 1u]);
+    uint clocks = results.words[base + 2u];
+    uint nominal = results.words[base + 3u];
+    uint stored = results.words[base + 4u];
+    results.words[base + 5u] = 0xffffffffu;
+    results.words[base + 6u] = 0xffffffffu;
+    results.words[base + 7u] = 0xffffffffu;
+    if (width.y < 0x3ff00000u || width.y > 0x41e00000u
+        || (width.y == 0x41e00000u && width.x != 0u)
+        || clocks >= 16777216u || nominal == 0u || nominal >= 16777216u || stored >= 16777216u)
+        return;
+    uvec2 physical;
+    uint offset;
+    if (!experiment_deskew(width, clocks, nominal, stored, physical, offset))
+        return;
+    results.words[base + 5u] = physical.x;
+    results.words[base + 6u] = physical.y;
+    results.words[base + 7u] = offset;
+}

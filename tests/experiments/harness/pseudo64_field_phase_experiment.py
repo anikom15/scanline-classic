@@ -13,9 +13,9 @@ import struct
 import sys
 import tempfile
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from harness import pseudo64_phase_experiment as modular
-from harness import pseudo64_raster_experiment as raster
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from experiments.harness import pseudo64_phase_experiment as modular
+from experiments.harness import pseudo64_raster_experiment as raster
 from harness import vulkan_compute
 
 
@@ -114,7 +114,7 @@ def generated_profile_include():
 def prepare_generated_retroarch():
     """Stage an isolated generated-profile compilation probe under var."""
     data = generated_profile_include() / "pseudo64-profile-data.inc"
-    source = raster.ROOT / "tests" / "shadercases"
+    source = raster.EXPERIMENT_SHADERCASES
     paths = [
         Path("integration") / "pseudo64-generated-phase.slang",
         Path("integration") / "pseudo64-profile-phase.inc",
@@ -338,7 +338,7 @@ def compare(cases, generated_profiles=False):
     generated = vulkan_compute.generate_timing_include()
     reference = vulkan_compute.compile_shader(Path("integration") / "reference-field-phase.comp", [generated, include])
     candidate = vulkan_compute.compile_shader(
-        Path("integration") / ("pseudo64-generated-phase.comp" if generated_profiles else "pseudo64-field-phase.comp"),
+        raster.EXPERIMENT_SHADERCASES / "integration" / ("pseudo64-generated-phase.comp" if generated_profiles else "pseudo64-field-phase.comp"),
         [generated_profile_include()] if generated_profiles else [],
     )
     raster.require_no_fp64(candidate)
@@ -413,7 +413,7 @@ def benchmark():
             Path("integration") / "reference-field-phase.comp", [vulkan_compute.generate_timing_include(), include]
         ),
         "limbs": vulkan_compute.compile_shader(
-            Path("integration") / "pseudo64-generated-phase.comp", [generated_profile_include()]
+            raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-generated-phase.comp", [generated_profile_include()]
         ),
     }
     synthetic_shaders = {
@@ -421,7 +421,7 @@ def benchmark():
             Path("integration") / "reference-synthetic-phase.comp", [vulkan_compute.generate_timing_include(), include]
         ),
         "limbs": vulkan_compute.compile_shader(
-            Path("integration") / "pseudo64-synthetic-phase.comp", [generated_profile_include()]
+            raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-synthetic-phase.comp", [generated_profile_include()]
         ),
     }
     raster.require_no_fp64(profile_shaders["limbs"])
@@ -484,8 +484,8 @@ def main():
             preset, configuration = prepare_generated_retroarch()
         else:
             preset, configuration = raster.prepare_retroarch(
-                raster.ROOT / "var" / "pseudo64-field-phase-compilation",
-                raster.ROOT / "tests" / "shadercases" / "integration" / "pseudo64-field-phase.slang",
+                raster.ROOT / "var" / "pseudo64-field-phase-compilation" / "experiments",
+                raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-field-phase.slang",
             )
         print(f"Preset: {preset}\nPortable configuration: {configuration}")
         return

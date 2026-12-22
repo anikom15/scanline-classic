@@ -13,9 +13,9 @@ import struct
 import sys
 import tempfile
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from harness import pseudo64_raster_experiment as raster
-from harness import pseudo64_width_experiment as width
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from experiments.harness import pseudo64_raster_experiment as raster
+from experiments.harness import pseudo64_width_experiment as width
 from harness import vulkan_compute
 
 
@@ -207,7 +207,7 @@ def compare(selected):
         Path("integration") / "reference-profile-geometry.comp", [generated, include]
     )
     candidate_shader = vulkan_compute.compile_shader(
-        Path("integration") / "pseudo64-profile-geometry.comp",
+        raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-profile-geometry.comp",
         [width.generated_width_include(), generated_geometry_include()],
     )
     raster.require_no_fp64(candidate_shader)
@@ -256,27 +256,36 @@ def compare(selected):
 def run_candidate_words(words):
     """Run explicit fixed-size candidate records, including unsupported inputs."""
     shader = vulkan_compute.compile_shader(
-        Path("integration") / "pseudo64-profile-geometry.comp",
+        raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-profile-geometry.comp",
         [width.generated_width_include(), generated_geometry_include()],
     )
     raster.require_no_fp64(shader)
     return raster.dispatch_words(shader, words, 20)
 
 
-def prepare_retroarch(texture=False):
+def prepare_retroarch(texture=False, deskew=False, clamp=False):
     """Stage an isolated nonuniform profile geometry compilation probe."""
+    if sum((texture, deskew, clamp)) > 1:
+        raise ValueError("Select only one compilation probe")
     data = (
         width.generated_width_include() / "pseudo64-width-data.inc",
         generated_geometry_include() / "pseudo64-geometry-data.inc",
     )
-    source = raster.ROOT / "tests" / "shadercases"
+    source = raster.EXPERIMENT_SHADERCASES
+    shader = ("pseudo64-timing-consumer.slang" if texture else
+              "pseudo64-profile-clamp.slang" if clamp else
+              "pseudo64-profile-deskew.slang" if deskew else "pseudo64-profile-geometry.slang")
     paths = [
-        Path("integration") / ("pseudo64-timing-consumer.slang" if texture else "pseudo64-profile-geometry.slang"),
+        Path("integration") / shader,
         Path("integration") / "pseudo64-profile-raster.inc",
         Path("integration") / "pseudo64-profile-width.inc",
         Path("integration") / "pseudo64-raster.inc",
         Path("unit") / "pseudo64-mod.inc",
     ]
+    if deskew:
+        paths.append(Path("integration") / "pseudo64-deskew.inc")
+    if clamp:
+        paths.append(Path("integration") / "pseudo64-clamp.inc")
     contents = [(path, (source / path).read_bytes()) for path in paths]
     if texture:
         contents.append((Path("integration") / "timing-send-read.inc",
@@ -319,11 +328,11 @@ def boundary_cases(random_count=4096):
 def compare_boundaries(selected):
     """Compare separately rounded product/division against integer-limb arithmetic."""
     candidate_shader = vulkan_compute.compile_shader(
-        Path("unit") / "pseudo64-profile-boundary.comp",
+        raster.EXPERIMENT_SHADERCASES / "unit" / "pseudo64-profile-boundary.comp",
         [width.generated_width_include(), generated_geometry_include()],
     )
     raster.require_no_fp64(candidate_shader)
-    reference_shader = vulkan_compute.compile_shader(Path("unit") / "reference-profile-boundary.comp", [])
+    reference_shader = vulkan_compute.compile_shader(raster.EXPERIMENT_SHADERCASES / "unit" / "reference-profile-boundary.comp", [])
     words = [word for bits, clocks, nominal in selected
              for word in (bits & 0xffffffff, bits >> 32, clocks, nominal, 0xdeadbeef)]
     reference, device = raster.dispatch_words(reference_shader, words, 5)
@@ -362,9 +371,16 @@ def main():
     parser.add_argument("--prepare-retroarch", action="store_true", help="stage a single-pass compilation probe")
     parser.add_argument("--prepare-retroarch-texture", action="store_true",
                         help="stage a single-pass timing-texture consumer probe")
+    parser.add_argument("--prepare-retroarch-deskew", action="store_true",
+                        help="stage a single-pass physical deskew probe")
+    parser.add_argument("--prepare-retroarch-clamp", action="store_true",
+                        help="stage a single-pass clamp window probe")
     args = parser.parse_args()
-    if args.prepare_retroarch or args.prepare_retroarch_texture:
-        preset, configuration = prepare_retroarch(texture=args.prepare_retroarch_texture)
+    if (args.prepare_retroarch or args.prepare_retroarch_texture
+            or args.prepare_retroarch_deskew or args.prepare_retroarch_clamp):
+        preset, configuration = prepare_retroarch(texture=args.prepare_retroarch_texture,
+                                                  deskew=args.prepare_retroarch_deskew,
+                                                  clamp=args.prepare_retroarch_clamp)
         print(f"Preset: {preset}\nPortable configuration: {configuration}")
         return
     if args.boundary_study:

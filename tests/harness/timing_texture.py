@@ -11,9 +11,10 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from harness import pseudo64_field_phase_experiment as phase
-from harness import pseudo64_width_experiment as width
-from harness import pseudo64_profile_geometry_experiment as geometry
+from experiments.harness import pseudo64_field_phase_experiment as phase
+from experiments.harness import pseudo64_raster_experiment as raster
+from experiments.harness import pseudo64_width_experiment as width
+from experiments.harness import pseudo64_profile_geometry_experiment as geometry
 from harness import vulkan_compute
 
 
@@ -59,7 +60,8 @@ def compile_reader():
     return vulkan_compute.compile_shader(
         root / "tests" / "shadercases" / "integration" / "timing-texture-reader.frag",
         [vulkan_compute.generate_timing_include(), root / "shaders" / "include", directory,
-         root / "tests" / "shadercases" / "integration", width.generated_width_include(),
+         root / "tests" / "shadercases" / "integration", raster.EXPERIMENT_SHADERCASES / "integration",
+         width.generated_width_include(),
          geometry.generated_geometry_include()],
     )
 
@@ -108,6 +110,17 @@ def compile_producer():
         "        uvec2 clock; vec3 parts;\n"
         "        experiment_profile_width(vFrameH.mode, DSP_SD_WORKING_FS / 1.0e6, 0.0, false, clock, parts);\n"
         "        FragColor = vec4(parts, 0.0);\n"
+        "    }\n"
+        "    if (record == 8 && input_data.words[15] != 0u) {\n"
+        "        float rate = uintBitsToFloat(input_data.words[15]);\n"
+        "        vec3 parts;\n"
+        "        if (input_data.words[11] != 0u) {\n"
+        "            uvec2 clock;\n"
+        "            experiment_profile_width(vFrameH.mode, rate, 0.0, false, clock, parts);\n"
+        "        } else {\n"
+        "            parts = frame_width_pack(contract_working_frame_width(vFrameH.mode, rate));\n"
+        "        }\n"
+        "        FragColor = vec4(parts, 0.0);\n"
         "    }\n}\n"
     )
     digest = hashlib.sha256(generated.encode("utf-8")).hexdigest()
@@ -115,7 +128,7 @@ def compile_producer():
     path = directory / "timing-producer.frag"
     cache_text(path, generated)
     includes = [vulkan_compute.generate_timing_include(), root / "shaders",
-                root / "tests" / "shadercases" / "integration",
+                root / "tests" / "shadercases" / "integration", raster.EXPERIMENT_SHADERCASES / "integration",
                 width.generated_width_include(), phase.generated_profile_include()]
     return vulkan_compute.compile_shader(path, includes)
 
@@ -128,11 +141,10 @@ def benchmark():
     producer = compile_producer()
     reference = vulkan_compute.compile_shader(Path("integration") / "timing-texture-reference.frag", include)
     candidate = vulkan_compute.compile_shader(
-        Path("integration") / "timing-texture-candidate.frag",
+        raster.EXPERIMENT_SHADERCASES / "integration" / "timing-texture-candidate.frag",
         [root / "shaders" / "include", root / "tests" / "shadercases" / "integration",
          width.generated_width_include(), geometry.generated_geometry_include()],
     )
-    raster = geometry.raster
     raster.require_no_fp64(candidate)
     results = {}
     cases, _ = geometry.cases()

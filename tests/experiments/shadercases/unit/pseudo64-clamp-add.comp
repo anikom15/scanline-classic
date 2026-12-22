@@ -1,0 +1,18 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "../integration/pseudo64-clamp.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 6u;
+    uvec2 a = uvec2(results.words[base], results.words[base + 1u]);
+    uvec2 b = uvec2(results.words[base + 2u], results.words[base + 3u]);
+    uvec2 sum = experiment_clamp_add(a, b);
+    results.words[base + 4u] = sum.x;
+    results.words[base + 5u] = sum.y;
+}

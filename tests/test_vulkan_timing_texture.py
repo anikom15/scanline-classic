@@ -8,10 +8,10 @@ from pathlib import Path
 import struct
 import unittest
 
-from harness import pseudo64_field_phase_experiment as phase
-from harness import pseudo64_raster_experiment as raster
-from harness import pseudo64_profile_geometry_experiment as geometry
-from harness import pseudo64_width_experiment as width
+from experiments.harness import pseudo64_field_phase_experiment as phase
+from experiments.harness import pseudo64_raster_experiment as raster
+from experiments.harness import pseudo64_profile_geometry_experiment as geometry
+from experiments.harness import pseudo64_width_experiment as width
 from harness import timing_texture
 from harness import vulkan_compute
 
@@ -30,20 +30,21 @@ class VulkanTimingTextureTests(unittest.TestCase):
             timing_texture.compile_reader(),
         ]
         cls.candidate_reader = vulkan_compute.compile_shader(
-            Path("integration") / "timing-texture-candidate.frag",
+            raster.EXPERIMENT_SHADERCASES / "integration" / "timing-texture-candidate.frag",
             [vulkan_compute.ROOT / "shaders" / "include",
              vulkan_compute.ROOT / "tests" / "shadercases" / "integration",
              width.generated_width_include(), geometry.generated_geometry_include()],
         )
         raster.require_no_fp64(cls.candidate_reader)
 
-    def render(self, mode=1, height=240, frame=0, field=0, offset=0,
+    def render(self, mode=1, height=240, frame=0, field=0, offset=0.0,
                injected=None, header=0, index=7, candidate=False, gate=0, line=0, sample_index=0,
-               candidate_consumer=False):
+               candidate_consumer=False, working_rate=None):
         """Return eleven output texels from the fragment reader."""
         inputs = [mode, raster.float_bits(height), frame, raster.float_bits(field), raster.float_bits(offset),
                   int(injected is not None), *(injected or (0, 0, 0)), header, raster.float_bits(index),
-                  int(candidate), int(gate), line, sample_index]
+                  int(candidate), int(gate), line, sample_index,
+                  raster.float_bits(working_rate) if working_rate is not None else 0]
         data = struct.pack("<44I", *inputs, *([0] * (44 - len(inputs))))
         shaders = self.shaders[:2] + [self.candidate_reader if candidate_consumer else self.shaders[2]]
         output, _ = vulkan_compute.execute_fragments(*shaders, data)
@@ -188,6 +189,52 @@ class VulkanTimingTextureTests(unittest.TestCase):
                 self.assertEqual(consumer[0], expected)
         invalid = self.render(mode=1, candidate_consumer=True, line=999)
         self.assertTrue(all(math.isnan(value) for value in invalid[0]))
+
+    def test_texture_width_and_descriptor_feed_deskew(self):
+        """Compare physical deskew using transported production and candidate widths."""
+        cases, _ = geometry.cases()
+        selected = [
+            next(case for case in cases if case.label == label and case.rate == raster.float_bits(32)
+                 and case.line == line and case.frame == frame and case.field_odd == field)
+            for label, line, frame, field in (
+                ("legacy/uniform", 237, 0, 0), ("sfc/ntsc/progressive/even", 0, 0, 0),
+                ("sfc/ntsc/progressive/odd", 258, 0, 1),
+                ("sfc/pal/interlaced/odd", 17, 0, 0), ("psx/ntsc/progressive/even", 2, 0, 0),
+            )
+        ]
+        for case in selected:
+            with self.subTest(case=case.label, line=case.line):
+                nominal = int(raster.float_from_bits(width.profiles()[case.mode][1]))
+                clocks = case.line * nominal if case.mode == 0 else case.clocks[0]
+                output_width = max(1.0, case.width * 0.5)
+                product = float(Fraction.from_float(output_width) * clocks)
+                physical = float(Fraction.from_float(product) / nominal)
+                stored = math.ceil(physical)
+                offset = raster.float_from_bits(raster.float_bits(float(Fraction.from_float(physical) - stored)))
+                expected = (offset, float(clocks), float(stored), 1.0)
+                reference = self.render(case.mode, case.height, case.frame, case.field_odd,
+                                        gate=4, line=case.line)
+                self.assertEqual(reference[0], expected)
+                for candidate_width in (False, True):
+                    actual = self.render(case.mode, case.height, case.frame, case.field_odd,
+                                         gate=4, line=case.line, candidate=candidate_width,
+                                         candidate_consumer=True)
+                    self.assertEqual(actual[0], expected)
+        invalid = self.render(mode=1, gate=4, line=999, candidate_consumer=True)
+        self.assertTrue(all(math.isnan(value) for value in invalid[0]))
+
+    def test_texture_deskew_subunit_profile_start(self):
+        """Transport a 1 kHz profile width yielding a physical start below one."""
+        mode, line, clocks, nominal = 5, 1, 3412, 3413
+        physical = float(Fraction(clocks, nominal))
+        offset = raster.float_from_bits(raster.float_bits(float(Fraction.from_float(physical) - 1)))
+        expected = (offset, float(clocks), 1.0, 1.0)
+        reference = self.render(mode=mode, gate=4, line=line, working_rate=0.001)
+        self.assertEqual(reference[0], expected)
+        for candidate_width in (False, True):
+            actual = self.render(mode=mode, gate=4, line=line, working_rate=0.001,
+                                 candidate=candidate_width, candidate_consumer=True)
+            self.assertEqual(actual[0], expected)
 
 
 if __name__ == "__main__":

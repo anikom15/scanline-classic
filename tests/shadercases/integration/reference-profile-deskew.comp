@@ -1,0 +1,33 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+#include "contract.inc"
+#include "display-output-width.inc"
+#include "raster-mapping.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 9u;
+    int mode = int(results.words[base]);
+    float rate = uintBitsToFloat(results.words[base + 1u]);
+    float height = uintBitsToFloat(results.words[base + 2u]);
+    uint frame = results.words[base + 3u];
+    float field = uintBitsToFloat(results.words[base + 4u]);
+    float line = float(results.words[base + 5u]);
+    float nominal = timing_profile_clocks_per_line(mode);
+    double output_width = display_component_output_width(contract_working_frame_width(mode, rate));
+    vec4 pattern;
+    ivec2 span;
+    timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
+    vec2 clocks = raster_line_range(pattern, span, line, double(nominal));
+    vec2 samples = raster_line_range(pattern, span, line, output_width);
+    results.words[base + 6u] = uint(clocks.x);
+    results.words[base + 7u] = uint(samples.x);
+    results.words[base + 8u] = floatBitsToUint(contract_hsync_sample_offset(
+        clocks.x, nominal, output_width, samples.x));
+}

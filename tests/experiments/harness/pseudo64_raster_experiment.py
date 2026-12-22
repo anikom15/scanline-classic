@@ -12,11 +12,12 @@ import re
 import struct
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from harness import vulkan_compute
 
 
 ROOT = vulkan_compute.ROOT
+EXPERIMENT_SHADERCASES = ROOT / "tests" / "experiments" / "shadercases"
 CHUNK_SIZE = 8192
 
 
@@ -140,7 +141,7 @@ def compare(cases):
     generated = vulkan_compute.generate_timing_include()
     packed_shader = vulkan_compute.compile_shader(Path("unit") / "frame-width.comp", [include])
     reference_shader = vulkan_compute.compile_shader(Path("integration") / "raster-width.comp", [generated, include])
-    candidate_shader = vulkan_compute.compile_shader(Path("integration") / "pseudo64-raster.comp", [])
+    candidate_shader = vulkan_compute.compile_shader(EXPERIMENT_SHADERCASES / "integration" / "pseudo64-raster.comp", [])
     require_no_fp64(candidate_shader)
 
     widths = list(dict.fromkeys(double_bits(case.width) for case in cases))
@@ -334,8 +335,8 @@ def main():
     args = parser.parse_args()
     if args.prepare_retroarch:
         preset, configuration = prepare_retroarch(
-            ROOT / "var" / "pseudo64-compilation",
-            ROOT / "tests" / "shadercases" / "integration" / "pseudo64-raster.slang",
+            ROOT / "var" / "pseudo64-compilation" / "experiments",
+            EXPERIMENT_SHADERCASES / "integration" / "pseudo64-raster.slang",
         )
         print(f"Preset: {preset}\nPortable configuration: {configuration}")
         return
