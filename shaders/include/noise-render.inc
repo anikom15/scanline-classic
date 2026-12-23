@@ -97,7 +97,7 @@ bool noise_render_line_start(int sample_index_i, NoiseRenderParameters p, out in
         return false;
 
     vec2 raster = p64_raster_position(
-        p.frame.frame_width_p64, p.raster_pattern, p.raster_exceptions, float(sample_index_i));
+        p.frame.frame_width, p.raster_pattern, p.raster_exceptions, float(sample_index_i));
     if (isnan(raster.x) || isinf(raster.x))
         return false;
     line_start = sample_index_i - int(raster.x);

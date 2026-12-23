@@ -42,7 +42,7 @@ void main()
         return;
     }
     if (input_data.words[12] == 3u && record < 3) {
-        uvec2 bits = experiment_geometry_unpack_width(texelFetch(timing, ivec2(8, 0), 0).xyz);
+        uvec2 bits = experiment_geometry_unpack_width(vec3(timing_send_working_width(timing), 0.0, 0.0));
         uint line = input_data.words[13];
         uint sample_index = input_data.words[14];
         ivec2 exception = timing_send_raster_exception(timing);

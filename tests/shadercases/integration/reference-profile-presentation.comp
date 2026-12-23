@@ -1,5 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
+#include "p64-profile-data.inc"
 #include "timing-profiles.inc"
 #include "timing-presentation.inc"
 #include "contract.inc"
@@ -22,8 +23,7 @@ void main()
     bool vga = results.words[base + 7u] != 0u;
     double width = vga ? contract_working_frame_width(mode, output_rate)
                        : contract_output_frame_width(mode, 32.0, output_rate);
-    uvec2 width_bits = unpackDouble2x32(width);
-    results.words[base + 7u] = width_bits.y;
+    results.words[base + 7u] = floatBitsToUint(float(width));
     float base_width = contract_frame_width(mode);
     float field_height = timing_profile_v_freq(mode, height, frame_count, field_odd, 59.94);
     bool fits = timing_profile_presentation_fits(

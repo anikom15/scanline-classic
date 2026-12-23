@@ -20,11 +20,11 @@ void main()
         ? packDouble2x32(uvec2(results.words[base + 1u], results.words[base + 2u]))
         : contract_working_frame_width(int(results.words[base + 1u]),
                                        uintBitsToFloat(results.words[base + 2u]));
-    vec4 chunks = timing_send_encode_double(input_width);
+    vec4 chunks = vec4(frame_width_pack(input_width), 0.0);
     results.words[base + 3u] = floatBitsToUint(chunks.x);
     results.words[base + 4u] = floatBitsToUint(chunks.y);
     results.words[base + 5u] = floatBitsToUint(chunks.z);
-    double decoded = timing_send_decode_double(chunks);
+    double decoded = frame_width_unpack(chunks.xyz);
     bool valid = chunks.x > 0.0 && !any(isnan(chunks)) && !any(isinf(chunks))
         && chunks.w == 0.0 && frame_width_positive_finite(decoded);
     results.words[base + 6u] = uint(valid);
@@ -35,9 +35,9 @@ void main()
     }
     float height = uintBitsToFloat(results.words[base + 16u]);
     float interlaced = float(results.words[base + 17u]);
-    BeamFrame frame = beam_frame_from_timing(vec4(1014.0, 23.0, 1364.0, height),
+    BeamFrame frame = beam_frame_from_timing(vec4(1015.0, 23.0, 1364.0, height),
         vec4(interlaced, 0.0, 0.0, 4.0), vec4(0.0, 0.0, 0.0, height),
-        vec4(252.0, 0.0, 0.0, 0.0), decoded, 18.0,
+        vec4(252.0, 0.0, 0.0, 0.0), float(display_output_width(decoded)), 18.0,
         vec4(256.0, height, 0.0, 0.0), vec4(1024.0), 0.0);
     results.words[base + 7u] = floatBitsToUint(frame.mask_aspect);
     results.words[base + 8u] = floatBitsToUint(frame.original_width);

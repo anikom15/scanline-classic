@@ -69,8 +69,8 @@ bool experiment_clamp_offset(uvec2 width, uint nominal, float value, out uvec2 o
     return offset != uvec2(0xffffffffu);
 }
 
-bool experiment_profile_clamp(int mode, float rate, float height, uint frame, float field,
-                              uint line, float first, float end, out uvec2 window)
+bool experiment_profile_clamp_with_width(int mode, float rate, float height, uint frame, float field,
+    uint line, float first, float end, bool adjusted, float scalar_width, out uvec2 window)
 {
     uint rate_bits = floatBitsToUint(rate);
     uint rate_magnitude = rate_bits & 0x7fffffffu;
@@ -103,6 +103,8 @@ bool experiment_profile_clamp(int mode, float rate, float height, uint frame, fl
         return false;
     vec3 parts;
     uvec2 working = experiment_profile_width(mode, rate, 0.0, false, clock, parts);
+    if (adjusted)
+        working = experiment_geometry_unpack_width(vec3(scalar_width, 0.0, 0.0));
     if (working.y < 0x3ff00000u || working.y > 0x41e00000u
         || (working.y == 0x41e00000u && working.x != 0u))
         return false;
@@ -123,4 +125,11 @@ bool experiment_profile_clamp(int mode, float rate, float height, uint frame, fl
         return false;
     window = uvec2(max(range_start, first_sample), min(range_end, end_sample));
     return true;
+}
+
+bool experiment_profile_clamp(int mode, float rate, float height, uint frame, float field,
+    uint line, float first, float end, out uvec2 window)
+{
+    return experiment_profile_clamp_with_width(mode, rate, height, frame, field,
+        line, first, end, false, 0.0, window);
 }

@@ -18,9 +18,9 @@ void main()
     int mode = int(results.words[base]);
     float height = uintBitsToFloat(results.words[base + 1u]);
     double width = contract_working_frame_width(mode, 32.0);
-    vec4 header = vec4(1014.0, float(mode), contract_frame_width(mode), height);
+    vec4 header = vec4(1015.0, float(mode), contract_frame_width(mode), height);
     BeamFrame frame = beam_frame_from_timing(header, vec4(0.0, 0.0, 0.0, 1.0),
-        vec4(0.0, 0.0, 0.0, height), vec4(0.0), width, 0.0,
+        vec4(0.0, 0.0, 0.0, height), vec4(0.0), float(display_output_width(width)), 0.0,
         vec4(256.0, height, 0.0, 0.0), vec4(1024.0), 0.0);
     results.words[base + 3u] = floatBitsToUint(frame.output_width);
 }

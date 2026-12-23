@@ -17,7 +17,7 @@ void main()
     float height = uintBitsToFloat(results.words[base + 2u]);
     uint frame_count = results.words[base + 3u];
     float field_odd = uintBitsToFloat(results.words[base + 4u]);
-    double width = contract_working_frame_width(mode, working);
+    float width = contract_working_frame_width_f32(mode, working);
     float uniform_length = contract_data_length(width, height);
     float length = contract_profile_storage_length(
         mode, height, frame_count, field_odd, width, uniform_length);

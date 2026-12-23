@@ -80,7 +80,7 @@ layout(location = 0) in vec2 vTexCoord;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D InputSignal;
 layout(set = 0, binding = 2) uniform sampler2D Timing;
-layout(set = 0, binding = 3) uniform sampler2D DisplaySetup;
+layout(set = 0, binding = 3) uniform sampler2D DisplaySetupYC;
 
 vec2 filter_notch_bandpass(float index, float composite, float storage_width,
     float data_length, vec2 sigma, vec2 gain, float chroma_frequency, float taps)
@@ -129,18 +129,17 @@ void main()
 #endif  // OPTION_DEBUG
 
     vec2 timing_size = vec2(textureSize(Timing, 0));
-    vec2 setup_size = vec2(textureSize(DisplaySetup, 0));
+    vec2 setup_size = vec2(textureSize(DisplaySetupYC, 0));
     vec2 input_size = vec2(textureSize(InputSignal, 0));
-    if (setup_size.x != 6.0 || setup_size.y != 1.0
-        || texelFetch(DisplaySetup, ivec2(0, 0), 0).x != 3.0
+    if (setup_size.x != 8.0 || setup_size.y != 1.0
+        || texelFetch(DisplaySetupYC, ivec2(0, 0), 0).x != 4.0
         || !timing_send_valid(Timing, timing_size)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    vec4 filter_design = texelFetch(DisplaySetup, ivec2(1, 0), 0);
-    vec4 signal = texelFetch(DisplaySetup, ivec2(2, 0), 0);
+    vec4 filter_design = texelFetch(DisplaySetupYC, ivec2(1, 0), 0);
+    vec4 signal = texelFetch(DisplaySetupYC, ivec2(2, 0), 0);
     P64Width frame_width_p64 = timing_send_working_width_p64(Timing);
-    double frame_width = frame_width_to_double(frame_width_p64);
     vec3 geometry = timing_send_working_geometry(Timing);
     float data_length = geometry.x;
     float storage_width = geometry.y;

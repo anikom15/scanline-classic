@@ -70,7 +70,7 @@ is used in frame setup; the current test adaptation repeats setup per fragment.
 The send candidate computes the maximum clock count and one boundary per
 fragment. Each boundary can require the 24-bit product and normalization and
 up to 52 quotient and 52 fractional-bit iterations described in the
-[uniform field-length candidate](PSEUDO64_STAGE4_SAMPLING.md#bounded-uniform-field-length-candidate); these are
+[uniform field-length candidate](PSEUDO64_STAGE4_LENGTH_DESKEW.md#bounded-uniform-field-length-candidate); these are
 operation bounds, not production-pass timings.
 
 ### PC Engine uniform FP32 fitting
@@ -114,17 +114,32 @@ D3D12 (4/4); D3D12 numerical execution was not tested.
 
 ### VGA fitting priority controls
 
+#### Adjusted-width contract
+
+The transition regression now searches production decisions using the
+GPU-produced adjusted width, then checks four neighboring binary32 rates on
+each side against an independent JSON geometry and binary64 arithmetic oracle.
+On the RTX 4060 Ti, production, direct FP32 scaling and cross-multiplication
+all matched in **936** sampled cases. This makes direct FP32 a priority-0
+candidate for this contract, not a proof over all profiles, rates, dimensions
+or backends. It is not yet integrated or certified.
+
+#### Historical exact-rate contract
+
+The following counterexamples use the former exact-rate width and do not
+establish a need for P64 under the adjusted-width contract.
+
 The [Vulkan transition regression](../../tests/test_vulkan_pseudo64_consumers.py)
-finds each sampled real VGA preset's binary32-rate fit transition with the
-independently rounded oracle, then tests four adjacent binary32 rates on each
-side. It derives dimensions, modes, source heights and frame/field parity
+previously found each sampled real VGA preset's binary32-rate fit transition
+with the independently rounded oracle, then tested four adjacent binary32
+rates on each side. It derived dimensions, modes, source heights and frame/field parity
 from the shipped presets. These rates are within the configured
 `0..300 MHz` range; they include fractional values between menu steps.
 
 On the RTX 4060 Ti, the FP64 production decision and oracle matched all
 **936** distinct records. The FP64-free
 [controls](../../tests/experiments/shadercases/integration/pseudo64-profile-presentation-float.comp)
-use the GPU-generated width's binary32 high component. Directly demoting the
+used the GPU-generated width's binary32 high component. Directly demoting the
 multiply/divide/ceiling changes **56** decisions. An algebraic control that
 cross-multiplies the binary32 width and texture threshold also changes
 **56**. For `computer/pckd863g.json`, mode 23, source 282 by 242, frame

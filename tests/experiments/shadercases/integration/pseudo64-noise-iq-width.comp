@@ -17,6 +17,11 @@ void main()
         vec3 parts;
         value = experiment_profile_width(int(results.words[base + 1u]),
                                          32.0, 0.0, false, clock, parts);
+        if (value.y >= 0x3ff00000u && value.y <= 0x41e00000u) {
+            uint bits = floatBitsToUint(parts.x);
+            uint exponent = ((bits >> 23u) & 255u) + 896u;
+            value = uvec2(bits << 29u, (exponent << 20u) | ((bits & 0x7fffffu) >> 3u));
+        }
     } else {
         value = uvec2(results.words[base + 1u], results.words[base + 2u]);
     }

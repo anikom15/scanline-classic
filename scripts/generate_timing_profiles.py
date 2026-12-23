@@ -772,6 +772,24 @@ def generate_source_parts(data):
               '    return true;', '}', '']
     presentation_end = len(lines)
     p64_profile_start = len(lines)
+    lines += [
+        '// Fixed SD working/output widths and effective sample rates.',
+        'vec4 timing_profile_sd_sample_geometry(int mode)', '{',
+    ]
+    for index, (clock, nominal) in enumerate(
+            [(Fraction(13500000), 858)]
+            + [(profile_pixel_clock(mode), mode['clocks_per_line']) for mode in modes]):
+        values = []
+        for requested_hz in (32000000, 16000000):
+            width = max(1.0, float(nominal) * requested_hz / float(clock))
+            width_bits = struct.unpack('<I', struct.pack('<f', width))[0]
+            rounded_width = struct.unpack('<f', struct.pack('<I', width_bits))[0]
+            effective = rounded_width * float(clock) / float(nominal)
+            rate_bits = struct.unpack('<I', struct.pack('<f', effective))[0]
+            values.extend((width_bits, rate_bits))
+        bits = ', '.join(f'0x{value:08x}u' for value in values)
+        lines += [f'    if (mode == {index}) return uintBitsToFloat(uvec4({bits}));']
+    lines += ['    return vec4(uintBitsToFloat(0x7fc00000u));', '}', '']
     legacy_clock_lo, legacy_clock_hi = _binary64_words(13500000.0)
     lines += [
         '// Returns exact binary64 clock bits; invalid modes return a quiet NaN encoding.',

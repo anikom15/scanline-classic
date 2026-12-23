@@ -12,7 +12,7 @@ nonnegative binary32 clock endpoints equal to zero or at least `2^-20` and
 below `2^24`; the minimum is an experimental arithmetic bound in clocks, not
 a video-frequency increment. Widths are bounded to `[1, 2^31]`, cumulative
 clock positions and calculated sample boundaries must be below `2^24`, and
-the profile and rate validation follows the [deskew candidate](PSEUDO64_STAGE4_SAMPLING.md#bounded-physical-h-sync-deskew-candidate). Unsupported
+the profile and rate validation follows the [deskew candidate](PSEUDO64_STAGE4_LENGTH_DESKEW.md#bounded-physical-h-sync-deskew-candidate). Unsupported
 inputs return an explicit failure, not a production error policy. Negative
 endpoints, smaller nonzero endpoints, and larger results need separate
 disposition for full clamp acceptance; this is deferred to post-migration.
@@ -102,6 +102,28 @@ invalid heights and unrepresentable results return a sentinel. Legacy mode zero
 retains its existing `ceil(legacy)` fallback. This covers the generated
 storage-length arithmetic, but not field-rate arithmetic, presentation fitting,
 texture transport or full preset allocation behavior.
+
+### Adjusted-width storage audit
+
+The updated [real-preset storage regression](../../tests/test_vulkan_pseudo64_consumers.py)
+compares the production scalar-width storage interface and a binary64
+reference against an independent JSON field-clock oracle using the
+authoritative GPU-produced adjusted width. All 1,252 sampled cases match,
+covering fixed 16/32 MHz, zero rate, sampled VGA defaults and 50, 100, 200
+and 300 MHz, with frame and field parity.
+
+The [FP32 control](../../tests/experiments/shadercases/integration/adjusted-storage-audit.comp)
+differs in 68 cases: 32 at zero, 24 at 200 MHz and 12 at 300 MHz. It matches
+all 488 fixed-rate cases. For the 804 cases whose field-clock sum is an
+integral multiple of nominal line clocks, the split-width integer-line
+control matches all results, including 28 cases where direct FP32 differs.
+It is a priority-1 candidate for that subset, not a proof over all supported
+rates or fields. A generated fixed-rate storage lookup is a separate
+priority-3 candidate; neither candidate is integrated or certified.
+
+The counts below refer to the former exact-rate width. They are historical
+evidence and the old 300 MHz counterexample does not establish a requirement
+under the adjusted contract.
 
 ### Real-preset storage priorities and production rounding fix
 

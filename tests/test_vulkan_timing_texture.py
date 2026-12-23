@@ -13,6 +13,7 @@ from experiments.harness import pseudo64_raster_experiment as raster
 from experiments.harness import pseudo64_profile_geometry_experiment as geometry
 from experiments.harness import pseudo64_width_experiment as width
 from harness import timing_texture
+from harness import presentation_filter
 from harness import vulkan_compute
 
 
@@ -71,10 +72,16 @@ class VulkanTimingTextureTests(unittest.TestCase):
                 expected_phase = raster.float_from_bits(reference["expected"])
                 error = abs(texels[7][0] - expected_phase) % 1.0
                 self.assertLessEqual(min(error, 1.0 - error) * 360.0, 1.0)
-                components = texels[8][:3]
-                reconstructed = sum(map(Fraction.from_float, components), Fraction())
                 expected_width = width.oracle(width.Case(case.mode, raster.float_bits(32), 0, False, 0))
-                self.assertEqual(reconstructed, Fraction.from_float(expected_width))
+                expected_output = width.oracle(width.Case(case.mode, raster.float_bits(16), 0, False, 0))
+                self.assertEqual(texels[8][0], raster.float_from_bits(raster.float_bits(expected_width)))
+                self.assertEqual(texels[8][1], raster.float_from_bits(raster.float_bits(expected_output)))
+                clock, nominal_bits = width.profiles()[case.mode]
+                nominal = raster.float_from_bits(nominal_bits)
+                expected_rate = raster.float_from_bits(raster.float_bits(
+                    texels[8][1] * float(clock) / nominal))
+                self.assertEqual(texels[8][2], expected_rate)
+                self.assertEqual(texels[8][3], texels[8][0])
                 candidate = self.render(case.mode, case.height, case.frame, case.field_odd,
                                         offset=0.1, candidate=True)
                 self.assertEqual(candidate[10], texels[10])
@@ -86,13 +93,46 @@ class VulkanTimingTextureTests(unittest.TestCase):
 
     def test_header_and_size_validation(self):
         """Reject an invalid version and invalid supplied texture dimensions."""
-        for version in (1013.0, 1015.0):
+        for version in (1013.0, 1014.0, 1016.0):
             with self.subTest(version=version):
                 texels = self.render(header=raster.float_bits(version))
                 self.assertEqual(texels[10], (0.0, 0.0, 0.0, 1.0))
                 self.assertEqual(texels[0][3], 0.0)
                 rejected = self.render(header=raster.float_bits(version), candidate_consumer=True)
                 self.assertTrue(all(math.isnan(value) for value in rejected[0]))
+
+    def test_invalid_profile_invalidates_scalar_send(self):
+        """An invalid profile must not produce an accepted timing texture."""
+        texels = self.render(mode=0xffffffff)
+        self.assertEqual(texels[10][0], 0.0)
+        self.assertEqual(texels[0][3], 0.0)
+        self.assertTrue(math.isnan(texels[8][0]))
+
+    def test_display_setup_uses_transported_working_rate(self):
+        """Design both YBR filters from the sampled rate and reject old timing."""
+        setup = presentation_filter.compile_display_setup()
+        outputs = []
+        for rate in (29.0e6, 32.0e6):
+            words = [1, raster.float_bits(240.0), 0, raster.float_bits(0.0)]
+            words.extend([0] * (44 - len(words)))
+            words[18] = raster.float_bits(rate)
+            for index, value in enumerate((5.4, 2.4, 6.4, 4.0), 19):
+                words[index] = raster.float_bits(value)
+            output, _ = vulkan_compute.execute_fragments(
+                self.shaders[0], self.shaders[1], setup, struct.pack("<44I", *words))
+            texels = [values for values in struct.iter_unpack("<4f", output)]
+            self.assertEqual(texels[0], (4.0, 0.0, 0.0, 0.0))
+            for texel, cutoff in zip(texels[6:8], (5.4, 2.4)):
+                self.assertAlmostEqual(texel[0], cutoff * 1.0e6 / rate, delta=1.0e-7)
+                self.assertGreaterEqual(texel[1], 1.0)
+                self.assertEqual(texel[1] % 2, 1)
+                self.assertGreater(texel[3], 0.0)
+            outputs.append(texels[6][0])
+        self.assertNotEqual(*outputs)
+        words[9] = raster.float_bits(1014.0)
+        output, _ = vulkan_compute.execute_fragments(
+            self.shaders[0], self.shaders[1], setup, struct.pack("<44I", *words))
+        self.assertEqual(output[:16], bytes(16))
 
     def test_phase_endpoints_and_subnormals(self):
         """Compare texture-backed modulation and trace at wrap and underflow edges."""
@@ -221,7 +261,8 @@ class VulkanTimingTextureTests(unittest.TestCase):
             with self.subTest(case=case.label, line=case.line):
                 nominal = int(raster.float_from_bits(width.profiles()[case.mode][1]))
                 clocks = case.line * nominal if case.mode == 0 else case.clocks[0]
-                output_width = max(1.0, case.width * 0.5)
+                adjusted_width = raster.float_from_bits(raster.float_bits(case.width))
+                output_width = max(1.0, adjusted_width * 0.5)
                 product = float(Fraction.from_float(output_width) * clocks)
                 physical = float(Fraction.from_float(product) / nominal)
                 stored = math.ceil(physical)

@@ -148,7 +148,33 @@ stable/nightly Vulkan and Windows D3D12 compilation passed, respectively, in
 equivalence. The descriptor conversion is constant work; the candidate's
 existing search bound is unchanged.
 
+## Adjusted-width uniform raster audit
+
+The [adjusted-width regression](../../tests/test_vulkan_pseudo64_consumers.py)
+uses each fixed SD width rounded to binary32, independently derives profile
+clock boundaries from JSON, and compares production and two GPU controls.
+It covers 140,604 line-end records at 16 and 32 MHz from shipped SD preset
+field configurations. Direct binary32 multiply/divide/ceil differs in 2,384
+records, including 60 with nonuniform descriptors.
+
+For the 127,216 records with uniform descriptors, the experimental
+[split-width control](../../tests/experiments/shadercases/integration/adjusted-raster-audit.comp)
+computes `line * floor(width) + ceil(line * (width - floor(width)))` and
+matches the independent separately rounded binary64 boundary in every
+record. For the Mega 6 PAL 256 case, `width = 2057 + 43/4096`; at boundary
+191, this gives 392890, whereas the direct binary32 control gives 392889.
+These are arithmetic and GPU comparisons, not rendered-image evidence.
+
+The split is a priority-1 candidate for the tested uniform fixed-width
+domain, not a proof for arbitrary FP32 widths, line counts, descriptors or
+compilers. Precomputed per-profile boundaries are an unimplemented
+priority-3 candidate for fixed nonuniform descriptors. Earlier comparisons
+against exact-rate widths remain historical and must not be used as
+adjusted-width acceptance evidence.
+
 ## Non-pixel working-rate raster controls
+
+The following results use the historical exact-rate width.
 
 The [working-raster regression](../../tests/test_vulkan_pseudo64_consumers.py)
 exercises the shared non-pixel profile-geometry candidate at the 32 MHz SD

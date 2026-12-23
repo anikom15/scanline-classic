@@ -399,7 +399,7 @@ def calculate_filter_taps(root):
         SYSTEM_DSP_HZ, composite_threshold)
 
     min_transition = _constant(shaders / 'include' / 'window.inc', 'DISPLAY_MIN_TRANSITION_WIDTH_HZ')
-    display_ybr = shaders / 'include' / 'display-ybr-filter.inc'
+    display_ybr = shaders / 'include' / 'display-ybr-design.inc'
     display_rgb = shaders / 'include' / 'display-rgb-filter.inc'
     component_transition = min(
         _minimum_transition(menus / menu, 'DISPLAY_CUTOFF_' + channel,

@@ -19,9 +19,10 @@ void main()
     TestConfig config = TestConfig(vec4(vec2(textureSize(Source, 0)), 0.0, 0.0),
                                    vec4(2048.0, 512.0, 0.0, 0.0), 0.0);
     vec2 pixel = vec2(uintBitsToFloat(input_data.words[base]), uintBitsToFloat(input_data.words[base + 1u]));
+    float working_rate = timing_send_working_geometry(Timing).z;
     KaiserFilter yfilt = design_kaiser_filter(uintBitsToFloat(input_data.words[base + 2u]),
-        uintBitsToFloat(input_data.words[base + 3u]), DSP_SD_WORKING_FS, 1.0);
+        uintBitsToFloat(input_data.words[base + 3u]), working_rate, 1.0);
     KaiserFilter cfilt = design_kaiser_filter(uintBitsToFloat(input_data.words[base + 4u]),
-        uintBitsToFloat(input_data.words[base + 5u]), DSP_SD_WORKING_FS, 1.0);
+        uintBitsToFloat(input_data.words[base + 5u]), working_rate, 1.0);
 @PRODUCTION_FRAGMENT_BODY@
 }

@@ -1,6 +1,9 @@
 #ifndef P64_PROFILE_DATA_INC
 #define P64_PROFILE_DATA_INC
 
+// Returns fixed SD working width/rate and output width/rate, or NaNs for invalid modes.
+vec4 timing_profile_sd_sample_geometry(int mode);
+
 // Returns exact binary64 clock bits; invalid modes return quiet NaN bits.
 uvec2 timing_profile_pixel_clock_exact_bits(int mode);
 

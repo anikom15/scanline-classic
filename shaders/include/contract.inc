@@ -58,6 +58,18 @@ float contract_data_length(P64Width frame_width, float frame_height)
     return p64_uniform_length(frame_width, frame_height);
 }
 
+// Computes uniform storage from the authoritative binary32 width.
+//
+// Parameters:
+//   - `frame_width`: binary32 row width
+//   - `frame_height`: binary32 frame height
+//
+// Returns: ceil(frame_width * frame_height), rounded to binary32
+float contract_data_length(float frame_width, float frame_height)
+{
+    return p64_uniform_length(p64_width_from_f32(frame_width), frame_height);
+}
+
 // Binary64 compatibility adapter for the uniform framed-raster storage length.
 float contract_data_length(double frame_width, float frame_height)
 {
@@ -80,6 +92,25 @@ float contract_profile_storage_length(
     P64Width width, float legacy)
 {
     return p64_profile_storage_length(mode, height, frame_count, field_odd, width, legacy);
+}
+
+// Computes generated profile storage from the authoritative binary32 width.
+//
+// Parameters:
+//   - `mode`: generated timing mode; zero selects the legacy `ceil` path
+//   - `height`: source height used to select progressive or interlaced timing
+//   - `frame_count`: frame index used for field parity
+//   - `field_odd`: field-selection value; values greater than one half toggle parity
+//   - `width`: binary32 row width
+//   - `legacy`: mode-zero storage length
+//
+// Returns: the rounded storage length; invalid modes or heights return NaN
+float contract_profile_storage_length(
+    int mode, float height, uint frame_count, float field_odd,
+    float width, float legacy)
+{
+    return p64_profile_storage_length(mode, height, frame_count, field_odd,
+        p64_width_from_f32(width), legacy);
 }
 
 // Binary64 compatibility adapter for generated profile storage length.
@@ -174,6 +205,20 @@ float contract_is_interlaced(int mode, float source_height)
     return v_mode > 5.5 ? 1.0 : 0.0;
 }
 
+// Returns the adjusted output-stage width in binary32 samples.
+//
+// Parameters:
+//   - `mode`: generated timing mode
+//   - `dsp_working_fs`: working sample rate in MHz; non-positive values select the profile rate
+//   - `dsp_output_fs`: output sample rate in MHz; non-positive values select the working rate
+//
+// Returns: the selected scalar width, or NaN for invalid geometry
+float contract_output_frame_width_f32(int mode, float dsp_working_fs, float dsp_output_fs)
+{
+    float selected = dsp_output_fs > 0.0 ? dsp_output_fs : dsp_working_fs;
+    return p64_sample_geometry(mode, selected).x;
+}
+
 // Computes the nominal output-stage line duration without narrowing its width.
 //
 // Parameters:
@@ -197,14 +242,8 @@ double contract_output_frame_width(int mode, float dsp_working_fs, float dsp_out
 // Returns the output-stage sample rate in Hz.
 float contract_output_sample_rate(int mode, float dsp_working_fs, float dsp_output_fs)
 {
-    float clock = timing_profile_pixel_clock_hz(mode);
-    if (!(clock > 0.0))
-        return uintBitsToFloat(0x7fc00000u);
-    if (dsp_output_fs > 0.0)
-        return dsp_output_fs * 1.0e6;
-    if (dsp_working_fs > 0.0)
-        return dsp_working_fs * 1.0e6;
-    return clock;
+    float selected = dsp_output_fs > 0.0 ? dsp_output_fs : dsp_working_fs;
+    return p64_sample_geometry(mode, selected).y;
 }
 
 // Returns the pixel clock in Hz for the selected timing configuration.
@@ -217,6 +256,18 @@ float contract_pixel_clock(int mode)
 float contract_subcarrier_freq_hz(int mode)
 {
     return timing_profile_subcarrier_hz(mode);
+}
+
+// Returns the adjusted working-stage width in binary32 samples.
+//
+// Parameters:
+//   - `mode`: generated timing mode
+//   - `dsp_working_fs`: working sample rate in MHz; non-positive values select the profile rate
+//
+// Returns: the scalar width, or NaN for invalid geometry
+float contract_working_frame_width_f32(int mode, float dsp_working_fs)
+{
+    return p64_sample_geometry(mode, dsp_working_fs).x;
 }
 
 // Computes the nominal working-stage line duration without narrowing its width.
@@ -240,12 +291,7 @@ double contract_working_frame_width(int mode, float dsp_working_fs)
 // Returns the working-stage sample rate in Hz.
 float contract_working_sample_rate(int mode, float dsp_working_fs)
 {
-    float clock = timing_profile_pixel_clock_hz(mode);
-    if (!(clock > 0.0))
-        return uintBitsToFloat(0x7fc00000u);
-    if (dsp_working_fs > 0.0)
-        return dsp_working_fs * 1.0e6;
-    return clock;
+    return p64_sample_geometry(mode, dsp_working_fs).y;
 }
 
 #endif  // CONTRACT_INC

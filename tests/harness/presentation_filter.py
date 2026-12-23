@@ -120,6 +120,13 @@ def compile_send_filter(candidate, fixed_delta=False, uniform_fp32=False, unifor
     body = _replace_pattern_once(
         body, r"vec2 timing_size\s*=\s*vec2\(textureSize\(Timing, 0\)\);",
         _read_shadercase("presentation-send-fixed-timing-size.inc").strip())
+    body = _replace_once(body, "vec2 setup_size = vec2(textureSize(DisplaySetupYC, 0));",
+                         "vec2 setup_size = vec2(8.0, 1.0);")
+    body = _replace_once(body, "texelFetch(DisplaySetupYC, ivec2(0, 0), 0).x", "4.0")
+    body = _replace_once(body, "texelFetch(DisplaySetupYC, ivec2(6, 0), 0)",
+                         "vec4(yfilt.fc_norm, yfilt.taps, yfilt.beta, yfilt.gain)")
+    body = _replace_once(body, "texelFetch(DisplaySetupYC, ivec2(7, 0), 0)",
+                         "vec4(cfilt.fc_norm, cfilt.taps, cfilt.beta, cfilt.gain)")
     body = _replace_pattern_once(
         body, r"vTexCoord\s*\*\s*config\.OutputSize\.xy",
         _read_shadercase("presentation-send-pixel-coordinate.inc").strip())
@@ -157,3 +164,16 @@ def compile_send_filter(candidate, fixed_delta=False, uniform_fp32=False, unifor
         path, [_filter_taps(), raster.EXPERIMENT_SHADERCASES / "integration",
                width.generated_width_include(), geometry.generated_geometry_include(),
                root / "shaders" / "include"])
+
+
+def compile_display_setup():
+    """Compile the real display setup fragment with test-provided uniforms."""
+    root = vulkan_compute.ROOT
+    shader = (root / "shaders" / "send-display-setup-yc.slang").read_text(encoding="utf-8")
+    fragment = shader.split("#pragma stage fragment\n", 1)[1]
+    body = fragment.split("void main()\n{\n", 1)[1].rsplit("\n}", 1)[0]
+    source = _render_template("display-setup-wrapper.frag.in", PRODUCTION_FRAGMENT_BODY=body)
+    digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
+    path = vulkan_compute.CACHE / ("display-setup-" + digest) / "display-setup.frag"
+    timing_texture.cache_text(path, source)
+    return vulkan_compute.compile_shader(path, [_filter_taps(), root / "shaders" / "include"])

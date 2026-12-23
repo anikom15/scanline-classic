@@ -1,5 +1,6 @@
 #include "p64-real.inc"
 #include "p64-profile.inc"
+#include "timing-profiles.inc"
 
 #ifndef P64_WIDTH_INC
 #define P64_WIDTH_INC
@@ -113,30 +114,49 @@ P64Width p64_width_half_min_one(P64Width width)
     return p64_width_from_real(p64_real_lt(one, half_value) ? half_value : one);
 }
 
-// Computes the profile's working width with the original binary32 rate conversion.
+// Computes the adjusted scalar width and its effective sample rate.
+//
+// Parameters:
+//   - `mode`: generated timing mode; zero selects the legacy profile
+//   - `working_mhz`: requested sample rate in MHz
+//
+// Returns: width and effective Hz; invalid modes or finite-rate intermediate
+//   overflow return NaNs
+vec2 p64_sample_geometry(int mode, float working_mhz)
+{
+    float clock = timing_profile_pixel_clock_hz(mode);
+    if (!(clock > 0.0))
+        return vec2(uintBitsToFloat(0x7fc00000u));
+    float nominal = timing_profile_clocks_per_line(mode);
+    if (!(working_mhz > 0.0))
+        return vec2(nominal, clock);
+    if (working_mhz == 32.0)
+        return timing_profile_sd_sample_geometry(mode).xy;
+    if (working_mhz == 16.0)
+        return timing_profile_sd_sample_geometry(mode).zw;
+    precise float requested_hz = working_mhz * 1.0e6;
+    precise float product = nominal * requested_hz;
+    if (isinf(product) && !isinf(requested_hz))
+        return vec2(uintBitsToFloat(0x7fc00000u));
+    precise float width = product / clock;
+    if (width < 1.0)
+        return vec2(1.0, requested_hz);
+    precise float ratio = width / nominal;
+    precise float effective_hz = ratio * clock;
+    return vec2(width, effective_hz);
+}
+
+// Computes the profile's working width with an adjusted effective rate.
 //
 // Parameters:
 //   - `mode`: generated timing mode; zero selects the legacy profile
 //   - `working_mhz`: requested working rate in MHz
 //
-// Returns: profile nominal width or the rounded/clamped rate-scaled width;
-//   invalid modes return quiet NaN
+// Returns: the scalar profile width promoted exactly to P64Width; invalid
+//   geometry returns quiet NaN
 P64Width p64_width_working(int mode, float working_mhz)
 {
-    P64Real clock = p64_profile_pixel_clock_exact_hz(mode);
-    P64Real zero = P64Real(0u, 0u);
-    if (!p64_real_gt(clock, zero))
-        return p64_width_from_real(P64Real(0u, 0x7ff80000u));
-
-    P64Real nominal = p64_profile_nominal_width(mode);
-    if (!(working_mhz > 0.0))
-        return p64_width_from_real(nominal);
-
-    float requested_hz = working_mhz * 1.0e6;
-    P64Real scaled = p64_real_mul(nominal, p64_real_from_f32(requested_hz));
-    P64Real width = p64_real_div(scaled, clock);
-    P64Real one = P64Real(0u, 0x3ff00000u);
-    return p64_width_from_real(p64_real_lt(one, width) ? width : one);
+    return p64_width_from_f32(p64_sample_geometry(mode, working_mhz).x);
 }
 
 // Selects output rate when positive, otherwise the working rate, then computes width.

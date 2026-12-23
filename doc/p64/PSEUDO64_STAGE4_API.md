@@ -60,14 +60,14 @@ tests composed width forwarding for noise, RF and Sys-YC. These justify a
 viable width strategy and interface mapping, not full acceptance of every
 consumer. The shared working-width producer's bounded limb candidate is
 priority **6, provisional**, including its existing nominal fallback. The
-[working-width resolution](PSEUDO64_STAGE4_PRIORITY_AUDIT.md#working-width-priority-resolution)
+[working-width resolution](PSEUDO64_STAGE4_PRIORITY_WIDTH.md#working-width-priority-resolution)
 disposes named priority-0 through priority-5 controls, including a rejected
 three-term compensated quotient and an unrounded rational that cannot meet
 the binary64 output contract. Other split, compensated and integer
 alternatives remain **Deferred**, and full acceptance is **Not certified**.
 Production currently uses the general P64 arithmetic rather than the
 bounded candidate.
-An alternative [rate-adjusted width contract](PSEUDO64_STAGE4_PRIORITY_AUDIT.md#rate-adjusted-fp32-width-alternative)
+An alternative [rate-adjusted width contract](PSEUDO64_STAGE4_PRIORITY_WIDTH.md#rate-adjusted-fp32-width-alternative)
 would instead make an FP32 width authoritative and adjust the effective
 sample rate. Generated fixed-rate and runtime adjustable-rate candidates
 have focused evidence, but are not implemented or interchangeable with
@@ -77,7 +77,7 @@ working and output geometry, including the versioned timing-send transport
 and removal of redundant width packing, are specified in the
 [implementation plan](PSEUDO64_API_IMPLEMENTATION_PLAN.md#rate-adjusted-width-implementation).
 The exact transport and general fallback priorities remain unresolved.
-The caller-specific [mode-zero uniform-length candidate](PSEUDO64_STAGE4_SAMPLING.md#mode-zero-fixed-point-uniform-length)
+The caller-specific [mode-zero uniform-length candidate](PSEUDO64_STAGE4_LENGTH_DESKEW.md#mode-zero-fixed-point-uniform-length)
 uses priority-5 integer arithmetic with the originating rate and width scale.
 It does not implement the general width/height signature above. The
 [generated-storage](PSEUDO64_STAGE4_STORAGE_CLAMP.md#real-preset-storage-priorities-and-production-rounding-fix)
@@ -137,7 +137,7 @@ matches production and JSON for all catalog modes, mode zero and invalid
 controls on the reference GPU. It uses the existing generated-profile
 candidate with a test-only tagged adapter. The representation is a
 concrete priority-3 provisional proposal for precomputed lookups. The
-[priority re-audit](PSEUDO64_STAGE4_PRIORITY_AUDIT.md#analytical-screens)
+[priority re-audit](PSEUDO64_STAGE4_PRIORITY_LOOKUPS.md#analytical-screens)
 excludes specific single-component methods; other representatives remain
 deferred or not certified, and consumer integration is not accepted.
 

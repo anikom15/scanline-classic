@@ -85,7 +85,7 @@ layout(location = 0) in vec2 vTexCoord;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 layout(set = 0, binding = 2) uniform sampler2D Timing;
-layout(set = 0, binding = 3) uniform sampler2D DisplaySetup;
+layout(set = 0, binding = 3) uniform sampler2D DisplaySetupYC;
 
 vec4 apply_display_yc_amp(vec4 sample_value, vec2 component_gain)
 {
@@ -97,15 +97,15 @@ vec4 apply_display_yc_amp(vec4 sample_value, vec2 component_gain)
 void main()
 {
     vec2 timing_size = vec2(textureSize(Timing, 0));
-    vec2 setup_size = vec2(textureSize(DisplaySetup, 0));
+    vec2 setup_size = vec2(textureSize(DisplaySetupYC, 0));
     if (!timing_send_valid(Timing, timing_size)
-        || setup_size.x != 6.0 || setup_size.y != 1.0
-        || texelFetch(DisplaySetup, ivec2(0, 0), 0).x != 3.0) {
+        || setup_size.x != 8.0 || setup_size.y != 1.0
+        || texelFetch(DisplaySetupYC, ivec2(0, 0), 0).x != 4.0) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
     vec3 geometry = timing_send_working_geometry(Timing);
-    float color_lock = texelFetch(DisplaySetup, ivec2(2, 0), 0).z;
+    float color_lock = texelFetch(DisplaySetupYC, ivec2(2, 0), 0).z;
     float data_length = geometry.x;
     float storage_width = geometry.y;
     float fs = geometry.z;
@@ -137,8 +137,8 @@ void main()
     }
 #endif  // OPTION_DEBUG
 
-    vec4 sharpness_filters = texelFetch(DisplaySetup, ivec2(3, 0), 0);
-    vec4 sharpness_params = texelFetch(DisplaySetup, ivec2(4, 0), 0);
+    vec4 sharpness_filters = texelFetch(DisplaySetupYC, ivec2(3, 0), 0);
+    vec4 sharpness_params = texelFetch(DisplaySetupYC, ivec2(4, 0), 0);
     if (any(isnan(sharpness_filters)) || any(isinf(sharpness_filters))
         || any(isnan(sharpness_params)) || any(isinf(sharpness_params))
         || !(sharpness_params.x >= 1.0 && sharpness_params.x <= float(SHARPEN_MAX_TAPS))

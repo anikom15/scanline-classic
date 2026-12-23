@@ -3,6 +3,7 @@
 import math
 import os
 import random
+import struct
 from fractions import Fraction
 from pathlib import Path
 import unittest
@@ -15,6 +16,70 @@ from harness import vulkan_compute
 @unittest.skipUnless(os.environ.get("SCANLINE_VULKAN_TESTS") == "1", "GPU test not requested")
 class VulkanPseudo64WidthTests(unittest.TestCase):
     """Compare production FP64 with direct double-free producer/consumer paths."""
+
+    def test_scalar_width_promotion_and_overflow(self):
+        """Promote supported rates exactly and reject finite intermediate overflow."""
+        cases = [(mode, rate) for mode in range(len(experiment.profiles()))
+                 for rate in (0.0, 0.1, 16.0, 32.0, 300.0)]
+        cases.append((1, 1.0e30))
+        includes = [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"]
+        geometry_shader = vulkan_compute.compile_shader(Path("integration") / "adjusted-width.comp", includes)
+        width_shader = vulkan_compute.compile_shader(Path("integration") / "pseudo64-width-producer.comp", includes)
+        geometry_words = [word for mode, rate in cases
+                          for word in (mode, raster.float_bits(rate), 0, 0)]
+        width_words = [word for mode, rate in cases
+                       for word in (mode, raster.float_bits(rate), 0, 0, 0, 0)]
+        geometry, _ = raster.dispatch_words(geometry_shader, geometry_words, 4)
+        widths, _ = raster.dispatch_words(width_shader, width_words, 6)
+        for index, (_, rate) in enumerate(cases):
+            scalar = raster.float_from_bits(geometry[index * 4 + 2])
+            value = struct.unpack("<d", struct.pack("<2I", *widths[index * 6 + 4:index * 6 + 6]))[0]
+            if rate == 1.0e30:
+                self.assertTrue(math.isnan(scalar) and math.isnan(value))
+                self.assertTrue(math.isnan(raster.float_from_bits(geometry[index * 4 + 3])))
+            else:
+                self.assertTrue(math.isfinite(scalar) and scalar >= 1.0)
+                self.assertEqual(value, scalar)
+
+    def test_production_adjusted_sample_geometry(self):
+        """Check fixed, selectable, fallback, and invalid profile geometry."""
+        cases = [(mode, rate) for mode in range(len(experiment.profiles()))
+                 for rate in (16.0, 32.0, 25.0, 0.001, 0.0)]
+        cases.append((-1, 32.0))
+        words = [word for mode, rate in cases
+                 for word in (mode & 0xffffffff, raster.float_bits(rate), 0, 0)]
+        shader = vulkan_compute.compile_shader(
+            Path("integration") / "adjusted-width.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"],
+        )
+        raster.require_no_fp64(shader)
+        actual, device = raster.dispatch_words(shader, words, 4)
+        self.assertIn("Vulkan GPU", device)
+        for index, (mode, rate) in enumerate(cases):
+            width = raster.float_from_bits(actual[index * 4 + 2])
+            effective = raster.float_from_bits(actual[index * 4 + 3])
+            if mode < 0:
+                self.assertTrue(math.isnan(width) and math.isnan(effective))
+                continue
+            clock, nominal_bits = experiment.profiles()[mode]
+            nominal = raster.float_from_bits(nominal_bits)
+            if rate == 0:
+                self.assertEqual(width, nominal)
+                self.assertEqual(effective, raster.float_from_bits(raster.float_bits(float(clock))))
+            elif rate == 0.001:
+                self.assertEqual(width, 1.0)
+                self.assertEqual(effective, raster.float_from_bits(raster.float_bits(
+                    raster.float_from_bits(raster.float_bits(rate)) * 1.0e6)))
+            else:
+                requested = raster.float_from_bits(raster.float_bits(rate * 1.0e6))
+                implied = Fraction.from_float(width) * Fraction.from_float(float(clock)) \
+                    / Fraction.from_float(nominal)
+                self.assertLess(float(abs(implied / requested - 1)), 0.0000005)
+                self.assertLess(float(abs(Fraction.from_float(effective) / implied - 1)), 0.0000005)
+                if rate in (16.0, 32.0):
+                    expected = experiment.oracle(
+                        experiment.Case(mode, raster.float_bits(rate), 0, False, 0))
+                    self.assertEqual(width, raster.float_from_bits(raster.float_bits(expected)))
 
     def test_working_width_priority_controls(self):
         """Compare real-preset widths with named lower-priority controls."""

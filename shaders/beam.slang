@@ -96,7 +96,7 @@ struct BeamFrame {
 };
 
 BeamFrame beam_frame_from_timing(vec4 header, vec4 geometry, vec4 storage,
-    vec4 placement, double working_width, float active_top, vec4 original_size,
+    vec4 placement, float output_width, float active_top, vec4 original_size,
     vec4 source_size, float aspect)
 {
     BeamFrame frame;
@@ -108,7 +108,7 @@ BeamFrame beam_frame_from_timing(vec4 header, vec4 geometry, vec4 storage,
     frame.original_height = frame.interlaced > 0.5 ? frame.full_height * 0.5 : header.w;
     float presentation_height = frame.interlaced > 0.5 ? frame.full_height : frame.original_height;
     float scale = max(floor(source_size.y / max(presentation_height, 1.0)), 1.0);
-    frame.output_width = float(display_output_width(working_width));
+    frame.output_width = output_width;
     frame.output_height = presentation_height * scale;
     frame.original_width = 1.0;
     frame.active_center = vec2(0.0);
@@ -139,18 +139,15 @@ void main()
         || !(geometry.x == 0.0 || geometry.x == 1.0)
         || !(geometry.w > 0.0) || isinf(geometry.w)
         || isnan(placement.x) || isinf(placement.x) || isnan(active_top) || isinf(active_top)
-        || !(chunks.x > 0.0) || any(isnan(chunks)) || any(isinf(chunks)) || chunks.w != 0.0
-        || timing_send_working_geometry(Timing).z != DSP_SD_WORKING_FS) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
-        return;
-    }
-    double working_width = timing_send_decode_double(chunks);
-    if (!frame_width_positive_finite(working_width)) {
+        || !(chunks.x > 0.0) || !(chunks.y > 0.0) || !(chunks.z > 0.0)
+        || any(isnan(chunks)) || any(isinf(chunks)) || chunks.w != 0.0
+        || !(timing_send_working_geometry(Timing).z > 0.0)
+        || isinf(timing_send_working_geometry(Timing).z)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
     BeamFrame frame = beam_frame_from_timing(header, geometry, storage, placement,
-        working_width, active_top, config.OriginalSize, config.SourceSize, config.ASPECT);
+        timing_send_output_width(Timing), active_top, config.OriginalSize, config.SourceSize, config.ASPECT);
     BeamGeometry beam = BeamGeometry(config.DEFLECTION_ANGLE, config.MAGNETIC_CORRECTION,
         config.USER_H_SIZE, config.USER_V_SIZE, config.USER_H_POS, config.USER_V_POS,
         config.USER_UNDERSCAN_TOGGLE, config.UNDERSCAN, config.TRAPEZOIDAL_CORRECTION,

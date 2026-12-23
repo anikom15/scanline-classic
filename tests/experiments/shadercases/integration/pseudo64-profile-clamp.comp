@@ -9,7 +9,7 @@ layout(set = 0, binding = 0, std430) buffer Results {
 
 void main()
 {
-    uint base = gl_GlobalInvocationID.x * 11u;
+    uint base = gl_GlobalInvocationID.x * 12u;
     int mode = int(results.words[base]);
     float rate = uintBitsToFloat(results.words[base + 1u]);
     float height = uintBitsToFloat(results.words[base + 2u]);
@@ -23,7 +23,8 @@ void main()
     results.words[base + 10u] = 0xffffffffu;
 
     uvec2 window;
-    if (!experiment_profile_clamp(mode, rate, height, frame, field, line, first, end, window))
+    if (!experiment_profile_clamp_with_width(mode, rate, height, frame, field, line, first, end,
+                                             true, uintBitsToFloat(results.words[base + 11u]), window))
         return;
     results.words[base + 8u] = floatBitsToUint(float(window.x));
     results.words[base + 9u] = floatBitsToUint(float(window.y));

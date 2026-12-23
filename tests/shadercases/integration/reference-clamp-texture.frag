@@ -15,7 +15,7 @@ void main()
     uint base = 44u + record * 4u;
     uint mask_mode = input_data.words[base + 3u];
     ClampState state;
-    state.width = frame_width_pack(4.0lf);
+    state.width = p64_width_from_f32(4.0);
     state.base_width = 1.0;
     state.data_length = 8.0;
     state.packed_width = 8.0;

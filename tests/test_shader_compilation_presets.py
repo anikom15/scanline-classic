@@ -108,7 +108,7 @@ class ShaderCompilationPresetTests(unittest.TestCase):
                                      (output / "shaders" / shader).resolve())
             text = (output / "presets" / "shaders" /
                     (harness.preset_name("display-cv.slang") + ".slangp")).read_text(encoding="utf-8")
-            for alias in ("InputSignal", "Timing", "DisplaySetup"):
+            for alias in ("InputSignal", "Timing", "DisplaySetupYC"):
                 self.assertRegex(text, rf"(?m)^alias\d+\s*=\s*{alias}$")
             generated = output / "shaders" / "include" / "timing-profiles.inc"
             self.assertNotEqual(generated.read_bytes(), (ROOT / "shaders" / "include" /

@@ -1,6 +1,6 @@
 {
     "shaders" : {
-        "display-setup" : "send-display-setup",
+        "display-setup-yc" : "send-display-setup-yc",
         "prefilter" : "display-cv",
         "input" : "display-input-yc",
         "clamp-y" : "display-clamp-yc",
@@ -19,9 +19,10 @@
         "curve" : "crt-curve"
     },
     "options" : {
-        "display-setup" : {
+        "display-setup-yc" : {
+            "alias" : "DisplaySetupYC",
             "scale_type" : ["absolute", "absolute"],
-            "scale" : [6.0, 1.0]
+            "scale" : [8.0, 1.0]
         },
         "prefilter" : {
             "scale_type" : ["absolute", "absolute"],

@@ -90,13 +90,13 @@ void main()
     float WorkingSampleRate = contract_working_sample_rate(timingProfileMode, 0.0);
 
 
-    OutputFrameWidth = float(contract_working_frame_width(timingProfileMode, 0.0));
+    OutputFrameWidth = p64_width_to_f32(contract_working_frame_width_p64(timingProfileMode, 0.0));
     InputDataLength = max(contract_profile_storage_length(timingProfileMode, config.OriginalSize.y,
-        config.FrameCount, config.FIELD_ODD, BaseFrameWidth,
-        contract_data_length(BaseFrameWidth, InputFrameHeight)), 1.0);
+        config.FrameCount, config.FIELD_ODD, p64_width_from_f32(BaseFrameWidth),
+        contract_data_length(p64_width_from_f32(BaseFrameWidth), InputFrameHeight)), 1.0);
     OutputDataLength = max(contract_profile_storage_length(timingProfileMode, config.OriginalSize.y,
-        config.FrameCount, config.FIELD_ODD, OutputFrameWidth,
-        contract_data_length(OutputFrameWidth, InputFrameHeight)), 1.0);
+        config.FrameCount, config.FIELD_ODD, p64_width_from_f32(OutputFrameWidth),
+        contract_data_length(p64_width_from_f32(OutputFrameWidth), InputFrameHeight)), 1.0);
     InputPackedWidth = contract_pixel_packed_width(InputDataLength);
     OutputPackedWidth = contract_pixel_packed_width(OutputDataLength);
     InputTextureFits = contract_pixel_texture_fits(config.SourceSize.xy, InputDataLength, InputPackedWidth) &&
@@ -129,6 +129,7 @@ void main()
 
     FragColor = sys_bandlimit_sample(Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         InputPackedWidth, OutputPackedWidth, InputDataLength, OutputDataLength,
-        InputFrameWidth, OutputFrameWidth, InputTextureFits, gfilt, config.SYS_FILTER_TYPE,
+        p64_width_from_f32(InputFrameWidth), p64_width_from_f32(OutputFrameWidth),
+        InputTextureFits, gfilt, config.SYS_FILTER_TYPE,
         false, bypass);
 }

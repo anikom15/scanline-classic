@@ -23,11 +23,11 @@
 #ifndef CLAMP_TIMING_INC
 #define CLAMP_TIMING_INC
 
-ClampState clamp_state_from_timing(FrameHState timing, double width, vec3 geometry,
+ClampState clamp_state_from_timing(FrameHState timing, P64Width width, vec3 geometry,
     vec2 sync, float porch_end, float pixel_rate, vec2 source_size, vec2 output_size)
 {
     ClampState state;
-    state.width = frame_width_pack(width);
+    state.width = width;
     state.base_width = timing.width;
     state.data_length = geometry.x;
     state.packed_width = geometry.y;
@@ -46,7 +46,7 @@ ClampState clamp_state_from_timing(FrameHState timing, double width, vec3 geomet
     state.texture_fits = 0.0;
     state.valid = 0.0;
 
-    if (timing.mode < 0 || !frame_width_positive_finite(width)
+    if (timing.mode < 0 || !p64_width_positive_finite(width)
         || !(state.base_width > 0.0 && state.base_width < 2147483648.0)
         || !(geometry.x >= 1.0 && geometry.x < 2147483648.0)
         || !(geometry.y > 0.0) || isinf(geometry.y)
@@ -83,7 +83,7 @@ bool clamp_read_timing(sampler2D timing_texture, vec2 source_size, vec2 output_s
         TIMING_RASTER_EXCEPTIONS[0] = timing_send_raster_exception(timing_texture);
         timing.exceptions.x = 0;
     }
-    state = clamp_state_from_timing(timing, timing_send_working_width(timing_texture),
+    state = clamp_state_from_timing(timing, timing_send_working_width_p64(timing_texture),
         timing_send_working_geometry(timing_texture), timing_send_sync_dimensions(timing_texture),
         timing_send_clamp_porch_end(timing_texture), timing_send_yc_signal(timing_texture).y,
         source_size, output_size);

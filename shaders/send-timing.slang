@@ -88,13 +88,18 @@ void main()
             config.FIELD_ODD, config.OriginalFPS, 0.0);
         FragColor = vec4(yc.phase, yc.fs, yc.fsc, pal);
     } else if (record == 8 || record == 9) {
-        P64Width width = contract_working_frame_width_p64(
+        float width = contract_working_frame_width_f32(
             vFrameH.mode, DSP_SD_WORKING_FS / 1.0e6);
         if (record == 8) {
-            FragColor = timing_send_encode_width(width);
+            FragColor = vec4(width,
+                contract_output_frame_width_f32(vFrameH.mode,
+                    DSP_SD_WORKING_FS / 1.0e6, DSP_SD_OUTPUT_FS / 1.0e6),
+                contract_output_sample_rate(vFrameH.mode,
+                    DSP_SD_WORKING_FS / 1.0e6, DSP_SD_OUTPUT_FS / 1.0e6), 0.0);
         } else {
             float length = max(contract_profile_storage_length(vFrameH.mode, config.OriginalSize.y,
-                config.FrameCount, config.FIELD_ODD, width, contract_data_length(width, vFrameH.height)), 1.0);
+                config.FrameCount, config.FIELD_ODD, width,
+                contract_data_length(width, vFrameH.height)), 1.0);
             FragColor = vec4(length, contract_pixel_packed_width(length),
                 contract_working_sample_rate(vFrameH.mode, DSP_SD_WORKING_FS / 1.0e6),
                 contract_h_frequency(vFrameH.mode));
@@ -110,6 +115,15 @@ void main()
             field_valid ? 1.0 : 0.0, subframe_valid ? 1.0 : 0.0);
     } else {
         FragColor = timing_send_frameh_record(vFrameH, vRasterSync.xy, ivec2(vRasterSync.zw), record);
+        if (record == 0) {
+            float working_width = contract_working_frame_width_f32(
+                vFrameH.mode, DSP_SD_WORKING_FS / 1.0e6);
+            float output_width = contract_output_frame_width_f32(
+                vFrameH.mode, DSP_SD_WORKING_FS / 1.0e6, DSP_SD_OUTPUT_FS / 1.0e6);
+            if (!(working_width > 0.0) || isinf(working_width)
+                || !(output_width > 0.0) || isinf(output_width))
+                FragColor.x = 0.0;
+        }
         if (record == 6) {
             FragColor.z = timing_profile_horizontal_clamp_porch_end(vFrameH.mode, vFrameH.width);
             float source_field_height = config.OriginalSize.y / (vFrameH.interlaced > 0.5 ? 2.0 : 1.0);

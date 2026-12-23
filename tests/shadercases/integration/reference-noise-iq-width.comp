@@ -20,7 +20,7 @@ void main()
         input_width = contract_working_frame_width(mode, DSP_SD_WORKING_FS / 1.0e6);
         NoiseFrame frame = noise_frame(mode, vec2(256.0, height), vec2(1024.0),
             vec2(1024.0), 0u, 0.0, false, true, 8);
-        output_width = frame.frame_width;
+        output_width = frame_width_to_double(frame.frame_width);
     } else {
         input_width = packDouble2x32(uvec2(results.words[base + 1u], results.words[base + 2u]));
         output_width = input_width * double(DSP_SD_IQ_WORKING_FS / DSP_SD_WORKING_FS);

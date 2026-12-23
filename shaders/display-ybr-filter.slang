@@ -43,10 +43,6 @@ layout(push_constant) uniform Push
 {
     vec4 SourceSize;
     vec4 OutputSize;
-    float DISPLAY_CUTOFF_Y;
-    float DISPLAY_CUTOFF_BR;
-    float DISPLAY_STOPBAND_Y;
-    float DISPLAY_STOPBAND_BR;
     float USER_MONOCHROME;
 #ifdef OPTION_DEBUG
     float DISPLAY_YBR_FILTER_BYPASS;
@@ -64,30 +60,27 @@ layout(std140, set = 0, binding = 0) uniform UBO
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 2) flat out KaiserFilter yfilt;
-layout(location = 7) flat out KaiserFilter cfilt;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    // The fragment stage replaces the ratio after reading the timing texture.
-    yfilt = design_kaiser_filter(config.DISPLAY_CUTOFF_Y, config.DISPLAY_STOPBAND_Y, DSP_SD_WORKING_FS, 1.0);
-    cfilt = design_kaiser_filter(config.DISPLAY_CUTOFF_BR, config.DISPLAY_STOPBAND_BR, DSP_SD_WORKING_FS, 1.0);
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 2) flat in KaiserFilter yfilt;
-layout(location = 7) flat in KaiserFilter cfilt;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 layout(set = 0, binding = 2) uniform sampler2D Timing;
+layout(set = 0, binding = 3) uniform sampler2D DisplaySetupYC;
 
 void main()
 {
     vec2 timing_size = vec2(textureSize(Timing, 0));
-    if (!timing_send_valid(Timing, timing_size)) {
+    vec2 setup_size = vec2(textureSize(DisplaySetupYC, 0));
+    if (!timing_send_valid(Timing, timing_size)
+        || setup_size != vec2(8.0, 1.0)
+        || texelFetch(DisplaySetupYC, ivec2(0, 0), 0).x != 4.0) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
@@ -111,7 +104,9 @@ void main()
         || !(timing.height > 0.0 && timing.height < 2147483648.0)
         || !(geometry.x >= 1.0 && geometry.x < 2147483648.0)
         || !(geometry.y > 0.0) || isinf(geometry.y)
-        || !(geometry.z == DSP_SD_WORKING_FS)
+        || !(geometry.z > 0.0) || isinf(geometry.z)
+        || !(timing_send_output_width(Timing) > 0.0) || isinf(timing_send_output_width(Timing))
+        || !(timing_send_output_sample_rate(Timing) > 0.0) || isinf(timing_send_output_sample_rate(Timing))
         || !(pixel_rate > 0.0) || isinf(pixel_rate)
         || timing.exceptions.x < -1 || timing.exceptions.y < 0 || timing.exceptions.y > 1
         || (timing.exceptions.y > 0 && timing.exceptions.x < 0)
@@ -119,7 +114,7 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    P64Width output_width_p64 = p64_display_output_width(input_width_p64);
+    P64Width output_width_p64 = p64_width_from_f32(timing_send_output_width(Timing));
     float output_width_f32 = p64_width_to_f32(output_width_p64);
     double input_width = frame_width_to_double(input_width_p64);
     double output_width = frame_width_to_double(output_width_p64);
@@ -132,8 +127,17 @@ void main()
     float fits = contract_pixel_texture_fits(config.SourceSize.xy, geometry.x, geometry.y)
         && display_ybr_presentation_fits(timing.height, timing.width,
             output_width_f32, timing.pattern, timing.exceptions, config.OutputSize.xy) ? 1.0 : 0.0;
-    KaiserFilter kfilty = yfilt;
-    KaiserFilter kfiltc = cfilt;
+    vec4 y_design = texelFetch(DisplaySetupYC, ivec2(6, 0), 0);
+    vec4 c_design = texelFetch(DisplaySetupYC, ivec2(7, 0), 0);
+    if (any(isnan(y_design)) || any(isinf(y_design))
+        || any(isnan(c_design)) || any(isinf(c_design))
+        || !(y_design.x > 0.0 && y_design.x < 0.5 && y_design.y >= 1.0 && y_design.w > 0.0)
+        || !(c_design.x > 0.0 && c_design.x < 0.5 && c_design.y >= 1.0 && c_design.w > 0.0)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    KaiserFilter kfilty = KaiserFilter(y_design.x, y_design.y, y_design.z, y_design.w, 1.0);
+    KaiserFilter kfiltc = KaiserFilter(c_design.x, c_design.y, c_design.z, c_design.w, 1.0);
     kfilty.Delta = float(output_width / max(input_width, 1.0lf));
     kfiltc.Delta = kfilty.Delta;
     float ycc_bypass = 0.0;
@@ -147,7 +151,7 @@ void main()
     FragColor = display_ycc_sample(
         Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         kfilty, kfiltc, timing.height, geometry.x, output_length, input_width, output_width,
-        vec3(1.0), vec3(0.0), DSP_SD_OUTPUT_FS / max(pixel_rate, EPS), 0.0, timing.factor,
+        vec3(1.0), vec3(0.0), timing_send_output_sample_rate(Timing) / max(pixel_rate, EPS), 0.0, timing.factor,
         geometry.y, fits, timing.width, timing.pattern, timing.exceptions, RGB_TO_Y_601, false, true,
         config.USER_MONOCHROME, ycc_bypass, filter_bypass, deskew_bypass
     );

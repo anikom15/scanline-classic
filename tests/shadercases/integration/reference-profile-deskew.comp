@@ -14,7 +14,7 @@ layout(set = 0, binding = 0, std430) buffer Results {
 
 void main()
 {
-    uint base = gl_GlobalInvocationID.x * 9u;
+    uint base = gl_GlobalInvocationID.x * 10u;
     int mode = int(results.words[base]);
     float rate = uintBitsToFloat(results.words[base + 1u]);
     float height = uintBitsToFloat(results.words[base + 2u]);
@@ -23,6 +23,7 @@ void main()
     float line = float(results.words[base + 5u]);
     float nominal = timing_profile_clocks_per_line(mode);
     double output_width = display_output_width(contract_working_frame_width(mode, rate));
+    results.words[base + 9u] = floatBitsToUint(float(output_width));
     vec4 pattern;
     ivec2 span;
     timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);

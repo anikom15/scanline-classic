@@ -1,0 +1,42 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "p64-profile-data.inc"
+#include "timing-profiles.inc"
+#include "contract.inc"
+#include "p64-raster.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 12u;
+    int mode = int(results.words[base]);
+    float rate = uintBitsToFloat(results.words[base + 1u]);
+    float height = uintBitsToFloat(results.words[base + 2u]);
+    uint frame = results.words[base + 3u];
+    float field = uintBitsToFloat(results.words[base + 4u]);
+    float line = uintBitsToFloat(results.words[base + 5u]);
+    float width = contract_working_frame_width_f32(mode, rate);
+    vec4 pattern;
+    ivec2 span;
+    timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
+    vec2 range = p64_raster_line_range(p64_width_from_f32(width), pattern, span, line);
+    float clock_end = raster_clock_start(line + 1.0, pattern, span);
+    precise float product = clock_end * width;
+    precise float ratio = product / pattern.z;
+    results.words[base + 6u] = floatBitsToUint(width);
+    results.words[base + 7u] = floatBitsToUint(range.x);
+    results.words[base + 8u] = floatBitsToUint(range.x + range.y);
+    results.words[base + 9u] = floatBitsToUint(ceil(ratio));
+    if (span.y == 0 && pattern.x == pattern.z && pattern.y == pattern.z) {
+        float whole = floor(width);
+        precise float integral = (line + 1.0) * whole;
+        precise float fractional = (line + 1.0) * (width - whole);
+        results.words[base + 10u] = floatBitsToUint(integral + ceil(fractional));
+    } else {
+        results.words[base + 10u] = 0xffffffffu;
+    }
+}

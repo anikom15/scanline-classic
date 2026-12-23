@@ -84,9 +84,9 @@ API 1.4.357. A focused rerun passed:
 
 - **88/88** tests under `discover -p 'test_vulkan_pseudo64*.py'`, including
   host-side oracle and domain tests as well as Vulkan tests.
-- The focused all-mode [pixel-clock lookup regression](PSEUDO64_STAGE4_PRIORITY_AUDIT.md#exact-pixel-clock-lookup-resolution)
+- The focused all-mode [pixel-clock lookup regression](PSEUDO64_STAGE4_PRIORITY_LOOKUPS.md#exact-pixel-clock-lookup-resolution)
   also passed after resolving its selected lower-priority representatives.
-- The [canonical width decoder regression](PSEUDO64_STAGE4_PRIORITY_AUDIT.md#canonical-width-decoder-resolution)
+- The [canonical width decoder regression](PSEUDO64_STAGE4_PRIORITY_WIDTH.md#canonical-width-decoder-resolution)
   passed with actual GPU-packed profile and IQ widths as well as independent
   boundary and seeded inputs.
 - The [PC Engine send-fit candidate](PSEUDO64_STAGE4_PRESENTATION_COMPILATION.md#pc-engine-uniform-fp32-fitting)
@@ -95,13 +95,13 @@ API 1.4.357. A focused rerun passed:
 - The [PC Engine output-length candidate](PSEUDO64_STAGE4_PRESENTATION_COMPILATION.md#pc-engine-uniform-fp32-output-length)
   matched production and an independent oracle on the GPU; its isolated
   probe compiled in the same four configurations.
-- The [Famicom carrier lookup](PSEUDO64_STAGE4_FIELD_PHASE.md#famicom-carrier-lookup)
+- The [Famicom carrier lookup](PSEUDO64_STAGE4_FIELD_LOOKUPS.md#famicom-carrier-lookup)
   matched all four intended SFC modes; a single-FP32 control changed phase
   gates, and the isolated lookup compiled in all four configurations.
-- The [subframe field-rate lookup](PSEUDO64_STAGE4_FIELD_PHASE.md#precomputed-subframe-field-rate)
+- The [subframe field-rate lookup](PSEUDO64_STAGE4_FIELD_LOOKUPS.md#precomputed-subframe-field-rate)
   matched all catalog field-clock/subframe combinations and the sampled
   FrameV/phosphor callers; its isolated probe compiled in all four configurations.
-- The [mode-zero uniform-length candidate](PSEUDO64_STAGE4_SAMPLING.md#mode-zero-fixed-point-uniform-length)
+- The [mode-zero uniform-length candidate](PSEUDO64_STAGE4_LENGTH_DESKEW.md#mode-zero-fixed-point-uniform-length)
   has an all-domain rounding bound, focused GPU comparisons and a passing
   four-configuration isolated compiler matrix.
 
@@ -113,7 +113,7 @@ or eliminate selected **Deferred** lower-priority representatives.
 
 The [width and length audit](PSEUDO64_STAGE4_API.md#width-and-length-occurrence-audit)
 cross-referenced 83 lines and the [profile-integer audit](PSEUDO64_STAGE4_API.md#proposed-profile-integer-contract-and-audit)
-another 15, in addition to the previous 38. The [phase audit](PSEUDO64_STAGE4_PHASE_API.md#proposed-phase-arithmetic-contract-and-audit)
+another 15, in addition to the previous 38. The [phase audit](PSEUDO64_STAGE4_PHASE_API.md#remaining-extended-domain-phase-contract)
 cross-references 83 more to bounded candidates and a defined, unimplemented general
 fallback. The raster audit maps another 37 lines, the deskew, clamp,
 length and fitting audit maps 15, the sampling audit maps 15, and the
@@ -173,15 +173,19 @@ method has passed. They no longer block the Stage 4 handoff.
 ## Detailed reports
 
 - [Sampling, uniform length and deskew](PSEUDO64_STAGE4_SAMPLING.md)
+- [Uniform length and deskew](PSEUDO64_STAGE4_LENGTH_DESKEW.md)
 - [Clamp and generated storage](PSEUDO64_STAGE4_STORAGE_CLAMP.md)
 - [Raster domains and VGA](PSEUDO64_STAGE4_RASTER.md)
 - [Field rate and Famicom phase](PSEUDO64_STAGE4_FIELD_PHASE.md)
+- [Field and carrier lookups](PSEUDO64_STAGE4_FIELD_LOOKUPS.md)
 - [Width and noise consumers](PSEUDO64_STAGE4_WIDTH_CONSUMERS.md)
 - [Beam and frame consumers](PSEUDO64_STAGE4_FRAME_CONSUMERS.md)
 - [Presentation](PSEUDO64_STAGE4_PRESENTATION_COMPILATION.md)
 - [Compiler matrix](PSEUDO64_STAGE4_COMPILATION.md)
 - [Code-change priority map and crosswalk](PSEUDO64_STAGE4_MAPPING.md)
 - [Priority disposition re-audit](PSEUDO64_STAGE4_PRIORITY_AUDIT.md)
+- [Lookup priorities](PSEUDO64_STAGE4_PRIORITY_LOOKUPS.md)
+- [Width priorities](PSEUDO64_STAGE4_PRIORITY_WIDTH.md)
 - [Width and profile API](PSEUDO64_STAGE4_API.md)
 - [Phase API](PSEUDO64_STAGE4_PHASE_API.md)
 - [Raster and consumer API](PSEUDO64_STAGE4_CONSUMER_API.md)

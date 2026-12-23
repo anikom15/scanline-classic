@@ -24,6 +24,7 @@
 #include "window.inc"
 #include "zoh.inc"
 #include "filter-taps.inc"
+#include "display-ybr-design.inc"
 #include "contract-storage.inc"
 #include "raster-mapping.inc"
 #include "p64-raster.inc"
@@ -31,30 +32,6 @@
 
 #ifndef DISPLAY_YBR_FILTER_INC
 #define DISPLAY_YBR_FILTER_INC
-
-const int MAX_TAPS = DISPLAY_YBR_FILTER_MAX_TAPS;
-const float KAISER_ATTEN_DB = 40.0;
-
-// cutoff_mhz/stopband_mhz are in MHz and fs_out is in samples/second. Returns
-// normalized cutoff (cycles/sample, capped below Nyquist), beta, odd tap count,
-// an EPS-floored DC gain, and the input-to-output sample ratio. A too-narrow
-// transition is widened by the shared minimum-transition rule; cutoff is not
-// raised to match that widened stopband.
-KaiserFilter design_kaiser_filter(float cutoff_mhz, float stopband_mhz, float fs_out, float delta)
-{
-    KaiserFilter filt;
-
-    float cutoff = cutoff_mhz * 1.0e6;
-    float stopband = stopband_mhz * 1.0e6;
-    filt.fc_norm = min(cutoff / max(fs_out, EPS), 0.5 - EPS);
-    filt.beta = kaiser_beta_from_atten(KAISER_ATTEN_DB);
-    filt.taps = display_kaiser_taps(
-        cutoff, stopband, max(fs_out, EPS), KAISER_ATTEN_DB, float(MAX_TAPS));
-    filt.gain = max(kaiser_sinc_gain(filt.fc_norm, filt.taps, filt.beta), EPS);
-    filt.Delta = delta;
-
-    return filt;
-}
 
 // The supported input encodings are YPbPr when selected, otherwise unscaled YBR.
 vec3 display_ycc_to_ybr(vec3 value, vec3 weights, bool ypbpr)

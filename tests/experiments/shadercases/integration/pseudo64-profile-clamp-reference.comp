@@ -92,10 +92,11 @@ void main()
     uint previous_high;
     uvec2 current_window;
     uvec2 prior_window;
-    if (!experiment_profile_clamp(mode, rate, height, frame, field, line,
-            horizontal.x, horizontal.y, current_window)
-        || !experiment_profile_clamp(mode, rate, height, frame, field, previous_line,
-            horizontal_previous.x, horizontal_previous.y, prior_window))
+    float adjusted_width = uintBitsToFloat(results.words[base + 18u]);
+    if (!experiment_profile_clamp_with_width(mode, rate, height, frame, field, line,
+            horizontal.x, horizontal.y, true, adjusted_width, current_window)
+        || !experiment_profile_clamp_with_width(mode, rate, height, frame, field, previous_line,
+            horizontal_previous.x, horizontal_previous.y, true, adjusted_width, prior_window))
         return;
     low = current_window.x;
     uint data_length = uint(uintBitsToFloat(results.words[base + 6u]));

@@ -26,6 +26,8 @@ void main()
     uvec2 clock;
     vec3 parts;
     uvec2 width = experiment_profile_width(mode, pixel_domain ? 0.0 : 32.0, 0.0, false, clock, parts);
+    if (!pixel_domain && width.y >= 0x3ff00000u && width.y <= 0x41e00000u)
+        width = experiment_geometry_unpack_width(vec3(parts.x, 0.0, 0.0));
     ExperimentGeometry geometry;
     float length;
     bool valid = mode >= 0 && kind <= 7u

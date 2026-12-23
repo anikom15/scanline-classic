@@ -68,10 +68,10 @@ layout(location = 2) flat out float InputPackedWidth;
 layout(location = 3) flat out GaussianFilter gfilt;
 layout(location = 9) flat out float InputDataLength;
 layout(location = 10) flat out float OutputDataLength;
-layout(location = 11) flat out vec3 OutputFrameWidthParts;
-layout(location = 12) flat out float InputTextureFits;
-layout(location = 13) flat out float OutputPackedWidth;
-layout(location = 14) flat out float InputFrameWidth;
+layout(location = 11) flat out P64Width OutputFrameWidth;
+layout(location = 13) flat out float InputTextureFits;
+layout(location = 14) flat out float OutputPackedWidth;
+layout(location = 15) flat out float InputFrameWidth;
 
 void main()
 {
@@ -88,11 +88,10 @@ void main()
         config.FrameCount, config.FIELD_ODD, 59.94);
     float WorkingSampleRate = contract_working_sample_rate(timingProfileMode, (DSP_SD_WORKING_FS / 1.0e6));
 
-    double OutputFrameWidth = contract_working_frame_width(timingProfileMode, (DSP_SD_WORKING_FS / 1.0e6));
-    OutputFrameWidthParts = frame_width_pack(OutputFrameWidth);
+    OutputFrameWidth = contract_working_frame_width_p64(timingProfileMode, (DSP_SD_WORKING_FS / 1.0e6));
     InputDataLength = max(contract_profile_storage_length(timingProfileMode, config.OriginalSize.y,
-        config.FrameCount, config.FIELD_ODD, BaseFrameWidth,
-        contract_data_length(BaseFrameWidth, InputFrameHeight)), 1.0);
+        config.FrameCount, config.FIELD_ODD, p64_width_from_f32(BaseFrameWidth),
+        contract_data_length(p64_width_from_f32(BaseFrameWidth), InputFrameHeight)), 1.0);
     OutputDataLength = max(contract_profile_storage_length(timingProfileMode, config.OriginalSize.y,
         config.FrameCount, config.FIELD_ODD, OutputFrameWidth,
         contract_data_length(OutputFrameWidth, InputFrameHeight)), 1.0);
@@ -110,10 +109,10 @@ layout(location = 2) flat in float InputPackedWidth;
 layout(location = 3) flat in GaussianFilter gfilt;
 layout(location = 9) flat in float InputDataLength;
 layout(location = 10) flat in float OutputDataLength;
-layout(location = 11) flat in vec3 OutputFrameWidthParts;
-layout(location = 12) flat in float InputTextureFits;
-layout(location = 13) flat in float OutputPackedWidth;
-layout(location = 14) flat in float InputFrameWidth;
+layout(location = 11) flat in P64Width OutputFrameWidth;
+layout(location = 13) flat in float InputTextureFits;
+layout(location = 14) flat in float OutputPackedWidth;
+layout(location = 15) flat in float InputFrameWidth;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 2) uniform sampler2D Source;
 
@@ -127,6 +126,6 @@ void main()
 
     FragColor = sys_bandlimit_sample(Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         InputPackedWidth, OutputPackedWidth, InputDataLength, OutputDataLength,
-        InputFrameWidth, frame_width_unpack(OutputFrameWidthParts), InputTextureFits, gfilt, config.SYS_FILTER_TYPE,
+        p64_width_from_f32(InputFrameWidth), OutputFrameWidth, InputTextureFits, gfilt, config.SYS_FILTER_TYPE,
         true, bypass);
 }

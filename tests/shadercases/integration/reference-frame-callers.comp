@@ -1,5 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
+#include "p64-profile-data.inc"
 #include "timing-profiles.inc"
 #include "noise-frame.inc"
 #include "rf-frame.inc"
@@ -28,7 +29,7 @@ void main()
     if (kind <= 2u) {
         NoiseFrame state = noise_frame(mode, original, source, output_size, frame, field,
                                        kind == 0u, kind == 2u, int(results.words[base + 10u]));
-        uvec2 width = unpackDouble2x32(state.frame_width);
+        uvec2 width = uvec2(state.frame_width.lo, state.frame_width.hi);
         results.words[base + 12u] = width.x;
         results.words[base + 13u] = width.y;
         results.words[base + 14u] = floatBitsToUint(state.data_length);
@@ -54,7 +55,7 @@ void main()
     } else {
         SysYCFrame state = sys_yc_frame(mode, original, frame, field,
                                         uintBitsToFloat(results.words[base + 11u]), kind == 6u);
-        uvec2 width = unpackDouble2x32(state.width);
+        uvec2 width = uvec2(state.width.lo, state.width.hi);
         results.words[base + 12u] = width.x;
         results.words[base + 13u] = width.y;
         results.words[base + 14u] = floatBitsToUint(state.data_length);

@@ -116,7 +116,7 @@ void main()
         FIELD_ODD, config.OriginalFPS, DEBUG_PAL_VALUE);
     SysYCFrame frame = sys_yc_frame(timingProfileMode, config.OriginalSize.xy,
         config.FrameCount, FIELD_ODD, config.PHASE_ZERO, true);
-    FrameWidth = float(frame.width);
+    FrameWidth = contract_frame_width(timingProfileMode);
     DataLength = frame.data_length;
     StorageWidth = contract_pixel_packed_width(DataLength);
     TextureFits = contract_pixel_texture_fits(config.OutputSize.xy, DataLength, StorageWidth) ? 1.0 : 0.0;

@@ -109,7 +109,7 @@ void main()
     NoiseFrame frame = noise_frame(mode, config.OriginalSize.xy, config.SourceSize.xy,
         config.OutputSize.xy, config.FrameCount, config.FIELD_ODD, true,
         false, OPTION_XTALK_SAMPLE_COUNT);
-    vNoiseState.frame_width = float(frame.frame_width);
+    vNoiseState.frame_width = contract_frame_width(mode);
     vNoiseState.data_length = frame.data_length;
     vNoiseState.storage_width = frame.storage_width;
     vNoiseState.texture_fits = frame.texture_fits;
@@ -127,8 +127,7 @@ layout(set = 0, binding = 1) uniform sampler2D Source;
 void main()
 {
     NoiseRenderParameters p;
-    p.frame = NoiseFrame(vNoiseState.frame_width, p64_width_from_f32(vNoiseState.frame_width),
-        vNoiseState.data_length,
+    p.frame = NoiseFrame(p64_width_from_f32(vNoiseState.frame_width), vNoiseState.data_length,
         vNoiseState.storage_width, vNoiseState.texture_fits, vNoiseState.max_lod);
     p.trace_state = NoiseTraceSampling(config.SourceSize.xy, vNoiseState.storage_width,
         vNoiseState.data_length, 0.0, 0.0, 0.0, 0.0);

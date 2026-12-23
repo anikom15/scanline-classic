@@ -84,7 +84,8 @@ this tested RSLC HLSL path. Float-only users of the timing texture can avoid
 unnecessary double declarations by including
 [`timing-send-read.inc`](../shaders/include/timing-send-read.inc). After that
 split, targeted nightly D3D12 harnesses for `framev`, `phosphor-trichrome`,
-and `send-display-setup` passed using RSLC's HLSL and tables directly.
+and the then-named `send-display-setup` (now `send-display-setup-yc`) passed
+using RSLC's HLSL and tables directly.
 
 **Direction:** Preserve the required precision using shader-side arithmetic
 that RSLC can translate to HLSL. Changes to RSLC's double support and a

@@ -1,0 +1,25 @@
+#version 450
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 6u;
+    float width = uintBitsToFloat(results.words[base]);
+    float clocks = uintBitsToFloat(results.words[base + 1u]);
+    float nominal = uintBitsToFloat(results.words[base + 2u]);
+    precise float product = clocks * width;
+    precise float quotient = product / nominal;
+    results.words[base + 3u] = floatBitsToUint(max(ceil(quotient), 1.0));
+    precise float lines = clocks / nominal;
+    if (lines == floor(lines)) {
+        float whole = floor(width);
+        precise float integral = lines * whole;
+        precise float fractional = lines * (width - whole);
+        results.words[base + 4u] = floatBitsToUint(max(integral + ceil(fractional), 1.0));
+    } else {
+        results.words[base + 4u] = 0xffffffffu;
+    }
+}

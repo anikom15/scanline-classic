@@ -2,28 +2,28 @@
   "version": 1,
   "files": {
     "shaders/include/display-output-width.inc": {
-      "reason": "Narrowing the working width to binary32 loses residual bits that affect the half-width output.",
+      "reason": "The existing double and P64 half-width compatibility interfaces remain pending scalar-width migration; generated adjusted SD widths are already binary32.",
       "scope": "Fixed-rate half-width scaling and its minimum-one fallback.",
-      "error": "Width narrowing can change subsequent storage lengths and raster boundaries.",
-      "reference": "doc/p64/PSEUDO64_STAGE4_WIDTH_CONSUMERS.md"
+      "error": "Incorrect half-width or minimum clamping can change downstream geometry.",
+      "reference": "doc/p64/PSEUDO64_STAGE4_MAPPING.md"
     },
     "shaders/include/contract.inc": {
-      "reason": "Binary32 width scaling, storage arithmetic and field-clock division change documented profile results; phase also depends on exact profile and receiver arithmetic.",
-      "scope": "Working/output frame-width producers, storage lengths, generated subframe field rate, and initial-subcarrier phase.",
-      "error": "Changed widths or storage lengths alter allocation/raster decisions, while changed rates or phase can cross field-rate and carrier-selection gates.",
-      "reference": "doc/p64/PSEUDO64_STAGE4_API.md"
+      "reason": "Existing storage and field-rate paths use P64 pending their lower-priority migrations; phase calculations have separate mapped precision requirements.",
+      "scope": "Scalar and typed storage interfaces, generated subframe field rate, and initial-subcarrier phase.",
+      "error": "Incorrect storage lengths alter allocation decisions, while changed rates or phase can cross field-rate and carrier-selection gates.",
+      "reference": "doc/p64/PSEUDO64_STAGE4_MAPPING.md"
     },
     "shaders/include/frame-width-transport.inc": {
-      "reason": "A single binary32 width loses residual bits required for exact three-component transport and reconstruction.",
-      "scope": "Frame-width positivity validation, packing and unpacking.",
-      "error": "Rounding transport components changes raster boundaries and downstream sample lengths.",
-      "reference": "doc/p64/PSEUDO64_STAGE4_API.md"
+      "reason": "Existing legacy callers still use double and three-component width interfaces; these transitional adapters must be removed after those callers migrate.",
+      "scope": "Compatibility conversions, positivity validation, packing and unpacking.",
+      "error": "Changing an interface without migrating its callers can alter raster boundaries and downstream sample lengths.",
+      "reference": "doc/p64/PSEUDO64_STAGE4_MAPPING.md"
     },
     "shaders/include/timing-send.inc": {
-      "reason": "Binary32 scalar conversion loses residual width bits needed to preserve a canonical frame width in the existing RGBA32F timing texture.",
-      "scope": "Typed encoding, decoding, and reading of timing-send width record 8.",
-      "error": "A changed width can alter downstream raster boundaries and sample lengths.",
-      "reference": "doc/p64/PSEUDO64_STAGE4_API.md"
+      "reason": "Existing downstream raster and sampling interfaces still take P64 widths; their adjusted-width priorities are being audited.",
+      "scope": "Transitional exact promotion of the timing-send working width for those consumers.",
+      "error": "Incorrect raster or sampling calculations can select different samples.",
+      "reference": "doc/p64/PSEUDO64_STAGE4_MAPPING.md"
     },
     "shaders/include/display-ybr-timing.inc": {
       "reason": "The large-field presentation-fit fallback still uses the shared P64 nominal-clock raster API; its mapped replacement is not yet integrated.",
@@ -32,37 +32,37 @@
       "reference": "doc/p64/PSEUDO64_STAGE4_MAPPING.md"
     },
     "shaders/include/display-yc-demod.inc": {
-      "reason": "Profile-width rounding can move sample positions across scanlines.",
+      "reason": "The current demodulator calls the P64 raster interface; adjusted-width alternatives require caller validation.",
       "scope": "Raster position for PAL chroma demodulation.",
       "error": "Changed line parity alters PAL chroma phase.",
       "reference": "doc/p64/PSEUDO64_STAGE4_MAPPING.md"
     },
     "shaders/include/display-ycc-frame.inc": {
-      "reason": "Binary32 width narrowing changes the separately rounded filter sample ratio and its floor, fraction, and nearest-index consumers.",
+      "reason": "The existing fallback calls the P64 filter-ratio interface; fixed adjusted SD widths have a separately mapped scalar ratio.",
       "scope": "Typed P64 filter-delta production for component display filtering.",
       "error": "A changed delta can alter filter design and downstream sampled output.",
       "reference": "doc/p64/PSEUDO64_STAGE4_SAMPLING.md"
     },
     "shaders/display-cv.slang": {
-      "reason": "Binary32 rounding of profile widths can move raster boundaries across comb-filter scanlines.",
+      "reason": "The current composite filter uses P64 raster interfaces; adjusted-width alternatives remain under audit.",
       "scope": "Previous-line range selection for composite comb filtering.",
       "error": "Changed line counts alter the adjacent-line sample used for comb reconstruction.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
     "shaders/display-yc-demod.slang": {
-      "reason": "Binary32 rounding of profile widths can move PAL delay boundaries across scanlines.",
+      "reason": "The current PAL demodulator uses P64 raster interfaces; adjusted-width alternatives remain under audit.",
       "scope": "Previous-line range selection for PAL component demodulation.",
       "error": "Changed line counts alter the delayed chroma sample and PAL phase reconstruction.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
     "shaders/legacy-display-cv.slang": {
-      "reason": "Binary32 rounding of transported profile widths can move comb-filter boundaries across scanlines.",
+      "reason": "The legacy composite filter uses P64 raster interfaces; adjusted-width alternatives remain under audit.",
       "scope": "Previous-line range selection for legacy composite comb filtering.",
       "error": "Changed line counts alter the adjacent-line sample used for comb reconstruction.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
     "shaders/legacy-display-yc-demod.slang": {
-      "reason": "Binary32 rounding of transported profile widths can move PAL delay boundaries across scanlines.",
+      "reason": "The legacy PAL demodulator uses P64 raster interfaces; adjusted-width alternatives remain under audit.",
       "scope": "Previous-line range selection for legacy PAL component demodulation.",
       "error": "Changed line counts alter the delayed chroma sample and PAL phase reconstruction.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
@@ -79,22 +79,70 @@
       "error": "Changed boundaries select different clamp samples.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
+    "shaders/include/clamp.inc": {
+      "reason": "The existing clamp state carries a typed width for storage and sample-window interfaces.",
+      "scope": "Legacy clamp width state, storage length, and validity.",
+      "error": "Altered widths can select different clamp samples.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/include/clamp-timing.inc": {
+      "reason": "The sampled timing width is promoted without loss before clamp evaluation.",
+      "scope": "Timing-send clamp width state and validity.",
+      "error": "Invalid or altered widths can select different clamp samples.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/include/sys-yc-frame.inc": {
+      "reason": "Signal storage and raster mapping must use the same exact adjusted width.",
+      "scope": "Pixel and working-domain YC frame width and storage.",
+      "error": "An altered width changes signal raster boundaries.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/include/rf-frame.inc": {
+      "reason": "RF packed lengths require the authoritative typed working width.",
+      "scope": "Composite and IQ storage length and allocation checks.",
+      "error": "Rounding the width can change a packed storage boundary.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
     "shaders/include/display-rgb-filter.inc": {
-      "reason": "Binary32 rounding of profile widths can move packed raster boundaries across output lines.",
+      "reason": "The existing RGB filter uses P64 raster interfaces; adjusted-width alternatives remain under audit.",
       "scope": "Output-line and base-clock ranges used by RGB display filtering.",
       "error": "Changed boundaries alter output coverage and horizontal sync alignment.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
     "shaders/include/display-ybr-filter.inc": {
-      "reason": "Binary32 rounding of profile widths can move packed raster boundaries across output lines.",
+      "reason": "The existing component filter uses P64 raster interfaces; adjusted-width alternatives remain under audit.",
       "scope": "Output-line and base-clock ranges used by component display filtering.",
       "error": "Changed boundaries alter output coverage and horizontal sync alignment.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
     "shaders/include/sys-bandlimit-filter.inc": {
-      "reason": "Binary32 narrowing changes separately rounded sample positions, floor indices, fractions and nearest-sample choices.",
+      "reason": "The existing bandlimit sampler uses the shared P64 sample-position interface; adjusted-width alternatives remain under audit.",
       "scope": "Bandlimit input sample-position mapping and integer sample selection.",
       "error": "Changed indices select different texture taps and alter filter output.",
+      "reference": "doc/p64/PSEUDO64_STAGE4_SAMPLING.md"
+    },
+    "shaders/sys-bandlimit.slang": {
+      "reason": "The current bandlimit sampler accepts the adjusted scalar width through its P64 interface.",
+      "scope": "Working width production, storage, and stage transport.",
+      "error": "An altered width can change the selected filter samples.",
+      "reference": "doc/p64/PSEUDO64_STAGE4_SAMPLING.md"
+    },
+    "shaders/legacy-sys-bandlimit-cv.slang": {
+      "reason": "The current bandlimit sampler accepts the adjusted scalar width through its P64 interface.",
+      "scope": "Working width production, storage, and stage transport.",
+      "error": "An altered width can change the selected filter samples.",
+      "reference": "doc/p64/PSEUDO64_STAGE4_SAMPLING.md"
+    },
+    "shaders/sys-bandlimit-cv.slang": {
+      "reason": "The validated sent width must reach the P64 sampling interface without modification.",
+      "scope": "Sent working-width validation and sample-position inputs.",
+      "error": "Invalid or altered widths can select different filter samples.",
+      "reference": "doc/p64/PSEUDO64_STAGE4_SAMPLING.md"
+    },
+    "shaders/sys-bandlimit-vga.slang": {
+      "reason": "Pixel-domain widths are promoted exactly for the shared P64 sampling interface.",
+      "scope": "Nominal width production and sample-position inputs.",
+      "error": "Altered widths can select different filter samples.",
       "reference": "doc/p64/PSEUDO64_STAGE4_SAMPLING.md"
     },
     "shaders/include/famicom-raster.inc": {
@@ -103,20 +151,14 @@
       "error": "Changed line widths shift active video placement.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
-    "shaders/send-timing.slang": {
-      "reason": "Binary32 scalar width arithmetic can change profile storage length and lose residual bits before timing-texture serialization.",
-      "scope": "P64 working-width production and storage-length calculation for timing-texture records 8 and 9.",
-      "error": "Changed width or stored length can alter downstream buffer geometry.",
-      "reference": "doc/p64/PSEUDO64_STAGE4_API.md"
-    },
     "shaders/display-ybr-filter.slang": {
-      "reason": "Binary32 narrowing of the transported working width before fixed half-width scaling loses residual bits that affect output lengths and filter positions.",
-      "scope": "Typed working-width validation and fixed half-width output production before forwarding to the existing raster and filter interfaces.",
+      "reason": "The transported scalar working width is promoted exactly for shared P64 validation and filter interfaces.",
+      "scope": "Typed working-width validation and forwarding of sent geometry.",
       "error": "Changed widths can alter presentation fit, stored lengths, and filter sample positions.",
       "reference": "doc/p64/PSEUDO64_STAGE4_MAPPING.md"
     },
     "shaders/famicom-rgb.slang": {
-      "reason": "Binary32 operations cannot preserve the exact frame-width multiply and ceil decisions used to select the Famicom raster line.",
+      "reason": "The Famicom consumer currently uses the P64 raster interface; a pixel-width simplification is mapped but not integrated.",
       "scope": "Inverse raster position for the Famicom RGB consumer.",
       "error": "A changed boundary selects a different raster line or sample offset.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
@@ -134,97 +176,97 @@
       "reference": "tests/test_vulkan_pseudo64_field_phase.py"
     },
     "shaders/include/noise-dac-render.inc": {
-      "reason": "Binary32 operations cannot preserve the exact frame-width multiply and ceil decisions used to map packed DAC samples to raster lines.",
+      "reason": "DAC noise rendering currently uses the P64 inverse-raster interface; adjusted-width alternatives require validation.",
       "scope": "Inverse raster position for DAC noise rendering.",
       "error": "A changed boundary selects a different raster line or sample offset.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
     "shaders/include/noise-frame-data.inc": {
-      "reason": "The render state must retain the exact two-word width rather than narrowing it before inverse raster mapping.",
+      "reason": "The current noise renderer receives width through its P64 raster interface; adjusted widths are already binary32.",
       "scope": "Typed frame-width state forwarded to noise raster consumers.",
-      "error": "A narrowed transported width can select a different raster line.",
+      "error": "An altered transported width can select a different raster line.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
     "shaders/include/noise-frame.inc": {
-      "reason": "The binary64 frame-width producer must also produce its exact typed representation for inverse raster mapping.",
+      "reason": "The typed frame width preserves precision through storage and inverse raster mapping.",
       "scope": "Typed width production and forwarding for pixel, working-rate, and IQ noise frames.",
       "error": "A mismatched or narrowed width can select a different raster line.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
     "shaders/include/noise-render.inc": {
-      "reason": "Binary32 operations cannot preserve the exact frame-width multiply and ceil decisions used to map packed noise samples to raster lines.",
+      "reason": "Noise rendering currently uses the P64 inverse-raster interface; adjusted-width alternatives require validation.",
       "scope": "Inverse raster position for noise rendering.",
       "error": "A changed boundary selects a different raster line or sample offset.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
     "shaders/include/sys-sync-render.inc": {
-      "reason": "Binary32 operations cannot preserve the exact frame-width multiply and ceil decisions used to map packed samples to raster lines.",
+      "reason": "Sync rendering currently uses the P64 inverse-raster interface; adjusted-width alternatives require validation.",
       "scope": "Inverse raster position for sync rendering.",
       "error": "A changed boundary selects a different raster line or sample offset.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
     "shaders/include/sys-yc3-pixel-render.inc": {
-      "reason": "Binary32 operations cannot preserve the exact frame-width multiply and ceil decisions used to map packed component samples to raster lines.",
+      "reason": "YC3 rendering currently uses the P64 inverse-raster interface; a pixel-width simplification is mapped but not integrated.",
       "scope": "Inverse raster position for the YC3 pixel consumer.",
       "error": "A changed boundary selects a different raster line or sample offset.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
     "shaders/legacy-noise-txrx-dsp.slang": {
-      "reason": "Binary32 narrowing of the transported frame width changes inverse raster boundaries on profile-derived inputs.",
+      "reason": "The existing DSP noise consumer forwards its adjusted width into the P64 raster interface.",
       "scope": "P64 width transport into the legacy DSP noise raster consumer.",
       "error": "A changed boundary selects a different raster line or sample offset.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
     "shaders/legacy-noise-txrx-pixel.slang": {
-      "reason": "Binary32 raster arithmetic cannot preserve the exact promoted profile width at line boundaries.",
+      "reason": "The existing pixel noise consumer forwards its scalar width into the P64 raster interface.",
       "scope": "P64 width forwarding into the legacy pixel noise raster consumer.",
       "error": "A changed boundary selects a different raster line or sample offset.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
     "shaders/legacy-sys-ybr-yc3-pixel.slang": {
-      "reason": "Binary32 raster arithmetic cannot preserve the exact promoted profile width at line boundaries.",
+      "reason": "The existing YC3 consumer forwards its scalar width into the P64 raster interface.",
       "scope": "P64 width forwarding into the legacy YC3 pixel raster consumer.",
       "error": "A changed boundary selects a different raster line or sample offset.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
     "shaders/noise-trace.slang": {
-      "reason": "Binary32 raster arithmetic cannot preserve the exact promoted profile width at line boundaries.",
+      "reason": "The existing noise trace forwards its scalar width into the P64 raster interface.",
       "scope": "P64 width forwarding into the noise trace raster consumer.",
       "error": "A changed boundary selects a different raster line or sample offset.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
     "shaders/noise-txrx-dsp.slang": {
-      "reason": "Binary32 narrowing of timing-texture width data changes inverse raster boundaries.",
+      "reason": "The existing DSP noise consumer promotes the timing texture's scalar width for the P64 raster interface.",
       "scope": "P64 width transport into the timing-driven DSP noise raster consumer.",
       "error": "A changed boundary selects a different raster line or sample offset.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
     "shaders/noise-txrx-iq.slang": {
-      "reason": "Binary32 narrowing of the transported IQ frame width changes inverse raster boundaries.",
+      "reason": "The existing IQ noise consumer forwards its adjusted width into the P64 raster interface.",
       "scope": "P64 width transport into the IQ noise raster consumer.",
       "error": "A changed boundary selects a different raster line or sample offset.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
     "shaders/noise-txrx-pixel.slang": {
-      "reason": "Binary32 raster arithmetic cannot preserve the exact promoted profile width at line boundaries.",
+      "reason": "The existing pixel noise consumer forwards its scalar width into the P64 raster interface.",
       "scope": "P64 width forwarding into the pixel noise raster consumer.",
       "error": "A changed boundary selects a different raster line or sample offset.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
     "shaders/sys-ybr-yc.slang": {
-      "reason": "Binary32 narrowing of the transported frame width can move component modulation across a raster boundary.",
+      "reason": "The existing component modulator forwards its adjusted width into the P64 raster interface.",
       "scope": "P64 inverse raster position for system YBR/Y-C modulation.",
       "error": "A changed boundary selects a different raster line or sample offset.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
     "shaders/sys-ybr-yc3-pixel.slang": {
-      "reason": "Binary32 narrowing of timing frame width can move component modulation across a raster boundary.",
+      "reason": "The existing YC3 consumer forwards its scalar timing width into the P64 raster interface.",
       "scope": "P64 inverse raster position for timing-driven YC3 pixel rendering.",
       "error": "A changed boundary selects a different raster line or sample offset.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
     "shaders/sys-yc.slang": {
-      "reason": "Binary32 narrowing of the transported frame width can move component modulation across a raster boundary.",
+      "reason": "The existing YC modulator forwards its adjusted width into the P64 raster interface.",
       "scope": "P64 inverse raster position for system Y-C modulation.",
       "error": "A changed boundary selects a different raster line or sample offset.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"

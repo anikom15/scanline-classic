@@ -1,0 +1,33 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "generated-filter-taps.inc"
+#include "timing-send-read.inc"
+#include "display-cv-setup.inc"
+#include "display-yc-sharpen-setup.inc"
+#include "display-ybr-design.inc"
+
+layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
+layout(set = 0, binding = 1) uniform sampler2D Timing;
+layout(location = 0) out vec4 FragColor;
+
+struct TestConfig {
+    vec4 OutputSize;
+    float OriginalFPS;
+    float DISPLAY_BANDPASS_WIDTH;
+    float DECODER_SETUP;
+    float REGION_SELECT_525;
+    float REGION_SELECT_625;
+    float DISPLAY_CUTOFF_Y;
+    float DISPLAY_CUTOFF_BR;
+    float DISPLAY_STOPBAND_Y;
+    float DISPLAY_STOPBAND_BR;
+};
+
+void main()
+{
+    TestConfig config = TestConfig(vec4(8.0, 1.0, 0.0, 0.0), 59.94, 1.0, 0.0, 0.0, 0.0,
+        uintBitsToFloat(input_data.words[19]), uintBitsToFloat(input_data.words[20]),
+        uintBitsToFloat(input_data.words[21]), uintBitsToFloat(input_data.words[22]));
+    vec2 vTexCoord = vec2(gl_FragCoord.x / config.OutputSize.x, 0.0);
+@PRODUCTION_FRAGMENT_BODY@
+}

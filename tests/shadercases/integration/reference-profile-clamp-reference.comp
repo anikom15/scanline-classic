@@ -63,7 +63,7 @@ void main()
     vec2 clocks = reference_raster_line_range(pattern, span, line, double(state.base_width));
     vec2 previous_clocks = reference_raster_line_range(
         pattern, span, previous_line, double(state.base_width));
-    double width = contract_working_frame_width(mode, rate);
+    P64Width width = contract_working_frame_width_p64(mode, rate);
     vec2 window = clamp_sample_window(pattern, span, line, width, state.base_width,
         horizontal.x, horizontal.y);
     vec2 previous_window = clamp_sample_window(pattern, span, previous_line, width, state.base_width,

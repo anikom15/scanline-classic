@@ -86,15 +86,15 @@ layout(location = 0) in vec2 vTexCoord;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 layout(set = 0, binding = 2) uniform sampler2D Timing;
-layout(set = 0, binding = 3) uniform sampler2D DisplaySetup;
+layout(set = 0, binding = 3) uniform sampler2D DisplaySetupYC;
 
 void main()
 {
     vec2 timing_size = vec2(textureSize(Timing, 0));
-    vec2 setup_size = vec2(textureSize(DisplaySetup, 0));
+    vec2 setup_size = vec2(textureSize(DisplaySetupYC, 0));
     if (!timing_send_valid(Timing, timing_size)
-        || setup_size.x != 6.0 || setup_size.y != 1.0
-        || texelFetch(DisplaySetup, ivec2(0, 0), 0).x != 3.0) {
+        || setup_size.x != 8.0 || setup_size.y != 1.0
+        || texelFetch(DisplaySetupYC, ivec2(0, 0), 0).x != 4.0) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
@@ -119,10 +119,9 @@ void main()
     float correlation_threshold = 0.5;
     float comb_adjust_x = 0.0;
 #endif
-    vec4 decoder = texelFetch(DisplaySetup, ivec2(5, 0), 0);
-    vec4 receiver = texelFetch(DisplaySetup, ivec2(2, 0), 0);
+    vec4 decoder = texelFetch(DisplaySetupYC, ivec2(5, 0), 0);
+    vec4 receiver = texelFetch(DisplaySetupYC, ivec2(2, 0), 0);
     P64Width FrameWidthP64 = timing_send_working_width_p64(Timing);
-    double FrameWidth = frame_width_to_double(FrameWidthP64);
     if (any(isnan(decoder)) || any(isinf(decoder))
         || isnan(receiver.y) || isinf(receiver.y) || isnan(receiver.z) || isinf(receiver.z)
         || !p64_width_positive_finite(FrameWidthP64) || !(Fs > 0.0) || isinf(Fs)) {

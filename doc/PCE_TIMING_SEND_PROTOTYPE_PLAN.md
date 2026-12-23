@@ -102,7 +102,7 @@ assumed when the frontend does not expose a reliable mode signal.
 ## Performance comparison
 
 The prototype adds three draws and render targets: `Timing` (11 x 1),
-`SystemSetup` (3 x 1), and `DisplaySetup` (6 x 1). Their RGBA32F payloads
+`SystemSetup` (3 x 1), and `DisplaySetupYC` (8 x 1). Their RGBA32F payloads
 total 320 bytes before allocation and alignment overhead. The extra pass
 boundaries, resource dependencies and per-fragment texture reads and
 validation have GPU- and driver-dependent costs.
@@ -139,7 +139,7 @@ because its immediately preceding `Source` is the setup send.
 Proposed later topology:
 
 ```text
-Original -> Menu -> send-timing -> send-system-setup -> send-display-setup
+Original -> Menu -> send-timing -> send-system-setup -> send-display-setup-yc
   \                                      -> send-presentation-setup -> FrameH -> ... -> output
    \-------------------------------------------------------------------^
                                       timing/setup textures -> consumers
@@ -221,12 +221,13 @@ texture data.
 
 ### 3. Display setup and presentation filter
 
-The PC Engine composite prototype inserts `send-display-setup` immediately
+The PC Engine composite prototype inserts `send-display-setup-yc` immediately
 before `display-cv`. It reads `Timing` and display/region controls, and writes
-a 6 x 1 RGBA32F `DisplaySetup` texture (version 3): version/validity; composite Gaussian
+an 8 x 1 RGBA32F `DisplaySetupYC` texture (version 4): version/validity; composite Gaussian
 sigma and gain; chroma frequency, horizontal frequency, color-lock state and
 tap count; sharpener filter centers and sigmas; sharpener tap counts and gains;
-decoder phase, carrier frequency, PAL selection and resolved setup.
+decoder phase, carrier frequency, PAL selection and resolved setup; and YBR
+filter coefficients for luma and chroma.
 `display-cv` reads that payload and the `NoiseTxRx` and `Timing` aliases,
 while retaining texture-fit checks against the actual input and output sizes.
 Invalid filter gains or tap counts outside the generated cap produce the
@@ -236,7 +237,7 @@ non-prototype presets. Frame width, working geometry, and raster state are
 still read from `Timing` by the consumer.
 
 `display-yc-sharpen-amp` reads working geometry from `Timing` and color lock
-and filter design from `DisplaySetup`, while checking its own source and
+and filter design from `DisplaySetupYC`, while checking its own source and
 output allocation. The filter-design helper is shared with
 `legacy-display-yc-sharpen-amp`, which remains in non-prototype presets.
 The debug and crispy bypasses continue to apply display gain and bias.

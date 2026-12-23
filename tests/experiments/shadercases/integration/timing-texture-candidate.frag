@@ -16,7 +16,7 @@ void main()
     vec4 pattern = texelFetch(timing, ivec2(4, 0), 0);
     vec2 span_data = texelFetch(timing, ivec2(5, 0), 0).xy;
     vec2 exception_data = texelFetch(timing, ivec2(6, 0), 0).xy;
-    vec3 parts = texelFetch(timing, ivec2(8, 0), 0).xyz;
+    vec3 parts = vec3(timing_send_working_width(timing), 0.0, 0.0);
     uint line = input_data.words[13];
     uint sample_index = input_data.words[14];
     if (any(isnan(pattern)) || any(isinf(pattern)) || any(isnan(span_data)) || any(isinf(span_data))

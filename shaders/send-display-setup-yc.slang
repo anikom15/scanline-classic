@@ -1,6 +1,6 @@
 #version 450
 
-// Filename: send-display-setup.slang
+// Filename: send-display-setup-yc.slang
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-#pragma name DisplaySetup
+#pragma name DisplaySetupYC
 #pragma format R32G32B32A32_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
@@ -30,6 +30,7 @@
 #include "include/timing-send-read.inc"
 #include "include/display-cv-setup.inc"
 #include "include/display-yc-sharpen-setup.inc"
+#include "include/display-ybr-design.inc"
 
 #pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
 
@@ -41,6 +42,10 @@ layout(push_constant) uniform Push
     float DECODER_SETUP;
     float REGION_SELECT_525;
     float REGION_SELECT_625;
+    float DISPLAY_CUTOFF_Y;
+    float DISPLAY_CUTOFF_BR;
+    float DISPLAY_STOPBAND_Y;
+    float DISPLAY_STOPBAND_BR;
 #ifdef OPTION_DEBUG
     float DEBUG_PAL;
 #endif
@@ -84,7 +89,14 @@ void main()
     }
     int record = int(vTexCoord.x * config.OutputSize.x);
     if (record == 0) {
-        FragColor = vec4(3.0, 0.0, 0.0, 0.0);
+        FragColor = vec4(4.0, 0.0, 0.0, 0.0);
+        return;
+    }
+    if (record == 6 || record == 7) {
+        float cutoff = record == 6 ? config.DISPLAY_CUTOFF_Y : config.DISPLAY_CUTOFF_BR;
+        float stopband = record == 6 ? config.DISPLAY_STOPBAND_Y : config.DISPLAY_STOPBAND_BR;
+        KaiserFilter design = design_kaiser_filter(cutoff, stopband, geometry.z, 1.0);
+        FragColor = vec4(design.fc_norm, design.taps, design.beta, design.gain);
         return;
     }
     if (record == 3 || record == 4) {

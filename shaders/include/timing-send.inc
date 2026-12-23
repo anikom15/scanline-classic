@@ -16,17 +16,17 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #include "frameh-state.inc"
-#include "frame-width-transport.inc"
+#include "p64-width.inc"
 #include "timing-send-read.inc"
 
 #ifndef TIMING_SEND_INC
 #define TIMING_SEND_INC
 
-// Version 1014 uses three floating-point components for the working width.
+// Version 1015 carries scalar working/output widths and the output rate.
 vec4 timing_send_frameh_record(FrameHState state, vec2 sync_dimensions, ivec2 exception, int record)
 {
     if (record == 0)
-        return vec4(1014.0, float(state.mode), state.width, state.height);
+        return vec4(1015.0, float(state.mode), state.width, state.height);
     if (record == 1)
         return vec4(state.interlaced, state.field, state.clocks, state.factor);
     if (record == 2)
@@ -40,55 +40,15 @@ vec4 timing_send_frameh_record(FrameHState state, vec2 sync_dimensions, ivec2 ex
     return vec4(vec2(exception), 0.0, 0.0);
 }
 
-// Encodes a canonical frame width in the existing three-component RGBA32F representation.
-//
-// Parameters:
-//   - `width`: frame width in the supported canonical transport domain
-//
-// Returns: three packed width components and a zero fourth component
-vec4 timing_send_encode_width(P64Width width)
-{
-    return vec4(p64_width_pack(width), 0.0);
-}
-
-// Decodes the three-component RGBA32F representation into a frame width.
-//
-// Parameters:
-//   - `parts`: packed width in xyz; w is ignored
-//
-// Returns: decoded width in the supported canonical transport domain
-P64Width timing_send_decode_width(vec4 parts)
-{
-    return p64_width_unpack(parts.xyz);
-}
-
-// Binary64 compatibility adapter for encoding a frame width.
-vec4 timing_send_encode_double(double value)
-{
-    return timing_send_encode_width(frame_width_from_double(value));
-}
-
-// Binary64 compatibility adapter for decoding a frame width.
-double timing_send_decode_double(vec4 parts)
-{
-    return frame_width_to_double(timing_send_decode_width(parts));
-}
-
 // Reads the working width from timing texture record 8.
 //
 // Parameters:
-//   - `timing`: timing texture using the unchanged RGBA32F record layout
+//   - `timing`: version 1015 timing texture
 //
-// Returns: decoded working width in the supported canonical transport domain
+// Returns: the scalar working width promoted exactly to P64Width
 P64Width timing_send_working_width_p64(sampler2D timing)
 {
-    return timing_send_decode_width(texelFetch(timing, ivec2(8, 0), 0));
-}
-
-// Binary64 compatibility adapter for reading the working width.
-double timing_send_working_width(sampler2D timing)
-{
-    return frame_width_to_double(timing_send_working_width_p64(timing));
+    return p64_width_from_f32(timing_send_working_width(timing));
 }
 
 // The caller must first check timing_send_valid.

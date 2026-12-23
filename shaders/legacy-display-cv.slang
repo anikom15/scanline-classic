@@ -94,7 +94,7 @@ layout(location = 0) out vec2 vTexCoord;
 layout(location = 1) flat out vec2 FilterSigma;
 layout(location = 2) flat out vec2 FilterGain;
 layout(location = 3) flat out float ChromaFrequency;
-layout(location = 4) flat out vec3 FrameWidthParts;
+layout(location = 4) flat out float FrameWidth;
 layout(location = 6) flat out float DataLength;
 layout(location = 7) flat out float Taps;
 layout(location = 8) flat out float HorizontalFrequency;
@@ -113,8 +113,7 @@ void main()
         config.FIELD_ODD, vRasterPattern, vRasterExceptions);
 
     float fs = contract_working_sample_rate(TIMING_PROFILE_MODE, (DSP_SD_WORKING_FS / 1.0e6));
-    double FrameWidth = contract_working_frame_width(TIMING_PROFILE_MODE, (DSP_SD_WORKING_FS / 1.0e6));
-    FrameWidthParts = frame_width_pack(FrameWidth);
+    FrameWidth = contract_working_frame_width_f32(TIMING_PROFILE_MODE, (DSP_SD_WORKING_FS / 1.0e6));
     float FrameHeight = timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD, 59.94);
     DataLength = max(contract_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
         config.FrameCount, config.FIELD_ODD, FrameWidth, contract_data_length(FrameWidth, FrameHeight)), 1.0);
@@ -147,7 +146,7 @@ layout(location = 0) in vec2 vTexCoord;
 layout(location = 1) flat in vec2 FilterSigma;
 layout(location = 2) flat in vec2 FilterGain;
 layout(location = 3) flat in float ChromaFrequency;
-layout(location = 4) flat in vec3 FrameWidthParts;
+layout(location = 4) flat in float FrameWidth;
 layout(location = 6) flat in float DataLength;
 layout(location = 7) flat in float Taps;
 layout(location = 8) flat in float HorizontalFrequency;
@@ -238,7 +237,7 @@ void main()
     bool adaptive_comb = config.COLOR_FILTER_MODE >= 1.5;
 
     if (use_comb && ColorLock > 0.5 && ChromaFrequency > 0.0 && HorizontalFrequency > 0.0) {
-        P64Width FrameWidthP64 = p64_width_unpack(FrameWidthParts);
+        P64Width FrameWidthP64 = p64_width_from_f32(FrameWidth);
         vec2 raster = p64_raster_position(FrameWidthP64, vRasterPattern, vRasterExceptions, index);
         float previous_y = max(raster.y - 1.0, 0.0);
         vec2 previous_range = p64_raster_line_range(

@@ -107,7 +107,7 @@ layout(std140, set = 0, binding = 0) uniform UBO
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) flat out vec3 FrameWidthParts;
+layout(location = 1) flat out P64Width FrameWidth;
 layout(location = 3) flat out float DataLength;
 layout(location = 4) flat out float InitialSubcarrierPhaseFrac;
 layout(location = 5) flat out float Fs;
@@ -133,7 +133,7 @@ void main()
         FIELD_ODD, config.OriginalFPS, DEBUG_PAL_VALUE);
     SysYCFrame frame = sys_yc_frame(timingProfileMode, config.OriginalSize.xy,
         config.FrameCount, FIELD_ODD, config.PHASE_ZERO, false);
-    FrameWidthParts = frame_width_pack(frame.width);
+    FrameWidth = frame.width;
     DataLength = frame.data_length;
     StorageWidth = contract_pixel_packed_width(DataLength);
     TextureFits = contract_pixel_texture_fits(config.OutputSize.xy, DataLength, StorageWidth) ? 1.0 : 0.0;
@@ -147,7 +147,7 @@ void main()
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) flat in vec3 FrameWidthParts;
+layout(location = 1) flat in P64Width FrameWidth;
 layout(location = 3) flat in float DataLength;
 layout(location = 4) flat in float InitialSubcarrierPhaseFrac;
 layout(location = 5) flat in float Fs;
@@ -200,7 +200,7 @@ void main()
     vec3 component = fetch_input_sample(Source, config.OutputSize.xy, sample_index, storage_width, ceil(DataLength) - 1.0).rgb;
 
     vec2 raster = p64_raster_position(
-        p64_width_unpack(FrameWidthParts), vRasterPattern, vRasterExceptions, sample_index);
+        FrameWidth, vRasterPattern, vRasterExceptions, sample_index);
     vec2 yc = modulate_sys_component_yc(
         component, sample_index, raster.y, Fsc, Fs, InitialSubcarrierPhaseFrac,
         c_leakage, g_iq, p_iq, config.CV_DIFFERENTIAL_GAIN / 100.0,

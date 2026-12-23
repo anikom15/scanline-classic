@@ -232,9 +232,9 @@ def generated_beam_frame_include(candidate=False):
     if beam.count("BeamFrame beam_frame_from_timing(") != 1:
         raise ValueError("Unexpected beam-frame function")
     if candidate:
-        for old, new in (("double working_width", "vec4 working_width"),
-                         ("float(display_output_width(working_width))",
-                          "experiment_beam_output_width(working_width)")):
+        for old, new in (("float output_width, float active_top", "vec4 working_width, float active_top"),
+                         ("frame.output_width = output_width;",
+                          "frame.output_width = experiment_beam_output_width(working_width);")):
             if beam.count(old) != 1:
                 raise ValueError(f"Unexpected beam-frame expression: {old}")
             beam = beam.replace(old, new, 1)
@@ -276,9 +276,12 @@ def generated_frame_caller_fp32_include():
     """Extract unchanged FP32 helpers needed by the frame-caller experiment."""
     root = raster.ROOT / "shaders" / "include"
     sources = (
+        (vulkan_compute.generate_timing_include() / "p64-profile-data.inc",
+         ("vec4 timing_profile_sd_sample_geometry(",)),
         (vulkan_compute.generate_timing_include() / "timing-profiles.inc",
          ("float timing_profile_pixel_clock_hz(", "float timing_profile_subcarrier_hz(",
-          "float timing_profile_initial_phase(")),
+          "float timing_profile_initial_phase(", "float timing_profile_clocks_per_line(")),
+        (root / "p64-width.inc", ("vec2 p64_sample_geometry(",)),
         (root / "contract.inc", ("float contract_pixel_packed_width(", "float contract_fs_original(",
                                  "float contract_subcarrier_freq_hz(", "float contract_working_sample_rate(")),
         (root / "contract-storage.inc", ("bool contract_pixel_texture_fits(",)),

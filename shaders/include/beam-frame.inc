@@ -32,7 +32,7 @@ void beam_frame(int mode, vec4 original_size, vec4 source_size, uint frame_count
         : (aspect < 2.5) ? (5.0 / 4.0)
         : (16.0 / 10.0);
     OriginalFrameWidth = mode < 0 ? uintBitsToFloat(0x7fc00000u) : 1.0;
-    double FrameWidth = contract_output_frame_width(mode, working_fs, output_fs);
+    float FrameWidth = contract_output_frame_width_f32(mode, working_fs, output_fs);
     OriginalFrameHeight = contract_frame_height(mode, original_size.y, frame_count, field_odd);
     OriginalFullFrameHeight = contract_full_frame_height(mode, original_size.y, frame_count, field_odd);
     IsInterlaced = contract_is_interlaced(mode, original_size.y);
@@ -40,7 +40,7 @@ void beam_frame(int mode, vec4 original_size, vec4 source_size, uint frame_count
         OriginalFrameHeight = OriginalFullFrameHeight * 0.5;
     float presentation_height = (IsInterlaced > 0.5) ? OriginalFullFrameHeight : OriginalFrameHeight;
     float frame_scale = max(floor(source_size.y / max(presentation_height, 1.0)), 1.0);
-    OutputFrameWidth = float(FrameWidth);
+    OutputFrameWidth = FrameWidth;
     OutputFrameHeight = presentation_height * frame_scale;
     ActiveCenterOffset = vec2(0.0);
     if (mode > 0) {

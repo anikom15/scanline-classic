@@ -16,11 +16,7 @@ void main()
     float field = uintBitsToFloat(results.words[base + 3u]);
     vec2 texture_size = vec2(uintBitsToFloat(results.words[base + 4u]),
                              uintBitsToFloat(results.words[base + 5u]));
-    float rate = uintBitsToFloat(results.words[base + 6u]);
-    bool vga = results.words[base + 7u] != 0u;
-    uvec2 clock;
-    vec3 parts;
-    experiment_profile_width(mode, vga ? rate : 32.0, vga ? 0.0 : rate, !vga, clock, parts);
+    float width = uintBitsToFloat(results.words[base + 8u]);
     ExperimentGeometry geometry;
     if (!experiment_geometry_profile(mode, height, frame, field, geometry)) {
         results.words[base + 7u] = 0xffffffffu;
@@ -33,7 +29,7 @@ void main()
     for (uint line = 0u; line < lines; ++line) {
         uint clocks = experiment_geometry_clock_start(line + 1u, geometry)
             - experiment_geometry_clock_start(line, geometry);
-        precise float product = float(clocks) * parts.x;
+        precise float product = float(clocks) * width;
         precise float quotient = product / float(geometry.nominal);
         precise float threshold = texture_size.x * float(geometry.nominal);
         if (!(texture_size.x >= ceil(quotient)))

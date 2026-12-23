@@ -143,7 +143,7 @@ void main()
     int timingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
 
     float fs = contract_working_sample_rate(TIMING_PROFILE_MODE, (DSP_SD_WORKING_FS / 1.0e6));
-    double FrameWidth = contract_working_frame_width(TIMING_PROFILE_MODE, (DSP_SD_WORKING_FS / 1.0e6));
+    float FrameWidth = contract_working_frame_width_f32(TIMING_PROFILE_MODE, (DSP_SD_WORKING_FS / 1.0e6));
     float FrameHeight = timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD, 59.94);
     DataLength = max(contract_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
         config.FrameCount, config.FIELD_ODD, FrameWidth, contract_data_length(FrameWidth, FrameHeight)), 1.0);

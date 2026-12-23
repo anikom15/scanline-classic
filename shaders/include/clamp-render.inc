@@ -26,7 +26,7 @@
 #define CLAMP_RENDER_INC
 
 struct ClampState {
-    vec3 width;
+    P64Width width;
     float base_width;
     float data_length;
     float packed_width;
@@ -131,7 +131,7 @@ bool clamp_reference(sampler2D source, vec2 source_size, float index,
     ClampState state, int mode, float source_width, uint frame, float horizontal_count,
     bool sync_measurement, out vec4 reference)
 {
-    P64Width width_p64 = p64_width_unpack(state.width);
+    P64Width width_p64 = state.width;
     vec2 raster = p64_raster_position(width_p64, state.pattern, state.exceptions, index);
     float line = raster.y;
     float previous_line = line > 0.0 ? line - 1.0 : 1.0;

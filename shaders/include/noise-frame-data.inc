@@ -22,8 +22,7 @@
 
 struct NoiseFrame
 {
-    double frame_width;
-    P64Width frame_width_p64;
+    P64Width frame_width;
     float data_length;
     float storage_width;
     float texture_fits;
