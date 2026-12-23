@@ -1,5 +1,6 @@
 """Tests for shader linting, formatting fixes, and layout calculations."""
 
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -9,6 +10,134 @@ from scripts import lint_shaders as lint
 
 class ShaderLintTests(unittest.TestCase):
     """Cover shader discovery, parsing, stage rules, and safe fixes."""
+
+    def check_pseudo64_registrations(self, files, catalog):
+        """Check a synthetic source tree against an in-memory catalog."""
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = Path(directory)
+            shader_root = workspace / "shaders"
+            for relative_path, source in files.items():
+                path = shader_root / relative_path
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(source, encoding="utf-8")
+
+            registration_path = workspace / "config" / "pseudo64-registrations.json"
+            registration_path.parent.mkdir(parents=True)
+            if isinstance(catalog, str):
+                registration_path.write_text(catalog, encoding="utf-8")
+            else:
+                registration_path.write_text(json.dumps(catalog), encoding="utf-8")
+
+            issues = []
+            lint.check_pseudo64_registrations(shader_root, registration_path, issues)
+            return issues
+
+    @staticmethod
+    def registration(reason="FP32 changes this computation.", scope="Raster position."):
+        """Return valid metadata with optional fields omitted."""
+        return {"reason": reason, "scope": scope}
+
+    def test_pseudo64_registration_accepts_direct_slang_and_include_consumers(self):
+        """A direct P64 use in either production shader source needs metadata."""
+        files = {
+            "display.slang": "P64Real value;\n",
+            "include/raster.inc": "value = p64_width_to_f32(width);\n",
+        }
+        catalog = {
+            "version": 1,
+            "files": {
+                "display.slang": self.registration(),
+                "include/raster.inc": self.registration(scope="Raster boundary."),
+            },
+        }
+        self.assertEqual(self.check_pseudo64_registrations(files, catalog), [])
+
+    def test_pseudo64_registration_does_not_propagate_through_includes(self):
+        """Only the file with direct P64 use registers, not its includer."""
+        files = {
+            "display.slang": '#include "include/raster.inc"\n',
+            "include/raster.inc": "value = p64_raster_position(input);\n",
+        }
+        catalog = {
+            "version": 1,
+            "files": {"include/raster.inc": self.registration()},
+        }
+        self.assertEqual(self.check_pseudo64_registrations(files, catalog), [])
+
+    def test_pseudo64_registration_requires_direct_usage_and_ignores_comments(self):
+        """A missing direct-use record is reported, but commented names do not count."""
+        files = {
+            "include/consumer.inc": (
+                "// p64_comment_only()\n"
+                "/* P64Width ignored; */\n"
+                "P64Width width;\n"
+            ),
+        }
+        issues = self.check_pseudo64_registrations(files, {"version": 1, "files": {}})
+        self.assertTrue(any("missing registration" in issue.message for issue in issues))
+
+    def test_pseudo64_registration_validates_required_and_optional_metadata(self):
+        """Reason and scope are required; present optional fields must be strings."""
+        files = {"include/consumer.inc": "p64_width_to_f32(width);\n"}
+        catalog = {
+            "version": 1,
+            "files": {
+                "include/consumer.inc": {
+                    "reason": " ",
+                    "scope": "Raster position.",
+                    "error": 1,
+                    "reference": "doc/numerical-analysis.md",
+                }
+            },
+        }
+        issues = self.check_pseudo64_registrations(files, catalog)
+        self.assertTrue(any("reason" in issue.message for issue in issues))
+        self.assertTrue(any("error" in issue.message for issue in issues))
+
+    def test_pseudo64_registration_rejects_stale_and_nonproduction_paths(self):
+        """Records must point to current direct consumers inside the shader tree."""
+        files = {"include/current.inc": "float value;\n"}
+        catalog = {
+            "version": 1,
+            "files": {
+                "include/current.inc": self.registration(),
+                "../tests/test_shader.inc": self.registration(),
+            },
+        }
+        issues = self.check_pseudo64_registrations(files, catalog)
+        self.assertTrue(any("stale p64 registration" in issue.message.lower() for issue in issues))
+        self.assertTrue(any("outside production shader sources" in issue.message for issue in issues))
+
+    def test_pseudo64_registration_exempts_implementation_tests_and_tools(self):
+        """P64 implementation modules and files outside shaders need no records."""
+        files = {
+            "include/p64-real.inc": "P64Real p64_real_add(P64Real a, P64Real b);\n",
+            "include/p64-profile-data.inc": "#ifndef P64_PROFILE_DATA_INC\n#endif\n",
+            "include/ordinary.inc": "float value;\n",
+            "../tests/fixture.inc": "p64_test_reference(value);\n",
+            "../tools/probe.inc": "P64Real temporary;\n",
+        }
+        issues = self.check_pseudo64_registrations(files, {"version": 1, "files": {}})
+        self.assertEqual(issues, [])
+
+    def test_pseudo64_registration_reports_malformed_json(self):
+        """An unreadable registration catalog is a lint error."""
+        files = {}
+        issues = self.check_pseudo64_registrations(files, "{")
+        self.assertTrue(any("invalid json" in issue.message.lower() for issue in issues))
+
+    def test_pseudo64_registration_reports_missing_catalog(self):
+        """A missing catalog is not treated as an empty successful catalog."""
+        with tempfile.TemporaryDirectory() as directory:
+            shader_root = Path(directory) / "shaders"
+            shader_root.mkdir()
+            issues = []
+            lint.check_pseudo64_registrations(
+                shader_root,
+                Path(directory) / "missing.json",
+                issues,
+            )
+        self.assertTrue(any("Cannot read P64 registration catalog" in issue.message for issue in issues))
 
     def test_strip_comments_preserves_line_boundaries(self):
         """Multiline and single-line comments do not hide adjacent source."""

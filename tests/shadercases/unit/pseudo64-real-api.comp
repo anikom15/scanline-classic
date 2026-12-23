@@ -1,0 +1,24 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "p64-real.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 5u;
+    float input_value = uintBitsToFloat(results.words[base]);
+    P64Real value = p64_real_from_f32(input_value);
+    float round_trip = p64_real_to_f32(value);
+    results.words[base + 1u] = value.lo;
+    results.words[base + 2u] = value.hi;
+    results.words[base + 3u] = floatBitsToUint(round_trip);
+    results.words[base + 4u] = (p64_real_is_nan(value) ? 1u : 0u)
+        | (p64_real_is_inf(value) ? 2u : 0u)
+        | (p64_real_is_finite(value) ? 4u : 0u)
+        | (p64_real_is_zero(value) ? 8u : 0u);
+}

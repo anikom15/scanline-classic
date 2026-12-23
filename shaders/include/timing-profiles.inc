@@ -21,7 +21,8 @@
 #ifndef TIMING_PROFILES_INC
 #define TIMING_PROFILES_INC
 
-const ivec2 TIMING_RASTER_EXCEPTIONS[] = ivec2[](ivec2(0));
+// Timing-send consumers may replace entry zero within a shader invocation.
+ivec2 TIMING_RASTER_EXCEPTIONS[] = ivec2[](ivec2(0));
 
 float timing_profile_resolve_region_525(float region_override);
 float timing_profile_resolve_region_625(float region_override);
@@ -55,8 +56,6 @@ float timing_profile_v_freq(int mode, float height, uint frame_count, float fiel
 float timing_profile_full_frame_height(int mode, float height, float legacy);
 dvec4 timing_profile_field_clock_numerators(int mode);
 dvec4 timing_profile_field_clock_denominators(int mode);
-float timing_profile_storage_length(int mode, float height, uint frame_count, float field_odd,
-                                    double width, float legacy);
 dvec2 timing_profile_pixel_ratio(int mode);
 
 #endif  // TIMING_PROFILES_INC

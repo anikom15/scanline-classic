@@ -2,9 +2,31 @@
 #extension GL_GOOGLE_include_directive : require
 
 #include "timing-profiles.inc"
-#include "contract.inc"
+#include "p64-profile-data.inc"
 #include "frame-width-transport.inc"
 #include "raster-mapping.inc"
+#include "reference-raster-line-range.inc"
+
+double reference_working_frame_width(int mode, float dsp_working_fs)
+{
+    double width = double(timing_profile_clocks_per_line(mode));
+    double clock = timing_profile_pixel_clock_exact_hz(mode);
+    if (!(clock > 0.0lf))
+        return double(uintBitsToFloat(0x7fc00000u));
+    return dsp_working_fs > 0.0
+        ? max(1.0lf, width * double(dsp_working_fs * 1.0e6) / clock) : width;
+}
+
+double reference_output_frame_width(int mode, float dsp_working_fs, float dsp_output_fs)
+{
+    double width = double(timing_profile_clocks_per_line(mode));
+    double clock = timing_profile_pixel_clock_exact_hz(mode);
+    if (!(clock > 0.0lf))
+        return double(uintBitsToFloat(0x7fc00000u));
+    float requested = dsp_output_fs > 0.0 ? dsp_output_fs : dsp_working_fs;
+    return requested > 0.0
+        ? max(1.0lf, width * double(requested * 1.0e6) / clock) : width;
+}
 
 layout(local_size_x = 1) in;
 layout(set = 0, binding = 0, std430) buffer Results {
@@ -19,8 +41,8 @@ void main()
     float output_rate = uintBitsToFloat(results.words[base + 2u]);
     float line = uintBitsToFloat(results.words[base + 4u]);
     double width = results.words[base + 3u] == 0u
-        ? contract_working_frame_width(mode, working)
-        : contract_output_frame_width(mode, working, output_rate);
+        ? reference_working_frame_width(mode, working)
+        : reference_output_frame_width(mode, working, output_rate);
     vec3 parts = frame_width_pack(width);
     uvec2 width_bits = unpackDouble2x32(width);
     uvec2 clock_bits = unpackDouble2x32(timing_profile_pixel_clock_exact_hz(mode));
@@ -36,7 +58,8 @@ void main()
     float end = invalid;
     if (width >= 1.0lf && width <= 2147483648.0lf && line >= 0.0
         && ceil(double(line + 1.0) * width) < 16777216.0lf) {
-        vec2 range = raster_line_range(vec4(1.0), ivec2(-1, 0), line, frame_width_unpack(parts));
+        vec2 range = reference_raster_line_range(
+            vec4(1.0), ivec2(-1, 0), line, frame_width_unpack(parts));
         start = range.x;
         end = range.x + range.y;
     }

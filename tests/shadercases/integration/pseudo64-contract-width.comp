@@ -1,0 +1,26 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "timing-profiles.inc"
+#include "p64-profile-data.inc"
+#include "contract.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 6u;
+    int mode = int(results.words[base]);
+    float working_mhz = uintBitsToFloat(results.words[base + 1u]);
+    float output_mhz = uintBitsToFloat(results.words[base + 2u]);
+    bool use_output = results.words[base + 3u] != 0u;
+    double width = use_output
+        ? contract_output_frame_width(mode, working_mhz, output_mhz)
+        : contract_working_frame_width(mode, working_mhz);
+    uvec2 bits = unpackDouble2x32(width);
+    results.words[base + 4u] = bits.x;
+    results.words[base + 5u] = bits.y;
+}

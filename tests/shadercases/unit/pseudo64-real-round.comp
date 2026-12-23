@@ -1,0 +1,24 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "p64-real.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 10u;
+    P64Real value = p64_real_from_bits(results.words[base], results.words[base + 1u]);
+    P64Real floor_value = p64_real_floor(value);
+    P64Real ceil_value = p64_real_ceil(value);
+    P64Real fractional = p64_real_fract(value);
+    results.words[base + 4u] = floor_value.lo;
+    results.words[base + 5u] = floor_value.hi;
+    results.words[base + 6u] = ceil_value.lo;
+    results.words[base + 7u] = ceil_value.hi;
+    results.words[base + 8u] = fractional.lo;
+    results.words[base + 9u] = fractional.hi;
+}

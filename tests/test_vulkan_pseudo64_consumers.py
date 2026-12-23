@@ -590,21 +590,33 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
              width.generated_width_include(), geometry.generated_geometry_include()],
         )
         raster.require_no_fp64(candidate)
+        contract_candidate = vulkan_compute.compile_shader(
+            Path("integration") / "pseudo64-contract-storage.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"],
+        )
         actual, device = raster.dispatch_words(reference, words, 9)
         proposed, other = raster.dispatch_words(candidate, words, 9)
+        contract_values, contract_device = raster.dispatch_words(contract_candidate, words, 9)
         self.assertEqual(device, other)
+        self.assertEqual(device, contract_device)
         for index, case in enumerate(cases):
             mode, rate, height, frame_count, field_odd, legacy, nominal, field_clocks = case
             with self.subTest(mode=mode, height=raster.float_from_bits(height),
                               frame=frame_count, field=raster.float_from_bits(field_odd), rate=hex(rate)):
                 if mode == 0:
+                    self.assertEqual(contract_values[index * 9 + 8], actual[index * 9 + 8])
                     continue
                 candidate_value = raster.float_from_bits(proposed[index * 9 + 8])
                 reference_value = raster.float_from_bits(actual[index * 9 + 8])
+                contract_value = raster.float_from_bits(contract_values[index * 9 + 8])
                 self.assertEqual(
                     proposed[index * 9 + 8], actual[index * 9 + 8],
                     f"mode={mode} field_clocks={field_clocks} nominal={nominal} "
                     f"candidate={candidate_value} reference={reference_value}")
+                self.assertEqual(
+                    contract_values[index * 9 + 8], actual[index * 9 + 8],
+                    f"mode={mode} field_clocks={field_clocks} nominal={nominal} "
+                    f"contract={contract_value} reference={reference_value}")
 
     def test_real_preset_profile_storage_length(self):
         """Compare generated field allocation with exact and direct-FP32 controls."""
@@ -851,6 +863,54 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
             self.assertEqual(raster.float_from_bits(actual[index * 14 + 9]), expected)
             self.assertEqual([raster.float_from_bits(word) for word in actual[index * 14 + 10:index * 14 + 12]],
                              [0.0, 0.0])
+
+    def test_pseudo64_raster_line_range_matches_binary64(self):
+        """Preserve binary64 raster boundaries and float outputs with P64 widths."""
+        cases = []
+        patterns = (
+            ((3413.0, 3413.0, 3413.0, 263.0), (-1, 0), (0, 0),
+             (0.0, 1.0, 18.0, 258.0, 259.0, 260.0)),
+            ((3413.0, 3413.0, 3413.0, 263.0), (0, 1), (259, -4),
+             (257.0, 258.0, 259.0, 260.0)),
+            ((1364.0, 1365.0, 1364.0, 263.0), (0, 1), (18, 4),
+             (16.0, 17.0, 18.0, 19.0)),
+            ((1364.0, 1365.0, 1364.0, 263.0), (0, 0), (0, 0),
+             (0.0, 1.0, 100.0, 262.0)),
+            ((1364.0, 1365.0, 1364.0, 263.0), (-2, 1), (18, 4),
+             (17.0,)),
+        )
+        for width_value in (1.0, 1.5, 3413.125, float(2**31)):
+            for pattern, span, exception, lines in patterns:
+                cases.extend((width_value, pattern, span, line, exception) for line in lines)
+
+        words = []
+        for width_value, pattern, span, line, exception in cases:
+            width_bits = raster.double_bits(width_value)
+            words.extend((
+                width_bits & 0xFFFFFFFF, width_bits >> 32,
+                *(raster.float_bits(value) for value in pattern),
+                span[0] & 0xFFFFFFFF, span[1],
+                raster.float_bits(line),
+                exception[0], exception[1] & 0xFFFFFFFF,
+                0, 0,
+            ))
+
+        candidate = vulkan_compute.compile_shader(
+            Path("integration") / "pseudo64-raster-line-range.comp",
+            [raster.ROOT / "shaders" / "include"],
+        )
+        reference = vulkan_compute.compile_shader(
+            Path("integration") / "reference-pseudo64-raster-line-range.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"],
+        )
+        raster.require_no_fp64(candidate)
+        expected, device = raster.dispatch_words(reference, words, 13)
+        actual, other = raster.dispatch_words(candidate, words, 13)
+        self.assertEqual(device, other)
+        for index, case in enumerate(cases):
+            reference_range = expected[index * 13 + 11:index * 13 + 13]
+            candidate_range = actual[index * 13 + 11:index * 13 + 13]
+            self.assertEqual(candidate_range, reference_range, f"raster range mismatch: {case}")
 
     def test_preset_pixel_raster_boundaries(self):
         """Compare every realized pixel-domain line boundary to generated clocks."""
@@ -2006,17 +2066,25 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
             [raster.EXPERIMENT_SHADERCASES / "integration",
              width.generated_width_include(), geometry.generated_geometry_include()],
         )
+        production = vulkan_compute.compile_shader(
+            Path("integration") / "pseudo64-display-output-width.comp",
+            [raster.ROOT / "shaders" / "include"],
+        )
         raster.require_no_fp64(candidate)
         actual, device = raster.dispatch_words(reference, words, 4)
         proposed, other = raster.dispatch_words(candidate, words, 4)
+        produced, production_device = raster.dispatch_words(production, words, 4)
         self.assertIn("Vulkan GPU", device)
         self.assertEqual(device, other)
+        self.assertEqual(device, production_device)
         for index, bits in enumerate(widths):
             value = struct.unpack("<d", struct.pack("<Q", bits))[0]
             expected = raster.double_bits(max(1.0, value * 0.5))
             reference_bits = actual[index * 4 + 2] | actual[index * 4 + 3] << 32
             candidate_bits = proposed[index * 4 + 2] | proposed[index * 4 + 3] << 32
-            self.assertEqual((reference_bits, candidate_bits), (expected, expected),
+            production_bits = produced[index * 4 + 2] | produced[index * 4 + 3] << 32
+            self.assertEqual((reference_bits, candidate_bits, production_bits),
+                             (expected, expected, expected),
                              f"half-width input 0x{bits:016x}")
 
     def test_display_delta_priority_controls(self):

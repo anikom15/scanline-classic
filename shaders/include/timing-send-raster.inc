@@ -18,7 +18,6 @@
 #ifndef TIMING_SEND_RASTER_INC
 #define TIMING_SEND_RASTER_INC
 
-// The timing send carries at most one raster exception.
-ivec2 TIMING_RASTER_EXCEPTIONS[1];
+// The generated timing-profile exception table is writable per shader invocation.
 
 #endif  // TIMING_SEND_RASTER_INC

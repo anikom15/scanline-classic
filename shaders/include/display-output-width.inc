@@ -15,13 +15,34 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+#include "frame-width-transport.inc"
+
 #ifndef DISPLAY_OUTPUT_WIDTH_INC
 #define DISPLAY_OUTPUT_WIDTH_INC
 
+// Computes the fixed output width, exactly half the working width, with a minimum of one.
+//
+// Parameters:
+//   - `working_width`: exact software width
+//
+// Returns: max(1, working_width / 2), rounded according to the P64 width contract
+P64Width p64_display_component_output_width(P64Width working_width)
+{
+    return p64_width_half_min_one(working_width);
+}
+
+// Compatibility adapter for callers that still transport widths as binary64.
+//
+// Parameters:
+//   - `working_width`: binary64 width at a compatibility boundary
+//
+// Returns: the P64 output width re-encoded as binary64
+// Returns: the P64 output width re-encoded as binary64
 double display_component_output_width(double working_width)
 {
-    // The fixed 16 MHz output rate is exactly half the 32 MHz working rate.
-    return max(1.0lf, working_width * 0.5lf);
+    P64Width output_width = p64_display_component_output_width(
+        frame_width_from_double(working_width));
+    return frame_width_to_double(output_width);
 }
 
 #endif  // DISPLAY_OUTPUT_WIDTH_INC

@@ -44,6 +44,7 @@
 #include "include/frameh-state.inc"
 #include "include/timing-profiles.inc"
 #include "include/raster-mapping.inc"
+#include "include/p64-raster.inc"
 #include "include/timing-send.inc"
 
 #pragma parameter TIMING_SEND_ENABLE "Use timing send (prototype)" 0.0 0.0 1.0 1.0
@@ -180,7 +181,8 @@ bool sample_maps_to_active_time(
     float clock_factor = float(clock_factor_int);
     float active_left = ActivePlacement.x;
     if (ActivePlacement.w > 0.5) {
-        float line_width = raster_line_range(vRasterPattern, vRasterExceptions, line_index, FrameWidth).y;
+        float line_width = p64_raster_line_range(
+            p64_width_from_f32(FrameWidth), vRasterPattern, vRasterExceptions, line_index).y;
         active_left = timing_profile_active_left(TIMING_PROFILE_MODE, line_width, config.OriginalSize.x,
             clock_factor, active_left);
     }

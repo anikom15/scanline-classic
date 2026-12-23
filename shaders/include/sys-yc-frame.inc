@@ -40,7 +40,7 @@ SysYCFrame sys_yc_frame(int mode, vec2 original_size, uint frame_count,
     float working_fs = DSP_SD_WORKING_FS / 1.0e6;
     frame.width = pixel_domain ? contract_frame_width(mode) : contract_working_frame_width(mode, working_fs);
     float height = timing_profile_v_freq(mode, original_size.y, frame_count, field_odd, 59.94);
-    frame.data_length = max(timing_profile_storage_length(mode, original_size.y, frame_count,
+    frame.data_length = max(contract_profile_storage_length(mode, original_size.y, frame_count,
         field_odd, frame.width, contract_data_length(frame.width, height)), 1.0);
     frame.fs = pixel_domain ? contract_fs_original(mode) : contract_working_sample_rate(mode, working_fs);
     frame.fsc = contract_subcarrier_freq_hz(mode);

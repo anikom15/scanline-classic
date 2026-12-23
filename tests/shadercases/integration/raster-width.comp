@@ -4,6 +4,7 @@
 #include "timing-profiles.inc"
 #include "frame-width-transport.inc"
 #include "raster-mapping.inc"
+#include "p64-raster.inc"
 
 layout(local_size_x = 1) in;
 layout(set = 0, binding = 0, std430) buffer Results {
@@ -16,8 +17,10 @@ void main()
     double width = packDouble2x32(uvec2(results.words[base], results.words[base + 1u]));
     float line = uintBitsToFloat(results.words[base + 2u]);
     double restored = frame_width_unpack(frame_width_pack(width));
-    vec2 range = raster_line_range(vec4(1.0), ivec2(-1, 0), line, restored);
-    vec2 narrowed = raster_line_range(vec4(1.0), ivec2(-1, 0), line, double(float(width)));
+    vec2 range = p64_raster_line_range(
+        frame_width_from_double(restored), vec4(1.0), ivec2(-1, 0), line);
+    vec2 narrowed = p64_raster_line_range(
+        p64_width_from_f32(float(width)), vec4(1.0), ivec2(-1, 0), line);
     results.words[base + 3u] = floatBitsToUint(range.x);
     results.words[base + 4u] = floatBitsToUint(narrowed.x);
 }

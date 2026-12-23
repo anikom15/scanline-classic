@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-#include "display-output-width.inc"
+#include "reference-display-output-width.inc"
 
 layout(local_size_x = 1) in;
 layout(set = 0, binding = 0, std430) buffer Results {

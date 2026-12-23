@@ -103,10 +103,10 @@ void main()
         TIMING_RASTER_EXCEPTIONS[0] = timing_send_raster_exception(Timing);
         timing.exceptions.x = 0;
     }
-    double input_width = timing_send_working_width(Timing);
+    P64Width input_width_p64 = timing_send_working_width_p64(Timing);
     vec3 geometry = timing_send_working_geometry(Timing);
     float pixel_rate = timing_send_yc_signal(Timing).y;
-    if (!frame_width_positive_finite(input_width)
+    if (!p64_width_positive_finite(input_width_p64)
         || !(timing.width > 0.0) || isinf(timing.width)
         || !(timing.height > 0.0 && timing.height < 2147483648.0)
         || !(geometry.x >= 1.0 && geometry.x < 2147483648.0)
@@ -119,15 +119,17 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    double output_width = display_component_output_width(input_width);
+    P64Width output_width_p64 = p64_display_component_output_width(input_width_p64);
+    double input_width = frame_width_to_double(input_width_p64);
+    double output_width = frame_width_to_double(output_width_p64);
     float output_length = display_component_output_length(timing.height, timing.width,
-        output_width, timing.pattern, timing.exceptions);
+        output_width_p64, timing.pattern, timing.exceptions);
     if (!(output_length >= 1.0 && output_length < 2147483648.0)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
     float fits = contract_pixel_texture_fits(config.SourceSize.xy, geometry.x, geometry.y)
-        && display_component_presentation_fits(timing.height, timing.width, output_width,
+        && display_component_presentation_fits(timing.height, timing.width, output_width_p64,
             timing.pattern, timing.exceptions, config.OutputSize.xy) ? 1.0 : 0.0;
     KaiserFilter kfilty = yfilt;
     KaiserFilter kfiltc = cfilt;

@@ -145,7 +145,7 @@ void main()
     float fs = contract_working_sample_rate(TIMING_PROFILE_MODE, (DSP_SD_WORKING_FS / 1.0e6));
     double FrameWidth = contract_working_frame_width(TIMING_PROFILE_MODE, (DSP_SD_WORKING_FS / 1.0e6));
     float FrameHeight = timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD, 59.94);
-    DataLength = max(timing_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
+    DataLength = max(contract_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
         config.FrameCount, config.FIELD_ODD, FrameWidth, contract_data_length(FrameWidth, FrameHeight)), 1.0);
     StorageWidth = contract_pixel_packed_width(DataLength);
     TextureFits = contract_pixel_texture_fits(config.SourceSize.xy, DataLength, StorageWidth) &&

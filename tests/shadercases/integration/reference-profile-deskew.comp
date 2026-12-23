@@ -1,9 +1,11 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
+#include "p64-profile-data.inc"
 #include "timing-profiles.inc"
 #include "contract.inc"
-#include "display-output-width.inc"
+#include "reference-display-output-width.inc"
 #include "raster-mapping.inc"
+#include "reference-raster-line-range.inc"
 
 layout(local_size_x = 1) in;
 layout(set = 0, binding = 0, std430) buffer Results {
@@ -24,8 +26,8 @@ void main()
     vec4 pattern;
     ivec2 span;
     timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
-    vec2 clocks = raster_line_range(pattern, span, line, double(nominal));
-    vec2 samples = raster_line_range(pattern, span, line, output_width);
+    vec2 clocks = reference_raster_line_range(pattern, span, line, double(nominal));
+    vec2 samples = reference_raster_line_range(pattern, span, line, output_width);
     results.words[base + 6u] = uint(clocks.x);
     results.words[base + 7u] = uint(samples.x);
     results.words[base + 8u] = floatBitsToUint(contract_hsync_sample_offset(

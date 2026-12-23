@@ -158,6 +158,23 @@ class TimingGeneratorTests(unittest.TestCase):
         self.assertTrue(source)
         self.assertTrue(parts)
         self.assertTrue(all(name.endswith(".inc") and text for name, text in parts.items()))
+        self.assertNotIn(
+            "timing_profile_storage_length(", source,
+            "the combined generated timing source must not reintroduce FP64 storage arithmetic",
+        )
+        self.assertNotIn(
+            "timing_profile_storage_length(", parts["timing-profiles.inc"],
+            "the runtime timing include must not emit the retired storage function",
+        )
+        self.assertIn(
+            "ivec2 TIMING_RASTER_EXCEPTIONS[] = ivec2[](",
+            parts["timing-profiles.inc"],
+            "timing consumers need a writable invocation-local exception table",
+        )
+        self.assertNotIn(
+            "const ivec2 TIMING_RASTER_EXCEPTIONS",
+            parts["timing-profiles.inc"],
+        )
         with tempfile.TemporaryDirectory() as directory:
             timing.generate_timing_profiles(ROOT, directory)
             written = {path.name: path.read_text(encoding="utf-8") for path in Path(directory).iterdir()}
@@ -182,6 +199,22 @@ class TimingGeneratorTests(unittest.TestCase):
         override["clocks"] += 1
         with self.assertRaisesRegex(ValueError, "contradict field clocks"):
             timing.generate_source(data)
+
+    def test_storage_clock_sum_preserves_alternating_lines_and_overrides(self):
+        """Storage factors match the generated cumulative-clock expression."""
+        mode = {
+            "clocks_per_line": 10,
+            "line_clocks": {"odd": 10, "even": 8},
+            "field_lines": {
+                "progressive": {"even": 4, "odd": 5},
+                "interlaced": {"even": 4, "odd": 5},
+            },
+            "line_overrides": [
+                {"scan": "progressive", "field": "odd", "line": 3, "clocks": 12},
+                {"scan": "progressive", "field": "odd", "line": 5, "clocks": 11},
+            ],
+        }
+        self.assertEqual(timing._storage_clock_sum(mode, "progressive", "odd"), 49.0)
 
     def test_rational_clock_bounds_and_bool_rejection(self):
         """Field clocks preserve exact ratios and enforce shader precision bounds."""

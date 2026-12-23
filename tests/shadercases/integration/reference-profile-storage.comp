@@ -1,7 +1,9 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
+#include "p64-profile-data.inc"
 #include "timing-profiles.inc"
 #include "contract.inc"
+#include "reference-profile-storage.inc"
 
 layout(local_size_x = 1) in;
 layout(set = 0, binding = 0, std430) buffer Results {
@@ -19,7 +21,7 @@ void main()
     float legacy = uintBitsToFloat(results.words[base + 5u]);
     double width = contract_working_frame_width(mode, working);
     float uniform_length = contract_data_length(width, height);
-    float length = timing_profile_storage_length(
+    float length = reference_profile_storage_length(
         mode, height, frame_count, field_odd, width, uniform_length);
     results.words[base + 8u] = floatBitsToUint(max(length, 1.0));
 }

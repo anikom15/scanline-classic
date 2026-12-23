@@ -43,6 +43,7 @@
 #include "include/timing-send.inc"
 #include "include/timing-send-raster.inc"
 #include "include/raster-mapping.inc"
+#include "include/p64-raster.inc"
 
 #pragma parameter DEBUG_DISPLAY_SVIDEO_DEMOD_HEADER " —— Debug Display S-Video Demodulator —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_SVIDEO_DEMOD_BYPASS "Bypass display S-Video stage" 0.0 0.0 1.0 1.0
@@ -119,10 +120,11 @@ void main()
 #endif
     vec4 decoder = texelFetch(DisplaySetup, ivec2(5, 0), 0);
     vec4 receiver = texelFetch(DisplaySetup, ivec2(2, 0), 0);
-    double FrameWidth = timing_send_working_width(Timing);
+    P64Width FrameWidthP64 = timing_send_working_width_p64(Timing);
+    double FrameWidth = frame_width_to_double(FrameWidthP64);
     if (any(isnan(decoder)) || any(isinf(decoder))
         || isnan(receiver.y) || isinf(receiver.y) || isnan(receiver.z) || isinf(receiver.z)
-        || !frame_width_positive_finite(FrameWidth) || !(Fs > 0.0) || isinf(Fs)) {
+        || !p64_width_positive_finite(FrameWidthP64) || !(Fs > 0.0) || isinf(Fs)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
@@ -179,7 +181,8 @@ void main()
         && Fsc > 0.0 && Fs > 0.0 && HorizontalFrequency > 0.0) {
         float phase_inc_per_sample = 2.0 * PI * Fsc / Fs;
         float previous_y = max(raster.y - 1.0, 0.0);
-        vec2 previous_range = raster_line_range(timing.pattern, exceptions, previous_y, FrameWidth);
+        vec2 previous_range = p64_raster_line_range(
+            FrameWidthP64, timing.pattern, exceptions, previous_y);
         float system_phase_shift = comb_system_phase_shift(Fsc, HorizontalFrequency);
         if (exceptions.x >= 0)
             system_phase_shift = comb_system_phase_shift(Fsc, Fs / previous_range.y);

@@ -1,6 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 
+#include "p64-profile-data.inc"
 #include "timing-profiles.inc"
 #include "common.inc"
 #include "contract.inc"
@@ -11,6 +12,8 @@
 #include "noise-trace.inc"
 #include "famicom-phase-test.inc"
 #include "raster-mapping.inc"
+#include "p64-raster.inc"
+#include "reference-raster-line-range.inc"
 #include "demod-phase-test.inc"
 #include "pseudo64-profile-raster.inc"
 
@@ -26,9 +29,13 @@ void main()
     FrameHState state = timing_send_read_frameh(timing, vec2(textureSize(timing, 0)), fallback);
     if (input_data.words[12] == 4u) {
         float line = float(input_data.words[13]);
-        double width = display_component_output_width(timing_send_working_width(timing));
-        vec2 clocks = raster_line_range(state.pattern, state.exceptions, line, double(state.clocks));
-        vec2 samples = raster_line_range(state.pattern, state.exceptions, line, width);
+        P64Width working_width = timing_send_working_width_p64(timing);
+        P64Width display_width = p64_display_component_output_width(working_width);
+        double width = frame_width_to_double(display_width);
+        vec2 clocks = p64_raster_line_range(
+            p64_width_from_f32(state.clocks), state.pattern, state.exceptions, line);
+        vec2 samples = p64_raster_line_range(
+            frame_width_from_double(width), state.pattern, state.exceptions, line);
         result = vec4(contract_hsync_sample_offset(clocks.x, state.clocks, width, samples.x),
                       clocks.x, samples.x, 1.0);
         return;
@@ -48,7 +55,8 @@ void main()
         uvec2 position = is_uniform ? experiment_geometry_uniform_position(bits, sample_index)
                                  : experiment_geometry_position(bits, geometry, sample_index);
         double width = timing_send_working_width(timing);
-        vec2 reference_range = raster_line_range(state.pattern, state.exceptions, float(line), width);
+        vec2 reference_range = reference_raster_line_range(
+            state.pattern, state.exceptions, float(line), width);
         vec2 reference_position = raster_position(state.pattern, state.exceptions, float(sample_index), width);
         if (record == 0)
             result = vec4(float(start), float(end), vec2(position));

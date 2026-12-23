@@ -15,6 +15,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+#include "contract.inc"
+
 #ifndef FRAMEH_STATE_INC
 #define FRAMEH_STATE_INC
 
@@ -65,7 +67,7 @@ FrameHState frameh_legacy_state(int mode, vec2 original_size,
     state.full_height = contract_full_frame_height(mode, original_size.y, frame_count, field_odd);
     state.interlaced = contract_is_interlaced(mode, original_size.y);
     state.field = contract_field_parity(mode, frame_count, field_odd);
-    state.data_length = timing_profile_storage_length(mode, original_size.y, frame_count,
+    state.data_length = contract_profile_storage_length(mode, original_size.y, frame_count,
         field_odd, state.width, ceil(contract_data_length(state.width, state.height)));
     state.packed_width = contract_pixel_packed_width(state.data_length);
     state.texture_fits = 1.0;

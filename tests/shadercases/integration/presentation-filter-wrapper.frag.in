@@ -1,0 +1,32 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "p64-profile-data.inc"
+#include "timing-profiles.inc"
+#include "timing-presentation.inc"
+#include "generated-filter-taps.inc"
+@CANDIDATE_INCLUDES@
+#include "presentation-frame.inc"
+layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
+layout(set = 0, binding = 1) uniform sampler2D Source;
+layout(location = 0) out vec4 result;
+float word_float(uint index) { return uintBitsToFloat(input_data.words[index]); }
+void main()
+{
+    uint record = uint(gl_FragCoord.y) * 11u + uint(gl_FragCoord.x);
+    uint base = 44u + record * 20u;
+    vec4 original_size = vec4(word_float(base + 1u), word_float(base + 2u), 0.0, 0.0);
+    vec4 source_size = vec4(vec2(textureSize(Source, 0)), 0.0, 0.0);
+    vec4 output_size = vec4(word_float(base + 10u), word_float(base + 11u), 0.0, 0.0);
+    int mode = timing_profile_select(word_float(base), original_size.xy, word_float(base + 3u),
+        word_float(base + 4u), word_float(base + 5u), word_float(base + 6u));
+    uint frame = input_data.words[base + 7u];
+    float field = word_float(base + 8u);
+    float output_rate = word_float(base + 9u);
+    vec2 pixel = vec2(word_float(base + 12u), word_float(base + 13u));
+    float frame_height, input_length, output_length, packed_width, fits, base_width;
+    float deskew, carry, factor;
+    double input_width, output_width;
+    vec4 pattern;
+    ivec2 exceptions;
+@FILTER_CALLS@
+}

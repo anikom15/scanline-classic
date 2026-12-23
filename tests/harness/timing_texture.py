@@ -85,7 +85,7 @@ def compile_producer():
     body = fragment.split("void main()\n{\n", 1)[1].rsplit("\n}", 1)[0]
     prefix = "\n".join(line for line in prefix.splitlines() if not line.startswith("#pragma "))
     prefix = prefix.replace("#version 450", '#version 450\n#extension GL_GOOGLE_include_directive : require\n'
-                            '#include "timing-profiles.inc"', 1)
+                            '#include "p64-profile-data.inc"\n#include "timing-profiles.inc"', 1)
     generated = (
         prefix + "\nstruct Push\n" + push + "};\n"
         '#include "pseudo64-profile-width.inc"\n#include "pseudo64-profile-phase.inc"\n'

@@ -9,9 +9,9 @@ priority and acceptance obligations planned for post-migration follow-up.
 Work on a gap may be pulled into migration when it prevents a
 behavior-preserving replacement.
 The [Pseudo64 API implementation plan](PSEUDO64_API_IMPLEMENTATION_PLAN.md)
-is finalized; the next step is implementation and migration. Stages 5 and 6
-are post-migration work. This sequencing does not certify a candidate or
-imply a production rewrite has occurred.
+is being implemented; see its migration progress and remaining metrics for the
+current status. Stages 5 and 6 remain post-migration work. This sequencing does
+not certify a candidate or imply full evaluation acceptance.
 
 A positive full-evaluation recommendation still requires the following
 criteria. Until then, retain the conditional decision, identify the affected

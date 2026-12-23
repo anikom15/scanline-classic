@@ -34,7 +34,7 @@ NoiseFrame noise_frame(int mode, vec2 original_size, vec2 source_size, vec2 outp
     frame.frame_width = frame_width;
     float frame_height = timing_profile_v_freq(mode, original_size.y, frame_count, field_odd, 59.94);
     float nominal_data_length = ceil(contract_data_length(frame_width, frame_height));
-    frame.data_length = max(timing_profile_storage_length(mode, original_size.y,
+    frame.data_length = max(contract_profile_storage_length(mode, original_size.y,
         frame_count, field_odd, frame_width, nominal_data_length), 1.0);
     if (iq_domain) {
         frame.data_length = ceil(frame.data_length * (DSP_SD_IQ_WORKING_FS / DSP_SD_WORKING_FS));

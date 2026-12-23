@@ -1,8 +1,10 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
+#include "p64-profile-data.inc"
 #include "timing-profiles.inc"
 #include "contract.inc"
 #include "clamp-render.inc"
+#include "reference-raster-line-range.inc"
 
 layout(local_size_x = 1) in;
 layout(set = 0, binding = 0, std430) buffer Results {
@@ -58,8 +60,9 @@ void main()
         vertical_sync, mode == 0, sync_measurement);
     vec2 horizontal_previous = clamp_horizontal_window(sync, min(previous_left, porch_end),
         maximum_porch, guard, previous_vertical_sync, mode == 0, sync_measurement);
-    vec2 clocks = raster_line_range(pattern, span, line, double(state.base_width));
-    vec2 previous_clocks = raster_line_range(pattern, span, previous_line, double(state.base_width));
+    vec2 clocks = reference_raster_line_range(pattern, span, line, double(state.base_width));
+    vec2 previous_clocks = reference_raster_line_range(
+        pattern, span, previous_line, double(state.base_width));
     double width = contract_working_frame_width(mode, rate);
     vec2 window = clamp_sample_window(pattern, span, line, width, state.base_width,
         horizontal.x, horizontal.y);

@@ -94,23 +94,24 @@ def generate_timing_include():
     hasher = hashlib.sha256(sys.version.encode())
     digest_files(hasher, [generator, profiles])
     directory = CACHE / f"timing-{hasher.hexdigest()}"
-    output = directory / "timing-profiles.inc"
     spec = importlib.util.spec_from_file_location("vulkan_timing_generator", generator)
     if spec is None or spec.loader is None:
         raise RuntimeError(f"Cannot load timing generator: {generator}")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     _, sources = module.generate_source_parts(json.loads(profiles.read_text(encoding="utf-8")))
-    generated = sources[output.name].encode("utf-8")
-    if not output.is_file():
-        CACHE.mkdir(parents=True, exist_ok=True)
-        directory.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix="timing-", dir=CACHE) as temporary:
-            temporary_output = Path(temporary) / output.name
-            temporary_output.write_bytes(generated)
-            publish(temporary_output, output)
-    if output.read_bytes() != generated:
-        raise RuntimeError(f"Cached timing include is invalid: {output}")
+    CACHE.mkdir(parents=True, exist_ok=True)
+    directory.mkdir(parents=True, exist_ok=True)
+    for name, text in sources.items():
+        output = directory / name
+        generated = text.encode("utf-8")
+        if not output.is_file():
+            with tempfile.TemporaryDirectory(prefix="timing-", dir=CACHE) as temporary:
+                temporary_output = Path(temporary) / name
+                temporary_output.write_bytes(generated)
+                publish(temporary_output, output)
+        if output.read_bytes() != generated:
+            raise RuntimeError(f"Cached timing include is invalid: {output}")
     return directory
 
 

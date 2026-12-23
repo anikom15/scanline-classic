@@ -1,0 +1,19 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "display-output-width.inc"
+#include "timing-send.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 4u;
+    P64Width width = P64Width(results.words[base], results.words[base + 1u]);
+    P64Width output_width = p64_display_component_output_width(width);
+    P64Width decoded_width = timing_send_decode_width(timing_send_encode_width(output_width));
+    results.words[base + 2u] = decoded_width.lo;
+    results.words[base + 3u] = decoded_width.hi;
+}

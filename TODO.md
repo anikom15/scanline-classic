@@ -8,6 +8,10 @@ This document is not for the discussion of implementation details, nor is it a C
     [doc/p64/PSEUDO64_API_IMPLEMENTATION_PLAN.md](doc/p64/PSEUDO64_API_IMPLEMENTATION_PLAN.md)
   * See doc/p64 for the evaluation, operation mapping and acceptance evidence
 
+## Embedded Source Refactoring
+
+  * Whenever source code is encountered inside string literals, refactor it into maintained source files and have tools/tests load or include those files. Apply this to existing code encountered during other work as well as new work; do not introduce new embedded source.
+
 ## Contract Fetch Migration
 
   * Define contract fetch API for standardized access to send textures

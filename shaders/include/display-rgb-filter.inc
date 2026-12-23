@@ -24,6 +24,7 @@
 #include "timing-profiles.inc"
 #include "timing-presentation.inc"
 #include "raster-mapping.inc"
+#include "p64-raster.inc"
 
 #ifndef DISPLAY_RGB_FILTER_INC
 #define DISPLAY_RGB_FILTER_INC
@@ -61,14 +62,14 @@ void display_rgb_frame(int mode, vec4 original_size, vec4 source_size, vec4 outp
     OutputFrameWidth = contract_output_frame_width(mode, working_fs, output_fs);
     if (vga)
         OutputFrameWidth = contract_working_frame_width(mode, output_fs);
-    InputDataLength = max(timing_profile_storage_length(mode, original_size.y,
+    InputDataLength = max(contract_profile_storage_length(mode, original_size.y,
         frame_count, field_odd, InputFrameWidth,
         contract_data_length(InputFrameWidth, OutputFrameHeight)), 1.0);
     InputPackedWidth = contract_pixel_packed_width(InputDataLength);
     InputTextureFits = contract_pixel_texture_fits(source_size.xy, InputDataLength, InputPackedWidth) &&
         timing_profile_presentation_fits(mode, original_size.y, frame_count,
             field_odd, OutputFrameWidth, BaseFrameWidth, OutputFrameHeight, output_size.xy) ? 1.0 : 0.0;
-    OutputDataLength = max(timing_profile_storage_length(mode, original_size.y,
+    OutputDataLength = max(contract_profile_storage_length(mode, original_size.y,
         frame_count, field_odd, OutputFrameWidth,
         contract_data_length(OutputFrameWidth, OutputFrameHeight)), 1.0);
 
@@ -111,8 +112,10 @@ vec4 display_rgb_sample(
     float output_x = float(output_x_i);
     float output_y = float(output_y_i);
 
-    vec2 line_range = raster_line_range(vRasterPattern, vRasterExceptions, output_y, OutputFrameWidth);
-    vec2 clock_range = raster_line_range(vRasterPattern, vRasterExceptions, output_y, double(BaseFrameWidthOut));
+    vec2 line_range = p64_raster_line_range(
+        frame_width_from_double(OutputFrameWidth), vRasterPattern, vRasterExceptions, output_y);
+    vec2 clock_range = p64_raster_line_range(
+        p64_width_from_f32(BaseFrameWidthOut), vRasterPattern, vRasterExceptions, output_y);
     double line_width = double(clock_range.y) * OutputFrameWidth / double(BaseFrameWidthOut);
     if (double(output_x) >= ceil(line_width) || output_y >= OutputFrameHeight) {
         return vec4(0.0);

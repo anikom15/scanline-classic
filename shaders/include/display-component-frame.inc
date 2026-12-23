@@ -49,14 +49,14 @@ void display_component_frame(
     InputFrameWidth = contract_working_frame_width(mode, (DSP_SD_WORKING_FS / 1.0e6));
     OutputFrameWidth = contract_output_frame_width(mode, (DSP_SD_WORKING_FS / 1.0e6), (DSP_SD_OUTPUT_FS / 1.0e6));
 
-    InputDataLength = max(timing_profile_storage_length(mode, original_size.y,
+    InputDataLength = max(contract_profile_storage_length(mode, original_size.y,
         frame_count, field_odd, InputFrameWidth,
         contract_data_length(InputFrameWidth, OutputFrameHeight)), 1.0);
     InputPackedWidth = contract_pixel_packed_width(InputDataLength);
     InputTextureFits = contract_pixel_texture_fits(source_size.xy, InputDataLength, InputPackedWidth) &&
         timing_profile_presentation_fits(mode, original_size.y, frame_count,
             field_odd, OutputFrameWidth, BaseFrameWidthOut, OutputFrameHeight, output_size.xy) ? 1.0 : 0.0;
-    OutputDataLength = max(timing_profile_storage_length(mode, original_size.y,
+    OutputDataLength = max(contract_profile_storage_length(mode, original_size.y,
         frame_count, field_odd, OutputFrameWidth,
         contract_data_length(OutputFrameWidth, OutputFrameHeight)), 1.0);
     float Delta = float(OutputFrameWidth / max(InputFrameWidth, 1.0lf));

@@ -88,11 +88,12 @@ void main()
             config.FIELD_ODD, config.OriginalFPS, 0.0);
         FragColor = vec4(yc.phase, yc.fs, yc.fsc, pal);
     } else if (record == 8 || record == 9) {
-        double width = contract_working_frame_width(vFrameH.mode, DSP_SD_WORKING_FS / 1.0e6);
+        P64Width width = contract_working_frame_width_p64(
+            vFrameH.mode, DSP_SD_WORKING_FS / 1.0e6);
         if (record == 8) {
-            FragColor = timing_send_encode_double(width);
+            FragColor = timing_send_encode_width(width);
         } else {
-            float length = max(timing_profile_storage_length(vFrameH.mode, config.OriginalSize.y,
+            float length = max(contract_profile_storage_length(vFrameH.mode, config.OriginalSize.y,
                 config.FrameCount, config.FIELD_ODD, width, contract_data_length(width, vFrameH.height)), 1.0);
             FragColor = vec4(length, contract_pixel_packed_width(length),
                 contract_working_sample_rate(vFrameH.mode, DSP_SD_WORKING_FS / 1.0e6),

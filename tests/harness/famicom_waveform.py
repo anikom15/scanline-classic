@@ -79,7 +79,8 @@ def waveform_source(candidate, physical_source=False):
         includes = [raster.EXPERIMENT_SHADERCASES / "integration", phase.generated_profile_include(),
                     width.generated_width_include(), geometry.generated_geometry_include()]
     else:
-        header += '#include "timing-profiles.inc"\n#include "famicom-raster.inc"\n#include "signal-standard.inc"\n'
+        header += '#include "p64-profile-data.inc"\n#include "timing-profiles.inc"\n'
+        header += '#include "famicom-raster.inc"\n#include "signal-standard.inc"\n'
         setup = """            FamicomRaster state = famicom_raster_state(vTimingProfileMode, config.OriginalSize.xy,
             fits != 0u ? vec2(1024.0) : vec2(1.0), config.OutputSize.xy, frame, field);
     float FrameWidth = state.frame_width;

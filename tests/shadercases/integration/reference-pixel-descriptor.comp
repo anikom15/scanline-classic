@@ -3,6 +3,7 @@
 #include "timing-profiles.inc"
 #include "contract.inc"
 #include "raster-mapping.inc"
+#include "reference-raster-line-range.inc"
 
 layout(local_size_x = 1) in;
 layout(set = 0, binding = 0, std430) buffer Results {
@@ -22,7 +23,7 @@ void main()
     ivec2 span;
     timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
     vec2 position = raster_position(pattern, span, sample_index, double(width));
-    vec2 range = raster_line_range(pattern, span, position.y, double(width));
+    vec2 range = reference_raster_line_range(pattern, span, position.y, double(width));
     results.words[base + 5u] = floatBitsToUint(width);
     for (uint i = 0u; i < 4u; ++i)
         results.words[base + 6u + i] = floatBitsToUint(pattern[i]);

@@ -26,6 +26,7 @@
 #include "filter-taps.inc"
 #include "contract-storage.inc"
 #include "raster-mapping.inc"
+#include "p64-raster.inc"
 
 #ifndef DISPLAY_YBR_FILTER_INC
 #define DISPLAY_YBR_FILTER_INC
@@ -109,8 +110,10 @@ vec4 display_component_sample(
     float output_x = float(output_x_i);
     float output_y = float(output_y_i);
 
-    vec2 line_range = raster_line_range(vRasterPattern, vRasterExceptions, output_y, OutputFrameWidth);
-    vec2 clock_range = raster_line_range(vRasterPattern, vRasterExceptions, output_y, double(BaseFrameWidthOut));
+    vec2 line_range = p64_raster_line_range(
+        frame_width_from_double(OutputFrameWidth), vRasterPattern, vRasterExceptions, output_y);
+    vec2 clock_range = p64_raster_line_range(
+        p64_width_from_f32(BaseFrameWidthOut), vRasterPattern, vRasterExceptions, output_y);
     double line_width = double(clock_range.y) * OutputFrameWidth / double(BaseFrameWidthOut);
     if (double(output_x) >= ceil(line_width) || output_y >= OutputFrameHeight) {
         return vec4(0.0);

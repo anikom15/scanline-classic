@@ -1,0 +1,19 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "p64-real.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 6u;
+    P64Real left = p64_real_from_bits(results.words[base], results.words[base + 1u]);
+    P64Real right = p64_real_from_bits(results.words[base + 2u], results.words[base + 3u]);
+    P64Real quotient = p64_real_div(left, right);
+    results.words[base + 4u] = quotient.lo;
+    results.words[base + 5u] = quotient.hi;
+}

@@ -1,10 +1,11 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
+#include "p64-profile-data.inc"
 #include "timing-profiles.inc"
 #include "contract.inc"
 #include "timing-send.inc"
 #include "beam-render.inc"
-#include "display-output-width.inc"
+#include "reference-display-output-width.inc"
 #include "generated-beam-frame.inc"
 
 layout(local_size_x = 1) in;

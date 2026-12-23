@@ -91,10 +91,10 @@ void main()
 
 
     OutputFrameWidth = float(contract_working_frame_width(timingProfileMode, 0.0));
-    InputDataLength = max(timing_profile_storage_length(timingProfileMode, config.OriginalSize.y,
+    InputDataLength = max(contract_profile_storage_length(timingProfileMode, config.OriginalSize.y,
         config.FrameCount, config.FIELD_ODD, BaseFrameWidth,
         contract_data_length(BaseFrameWidth, InputFrameHeight)), 1.0);
-    OutputDataLength = max(timing_profile_storage_length(timingProfileMode, config.OriginalSize.y,
+    OutputDataLength = max(contract_profile_storage_length(timingProfileMode, config.OriginalSize.y,
         config.FrameCount, config.FIELD_ODD, OutputFrameWidth,
         contract_data_length(OutputFrameWidth, InputFrameHeight)), 1.0);
     InputPackedWidth = contract_pixel_packed_width(InputDataLength);

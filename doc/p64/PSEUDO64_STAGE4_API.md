@@ -2,11 +2,11 @@
 
 Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md) and [code-change map](PSEUDO64_STAGE4_MAPPING.md).
 
-### Proposed width contract API
+### Width contract API
 
-The following is a concrete, revisable shader-facing design, not an
-implemented API or an acceptance claim. Names are provisional; callers use
-the methods rather than depending on their implementation.
+The following stable shader-facing contracts guide the migration. Their
+implementation is in progress; implementation and focused tests do not by
+themselves constitute migration acceptance.
 
 | Method or type | Contract |
 | --- | --- |
@@ -37,8 +37,10 @@ classification. Optimized uniform and generated storage methods use the
 existing bounded product/ratio and ceiling candidates, falling back to these
 general operations when their bounds do not apply.
 Packing follows the original high conversion and separately rounded residual
-subtractions; unpacking performs the original two rounded additions. This
-fallback design is not yet implemented or GPU-validated.
+subtractions; unpacking performs the original two rounded additions. The
+general arithmetic fallback and current width, uniform-length and generated
+storage methods are implemented and GPU-tested; full caller-domain,
+cross-device and migration acceptance remain open.
 
 Current catalog widths at 0, 0.001, 16, 32 and 300 MHz are in
 `[1, 19285]`; rate selection is monotone between positive endpoints for each

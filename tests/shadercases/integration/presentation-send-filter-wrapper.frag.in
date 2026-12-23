@@ -1,0 +1,27 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#define FRAMEH_STATE_DATA_ONLY
+#include "p64-profile-data.inc"
+#include "generated-filter-taps.inc"
+#include "timing-send.inc"
+#include "display-component-timing.inc"
+#include "display-ybr-filter.inc"
+@EXPERIMENT_INCLUDES@
+layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
+layout(set = 0, binding = 1) uniform sampler2D Source;
+layout(location = 0) out vec4 FragColor;
+#define Timing Source
+struct TestConfig { vec4 SourceSize; vec4 OutputSize; float USER_MONOCHROME; };
+void main()
+{
+    uint record = uint(gl_FragCoord.y) * 11u + uint(gl_FragCoord.x);
+    uint base = 44u + record * 6u;
+    TestConfig config = TestConfig(vec4(vec2(textureSize(Source, 0)), 0.0, 0.0),
+                                   vec4(2048.0, 512.0, 0.0, 0.0), 0.0);
+    vec2 pixel = vec2(uintBitsToFloat(input_data.words[base]), uintBitsToFloat(input_data.words[base + 1u]));
+    KaiserFilter yfilt = design_kaiser_filter(uintBitsToFloat(input_data.words[base + 2u]),
+        uintBitsToFloat(input_data.words[base + 3u]), DSP_SD_WORKING_FS, 1.0);
+    KaiserFilter cfilt = design_kaiser_filter(uintBitsToFloat(input_data.words[base + 4u]),
+        uintBitsToFloat(input_data.words[base + 5u]), DSP_SD_WORKING_FS, 1.0);
+@PRODUCTION_FRAGMENT_BODY@
+}

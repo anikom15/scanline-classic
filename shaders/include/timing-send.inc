@@ -40,20 +40,55 @@ vec4 timing_send_frameh_record(FrameHState state, vec2 sync_dimensions, ivec2 ex
     return vec4(vec2(exception), 0.0, 0.0);
 }
 
-// Three binary32 components preserve valid binary64 frame widths in RGBA32F.
+// Encodes a canonical frame width in the existing three-component RGBA32F representation.
+//
+// Parameters:
+//   - `width`: frame width in the supported canonical transport domain
+//
+// Returns: three packed width components and a zero fourth component
+vec4 timing_send_encode_width(P64Width width)
+{
+    return vec4(p64_width_pack(width), 0.0);
+}
+
+// Decodes the three-component RGBA32F representation into a frame width.
+//
+// Parameters:
+//   - `parts`: packed width in xyz; w is ignored
+//
+// Returns: decoded width in the supported canonical transport domain
+P64Width timing_send_decode_width(vec4 parts)
+{
+    return p64_width_unpack(parts.xyz);
+}
+
+// Binary64 compatibility adapter for encoding a frame width.
 vec4 timing_send_encode_double(double value)
 {
-    return vec4(frame_width_pack(value), 0.0);
+    return timing_send_encode_width(frame_width_from_double(value));
 }
 
+// Binary64 compatibility adapter for decoding a frame width.
 double timing_send_decode_double(vec4 parts)
 {
-    return frame_width_unpack(parts.xyz);
+    return frame_width_to_double(timing_send_decode_width(parts));
 }
 
+// Reads the working width from timing texture record 8.
+//
+// Parameters:
+//   - `timing`: timing texture using the unchanged RGBA32F record layout
+//
+// Returns: decoded working width in the supported canonical transport domain
+P64Width timing_send_working_width_p64(sampler2D timing)
+{
+    return timing_send_decode_width(texelFetch(timing, ivec2(8, 0), 0));
+}
+
+// Binary64 compatibility adapter for reading the working width.
 double timing_send_working_width(sampler2D timing)
 {
-    return timing_send_decode_double(texelFetch(timing, ivec2(8, 0), 0));
+    return frame_width_to_double(timing_send_working_width_p64(timing));
 }
 
 // The caller must first check timing_send_valid.

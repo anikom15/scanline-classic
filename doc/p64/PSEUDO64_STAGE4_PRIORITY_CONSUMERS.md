@@ -127,7 +127,7 @@ numerical execution remain separate from this operation.
 
 Every current `contract_data_length` caller passes its result, sometimes
 through an additional `ceil`, only as the legacy argument to
-`timing_profile_storage_length`. Generated modes ignore that argument;
+`contract_profile_storage_length`. Generated modes ignore that argument;
 mode zero returns its binary32 ceiling. Mode-zero callers use the nominal
 858-clock width, a `contract_working_frame_width` result, or the latter's
 clamped half-width, with field height `59.94f`. The packaged VGA rate range

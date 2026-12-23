@@ -17,17 +17,53 @@
 
 #include "timing-send-raster.inc"
 #include "raster-mapping.inc"
+#include "p64-raster.inc"
 #include "display-output-width.inc"
 
 #ifndef DISPLAY_COMPONENT_TIMING_INC
 #define DISPLAY_COMPONENT_TIMING_INC
 
-float display_component_output_length(float height, float base_width, double width,
-    vec4 pattern, ivec2 exceptions)
+// Returns ceil(clocks * width / base_width) with each extended-precision operation rounded.
+//
+// Parameters:
+//   - `clocks`: exact binary32 clock count or the exact product of binary32 height and base width
+//   - `base_width`: binary32 nominal line width
+//   - `width`: output width represented by P64Width
+//
+// Returns: the exact binary64 ceiling before any caller-specific minimum
+P64Real display_component_scaled_ceil(P64Real clocks, float base_width, P64Width width)
 {
-    double clocks = exceptions.x == -1 ? double(height) * double(base_width)
-        : double(raster_clock_start(height, pattern, exceptions));
-    return max(float(ceil(clocks * width / double(base_width))), 1.0);
+    P64Real scaled = p64_real_mul(clocks, p64_width_to_real(width));
+    P64Real samples = p64_real_div(scaled, p64_real_from_f32(base_width));
+    return p64_real_ceil(samples);
+}
+
+// Computes the output storage length while retaining the typed output width.
+//
+// Parameters:
+//   - `height`: raster height
+//   - `base_width`: nominal binary32 clocks per line
+//   - `width`: output width represented by P64Width
+//   - `pattern`: odd/even/nominal clocks and line count
+//   - `exceptions`: raster exception span; x == -1 selects uniform geometry
+//
+// Returns: max(ceil(raster clocks * width / base width), 1), rounded to binary32
+float display_component_output_length(
+    float height, float base_width, P64Width width, vec4 pattern, ivec2 exceptions)
+{
+    P64Real clocks = exceptions.x == -1
+        ? p64_real_mul(p64_real_from_f32(height), p64_real_from_f32(base_width))
+        : p64_real_from_f32(raster_clock_start(height, pattern, exceptions));
+    float length = p64_real_to_f32(display_component_scaled_ceil(clocks, base_width, width));
+    return max(length, 1.0);
+}
+
+// Binary64 compatibility adapter for output storage length.
+float display_component_output_length(
+    float height, float base_width, double width, vec4 pattern, ivec2 exceptions)
+{
+    return display_component_output_length(
+        height, base_width, frame_width_from_double(width), pattern, exceptions);
 }
 
 float display_component_max_line_clocks(float height, float base_width, vec4 pattern, ivec2 exceptions)
@@ -54,21 +90,35 @@ float display_component_max_line_clocks(float height, float base_width, vec4 pat
         even_count > 0.0 ? pattern.y : 0.0));
 }
 
-bool display_component_presentation_fits(float height, float base_width, double width,
+bool display_component_presentation_fits(float height, float base_width, P64Width width,
     vec4 pattern, ivec2 exceptions, vec2 texture_size)
 {
-    if (!(width > 0.0lf) || !(base_width > 0.0) || !(height > 0.0)
+    if (!p64_width_positive(width) || !(base_width > 0.0) || !(height > 0.0)
         || !(texture_size.y >= ceil(height)))
         return false;
     float maximum = display_component_max_line_clocks(height, base_width, pattern, exceptions);
-    if (ceil(height) * maximum <= 16777216.0)
-        return double(texture_size.x) >= ceil(double(maximum) * width / double(base_width));
+    if (ceil(height) * maximum <= 16777216.0) {
+        P64Real required = display_component_scaled_ceil(
+            p64_real_from_f32(maximum), base_width, width);
+        return p64_real_le(required, p64_real_from_f32(texture_size.x));
+    }
     for (int line = 0; line < int(ceil(height)); ++line) {
-        vec2 range = raster_line_range(pattern, exceptions, float(line), double(base_width));
-        if (!(double(texture_size.x) >= ceil(double(range.y) * width / double(base_width))))
+        vec2 range = p64_raster_line_range(
+            p64_width_from_f32(base_width), pattern, exceptions, float(line));
+        P64Real required = display_component_scaled_ceil(
+            p64_real_from_f32(range.y), base_width, width);
+        if (!p64_real_le(required, p64_real_from_f32(texture_size.x)))
             return false;
     }
     return true;
+}
+
+// Binary64 compatibility adapter for the presentation-fit check.
+bool display_component_presentation_fits(float height, float base_width, double width,
+    vec4 pattern, ivec2 exceptions, vec2 texture_size)
+{
+    return display_component_presentation_fits(
+        height, base_width, frame_width_from_double(width), pattern, exceptions, texture_size);
 }
 
 #endif  // DISPLAY_COMPONENT_TIMING_INC

@@ -45,6 +45,7 @@
 #include "include/region-select.inc"
 #include "include/timing-profiles.inc"
 #include "include/raster-mapping.inc"
+#include "include/p64-raster.inc"
 #include "include/signal-standard.inc"
 
 #pragma parameter DEBUG_DISPLAY_SVIDEO_DEMOD_HEADER " —— Debug Display S-Video Demodulator —— " 0.0 0.0 0.0 0.0
@@ -149,7 +150,7 @@ void main()
 
     float FrameHeight = V_FREQ;
 
-    DataLength = max(timing_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
+    DataLength = max(contract_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
         config.FrameCount, FIELD_ODD, FrameWidth, contract_data_length(FrameWidth, FrameHeight)), 1.0);
     StorageWidth = contract_pixel_packed_width(DataLength);
     TextureFits = contract_pixel_texture_fits(config.OutputSize.xy, DataLength, StorageWidth) ? 1.0 : 0.0;
@@ -241,6 +242,7 @@ void main()
 
     // PAL V-axis alternation is applied after delay-line component separation.
     double FrameWidth = frame_width_unpack(FrameWidthParts);
+    P64Width FrameWidthP64 = p64_width_unpack(FrameWidthParts);
     vec2 raster = raster_position(vRasterPattern, vRasterExceptions, sample_index, FrameWidth);
     float decoder_pal = DecoderPal;
     float pal_v_sign = 1.0 - 2.0 * floor(mod(raster.y, 2.0)) * decoder_pal;
@@ -257,7 +259,8 @@ void main()
         Fsc > 0.0 && Fs > 0.0 && HorizontalFrequency > 0.0) {
         float phase_inc_per_sample = 2.0 * PI * Fsc / Fs;
         float previous_y = max(raster.y - 1.0, 0.0);
-        vec2 previous_range = raster_line_range(vRasterPattern, vRasterExceptions, previous_y, FrameWidth);
+        vec2 previous_range = p64_raster_line_range(
+            FrameWidthP64, vRasterPattern, vRasterExceptions, previous_y);
         float system_phase_shift = comb_system_phase_shift(Fsc, HorizontalFrequency);
         if (vRasterExceptions.x >= 0)
             system_phase_shift = comb_system_phase_shift(Fsc, Fs / previous_range.y);

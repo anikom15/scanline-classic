@@ -104,7 +104,7 @@ SyncState compute_sync_state()
 
     state.base_frame_width = contract_frame_width(TIMING_PROFILE_MODE);
     state.frame_height = contract_frame_height(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, FIELD_ODD);
-    state.data_length = timing_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
+    state.data_length = contract_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
         config.FrameCount, FIELD_ODD, state.base_frame_width,
         ceil(contract_data_length(state.base_frame_width, state.frame_height)));
     state.packed_width = contract_pixel_packed_width(state.data_length);

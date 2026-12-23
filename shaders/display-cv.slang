@@ -35,6 +35,7 @@
 #include "include/timing-send.inc"
 #include "include/timing-send-raster.inc"
 #include "include/raster-mapping.inc"
+#include "include/p64-raster.inc"
 #include "include/gaussian.inc"
 #include "include/bandpass.inc"
 #include "include/filter-taps.inc"
@@ -138,12 +139,13 @@ void main()
     }
     vec4 filter_design = texelFetch(DisplaySetup, ivec2(1, 0), 0);
     vec4 signal = texelFetch(DisplaySetup, ivec2(2, 0), 0);
-    double frame_width = timing_send_working_width(Timing);
+    P64Width frame_width_p64 = timing_send_working_width_p64(Timing);
+    double frame_width = frame_width_to_double(frame_width_p64);
     vec3 geometry = timing_send_working_geometry(Timing);
     float data_length = geometry.x;
     float storage_width = geometry.y;
     float taps = signal.w;
-    if (!frame_width_positive_finite(frame_width) || !(data_length >= 1.0)
+    if (!p64_width_positive_finite(frame_width_p64) || !(data_length >= 1.0)
         || data_length >= 2147483648.0 || isnan(data_length)
         || !(storage_width > 0.0) || isinf(storage_width)
         || !(taps >= 1.0 && taps <= float(DISPLAY_COMPOSITE_MAX_TAPS)) || floor(taps) != taps
@@ -190,7 +192,8 @@ void main()
     if (use_comb && signal.z > 0.5 && signal.x > 0.0 && signal.y > 0.0) {
         vec2 raster = raster_position(timing.pattern, exceptions, index, frame_width);
         float previous_y = max(raster.y - 1.0, 0.0);
-        vec2 previous_range = raster_line_range(timing.pattern, exceptions, previous_y, frame_width);
+        vec2 previous_range = p64_raster_line_range(
+            frame_width_p64, timing.pattern, exceptions, previous_y);
         float subcarrier_frequency = signal.x / (2.0 * PI);
         float system_phase_shift = comb_system_phase_shift(subcarrier_frequency, signal.y);
         if (exceptions.x >= 0)

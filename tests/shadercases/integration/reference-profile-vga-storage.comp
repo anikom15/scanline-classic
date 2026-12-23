@@ -1,7 +1,9 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
+#include "p64-profile-data.inc"
 #include "timing-profiles.inc"
 #include "contract.inc"
+#include "reference-profile-storage.inc"
 
 layout(local_size_x = 1) in;
 layout(set = 0, binding = 0, std430) buffer Results {
@@ -21,10 +23,10 @@ void main()
     double input_width = contract_working_frame_width(mode, working);
     double output_width = contract_working_frame_width(mode, output_rate);
     float field_height = timing_profile_v_freq(mode, height, frame_count, field_odd, 59.94);
-    float input_length = max(timing_profile_storage_length(
+    float input_length = max(reference_profile_storage_length(
         mode, height, frame_count, field_odd, input_width,
         contract_data_length(input_width, field_height)), 1.0);
-    float output_length = max(timing_profile_storage_length(
+    float output_length = max(reference_profile_storage_length(
         mode, height, frame_count, field_odd, output_width,
         contract_data_length(output_width, field_height)), 1.0);
     results.words[base + 9u] = floatBitsToUint(input_length);

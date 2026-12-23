@@ -112,7 +112,7 @@ NoiseDACState compute_noise_state(int timingProfileMode)
 
     state.frame_width = contract_frame_width(TIMING_PROFILE_MODE);
     state.frame_height = V_FREQ;
-    state.data_length = max(timing_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
+    state.data_length = max(contract_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
         config.FrameCount, config.FIELD_ODD, state.frame_width,
         ceil(contract_data_length(state.frame_width, state.frame_height))), 1.0);
     state.packed_width = contract_pixel_packed_width(state.data_length);

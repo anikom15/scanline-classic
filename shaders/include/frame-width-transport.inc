@@ -15,30 +15,65 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+#include "p64-width.inc"
+
 #ifndef FRAME_WIDTH_TRANSPORT_INC
 #define FRAME_WIDTH_TRANSPORT_INC
 
-// Compare against the binary64 maximum without a double isinf intrinsic.
+// Converts a binary64 transport value into its P64 width representation.
+//
+// Parameters:
+//   - `width`: binary64 width at a compatibility boundary
+//
+// Returns: the identical low-first binary64 bits as a `P64Width`
+P64Width frame_width_from_double(double width)
+{
+    uvec2 bits = unpackDouble2x32(width);
+    return P64Width(bits.x, bits.y);
+}
+
+// Converts a P64 width to binary64 without performing floating-point arithmetic.
+//
+// Parameters:
+//   - `width`: exact P64 width
+//
+// Returns: the identical low-first binary64 bits as a shader `double`
+double frame_width_to_double(P64Width width)
+{
+    return packDouble2x32(uvec2(width.lo, width.hi));
+}
+
+// Tests positivity and finiteness using the software width predicate.
+//
+// Parameters:
+//   - `width`: binary64 width at a compatibility boundary
+//
+// Returns: true for positive finite widths, false for zero, negative or nonfinite values
 bool frame_width_positive_finite(double width)
 {
-    return width > 0.0lf && width <= 1.7976931348623157e308lf;
+    return p64_width_positive_finite(frame_width_from_double(width));
 }
 
-// Frame widths between 1 and 2^31 retain all binary64 bits in three floats.
+// Packs a width into the existing three-binary32 transport.
+//
+// Parameters:
+//   - `width`: binary64 width at a compatibility boundary
+//
+// Returns: high, middle and low parts in the original rounding order
 vec3 frame_width_pack(double width)
 {
-    float high = float(width);
-    if (isnan(high) || isinf(high))
-        return vec3(high, 0.0, 0.0);
-    precise double remainder = width - double(high);
-    float middle = float(remainder);
-    float low = float(remainder - double(middle));
-    return vec3(high, middle, low);
+    return p64_width_pack(frame_width_from_double(width));
 }
 
+// Unpacks the existing three-binary32 transport at a binary64 compatibility boundary.
+//
+// Parameters:
+//   - `parts`: high, middle and low components
+//
+// Returns: the original left-to-right sum represented as binary64
 double frame_width_unpack(vec3 parts)
 {
-    return (double(parts.x) + double(parts.y)) + double(parts.z);
+    return frame_width_to_double(p64_width_unpack(parts));
 }
 
 #endif  // FRAME_WIDTH_TRANSPORT_INC

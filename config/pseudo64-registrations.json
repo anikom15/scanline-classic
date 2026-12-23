@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "files": {
+    "shaders/include/display-output-width.inc": {
+      "reason": "Narrowing the working width to binary32 loses residual bits that affect the half-width output.",
+      "scope": "Fixed-rate half-width scaling and its minimum-one fallback.",
+      "error": "Width narrowing can change subsequent storage lengths and raster boundaries.",
+      "reference": "doc/p64/PSEUDO64_STAGE4_WIDTH_CONSUMERS.md"
+    },
+    "shaders/include/contract.inc": {
+      "reason": "Binary32 width scaling, storage arithmetic and field-clock division change documented profile results; preserve the separately rounded binary64 operations.",
+      "scope": "Working/output frame-width producers, uniform/profile storage lengths and generated profile subframe field-rate calculation.",
+      "error": "Changed widths or storage lengths alter allocation/raster decisions, while changed rates can cross field-rate gates.",
+      "reference": "doc/p64/PSEUDO64_STAGE4_API.md"
+    },
+    "shaders/include/frame-width-transport.inc": {
+      "reason": "A single binary32 width loses residual bits required for exact three-component transport and reconstruction.",
+      "scope": "Frame-width positivity validation, packing and unpacking.",
+      "error": "Rounding transport components changes raster boundaries and downstream sample lengths.",
+      "reference": "doc/p64/PSEUDO64_STAGE4_API.md"
+    },
+    "shaders/include/timing-send.inc": {
+      "reason": "Binary32 scalar conversion loses residual width bits needed to preserve a canonical frame width in the existing RGBA32F timing texture.",
+      "scope": "Typed encoding, decoding, and reading of timing-send width record 8.",
+      "error": "A changed width can alter downstream raster boundaries and sample lengths.",
+      "reference": "doc/p64/PSEUDO64_STAGE4_API.md"
+    },
+    "shaders/include/display-component-timing.inc": {
+      "reason": "Binary32 narrowing before the output-length and presentation-fit rounding steps can change storage and texture-boundary decisions.",
+      "scope": "Separately rounded width multiplication/division, ceiling, and texture-width comparison for display component presentation.",
+      "error": "A changed ceiling or fit decision alters allocation and can reject a texture that satisfies the established geometry.",
+      "reference": "doc/p64/PSEUDO64_STAGE4_MAPPING.md"
+    },
+    "shaders/display-cv.slang": {
+      "reason": "Binary32 rounding of profile widths can move raster boundaries across comb-filter scanlines.",
+      "scope": "Previous-line range selection for composite comb filtering.",
+      "error": "Changed line counts alter the adjacent-line sample used for comb reconstruction.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/display-yc-demod.slang": {
+      "reason": "Binary32 rounding of profile widths can move PAL delay boundaries across scanlines.",
+      "scope": "Previous-line range selection for PAL component demodulation.",
+      "error": "Changed line counts alter the delayed chroma sample and PAL phase reconstruction.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/legacy-display-cv.slang": {
+      "reason": "Binary32 rounding of transported profile widths can move comb-filter boundaries across scanlines.",
+      "scope": "Previous-line range selection for legacy composite comb filtering.",
+      "error": "Changed line counts alter the adjacent-line sample used for comb reconstruction.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/legacy-display-yc-demod.slang": {
+      "reason": "Binary32 rounding of transported profile widths can move PAL delay boundaries across scanlines.",
+      "scope": "Previous-line range selection for legacy PAL component demodulation.",
+      "error": "Changed line counts alter the delayed chroma sample and PAL phase reconstruction.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/frameh.slang": {
+      "reason": "Binary32 width multiplication can move a raster boundary and change the selected active-line width.",
+      "scope": "FrameH active-placement adjustment for line-specific raster geometry.",
+      "error": "Changed line widths shift active video placement.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/include/clamp-render.inc": {
+      "reason": "Binary32 width multiplication can change the stored sample range intersecting clamp clock intervals.",
+      "scope": "Clamp line widths and sample windows for current and previous raster lines.",
+      "error": "Changed boundaries select different clamp samples.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/include/display-rgb-filter.inc": {
+      "reason": "Binary32 rounding of profile widths can move packed raster boundaries across output lines.",
+      "scope": "Output-line and base-clock ranges used by RGB display filtering.",
+      "error": "Changed boundaries alter output coverage and horizontal sync alignment.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/include/display-ybr-filter.inc": {
+      "reason": "Binary32 rounding of profile widths can move packed raster boundaries across output lines.",
+      "scope": "Output-line and base-clock ranges used by component display filtering.",
+      "error": "Changed boundaries alter output coverage and horizontal sync alignment.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/include/famicom-raster.inc": {
+      "reason": "Binary32 width multiplication can change the selected active-line width for profile raster geometry.",
+      "scope": "Famicom active-placement adjustment for line-specific raster geometry.",
+      "error": "Changed line widths shift active video placement.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/send-timing.slang": {
+      "reason": "Binary32 scalar width arithmetic can change profile storage length and lose residual bits before timing-texture serialization.",
+      "scope": "P64 working-width production and storage-length calculation for timing-texture records 8 and 9.",
+      "error": "Changed width or stored length can alter downstream buffer geometry.",
+      "reference": "doc/p64/PSEUDO64_STAGE4_API.md"
+    },
+    "shaders/display-ybr-filter.slang": {
+      "reason": "Binary32 narrowing of the transported working width before fixed half-width scaling loses residual bits that affect output lengths and filter positions.",
+      "scope": "Typed working-width validation and fixed half-width output production before forwarding to the existing raster and filter interfaces.",
+      "error": "Changed widths can alter presentation fit, stored lengths, and filter sample positions.",
+      "reference": "doc/p64/PSEUDO64_STAGE4_MAPPING.md"
+    }
+  }
+}

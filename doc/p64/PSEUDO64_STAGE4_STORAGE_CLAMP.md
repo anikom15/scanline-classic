@@ -87,9 +87,10 @@ feeds the stage 2 width limbs through the existing bounded ceiling-ratio
 operation. It receives the independently derived field clock sum and nominal
 line width for the selected JSON profile/field; it does not receive a
 precomputed width or storage result. The
-[production reference](../../tests/shadercases/integration/reference-profile-storage.comp)
-calls `contract_working_frame_width` and
-`timing_profile_storage_length` directly.
+[test-only FP64 reference](../../tests/shadercases/integration/reference-profile-storage.comp)
+uses the generated exact storage factors for field selection and independently
+performs the binary64 product, division and ceiling. Production callers use
+`contract_profile_storage_length`.
 
 The paired Vulkan regression covers all generated profile modes at their
 JSON-defined progressive/interlaced field heights, including valid half-line

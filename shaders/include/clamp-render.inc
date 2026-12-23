@@ -18,6 +18,7 @@
 #include "common.inc"
 #include "dsp.inc"
 #include "raster-mapping.inc"
+#include "p64-raster.inc"
 #include "random.inc"
 #include "frame-width-transport.inc"
 
@@ -65,7 +66,8 @@ float clamp_active_left(ClampState state, int mode, float source_width, float li
 {
     float left = state.active_left;
     if (state.active_left_tracks_line > 0.5) {
-        float line_width = raster_line_range(state.pattern, state.exceptions, line, double(state.base_width)).y;
+        float line_width = p64_raster_line_range(
+            p64_width_from_f32(state.base_width), state.pattern, state.exceptions, line).y;
         left += line_width - state.base_width;
     }
     if (mode == 0) {
@@ -94,8 +96,10 @@ vec2 clamp_horizontal_window(float sync, float active_left, float maximum_porch,
 vec2 clamp_sample_window(vec4 pattern, ivec2 exceptions, float line, double width,
     float base_width, float first_clock, float end_clock)
 {
-    vec2 range = raster_line_range(pattern, exceptions, line, width);
-    vec2 clocks = raster_line_range(pattern, exceptions, line, double(base_width));
+    vec2 range = p64_raster_line_range(
+        frame_width_from_double(width), pattern, exceptions, line);
+    vec2 clocks = p64_raster_line_range(
+        p64_width_from_f32(base_width), pattern, exceptions, line);
     double start = double(clocks.x) * width / double(base_width);
     float first = max(range.x, float(ceil(start + double(first_clock) * width / double(base_width))));
     float end = min(range.x + range.y, float(ceil(start + double(end_clock) * width / double(base_width))));
@@ -138,8 +142,10 @@ bool clamp_reference(sampler2D source, vec2 source_size, float index,
         state.maximum_porch_clocks, state.guard_clocks, v_sync, mode == 0, sync_measurement);
     vec2 hp = clamp_horizontal_window(state.horizontal_sync, min(previous_left, state.horizontal_porch_end),
         state.maximum_porch_clocks, state.guard_clocks, previous_v_sync, mode == 0, sync_measurement);
-    vec2 h_clocks = raster_line_range(state.pattern, state.exceptions, line, double(state.base_width));
-    vec2 hp_clocks = raster_line_range(state.pattern, state.exceptions, previous_line, double(state.base_width));
+    vec2 h_clocks = p64_raster_line_range(
+        p64_width_from_f32(state.base_width), state.pattern, state.exceptions, line);
+    vec2 hp_clocks = p64_raster_line_range(
+        p64_width_from_f32(state.base_width), state.pattern, state.exceptions, previous_line);
     vec2 h_window = clamp_sample_window(state.pattern, state.exceptions, line, width,
         state.base_width, h.x, h.y);
     vec2 hp_window = clamp_sample_window(state.pattern, state.exceptions, previous_line, width,

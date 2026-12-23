@@ -3,6 +3,7 @@
 #include "timing-profiles.inc"
 #include "contract.inc"
 #include "raster-mapping.inc"
+#include "reference-raster-line-range.inc"
 
 layout(local_size_x = 1) in;
 layout(set = 0, binding = 0, std430) buffer Results {
@@ -21,7 +22,7 @@ void main()
     vec4 pattern;
     ivec2 span;
     timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
-    vec2 range = raster_line_range(pattern, span, line, width);
+    vec2 range = reference_raster_line_range(pattern, span, line, width);
     float start_clock = raster_clock_start(line, pattern, span);
     float end_clock = raster_clock_start(line + 1.0, pattern, span);
     precise float start_product = start_clock * float(width);

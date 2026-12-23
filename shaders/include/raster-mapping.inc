@@ -38,26 +38,6 @@ float raster_clock_start(float line, vec4 pattern, ivec2 exception_span)
     return clocks;
 }
 
-// line is zero-based, width is the packed frame width, and exception_span uses
-// raster_clock_start's encoding (-1 means no exceptions). Returns (sample start,
-// sample count); invalid negative spans return NaNs. Ceil-rounded boundaries keep
-// adjacent line ranges contiguous in the packed texture.
-vec2 raster_line_range(vec4 pattern, ivec2 exception_span, float line, double width)
-{
-    if (exception_span.x == -1) {
-        float start = float(ceil(double(line) * width));
-        float end = float(ceil(double(line + 1.0) * width));
-        return vec2(start, end - start);
-    }
-    if (exception_span.x < 0)
-        return vec2(uintBitsToFloat(0x7fc00000u));
-    float clock_start = raster_clock_start(line, pattern, exception_span);
-    float clock_end = raster_clock_start(line + 1.0, pattern, exception_span);
-    float start = float(ceil(double(clock_start) * width / double(pattern.z)));
-    float end = float(ceil(double(clock_end) * width / double(pattern.z)));
-    return vec2(start, end - start);
-}
-
 // sample_index is a packed frame sample coordinate; width and exception metadata
 // must match the layout used to pack that frame. Returns (offset within line,
 // zero-based line). Invalid negative spans return NaNs; optimized cases avoid a

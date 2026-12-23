@@ -44,12 +44,13 @@ from __future__ import annotations
 import argparse
 import contextlib
 import io
+import json
 import re
 import sys
 import tempfile
 from dataclasses import dataclass
 from functools import lru_cache
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 if __package__:
     from .generate_filter_taps import generate_filter_taps
@@ -62,7 +63,20 @@ else:
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SHADER_DIR = ROOT / "shaders"
 OPTIONS_SKELETON_PATH = ROOT / "config" / "options.skel.cfg"
+PSEUDO64_REGISTRATIONS_PATH = ROOT / "config" / "pseudo64-registrations.json"
 SHADER_EXTENSIONS = {".slang", ".inc"}
+PSEUDO64_API_SYMBOL_PATTERN = re.compile(
+    r"\b(?:P64(?:_[A-Z0-9_]+|[A-Za-z0-9_]+)|p64_[A-Za-z0-9_]+)\b"
+)
+PSEUDO64_IMPLEMENTATION_PATHS = frozenset({
+    "include/p64-real.inc",
+    "include/p64-width.inc",
+    "include/p64-profile.inc",
+    "include/p64-profile-data.inc",
+    "include/p64-raster.inc",
+    "include/p64-sampling.inc",
+    "include/p64-phase.inc",
+})
 
 CONTROL_PATTERN = re.compile(r"^\s*(if|for|while|switch)\b")
 ELSE_PATTERN = re.compile(r"^\s*else\b")
@@ -176,6 +190,207 @@ def iter_shader_files(root: Path) -> list[Path]:
     return sorted(
         path for path in root.rglob("*") if path.is_file() and path.suffix.lower() in SHADER_EXTENSIONS
     )
+
+
+def load_pseudo64_registrations(
+    path: Path,
+    issues: list[LintIssue],
+) -> dict[str, object] | None:
+    """Load the versioned direct-use catalog, reporting file and schema errors."""
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        issues.append(LintIssue(path=path, line=1, message=f"Cannot read P64 registration catalog: {exc}"))
+        return None
+
+    try:
+        catalog = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        issues.append(
+            LintIssue(
+                path=path,
+                line=exc.lineno,
+                message=f"Invalid JSON in P64 registration catalog: {exc.msg}",
+            )
+        )
+        return None
+
+    if not isinstance(catalog, dict):
+        issues.append(LintIssue(path=path, line=1, message="P64 registration catalog must be a JSON object"))
+        return None
+    if set(catalog) != {"version", "files"}:
+        issues.append(
+            LintIssue(
+                path=path,
+                line=1,
+                message="P64 registration catalog must contain only 'version' and 'files'",
+            )
+        )
+        return None
+    if type(catalog["version"]) is not int or catalog["version"] != 1:
+        issues.append(LintIssue(path=path, line=1, message="P64 registration catalog version must be 1"))
+        return None
+    if not isinstance(catalog["files"], dict):
+        issues.append(LintIssue(path=path, line=1, message="P64 registration catalog 'files' must be an object"))
+        return None
+    return catalog["files"]
+
+
+def check_pseudo64_registrations(
+    shader_root: Path,
+    registration_path: Path,
+    issues: list[LintIssue],
+) -> None:
+    """Require metadata for each direct P64 use in production shader sources.
+
+    Includes do not propagate registration requirements. API implementation
+    modules, test sources, tools, and generated build output are not consumers.
+    """
+    shader_root = shader_root.resolve()
+    registration_path = registration_path.resolve()
+    catalog_base = ROOT if shader_root == DEFAULT_SHADER_DIR.resolve() else shader_root
+    registrations = load_pseudo64_registrations(registration_path, issues)
+    if registrations is None:
+        return
+
+    source_paths: dict[str, Path] = {}
+    direct_users: set[str] = set()
+    for path in iter_shader_files(shader_root):
+        resolved_path = path.resolve()
+        try:
+            relative_to_root = resolved_path.relative_to(shader_root)
+            relative_to_catalog = resolved_path.relative_to(catalog_base)
+        except ValueError:
+            issues.append(
+                LintIssue(path=path, line=1, message="Shader source resolves outside production shader sources")
+            )
+            continue
+
+        relative_path = relative_to_root.as_posix()
+        source_key = relative_to_catalog.as_posix()
+        source_paths[source_key] = resolved_path
+        if relative_path in PSEUDO64_IMPLEMENTATION_PATHS:
+            continue
+
+        try:
+            source = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError) as exc:
+            issues.append(LintIssue(path=path, line=1, message=f"Cannot read shader source: {exc}"))
+            continue
+        source_without_comments = "\n".join(strip_comments_lines(source.splitlines()))
+        if PSEUDO64_API_SYMBOL_PATTERN.search(source_without_comments):
+            direct_users.add(source_key)
+
+    normalized_registrations: dict[str, object] = {}
+    for source_key, metadata in registrations.items():
+        if (
+            not isinstance(source_key, str)
+            or not source_key
+            or "\\" in source_key
+            or ":" in source_key
+            or PurePosixPath(source_key).is_absolute()
+            or PureWindowsPath(source_key).is_absolute()
+            or any(part in {".", ".."} for part in PurePosixPath(source_key).parts)
+            or PurePosixPath(source_key).as_posix() != source_key
+        ):
+            issues.append(
+                LintIssue(
+                    path=registration_path,
+                    line=1,
+                    message=f"Registration path {source_key!r} is outside production shader sources",
+                )
+            )
+            continue
+
+        registration_file = (catalog_base / Path(*PurePosixPath(source_key).parts)).resolve()
+        try:
+            registration_file.relative_to(shader_root)
+        except ValueError:
+            issues.append(
+                LintIssue(
+                    path=registration_path,
+                    line=1,
+                    message=f"Registration path {source_key!r} is outside production shader sources",
+                )
+            )
+            continue
+        if registration_file.suffix.lower() not in SHADER_EXTENSIONS:
+            issues.append(
+                LintIssue(
+                    path=registration_path,
+                    line=1,
+                    message=f"Registration path {source_key!r} is outside production shader sources",
+                )
+            )
+            continue
+        if source_key not in source_paths:
+            issues.append(
+                LintIssue(
+                    path=registration_path,
+                    line=1,
+                    message=f"Stale registration for missing shader source {source_key!r}",
+                )
+            )
+            continue
+
+        normalized_registrations[source_key] = metadata
+        if not isinstance(metadata, dict):
+            issues.append(
+                LintIssue(
+                    path=source_paths[source_key],
+                    line=1,
+                    message="P64 registration metadata must be an object",
+                )
+            )
+            continue
+        unknown_fields = set(metadata) - {"reason", "scope", "error", "reference"}
+        for field in sorted(unknown_fields):
+            issues.append(
+                LintIssue(
+                    path=source_paths[source_key],
+                    line=1,
+                    message=f"Unknown P64 registration field {field!r}",
+                )
+            )
+        for field in ("reason", "scope"):
+            if not isinstance(metadata.get(field), str) or not metadata[field].strip():
+                issues.append(
+                    LintIssue(
+                        path=source_paths[source_key],
+                        line=1,
+                        message=f"P64 registration field {field!r} must be a non-empty string",
+                    )
+                )
+        for field in ("error", "reference"):
+            if field in metadata and (
+                not isinstance(metadata[field], str) or not metadata[field].strip()
+            ):
+                issues.append(
+                    LintIssue(
+                        path=source_paths[source_key],
+                        line=1,
+                        message=f"Optional P64 registration field {field!r} must be a non-empty string",
+                    )
+                )
+
+    for source_key in sorted(direct_users):
+        if source_key not in normalized_registrations:
+            issues.append(
+                LintIssue(
+                    path=source_paths[source_key],
+                    line=1,
+                    message="Direct P64 use is missing registration metadata",
+                )
+            )
+    for source_key in sorted(normalized_registrations):
+        if source_key not in direct_users:
+            issues.append(
+                LintIssue(
+                    path=source_paths[source_key],
+                    line=1,
+                    message="Stale P64 registration: file has no direct P64 use",
+                )
+            )
 
 
 def strip_comments_lines(lines: list[str]) -> list[str]:
@@ -2394,11 +2609,13 @@ def main() -> int:
         return 2
 
     files = iter_shader_files(root)
-    if not files:
+    all_issues: list[LintIssue] = []
+    if root == DEFAULT_SHADER_DIR.resolve():
+        check_pseudo64_registrations(root, PSEUDO64_REGISTRATIONS_PATH, all_issues)
+    if not files and not all_issues:
         print(f"No shader files found under {root}")
         return 0
 
-    all_issues: list[LintIssue] = []
     changed_files = 0
     changed_paths: list[Path] = []
     for path in files:

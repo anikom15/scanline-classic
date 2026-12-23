@@ -1,0 +1,44 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+ivec2 TIMING_RASTER_EXCEPTIONS[1];
+#include "p64-raster.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+float raster_clock_start(float line, vec4 pattern, ivec2 exception_span)
+{
+    float pairs = floor(line * 0.5);
+    float clocks = pattern.x == pattern.y ? line * pattern.x
+        : pairs * (pattern.x + pattern.y) + (line - pairs * 2.0) * pattern.x;
+    for (int i = 0; i < exception_span.y; ++i) {
+        ivec2 exception = TIMING_RASTER_EXCEPTIONS[exception_span.x + i];
+        if (line >= float(exception.x))
+            clocks += float(exception.y);
+    }
+    return clocks;
+}
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 13u;
+    P64Width width = P64Width(results.words[base], results.words[base + 1u]);
+    vec4 pattern = vec4(
+        uintBitsToFloat(results.words[base + 2u]),
+        uintBitsToFloat(results.words[base + 3u]),
+        uintBitsToFloat(results.words[base + 4u]),
+        uintBitsToFloat(results.words[base + 5u]));
+    ivec2 exception_span = ivec2(
+        floatBitsToInt(uintBitsToFloat(results.words[base + 6u])),
+        floatBitsToInt(uintBitsToFloat(results.words[base + 7u])));
+    float line = uintBitsToFloat(results.words[base + 8u]);
+    TIMING_RASTER_EXCEPTIONS[0] = ivec2(
+        floatBitsToInt(uintBitsToFloat(results.words[base + 9u])),
+        floatBitsToInt(uintBitsToFloat(results.words[base + 10u])));
+    vec2 range = p64_raster_line_range(width, pattern, exception_span, line);
+    results.words[base + 11u] = floatBitsToUint(range.x);
+    results.words[base + 12u] = floatBitsToUint(range.y);
+}

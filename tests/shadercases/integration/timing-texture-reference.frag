@@ -6,6 +6,7 @@
 #include "timing-send.inc"
 #include "timing-send-raster.inc"
 #include "raster-mapping.inc"
+#include "reference-raster-line-range.inc"
 
 layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
 layout(set = 0, binding = 1) uniform sampler2D timing;
@@ -27,7 +28,7 @@ void main()
     }
     float line = float(input_data.words[13]);
     float sample_index = float(input_data.words[14]);
-    vec2 range = raster_line_range(state.pattern, state.exceptions, line, width);
+    vec2 range = reference_raster_line_range(state.pattern, state.exceptions, line, width);
     vec2 position = raster_position(state.pattern, state.exceptions, sample_index, width);
     result = vec4(range.x, range.x + range.y, position);
 }

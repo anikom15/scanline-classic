@@ -43,6 +43,7 @@
 #include "include/region-select.inc"
 #include "include/timing-profiles.inc"
 #include "include/raster-mapping.inc"
+#include "include/p64-raster.inc"
 
 #define TIMING_PROFILE_MODE timingProfileMode
 
@@ -115,7 +116,7 @@ void main()
     double FrameWidth = contract_working_frame_width(TIMING_PROFILE_MODE, (DSP_SD_WORKING_FS / 1.0e6));
     FrameWidthParts = frame_width_pack(FrameWidth);
     float FrameHeight = timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD, 59.94);
-    DataLength = max(timing_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
+    DataLength = max(contract_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
         config.FrameCount, config.FIELD_ODD, FrameWidth, contract_data_length(FrameWidth, FrameHeight)), 1.0);
     StorageWidth = contract_pixel_packed_width(DataLength);
     TextureFits = contract_pixel_texture_fits(config.SourceSize.xy, DataLength, StorageWidth) &&
@@ -238,9 +239,11 @@ void main()
 
     if (use_comb && ColorLock > 0.5 && ChromaFrequency > 0.0 && HorizontalFrequency > 0.0) {
         double FrameWidth = frame_width_unpack(FrameWidthParts);
+        P64Width FrameWidthP64 = p64_width_unpack(FrameWidthParts);
         vec2 raster = raster_position(vRasterPattern, vRasterExceptions, index, FrameWidth);
         float previous_y = max(raster.y - 1.0, 0.0);
-        vec2 previous_range = raster_line_range(vRasterPattern, vRasterExceptions, previous_y, FrameWidth);
+        vec2 previous_range = p64_raster_line_range(
+            FrameWidthP64, vRasterPattern, vRasterExceptions, previous_y);
         float subcarrier_frequency = ChromaFrequency / (2.0 * PI);
         float system_phase_shift = comb_system_phase_shift(
             subcarrier_frequency, HorizontalFrequency);

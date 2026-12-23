@@ -1,0 +1,31 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+#include "raster-mapping.inc"
+#include "reference-raster-line-range.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 13u;
+    double width = packDouble2x32(uvec2(results.words[base], results.words[base + 1u]));
+    vec4 pattern = vec4(
+        uintBitsToFloat(results.words[base + 2u]),
+        uintBitsToFloat(results.words[base + 3u]),
+        uintBitsToFloat(results.words[base + 4u]),
+        uintBitsToFloat(results.words[base + 5u]));
+    ivec2 exception_span = ivec2(
+        floatBitsToInt(uintBitsToFloat(results.words[base + 6u])),
+        floatBitsToInt(uintBitsToFloat(results.words[base + 7u])));
+    float line = uintBitsToFloat(results.words[base + 8u]);
+    TIMING_RASTER_EXCEPTIONS[0] = ivec2(
+        floatBitsToInt(uintBitsToFloat(results.words[base + 9u])),
+        floatBitsToInt(uintBitsToFloat(results.words[base + 10u])));
+    vec2 range = reference_raster_line_range(pattern, exception_span, line, width);
+    results.words[base + 11u] = floatBitsToUint(range.x);
+    results.words[base + 12u] = floatBitsToUint(range.y);
+}
