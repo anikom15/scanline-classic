@@ -4,10 +4,10 @@ This reference preserves stage 2 findings from the [evaluation plan](PSEUDO64_EV
 
 ## Implementation feedback
 
-The test-only [width procedure](../tests/experiments/shadercases/integration/pseudo64-profile-width.inc)
+The test-only [width procedure](../../tests/experiments/shadercases/integration/pseudo64-profile-width.inc)
 now derives working and output widths from a JSON-derived GPU catalog and
 passes the resulting components directly to the uniform raster candidate.
-The [experiment](../tests/experiments/harness/pseudo64_width_experiment.py) compares it
+The [experiment](../../tests/experiments/harness/pseudo64_width_experiment.py) compares it
 with the actual generated profile, FP64 contract, transport pack/unpack, and
 uniform raster procedures. Its independent model uses the physical JSON clock,
 the separately rounded production clock, and the binary32 rate conversion.

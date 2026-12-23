@@ -3,7 +3,7 @@
 This reference preserves the scope, implementation approach, and findings for
 stage 1 of the [evaluation plan](PSEUDO64_EVALUATION_PLAN.md). Detailed
 measurements and reproduction commands are in the
-[compatibility report](RETROARCH_NIGHTLY_COMPATIBILITY.md#generated-profile-phase-experiment).
+[compatibility report](../RETROARCH_NIGHTLY_COMPATIBILITY.md#generated-profile-phase-experiment).
 
 ## Scope and implementation
 
@@ -85,8 +85,8 @@ legacy results for enormous offsets where FP64 arithmetic loses phase.
   Windows D3D12 RetroArch probes; see the
   [stage 4 compiler matrix](PSEUDO64_STAGE4_COMPILATION.md#candidate-compiler-matrix).
   The production carrier endpoint fix has not been compiled by those probes.
-  Measure real-pass cost and worst-case loop behavior before migration;
-  existing timestamps are isolated compute dispatches.
+  Generalize worst-case loop behavior after migration; existing timestamps
+  are isolated compute dispatches, not real-pass measurements.
 
 Open questions: do the full timing-texture pipelines preserve endpoint
 equivalence, and what are the costs in real passes? Does the production

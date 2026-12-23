@@ -1,0 +1,23 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+#include "contract.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results { uint words[]; } results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 4u;
+    int mode = int(results.words[base]);
+    float fsc = contract_subcarrier_freq_hz(mode);
+    float fs = contract_fs_original(mode);
+    dvec2 ratio = timing_profile_pixel_ratio(mode);
+    vec2 operands = fsc == 0.0 ? vec2(0.0, 1.0)
+        : ratio.x > 0.0lf ? vec2(float(ratio.y), float(ratio.x)) : vec2(fsc, max(fs, EPS));
+    double carrier = double(operands.x) / double(operands.y);
+    uvec2 bits = unpackDouble2x32(carrier);
+    results.words[base + 1u] = bits.x;
+    results.words[base + 2u] = bits.y;
+    results.words[base + 3u] = floatBitsToUint(float(carrier));
+}

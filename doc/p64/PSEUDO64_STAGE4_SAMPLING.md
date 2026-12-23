@@ -4,11 +4,11 @@ Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md).
 
 ## Sampling and precomputation experiment
 
-The [production-facing harness](../tests/harness/consumer_precision.py) extracts
+The [production-facing harness](../../tests/harness/consumer_precision.py) extracts
 the current shared display and bandlimit mapping statements and calls the real
 `contract_hsync_sample_offset` and `contract_data_length` functions on Vulkan.
 It checks each separately rounded binary64 operation against an independent
-rational model. The [FP32 control](../tests/experiments/shadercases/integration/pseudo64-consumer-float.comp)
+rational model. The [FP32 control](../../tests/experiments/shadercases/integration/pseudo64-consumer-float.comp)
 deliberately narrows widths and intermediates; its SPIR-V has no FP64. It is
 a negative control, not a migration candidate.
 
@@ -38,7 +38,7 @@ operations are deliberately non-contracted; it does not establish behavior
 under every compiler contraction policy. The 1 kHz input is a lower bound,
 not frequency quantization.
 
-The [sampled RGB regression](../tests/test_vulkan_pseudo64_consumers.py)
+The [sampled RGB regression](../../tests/test_vulkan_pseudo64_consumers.py)
 compares production `display_rgb_sample` in debug nearest-sample bypass with
 an FP64-free profile-width and sample-position candidate. Eleven selected
 profile modes/rates and first-line output positions perform actual RGBA32F
@@ -50,13 +50,13 @@ filtered output.
 
 ## Bounded uniform field-length candidate
 
-The [candidate](../tests/experiments/shadercases/integration/pseudo64-consumer-length.comp)
+The [candidate](../../tests/experiments/shadercases/integration/pseudo64-consumer-length.comp)
 feeds the stage 2 GPU profile-width producer directly into the stage 3 limb
 boundary operation, halves the positive width with the production lower
 bound of one, and computes the uniform `ceil(width * height)`. The paired
-[reference](../tests/shadercases/integration/reference-consumer-length.comp)
+[reference](../../tests/shadercases/integration/reference-consumer-length.comp)
 executes the real width producer, display output-width and length functions.
-The [regressions](../tests/test_vulkan_pseudo64_consumers.py) compare all 24
+The [regressions](../../tests/test_vulkan_pseudo64_consumers.py) compare all 24
 mode IDs, seven working-rate bit patterns including both zero signs and the
 seeded boundary, and heights 1, 240, 262 and 313 against an independent
 rational/binary64 oracle. Candidate SPIR-V contains no FP64; all 672 valid
@@ -82,14 +82,14 @@ production-pass measurement.
 
 ### Packaged VGA mode-zero uniform length
 
-The [Vulkan regression](../tests/test_vulkan_pseudo64_consumers.py) now
+The [Vulkan regression](../../tests/test_vulkan_pseudo64_consumers.py) now
 calls the actual `display_rgb_frame` with dynamically selected mode zero and
 the packaged VGA shader's `0..300 MHz` output-rate parameter. Mode zero passes
 the existing binary32 `59.94` legacy value as field height. It compares
 `OutputDataLength` and the produced width with an independent binary64 oracle
-and a [bounded uniform-length candidate](../tests/experiments/shadercases/integration/pseudo64-vga-uniform-length.comp).
+and a [bounded uniform-length candidate](../../tests/experiments/shadercases/integration/pseudo64-vga-uniform-length.comp).
 The candidate uses the shared test-only
-[`experiment_uniform_data_length`](../tests/experiments/shadercases/integration/pseudo64-profile-storage.inc)
+[`experiment_uniform_data_length`](../../tests/experiments/shadercases/integration/pseudo64-profile-storage.inc)
 method, which accepts positive binary32 heights and exact width bits; it is
 not a mode-specific production replacement.
 
@@ -111,9 +111,48 @@ in `var/retroarch-test-logs/run-pnatm4x2`. These checks do not execute D3D
 numerically. The sampled mode-zero coverage does not establish a general
 contract API's entire height, width, invalid-input or caller domain.
 
+### Mode-zero fixed-point uniform length
+
+The [integer candidate](../../tests/experiments/shadercases/integration/pseudo64-modezero-length.inc)
+uses the originating binary32 MHz rate, with zero selecting the nominal
+13.5 MHz clock, and a flag for the clamped half-width. It reproduces the
+mode-zero `contract_data_length` result without forming a binary64 width.
+The [caller audit and selected priority dispositions](PSEUDO64_STAGE4_PRIORITY_CONSUMERS.md#mode-zero-uniform-length-resolution)
+explain why this is sufficient for the current callers and why it is not a
+general uniform-length API.
+
+Let `F` be the binary32 result of multiplying the requested MHz value by
+`1e6`. The mode-zero nominal width is 858, its pixel clock is 13,500,000 Hz,
+and `59.94f` is exactly `15712911/262144`. Before width clamps, the ideal
+length is `F * 249660697/65536000000`, or half that for the output
+half-width. Clamping the width to one is equivalent after ceiling to
+clamping the length to 60. For `F < 8192`, both widths clamp and the result
+is 60; zero-rate fallback uses `F = 13500000`.
+
+The [rounding-bound test](../../tests/test_vulkan_pseudo64_consumers.py) uses
+integer floor sums to find the nearest modular residue on both sides of an
+integer for every 24-bit binary32 significand and exponent 13-28. This is a
+superset of `8192 <= F <= 300000000`, including both width scales. The
+minimum distance is `411667/134217728000000`, greater than `3e-9`.
+The original binary64 product `858 * F` is exact. Its division rounding,
+followed by the final binary64 multiplication rounding, changes the ideal
+length by at most `60 * 2^-39 + 2^-33 < 2.3e-10` in the supported range;
+halving is exact and cannot enlarge the bound. Therefore neither separate
+binary64 rounding nor the final ceiling crosses an integer boundary.
+
+The candidate multiplies and divides bounded unsigned integers with at most
+24 product and 64 division iterations; numerator and denominator fit in 64
+bits, and the result is below `2^24` and exactly representable in binary32.
+On the RTX 4060 Ti, **1,675** distinct rates, including neighbors of
+thresholds and clamps, produced **3,350** full- and half-width results
+matching the actual FP64 operations and an independently rounded oracle.
+The compute and isolated fragment SPIR-V have no FP64. The isolated probe
+passed stable/nightly RetroArch Vulkan and Windows D3D12 (4/4); this does not
+establish D3D12 numerical execution or a complete preset render.
+
 ## Bounded physical H-sync deskew candidate
 
-The [FP64-free candidate](../tests/experiments/shadercases/integration/pseudo64-deskew.inc)
+The [FP64-free candidate](../../tests/experiments/shadercases/integration/pseudo64-deskew.inc)
 reconstructs the separately rounded binary64 physical start with integer
 limbs and rounds its signed difference from the ceil-rounded stored start to
 binary32, including ties-to-even. The helper assumes validated inputs. Its
@@ -169,7 +208,7 @@ The profile and texture prototypes currently calculate the scaled ratio twice
 per deskew invocation; these are feasibility costs, not measurements of a
 production pass. The bounded residual cannot produce binary32 subnormals.
 
-The [focused deskew compiler probe](../tests/experiments/shadercases/integration/pseudo64-profile-deskew.slang)
+The [focused deskew compiler probe](../../tests/experiments/shadercases/integration/pseudo64-profile-deskew.slang)
 passed stable and nightly Vulkan and Windows D3D12. Logs under
 `var/retroarch-test-logs` are `run-imtxeamb`, `run-ea588w3c`,
 `run-3tqyb8ss` and `run-ud_as5rb` for the earlier candidate; the updated

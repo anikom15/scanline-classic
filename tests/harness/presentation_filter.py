@@ -131,8 +131,10 @@ void main()
     return vulkan_compute.compile_shader(path, includes)
 
 
-def compile_send_filter(candidate, fixed_delta=False):
+def compile_send_filter(candidate, fixed_delta=False, uniform_fp32=False, uniform_length_fp32=False):
     """Run the timing-send filter with selected experimental substitutions."""
+    if candidate and uniform_fp32:
+        raise ValueError("Choose only one timing-send fit candidate")
     root = vulkan_compute.ROOT
     shader = (root / "shaders" / "display-ybr-filter.slang").read_text(encoding="utf-8")
     fragment = shader.split("#pragma stage fragment\n", 1)[1]
@@ -143,12 +145,20 @@ def compile_send_filter(candidate, fixed_delta=False):
     if fixed_delta:
         body = _replace_once(body, "kfilty.Delta = float(output_width / max(input_width, 1.0lf));",
                              "kfilty.Delta = experiment_sd_filter_delta();")
-    if candidate:
-        body = _replace_once(body, """display_component_presentation_fits(timing.height, timing.width, output_width,
-            timing.pattern, timing.exceptions, config.OutputSize.xy)""",
+    if uniform_length_fp32:
+        body = _replace_once(body, """display_component_output_length(timing.height, timing.width,
+        output_width, timing.pattern, timing.exceptions)""",
+            """experiment_send_uniform_length_fp32(texelFetch(Timing, ivec2(8, 0), 0).xyz,
+        timing.height, timing.width)""")
+    if candidate or uniform_fp32:
+        replacement = ("""experiment_send_uniform_fit_fp32(texelFetch(Timing, ivec2(8, 0), 0).xyz,
+            timing.height, timing.width, config.OutputSize.xy)""" if uniform_fp32 else
             """experiment_send_presentation_fits(texelFetch(Timing, ivec2(8, 0), 0).xyz,
             timing.height, timing.width, timing.pattern, timing.exceptions,
             timing_send_raster_exception(Timing), config.OutputSize.xy)""")
+        body = _replace_once(body, """display_component_presentation_fits(timing.height, timing.width, output_width,
+            timing.pattern, timing.exceptions, config.OutputSize.xy)""",
+            replacement)
     source = """#version 450
 #extension GL_GOOGLE_include_directive : require
 #define FRAMEH_STATE_DATA_ONLY
@@ -157,7 +167,7 @@ def compile_send_filter(candidate, fixed_delta=False):
 #include "display-component-timing.inc"
 #include "display-ybr-filter.inc"
 """
-    if candidate:
+    if candidate or uniform_fp32 or uniform_length_fp32:
         source += '#include "pseudo64-send-presentation.inc"\n'
     if fixed_delta:
         source += '#include "pseudo64-sd-delta.inc"\n'

@@ -4,9 +4,9 @@ Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md).
 
 ## Nominal-width fallback
 
-The [width-fallback regression](../tests/test_vulkan_pseudo64_consumers.py)
+The [width-fallback regression](../../tests/test_vulkan_pseudo64_consumers.py)
 compares both production width functions with an independently generated
-[FP64-free binary32 lookup](../tests/experiments/shadercases/integration/pseudo64-width-fallback.comp).
+[FP64-free binary32 lookup](../../tests/experiments/shadercases/integration/pseudo64-width-fallback.comp).
 On the RTX 4060 Ti, **1,320** fallback cases cover all 23 generated modes and
 packaged mode zero, signed zero, negative and nonfinite control rates, and
 the working/output selection paths. The returned nominal width is exactly
@@ -30,9 +30,9 @@ is a constant-time profile lookup.
 
 ## Pixel-domain raster boundary priorities
 
-The [pixel-raster regression](../tests/test_vulkan_pseudo64_consumers.py)
+The [pixel-raster regression](../../tests/test_vulkan_pseudo64_consumers.py)
 compares the real `raster_line_range` with an independent JSON clock-sum oracle
-and an [FP64-free candidate](../tests/experiments/shadercases/integration/pseudo64-pixel-raster.comp).
+and an [FP64-free candidate](../../tests/experiments/shadercases/integration/pseudo64-pixel-raster.comp).
 It covers **70,782** line records: **70,302** from **244** distinct mode,
 source-height and field/frame-parity combinations derived from all 41 shipped
 presets, plus **480** packaged mode-zero records.
@@ -67,9 +67,9 @@ the simplified path omits the multiply and divide.
 
 ### Pixel-domain sample positions
 
-The [position regression](../tests/test_vulkan_pseudo64_consumers.py) compares
+The [position regression](../../tests/test_vulkan_pseudo64_consumers.py) compares
 the production `raster_position` with the JSON-derived line and offset and
-an [FP64-free candidate](../tests/experiments/shadercases/integration/pseudo64-pixel-position.comp).
+an [FP64-free candidate](../../tests/experiments/shadercases/integration/pseudo64-pixel-position.comp).
 For the same **244** preset-derived fields, it tests the first two samples,
 midpoint and last valid sample of every line. All **281,064** profile
 positions agree, including alternating clocks, exceptions and fractional-height
@@ -102,9 +102,9 @@ for the sampled profiles; mode zero takes the uniform path.
 
 ### Pixel-domain descriptor consumers
 
-The [descriptor regression](../tests/test_vulkan_pseudo64_consumers.py) feeds
+The [descriptor regression](../../tests/test_vulkan_pseudo64_consumers.py) feeds
 the production GPU's binary32 width, raster descriptor and exception into a
-[shared FP64-free candidate](../tests/experiments/shadercases/integration/pseudo64-pixel-raster.inc).
+[shared FP64-free candidate](../../tests/experiments/shadercases/integration/pseudo64-pixel-raster.inc).
 It does not look up or branch on the profile mode. For all **282,976** position
 records above, the candidate and actual `raster_position` and
 `raster_line_range` procedures match the independent JSON-derived line,
@@ -112,7 +112,7 @@ offset, start and width on the RTX 4060 Ti. The inputs are passed through
 buffers, not timing textures. Seven unsupported descriptor/sample controls
 return an explicit experimental rejection sentinel.
 
-The [clock-line regression](../tests/test_vulkan_pseudo64_consumers.py)
+The [clock-line regression](../../tests/test_vulkan_pseudo64_consumers.py)
 also compares **1,764** descriptor-based ranges for 252 fields, including
 the field end and lines 511, 1,023 and 2,047. Production, candidate and
 the JSON-derived clock oracle agree, including mode zero. These additional
@@ -150,7 +150,7 @@ existing search bound is unchanged.
 
 ## Non-pixel working-rate raster controls
 
-The [working-raster regression](../tests/test_vulkan_pseudo64_consumers.py)
+The [working-raster regression](../../tests/test_vulkan_pseudo64_consumers.py)
 exercises the shared non-pixel profile-geometry candidate at the 32 MHz SD
 working rate for fields derived from shipped SD display presets. It tests the
 first and last valid sample of every line, with frame and field parity,
@@ -159,7 +159,7 @@ and positions. All **140,532** records matched on the RTX 4060 Ti, and the
 candidate compute SPIR-V contains no FP64. This reuses the bounded candidate
 and compiler probes in [stage 3](PSEUDO64_STAGE3_REPORT.md#bounded-profile-geometry).
 
-The [direct-FP32 control](../tests/shadercases/integration/control-working-raster.comp)
+The [direct-FP32 control](../../tests/shadercases/integration/control-working-raster.comp)
 narrows the production width and separately computes the original boundary
 multiply, divide and ceiling. It differs in **2,184** records. For
 `arcade/m6.json`, mode 13, source height 192, frame 0, field 0 and zero-based
@@ -172,15 +172,15 @@ bounds remain unresolved.
 ## Realized VGA zero-working-rate domain
 
 The zero-working-rate domain is covered only where shipped presets actually
-reach it. The [Teradrive preset](../presetdata/input/computer/teradrive.json)
+reach it. The [Teradrive preset](../../presetdata/input/computer/teradrive.json)
 combines profile 4 (MD) with `sys/rgb-vga` and `crt-rgb-vga`, and defines a
 30 MHz VGA output rate. The
-[PC-KD863G preset](../presetdata/input/computer/pckd863g.json) combines profile
+[PC-KD863G preset](../../presetdata/input/computer/pckd863g.json) combines profile
 6 (PC Engine) with `crt-rgb-vga` and defines a 25 MHz VGA output rate.
 
-In this domain, [display-rgb-vga-filter.slang](../shaders/display-rgb-vga-filter.slang)
+In this domain, [display-rgb-vga-filter.slang](../../shaders/display-rgb-vga-filter.slang)
 passes zero as the working rate and a positive parameter as the output rate.
-The [VGA beam](../shaders/beam-vga.slang) also uses the same zero-working,
+The [VGA beam](../../shaders/beam-vga.slang) also uses the same zero-working,
 positive-output split. `sys-bandlimit-vga.slang` uses zero directly for nominal
 VGA geometry rather than the 32 MHz SD working rate.
 

@@ -4,9 +4,9 @@ Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md).
 
 ## Generated carrier and ratio components
 
-The [lookup regression](../tests/test_vulkan_pseudo64_consumers.py) compares
+The [lookup regression](../../tests/test_vulkan_pseudo64_consumers.py) compares
 the production binary64 carrier-tick and pixel-ratio lookups with the
-[generated integer-profile candidate](../tests/experiments/shadercases/integration/pseudo64-profile-integers.comp)
+[generated integer-profile candidate](../../tests/experiments/shadercases/integration/pseudo64-profile-integers.comp)
 and independently parsed timing JSON. On the RTX 4060 Ti, all **23** catalog
 modes and legacy mode zero match exactly. Four invalid modes produce NaN in
 the reference and an explicit invalid tag in the candidate. A tagged legacy
@@ -28,11 +28,11 @@ performed for this lookup-specific test.
 
 The generated field-clock numerator and denominator lookups can return
 binary32 components for the current catalog. The
-[candidate](../tests/experiments/shadercases/integration/pseudo64-field-clock-values.comp)
+[candidate](../../tests/experiments/shadercases/integration/pseudo64-field-clock-values.comp)
 directly demotes the actual generated lookup functions; the
-[reference](../tests/shadercases/integration/reference-field-clock-values.comp)
+[reference](../../tests/shadercases/integration/reference-field-clock-values.comp)
 executes their original binary64 versions. A
-[GPU regression](../tests/test_vulkan_pseudo64_consumers.py) independently
+[GPU regression](../../tests/test_vulkan_pseudo64_consumers.py) independently
 reads the timing JSON and compares every component bit-for-bit with both paths.
 
 On the RTX 4060 Ti, all eight components match for each of the 23 generated
@@ -58,9 +58,9 @@ These are compilation checks, not D3D numerical execution.
 
 ## Field-rate and Famicom carrier probes
 
-The [field-rate production reference](../tests/shadercases/integration/reference-profile-field-rate.comp)
+The [field-rate production reference](../../tests/shadercases/integration/reference-profile-field-rate.comp)
 calls `contract_subframe_field_rate` directly. The
-[FP32 control](../tests/experiments/shadercases/integration/pseudo64-profile-field-rate-float.comp)
+[FP32 control](../../tests/experiments/shadercases/integration/pseudo64-profile-field-rate-float.comp)
 uses JSON-derived pixel clocks and field clocks, but it is a negative-control
 narrowing rather than an accepted double-free candidate.
 
@@ -93,13 +93,13 @@ The candidate also rejects invalid/negative modes, zero or infinite heights,
 zero subframes and invalid profile selections explicitly. Legacy mode 0 remains
 outside the candidate and retains its documented fallback behavior; malformed
 descriptors and transport are out of scope.
-The [focused Slang probe](../tests/experiments/shadercases/integration/pseudo64-profile-field-rate.slang)
+The [focused Slang probe](../../tests/experiments/shadercases/integration/pseudo64-profile-field-rate.slang)
 passed the [RetroArch compiler matrix](PSEUDO64_STAGE4_COMPILATION.md#candidate-compiler-matrix). This does not claim D3D numerical
 equivalence or full FrameV/phosphor integration.
 
-The [caller regression](../tests/test_vulkan_pseudo64_consumers.py) feeds
+The [caller regression](../../tests/test_vulkan_pseudo64_consumers.py) feeds
 the production and candidate GPU field-rate results into the same
-FP64-free [caller probe](../tests/shadercases/integration/field-rate-callers.comp),
+FP64-free [caller probe](../../tests/shadercases/integration/field-rate-callers.comp),
 which executes production `framev_state`, `framev_average_gain`, and
 `phosphor_persistence`. On the RTX 4060 Ti, **9,516 records** cover the
 976 documented profile/source-height/frame/field/subframe cases, double
@@ -134,15 +134,15 @@ hand-written FP64 calculation that omitted the shader's initial phase and
 system offset. It did **not** execute the production phase function and cannot
 establish production gate equivalence.
 
-The new [production reference](../tests/shadercases/integration/reference-famicom-phase.comp)
+The new [production reference](../../tests/shadercases/integration/reference-famicom-phase.comp)
 calls the actual contract initial-phase and signal-standard functions and
 extracts `famicom_phase_cycles` from the packaged shader. The
-[experimental candidate](../tests/experiments/shadercases/integration/pseudo64-famicom-phase.inc)
+[experimental candidate](../../tests/experiments/shadercases/integration/pseudo64-famicom-phase.inc)
 uses the stage 1 profile-phase candidate and integer limbs to reproduce the
 separately rounded binary64 carrier product, initial-phase addition and
 system-offset subtraction before converting the fractional phase to binary32.
 It handles the four SFC modes only; SFC is a
-[documented Famicom timing estimate](theory/famicom.md), not a dedicated
+[documented Famicom timing estimate](../theory/famicom.md), not a dedicated
 Famicom hardware profile. Active-video sample indices are bounded to
 `[24, 2^24)`; actual SFC active samples start above that lower bound.
 Candidate SPIR-V contains no FP64.
@@ -169,7 +169,7 @@ observed Vulkan reference semantics; it does not assert that every production
 compiler currently contracts the implicit expression, or establish D3D12
 numerical equivalence.
 
-The [fragment harness](../tests/harness/famicom_waveform.py) extracts the
+The [fragment harness](../../tests/harness/famicom_waveform.py) extracts the
 packaged waveform fragment and compares its real raster and phase procedures
 with the FP64-free SFC candidate on actual Vulkan images. A 1024-by-512
 RGBA32F producer is read at the shader's real packed coordinates; 29,590
@@ -192,6 +192,54 @@ frames, offsets or pixels. The packaged shader still contains FP64 and no
 production migration is claimed. In particular, migration must preserve the
 chosen gate semantics and resolve backend behavior before making a broader
 cross-backend equivalence claim.
+
+### Precomputed subframe field rate
+
+The experimental [lookup](../../tests/experiments/shadercases/integration/pseudo64-field-rate-lookup.comp)
+selects JSON-derived, separately rounded binary32 rates by mode, selected
+field clocks and subframe count. RetroArch's supported shader-subframe
+setting is 1-16. Mode zero instead retains the production binary32 legacy
+rate validation and multiplication.
+
+The RTX 4060 Ti [GPU regression](../../tests/test_vulkan_pseudo64_consumers.py)
+compared the lookup, production contract and an independently rounded oracle
+for 3,904 documented profile/height/frame/field/subframe records and 48
+mode-zero cases. Its coverage assertion verifies all 736 distinct catalog
+`(mode, field clocks, subframes)` combinations, including both scan and
+field choices where their clocks differ. All matched bit-for-bit. The
+[priority audit](PSEUDO64_STAGE4_PRIORITY_CONSUMERS.md#subframe-field-rate-resolution)
+explains why this finite enumeration covers the selected domain.
+
+The existing 9,516-record FrameV/phosphor caller regression also passed with
+the precomputed rates substituted; it remains a sampled compute comparison,
+not a full-pass or feedback-texture test. The lookup SPIR-V has no FP64 and
+its isolated probe compiled on stable and nightly RetroArch with Vulkan and
+Windows D3D12 (4/4). Compilation does not establish D3D12 numerical
+equivalence or production integration.
+
+### Famicom carrier lookup
+
+The [FP64-free lookup](../../tests/experiments/shadercases/integration/pseudo64-famicom-phase.inc)
+used by the phase candidate returns the separately rounded carrier bits for
+each SFC mode. A focused [GPU regression](../../tests/test_vulkan_pseudo64_consumers.py)
+compares all four actual production divisions and lookup results with an
+independently JSON-derived binary64 oracle. The finite carrier domain and
+selected lower-priority dispositions are described in the
+[priority audit](PSEUDO64_STAGE4_PRIORITY_CONSUMERS.md#famicom-carrier-per-clock-resolution).
+
+For the direct binary32 control, 34,656 cases span all four modes, integer
+UI offsets -180 through 180 degrees and 24 first-active-line samples at
+height 224, frame/field zero and debug off. The control uses the production
+phase function and compares the gate against the original binary64 carrier.
+On the RTX 4060 Ti, 300 gate results differ, all in mode 2; for offset -180
+and sample 24805 the original gate is 0 and the control gives 11. This is a
+compute-buffer arithmetic comparison, not a texture-backed fragment test.
+
+The isolated carrier lookup contains no FP64 SPIR-V and compiled on stable
+and nightly RetroArch with Vulkan and Windows D3D12 (4/4). These results
+establish the carrier lookup on the finite intended domain, not complete
+phase, gate or waveform acceptance, and D3D12 numerical execution was not
+tested.
 
 The fragment experiment currently recalculates profile phase and geometry per
 fragment. The scaled-product helper has bounded 24-bit product and

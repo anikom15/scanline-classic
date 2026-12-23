@@ -44,7 +44,7 @@ validation.
 
 ## Texture and consumer evaluation
 
-The [fragment harness](../tests/harness/vulkan-fragment.c) renders into an
+The [fragment harness](../../tests/harness/vulkan-fragment.c) renders into an
 11-by-1 RGBA32F image, transitions it for sampled access, then runs a second
 fragment pass and copies its result to a host buffer. With Vulkan validation
 enabled, tests execute the actual `send-timing.slang` fragment body with
@@ -97,12 +97,12 @@ line and 6.144 versus 52.224 microseconds for the PSX alternating line.
 The benchmark checks every output against the JSON oracle; its constant-input
 test pass is not a full production pass, and timestamp resolution is coarse.
 The candidate was roughly 7-9 times slower in these samples. Generalize its
-cost and consider optimization or redesign before choosing a migration;
-production-pass measurements are not required for this evaluation.
+cost and consider optimization or redesign after migration; production-pass
+measurements are not required for this evaluation.
 
 Stage 3's bounded prototype and sampled local evaluation are complete.
 Carry forward the discrete-gate decision, canonical/malformed transport
 validation, broader geometry and other GPUs, D3D numerical execution, and
 performance generalization to stages 4-6. Only one physical Vulkan GPU was
-available locally. The present results do not authorize a production
-migration or establish that all send consumers are covered.
+available locally. The present results do not establish that all send
+consumers are covered.

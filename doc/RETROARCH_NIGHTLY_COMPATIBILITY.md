@@ -183,11 +183,11 @@ fragment consumer. An isolated texture-consumer probe also compiled on all
 four targets. A sampled discrete phase gate can change with tiny phase changes
 or contraction, and an isolated candidate fragment pass was substantially
 slower than FP64 on the tested GPU. See the
-[stage 3 report](PSEUDO64_STAGE3_REPORT.md)
+[stage 3 report](p64/PSEUDO64_STAGE3_REPORT.md)
 for limits and remaining work.
 Isolated dispatch timings were close and noisy, not evidence of real-pass
 performance. Exact counts, arithmetic bounds, limitations, and next steps are
-in the [stage 2 report](PSEUDO64_STAGE2_REPORT.md#implementation-feedback).
+in the [stage 2 report](p64/PSEUDO64_STAGE2_REPORT.md#implementation-feedback).
 Full-domain geometry, all texture consumers, and a complete production
 replacement remain unvalidated.
 
@@ -207,12 +207,12 @@ candidate matched 45,871 production/oracle Vulkan records and compiled in
 focused stable/nightly Vulkan and Windows D3D12 probes; it does not cover the
 full profile-driven consumer. A bounded two-line RGBA32F sample/tap/read
 comparison now also matches production bit-for-bit on Vulkan. See the
-[stage 4 report](PSEUDO64_STAGE4_REPORT.md).
+[stage 4 report](p64/PSEUDO64_STAGE4_REPORT.md).
 
 ### Initial GPU prototype: uniform raster boundaries
 
 The remaining evaluation work is tracked in the separate
-[pseudo-FP64 evaluation plan](PSEUDO64_EVALUATION_PLAN.md).
+[pseudo-FP64 evaluation plan](p64/PSEUDO64_EVALUATION_PLAN.md).
 
 The test-only [FP32 expansion](../tests/experiments/shadercases/integration/pseudo64-raster.inc)
 computes the start of a uniform raster line from the existing three-float

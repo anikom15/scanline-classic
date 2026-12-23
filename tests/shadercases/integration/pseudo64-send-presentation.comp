@@ -18,6 +18,8 @@ void main()
     uvec2 clock;
     vec3 parts;
     experiment_profile_width(mode, 32.0, 0.0, false, clock, parts);
+    results.words[base + 5u] = 0xffffffffu;
+    results.words[base + 7u] = 0xffffffffu;
     if (!experiment_geometry_profile(mode, height, frame, field, geometry)) {
         results.words[base + 6u] = 0u;
         return;
@@ -26,4 +28,11 @@ void main()
     results.words[base + 6u] = uint(experiment_send_presentation_fits(parts, geometry.lines,
         float(geometry.nominal), vec4(float(geometry.odd), float(geometry.even), 0.0, 0.0),
         exceptions, ivec2(geometry.exception_line, geometry.exception_delta), size));
+    if (geometry.exception_line == 0u && geometry.odd == geometry.nominal
+        && geometry.even == geometry.nominal) {
+        results.words[base + 5u] = floatBitsToUint(experiment_send_uniform_length_fp32(
+            parts, geometry.lines, float(geometry.nominal)));
+        results.words[base + 7u] = uint(experiment_send_uniform_fit_fp32(
+            parts, geometry.lines, float(geometry.nominal), size));
+    }
 }

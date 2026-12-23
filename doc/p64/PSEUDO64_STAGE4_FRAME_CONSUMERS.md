@@ -4,10 +4,10 @@ Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md) and [PSEUDO64_STAGE4_WID
 
 ## Beam width conversions
 
-The [beam regression](../tests/test_vulkan_pseudo64_consumers.py) extracts
+The [beam regression](../../tests/test_vulkan_pseudo64_consumers.py) extracts
 the production `beam_frame_from_timing` function from
-[`beam.slang`](../shaders/beam.slang) and compares its `output_width` with
-the [FP64-free candidate](../tests/experiments/shadercases/integration/pseudo64-beam-width.comp).
+[`beam.slang`](../../shaders/beam.slang) and compares its `output_width` with
+the [FP64-free candidate](../../tests/experiments/shadercases/integration/pseudo64-beam-width.comp).
 The candidate generates the profile width on the GPU and computes
 `max(parts.x * 0.5, 1.0)` from its canonical transport's high component.
 The reference generates the production width on the GPU; the rest of the
@@ -32,9 +32,9 @@ These are compiler smoke tests, not D3D numerical execution. The profile
 width producer's bounded work remains; the final demotion adds only an FP32
 multiply and maximum per beam setup.
 
-The [canonical transport regression](../tests/test_vulkan_pseudo64_consumers.py)
+The [canonical transport regression](../../tests/test_vulkan_pseudo64_consumers.py)
 also executes the actual timing-send encode/decode, finite-width predicate and
-`beam_frame_from_timing`. Its [FP64-free candidate](../tests/experiments/shadercases/integration/pseudo64-beam-transport.inc)
+`beam_frame_from_timing`. Its [FP64-free candidate](../../tests/experiments/shadercases/integration/pseudo64-beam-transport.inc)
 checks the canonical high component and passes the original components to
 the beam-width method, without decoding a binary64 value. All **4,116** GPU
 records agree on validity and every beam-frame output: 4,103 bounded widths
@@ -56,9 +56,9 @@ compiler checks, not D3D numerical execution. Nightly logs confirm RSLC and
 compiler-table reflection on Vulkan and the compiler's HLSL path on D3D12.
 
 For the profile-based legacy and VGA beam, a separate
-[reference](../tests/shadercases/integration/reference-profile-beam-width.comp)
+[reference](../../tests/shadercases/integration/reference-profile-beam-width.comp)
 calls the actual `beam_frame` procedure. The
-[FP64-free candidate](../tests/experiments/shadercases/integration/pseudo64-profile-beam-width.comp)
+[FP64-free candidate](../../tests/experiments/shadercases/integration/pseudo64-profile-beam-width.comp)
 returns the high component of the GPU-generated output width. All **1,772**
 records from 39 shipped presets matched the actual binary32 output and the
 independently rounded oracle, including default, zero-fallback and 300 MHz
@@ -78,7 +78,7 @@ the bounded width producer's work remains.
 
 ## Shipped frame-state callers
 
-The [frame-state regression](../tests/test_vulkan_pseudo64_consumers.py)
+The [frame-state regression](../../tests/test_vulkan_pseudo64_consumers.py)
 calls the actual `noise_frame`, `rf_frame` and `sys_yc_frame` procedures and
 compares them with composed test-only width, storage, phase and half-scaling
 methods. Inputs are resolved from shipped preset pipelines, including their

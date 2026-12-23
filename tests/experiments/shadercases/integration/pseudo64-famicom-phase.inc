@@ -80,6 +80,13 @@ float experiment_famicom_fraction(uvec2 value)
     return experiment_ratio_float(remainder, denominator);
 }
 
+// Caller restricts mode to the four SFC timing modes.
+uvec2 experiment_famicom_carrier(int mode)
+{
+    return mode == 2 ? uvec2(0xaaaaaaabu, 0x3fcaaaaau)
+                     : uvec2(0x55555555u, 0x3fc55555u);
+}
+
 bool experiment_famicom_phase(int mode, float height, uint frame, float field,
                               float offset, uint sample_index, uint line, bool pal,
                               out float initial, out float phase)
@@ -89,9 +96,7 @@ bool experiment_famicom_phase(int mode, float height, uint frame, float field,
     initial = experiment_profile_phase(mode, height, frame, field, offset, vec3(-1.0));
     if (isnan(initial) || isinf(initial) || initial < 0.0 || initial > 1.0)
         return false;
-    // Binary64 encodings of 5/24 and 1/6, rounded as in the production division.
-    uvec2 ratio = mode == 2 ? uvec2(0xaaaaaaabu, 0x3fcaaaaau)
-                             : uvec2(0x55555555u, 0x3fc55555u);
+    uvec2 ratio = experiment_famicom_carrier(mode);
     uvec2 value = experiment_geometry_scaled_width_impl(ratio, sample_index, 1u, true);
     value = experiment_clamp_add(value, experiment_famicom_float64(initial));
     float phase_offset = pal ? -75.0 / 360.0 : -60.0 / 360.0;

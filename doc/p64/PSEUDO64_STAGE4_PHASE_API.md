@@ -47,7 +47,7 @@ consequence of changing representation.
 | `p64_gcd` / `p64_multiply_mod` | Retain the 80- and 53-iteration bounds, branch order and `p64_remainder`/`p64_add_mod` calls; use the tested integer implementations only on domains where they reproduce the required decisions. |
 | `p64_rational_clock_phase` | Preserve the 53-step quotient/remainder loop and each binary64 division, addition and final conversion via the general fallback. Fractional field-clock inputs are not covered by the stage 1 optimized candidate. |
 | `p64_initial_subcarrier_phase_frac` | Preserve the source validation and each ratio, modular, fractional-phase and final offset operation; translate generated profile values through the tagged contract above. Use exact fallback intermediates for the general supported path. |
-| `p64_subframe_field_rate` | Preserve subframe and mode validation, mode-zero binary32 fallback, selected field numerator/denominator division, pixel-clock division and subframe multiplication in their original order before conversion to binary32. Use the existing bounded limb candidate when supported and `P64Real` operations otherwise. |
+| `p64_subframe_field_rate` | Preserve subframe and mode validation, the mode-zero binary32 fallback, and the binary32 result of the original separately rounded field and clock divisions and subframe multiplication. For catalog modes and supported subframe counts 1-16, the [precomputed candidate](PSEUDO64_STAGE4_PRIORITY_CONSUMERS.md#subframe-field-rate-resolution) supplies the same result; wider domains require a separately supported method. |
 
 The [stage 1 evaluation](PSEUDO64_STAGE1_REPORT.md#findings-and-follow-up)
 tested bounded integer field and receiver computations with a three-float

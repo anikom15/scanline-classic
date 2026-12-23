@@ -5,6 +5,7 @@ import hashlib
 from pathlib import Path
 
 from experiments.harness import pseudo64_field_phase_experiment as phase
+from experiments.harness import pseudo64_field_rate_experiment as field_rate
 from experiments.harness import pseudo64_profile_geometry_experiment as geometry
 from experiments.harness import pseudo64_raster_experiment as raster
 from harness import famicom_waveform
@@ -13,6 +14,19 @@ from harness import vulkan_compute
 
 
 PROBES = {
+    "vga-delta": (
+        raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-vga-delta.comp",
+        "geometry",
+        ["floatBitsToUint(value.y)", "0x40900000u | (floatBitsToUint(value.x) & 0xfffffu)",
+         "1364u + uint(abs(value.z) * 5.0)"],
+        (3,),
+    ),
+    "modezero-length": (
+        raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-modezero-length.comp",
+        "geometry",
+        ["floatBitsToUint(value.x * 300.0)"],
+        (1, 2),
+    ),
     "uniform-length": (
         raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-consumer-length.comp",
         "geometry",
@@ -118,7 +132,7 @@ PROBES = {
         ["22u + uint(value.x > 0.5)", "floatBitsToUint(242.0)",
          "uint(value.z * 3.0)", "floatBitsToUint(value.w)",
          "floatBitsToUint(2048.0)", "floatBitsToUint(512.0)"],
-        (6,),
+        (5, 6, 7),
     ),
     "send-half-width": (
         raster.ROOT / "tests" / "shadercases" / "integration" / "pseudo64-send-half-width.comp",
@@ -156,6 +170,20 @@ PROBES = {
         "geometry",
         ["uint(value.x * 23.0)"],
         (1,),
+    ),
+    "field-rate-lookup": (
+        raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-field-rate-lookup.comp",
+        "field-rate",
+        ["1u + uint(value.x * 22.0)", "floatBitsToUint(240.0)",
+         "uint(value.z * 3.0)", "floatBitsToUint(value.w)", "1u + uint(value.y * 15.0)",
+         "floatBitsToUint(59.94)"],
+        (5,),
+    ),
+    "famicom-carrier": (
+        raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-famicom-carrier.comp",
+        "phase",
+        ["1u + uint(value.x * 3.0)"],
+        (1, 2),
     ),
     "famicom-phase": (
         raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-famicom-phase.comp",
@@ -376,8 +404,12 @@ def prepare_retroarch(name):
         family = "geometry" if name == "display-nearest" else "clamp"
     else:
         source, family, inputs, outputs = PROBES[name]
-    preset, _ = (phase.prepare_generated_retroarch() if family == "phase"
-                 else geometry.prepare_retroarch(clamp=family == "clamp"))
+    if family == "phase":
+        preset, _ = phase.prepare_generated_retroarch()
+    elif family == "field-rate":
+        preset, _ = field_rate.prepare_retroarch()
+    else:
+        preset, _ = geometry.prepare_retroarch(clamp=family == "clamp")
     roots = [preset.parent]
     if family == "phase":
         geometry_preset, _ = geometry.prepare_retroarch(clamp=True)
@@ -392,6 +424,12 @@ def prepare_retroarch(name):
             dependencies[relative] = content
     if family == "phase":
         relative = Path("integration") / "pseudo64-famicom-phase.inc"
+        dependencies[relative] = (raster.EXPERIMENT_SHADERCASES / relative).read_bytes()
+    if name == "field-rate-lookup":
+        relative = Path("integration") / "pseudo64-profile-field-rate-lookup.inc"
+        dependencies[relative] = (field_rate.generated_lookup_include() / relative.name).read_bytes()
+    if name == "modezero-length":
+        relative = Path("integration") / "pseudo64-modezero-length.inc"
         dependencies[relative] = (raster.EXPERIMENT_SHADERCASES / relative).read_bytes()
     if name in ("presentation", "send-presentation", "send-half-width"):
         relative = Path("integration") / ("pseudo64-profile-presentation.inc" if name == "presentation"

@@ -4,9 +4,9 @@ Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md).
 
 ## Display width and filter-ratio priority controls
 
-The [priority regression](../tests/test_vulkan_pseudo64_consumers.py) calls
+The [priority regression](../../tests/test_vulkan_pseudo64_consumers.py) calls
 the production `display_rgb_frame` in a Vulkan
-[compute probe](../tests/shadercases/integration/reference-display-delta.comp).
+[compute probe](../../tests/shadercases/integration/reference-display-delta.comp).
 It compares the real binary64 `Delta`, the fixed-half expression and direct
 binary32 narrowing; a separately rounded rational oracle checks both widths
 and `Delta`. The source allocation is deliberately too small to fit: the
@@ -23,7 +23,7 @@ changes `Delta` in **9 of 24** SD records; for mode 0 it returns
 width with a float is therefore not interchangeable with an exact
 representation, while algebraic half-scaling is a priority-1 proposal.
 
-The [FP64-free SD Delta candidate](../tests/experiments/shadercases/integration/pseudo64-sd-delta.inc)
+The [FP64-free SD Delta candidate](../../tests/experiments/shadercases/integration/pseudo64-sd-delta.inc)
 returns `0.5`; its compute output matches production `Delta` in all 24 SD
 records. A hybrid fragment test substitutes only that operation into the real
 RGB and legacy YBR filters. Across **672 RGB** and **1,332 YBR** requested
@@ -40,7 +40,7 @@ after establishing a valid SD mode and the fixed rates; it does not itself
 preserve invalid-mode behavior. It is an experiment, not a defined general
 contract API for division.
 
-The [FP64-free half-width probe](../tests/shadercases/integration/pseudo64-send-half-width.comp)
+The [FP64-free half-width probe](../../tests/shadercases/integration/pseudo64-send-half-width.comp)
 generates the working width on the GPU, decodes its three transport components
 and uses the same exponent adjustment as the timing-send fitting candidate.
 Its input and half-width bits match the production procedure for all 24 SD
@@ -68,12 +68,51 @@ method at those values or at priorities 2 through 5. Arbitrary fractional settin
 between menu steps, full filters and visual output are not covered by this
 probe.
 
+### VGA bounded Delta
+
+The VGA RGB caller passes a zero working rate, so its input width is the
+integer nominal profile width. The two shipped VGA presets reach modes 11-18
+and 22-23, with nominal widths 3420 and 1365 respectively. The packaged VGA
+shader also supports mode zero, with nominal width 858. Its output rate is
+selectable from zero through 300 MHz, including values between menu steps.
+The existing catalog width bound is `[1, 19285]`; zero selects the nominal
+width. Width production and transport remain separate obligations.
+
+The [FP64-free candidate](../../tests/experiments/shadercases/integration/pseudo64-vga-delta.comp)
+reuses the bounded raster division and width conversion, taking the exact
+binary64 output-width bits and the integer nominal width. Its arithmetic
+covers every binary64 width `W` in `[1, 19285]` and integer denominator `D`
+in `[1, 2^24)`, a superset of this caller domain:
+
+- Multiplication by one leaves the 53-bit significand unchanged. Normalizing
+  `D` to 53 bits and the numerator produces a ratio in `[2^-24, 19285]`,
+  within the candidate's normal-number and exponent bounds.
+- Restoring division emits 52 fraction bits; the next bit and exact
+  remainder implement round-to-nearest-even binary64 division. The normalized
+  denominator and doubled remainders fit the two 32-bit limbs.
+- The existing width conversion rounds that binary64 result to binary32 with
+  its discarded bits and ties-to-even. The ratio stays normal in binary32,
+  so the candidate preserves the production's two successive roundings,
+  including double-rounding cases.
+
+The focused GPU regression feeds the actual production output-width bits to
+the candidate for all **33,011** VGA records, including mode zero, and matches
+production Delta bit-for-bit on the RTX 4060 Ti. Independent rational-oracle checks also cover
+width endpoints and binary64 neighbors around selected binary32 midpoint
+ratios for all three actual denominators. These cases check the arithmetic proof;
+they are not an exhaustive GPU enumeration or a full-filter comparison.
+The compute SPIR-V has no FP64. The isolated candidate also compiled in
+stable/nightly RetroArch Vulkan and Windows D3D12, with logs in
+`var/retroarch-test-logs/run-tr1f_bae`. D3D12 was not numerically tested.
+This certifies the stated Delta operation conditional on the exact width input,
+not the width producer, production integration or rendered image.
+
 ## IQ noise width scaling
 
-The [IQ-width regression](../tests/test_vulkan_pseudo64_consumers.py) calls
+The [IQ-width regression](../../tests/test_vulkan_pseudo64_consumers.py) calls
 the production `noise_frame` with its IQ branch enabled and compares its
 binary64 `frame_width` with an
-[FP64-free exponent-adjustment candidate](../tests/experiments/shadercases/integration/pseudo64-noise-iq-width.comp)
+[FP64-free exponent-adjustment candidate](../../tests/experiments/shadercases/integration/pseudo64-noise-iq-width.comp)
 and an independently rounded oracle. The input width is generated on the
 GPU from the selected profile, not supplied by the host. All **242** source
 and mode records from the seven shipped presets containing `noise-txrx-iq`
@@ -108,7 +147,7 @@ work remains. Length scaling, texture allocation and full noise rendering
 remain separate.
 
 The display and IQ candidates now use the same test-only
-[half-scaling method](../tests/experiments/shadercases/integration/pseudo64-scale.inc).
+[half-scaling method](../../tests/experiments/shadercases/integration/pseudo64-scale.inc).
 Its input is a positive normal binary64 bit pattern whose half remains normal;
 the tested consumer domain is `[1, 2^31]`. The display caller retains its
 clamp to one, while the IQ caller does not. This is a contract-method
@@ -127,11 +166,11 @@ checks, not D3D numerical execution.
 
 ## Canonical width validity
 
-The [validity regression](../tests/test_vulkan_pseudo64_consumers.py) packs
+The [validity regression](../../tests/test_vulkan_pseudo64_consumers.py) packs
 widths with the production `frame_width_pack`, compares
 `frame_width_positive_finite` both before and after production unpacking,
 and feeds those GPU-produced components to the FP64-free
-[high-component check](../tests/experiments/shadercases/integration/pseudo64-width-valid.inc).
+[high-component check](../../tests/experiments/shadercases/integration/pseudo64-width-valid.inc).
 On the RTX 4060 Ti, all **4,116** cases agreed: 4,103 positive canonical
 widths in `[1, 2^31]` including endpoints and neighbors plus 4,096 seeded
 values (seed 42033); six zero, negative and nonfinite controls; six

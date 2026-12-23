@@ -60,12 +60,13 @@ consumer. The producer's bounded limb candidate is priority **6,
 provisional**; priority-0 narrowing has real-preset counterexamples, and
 representative priority-1 through priority-5 alternatives are deferred.
 The exact transport and general fallback priorities remain unresolved.
-The [uniform-length](PSEUDO64_STAGE4_SAMPLING.md#packaged-vga-mode-zero-uniform-length)
-and [generated-storage](PSEUDO64_STAGE4_STORAGE_CLAMP.md#real-preset-storage-priorities-and-production-rounding-fix)
-candidates likewise support provisional priority 6, with observed
-direct-FP32 counterexamples and priorities 1-5 deferred. Their optimized
-minimum-to-one result is equivalent to the original unclamped uniform result
-only within the tested positive domain; the API keeps the clamp outside.
+The caller-specific [mode-zero uniform-length candidate](PSEUDO64_STAGE4_SAMPLING.md#mode-zero-fixed-point-uniform-length)
+uses priority-5 integer arithmetic with the originating rate and width scale.
+It does not implement the general width/height signature above. The
+[generated-storage](PSEUDO64_STAGE4_STORAGE_CLAMP.md#real-preset-storage-priorities-and-production-rounding-fix)
+candidate remains provisional at priority 6, with selected lower-numbered
+methods deferred. Keep the general API's original clamp and fallback
+semantics when integrating either path.
 
 ### Width and length occurrence audit
 

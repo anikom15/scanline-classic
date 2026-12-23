@@ -61,9 +61,9 @@ reported RSLC and direct compiler HLSL/tables. Logs under
 | Clamp window generation | `run-s1fl5z0f` |
 | Clamp texture sampling | `run-_3k2_zpx` |
 
-The [field-rate staging helper](../tests/experiments/harness/pseudo64_field_rate_experiment.py)
+The [field-rate staging helper](../../tests/experiments/harness/pseudo64_field_rate_experiment.py)
 shares its JSON-derived profile data with the GPU regressions.
-The [consumer staging helper](../tests/experiments/harness/pseudo64_consumer_compilation.py)
+The [consumer staging helper](../../tests/experiments/harness/pseudo64_consumer_compilation.py)
 adapts the existing compute or sampled-fragment candidates to standalone
 Slang fragments, preserving their arithmetic while replacing buffer transport
 with sampled inputs. Generated sources and presets are content-addressed under

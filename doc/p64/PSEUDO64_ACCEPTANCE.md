@@ -1,0 +1,63 @@
+# Pseudo-FP64: Evaluation Acceptance
+
+Part of the [evaluation plan](PSEUDO64_EVALUATION_PLAN.md).
+
+## Evaluation exit criteria
+
+Stage 4 finalizes as a conditional handoff with its remaining mapping,
+priority and acceptance obligations explicitly deferred to post-migration.
+The next step is to finalize the Pseudo64 API implementation plan, followed
+by migration; stages 5 and 6 are post-migration work. This sequencing does
+not certify a candidate or imply a production rewrite has occurred.
+
+A positive full-evaluation recommendation still requires the following
+criteria. Until then, retain the conditional decision, identify the affected
+operations and evidence gaps, and do not relabel untested work as acceptable.
+
+1. **Complete scope.** Inventory every reachable FP64 operation in the current
+   shader and generated-profile paths, including legacy, timing transport,
+   sampling, precomputation and discrete consumers. Identify callers, input
+   bounds, representation, valid fallback behavior, and whether it is covered
+   by a candidate, proven unnecessary, or still unresolved. Declarations and
+   unused helpers are distinguished from reachable operations.
+2. **Numerical acceptance.** For each proposed bounded candidate, independently
+   derive expected results and exercise real FP64 procedures on Vulkan at
+   normal, endpoint and adversarial rounding inputs in scope. Within its stated
+   supported domain, require zero differences in discrete indices, ranges,
+   validity and fallback decisions, and exact width reconstruction where the
+   transport promises it. For other non-phase binary32 operation results,
+   require equal output bits on the same implementation, treating signed zeros
+   as equal and comparing NaN classification rather than payload. Phase error
+   must be at most one degree circularly; endpoints 0 and 1 are equivalent. A
+   phase tolerance does not authorize a changed discrete gate. Resolve gate
+   semantics explicitly before accepting such a path. Record maximum errors,
+   case counts, seeds and counterexamples.
+3. **Transport and domains.** Cover profile and legacy inputs, supported scans
+   and fields, RGBA32F send/read, and each required consumer; document exact
+   bounds, unsupported inputs, subnormal policy, and zero/fallback semantics.
+   Invalid inputs, malformed descriptors and transport, and hypothetical inputs
+   outside concrete application domains are out of scope; tests may assume
+   valid generated descriptors. A positive full-evaluation recommendation must address
+   the preset-derived domains and explicitly defined domains for packaged
+   shaders without presets; identify unassessed production behavior outside
+   that evaluation scope. A sampled pass is not a universal proof.
+4. **Compatibility.** Verify every proposed candidate's transitive SPIR-V is
+   FP64-free and run focused single-shader probes on stable and nightly
+   Vulkan and Windows D3D12 as relevant, recording compiler paths. Record
+   contraction, rounding and subnormal assumptions on the evaluation reference
+   GPU, NVIDIA RTX 4060 Ti. Numerical behavior on other GPUs is out of scope.
+   D3D compilation is not numerical execution.
+5. **Performance generalization.** State per-invocation bounded work and
+   whether it runs per frame, line, sample, fragment or tap. Use representative
+   isolated comparisons where useful, and explain plausible scaling and known
+   worst-case loop bounds. Do not infer real-pass timing from those probes or
+   require production-pass measurements to complete this evaluation.
+6. **Decision and handoff.** Publish the decision, evidence, limitations,
+   unacceptable cases, open design choices, and an ordered migration plan with
+   post-migration verification milestones. Do not claim a validated migration
+   where required candidate or compatibility evidence remains missing.
+
+Unresolved representatives and acceptance gaps are not Stage 4 handoff
+blockers; they remain open post-migration obligations. Their counts are
+separate from occurrence coverage and from numerical acceptance.
+

@@ -1,0 +1,14 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-modezero-length.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results { uint words[]; } results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 4u;
+    float rate = uintBitsToFloat(results.words[base]);
+    results.words[base + 1u] = floatBitsToUint(float(experiment_modezero_uniform_length(rate, false)));
+    results.words[base + 2u] = floatBitsToUint(float(experiment_modezero_uniform_length(rate, true)));
+}

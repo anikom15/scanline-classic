@@ -4,10 +4,10 @@ Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md).
 
 ## Realized presentation fitting
 
-The [production reference](../tests/shadercases/integration/reference-profile-presentation.comp)
+The [production reference](../../tests/shadercases/integration/reference-profile-presentation.comp)
 calls `timing_profile_presentation_fits` with the real output width, the
 profile-derived field height and the preset filter dimensions. The
-[FP64-free candidate](../tests/shadercases/integration/pseudo64-profile-presentation.comp)
+[FP64-free candidate](../../tests/shadercases/integration/pseudo64-profile-presentation.comp)
 feeds the stage 2 output width through the stage 3 profile raster limbs and
 compares each separately rounded line width against the texture width. The
 earlier candidate incorrectly used differences of rounded cumulative sample
@@ -20,7 +20,7 @@ independently rounded oracle. That test supplies mode IDs directly. An earlier
 matrix mislabeled modes 2-6 as profile IDs and used source height in place of
 production field height; its broader coverage claim was invalid.
 
-The expanded [preset regression](../tests/test_vulkan_pseudo64_consumers.py)
+The expanded [preset regression](../../tests/test_vulkan_pseudo64_consumers.py)
 derives all 41 shipped presets, filter dimensions, parameters and documented
 source modes from JSON. It runs the actual GPU `timing_profile_select` and
 checks 1,676 automatic, regional-remap and documented manual mode selections
@@ -33,7 +33,7 @@ reference, candidate and independent separately rounded oracle agree in every
 record. These are valid settings of real pipelines, not hypothetical pipeline
 combinations.
 
-The [filter integration harness](../tests/harness/presentation_filter.py)
+The [filter integration harness](../../tests/harness/presentation_filter.py)
 executes the real RGB and legacy YBR frame and full FIR sample procedures with
 only the fit decision replaced by the candidate. It uses actual preset filter
 parameters and input/output dimensions, including 2048-by-2048 VGA inputs and
@@ -45,7 +45,7 @@ matched bit-for-bit; records are padded to the harness's 11-pixel row size.
 
 The two shipped PC Engine timing-send presets use a different
 `display_component_presentation_fits` path. A separate
-[FP64-free descriptor candidate](../tests/experiments/shadercases/integration/pseudo64-send-presentation.inc)
+[FP64-free descriptor candidate](../../tests/experiments/shadercases/integration/pseudo64-send-presentation.inc)
 uses the transported width components, exact half-width scaling and maximum
 line clocks. Its supported valid-descriptor domain has positive integral
 clocks and `ceil(height) * maximum <= 2^24`; the tested send presets satisfy
@@ -72,9 +72,48 @@ up to 52 quotient and 52 fractional-bit iterations described in the
 [uniform field-length candidate](PSEUDO64_STAGE4_SAMPLING.md#bounded-uniform-field-length-candidate); these are
 operation bounds, not production-pass timings.
 
+### PC Engine uniform FP32 fitting
+
+For the two intended PC Engine send presets, the priority-0
+[uniform FP32 candidate](../../tests/experiments/shadercases/integration/pseudo64-send-presentation.inc)
+preserves the multiply/divide order while using the transported width's high
+component. The [domain and threshold proof](PSEUDO64_STAGE4_PRIORITY_CONSUMERS.md#pc-engine-timing-send-fit-resolution)
+establishes a required width of 1,017 for both modes and their frame/field
+states; the actual 2048-by-512 textures fit.
+
+On the RTX 4060 Ti, the focused compute regression compared production,
+candidate and a separately rounded oracle in 80 records across both presets,
+both modes and frame/field inputs. In addition to actual dimensions, it uses
+synthetic dimensions on either side of the width and height fit boundaries;
+these are robustness controls, not additional preset configurations. The
+sampled-image full-filter test also matched production for all 792 requested
+fragment records with this candidate substituted. It has the same shared-image
+and hybrid-filter limitations described above.
+
+The isolated send-presentation probe, retaining both the uniform FP32 and
+bounded descriptor candidates, compiled under stable and nightly RetroArch
+with Vulkan and Windows D3D12 (4/4). This is compiler evidence, not D3D12
+numerical execution or a production migration.
+
+### PC Engine uniform FP32 output length
+
+The [uniform FP32 length candidate](../../tests/experiments/shadercases/integration/pseudo64-send-presentation.inc)
+uses the same transported width component and preserves the clock-count,
+product and division order. The [rounding argument](PSEUDO64_STAGE4_PRIORITY_CONSUMERS.md#pc-engine-timing-send-output-length-resolution)
+establishes output lengths 266425 and 267442 for the two intended modes.
+
+The RTX 4060 Ti compute regression compared the candidate with production
+and a separately rounded oracle in 80 records across both presets, modes and
+frame/field inputs. Texture dimensions varied as fitting controls; they do
+not affect the length. The sampled-image full-filter comparison also matched
+production for all 792 requested fragment records with only length replaced,
+subject to the shared-image and hybrid-filter limits above. The updated
+isolated probe compiled in stable and nightly RetroArch on Vulkan and Windows
+D3D12 (4/4); D3D12 numerical execution was not tested.
+
 ### VGA fitting priority controls
 
-The [Vulkan transition regression](../tests/test_vulkan_pseudo64_consumers.py)
+The [Vulkan transition regression](../../tests/test_vulkan_pseudo64_consumers.py)
 finds each sampled real VGA preset's binary32-rate fit transition with the
 independently rounded oracle, then tests four adjacent binary32 rates on each
 side. It derives dimensions, modes, source heights and frame/field parity
@@ -83,7 +122,7 @@ from the shipped presets. These rates are within the configured
 
 On the RTX 4060 Ti, the FP64 production decision and oracle matched all
 **936** distinct records. The FP64-free
-[controls](../tests/experiments/shadercases/integration/pseudo64-profile-presentation-float.comp)
+[controls](../../tests/experiments/shadercases/integration/pseudo64-profile-presentation-float.comp)
 use the GPU-generated width's binary32 high component. Directly demoting the
 multiply/divide/ceiling changes **56** decisions. An algebraic control that
 cross-multiplies the binary32 width and texture threshold also changes
@@ -97,7 +136,7 @@ from these negative controls.
 
 ## Representative texture and filter states
 
-The [texture-state regressions](../tests/test_vulkan_pseudo64_consumers.py)
+The [texture-state regressions](../../tests/test_vulkan_pseudo64_consumers.py)
 compare production and the presentation-fit replacement on actual sampled
 RGBA32F images for all five shipped display pipeline families. Four
 representative non-send presets exercise CV, YC, SD RGB and VGA RGB at their

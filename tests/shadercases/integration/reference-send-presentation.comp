@@ -24,6 +24,8 @@ void main()
     float lines = timing_profile_v_freq(mode, height, frame, field, 59.94);
     double input_width = contract_working_frame_width(mode, 32.0);
     double output_width = display_component_output_width(input_width);
+    results.words[base + 5u] = floatBitsToUint(display_component_output_length(
+        lines, nominal, output_width, pattern, exceptions));
     results.words[base + 6u] = uint(display_component_presentation_fits(
         lines, nominal, output_width, pattern, exceptions, size));
 }

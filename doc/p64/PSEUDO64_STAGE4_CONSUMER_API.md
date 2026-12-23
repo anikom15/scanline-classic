@@ -30,8 +30,9 @@ bounded profile domain; the general `P64Real` path handles the remainder
 without requiring a mode-specific function split. Pixel-domain priority 1
 and non-pixel priority 6 are provisional for the bounded candidates: the
 tested direct-FP32 control has counterexamples, while other representative
-lower-numbered methods remain deferred. The full-domain general fallback is
-priority 7, specified but not implemented or accepted.
+lower-numbered methods remain deferred. The optional full-domain software
+fallback is priority 7. It is not a blocker when a viable lower-numbered
+candidate covers the required domain.
 [Raster GPU evidence](PSEUDO64_STAGE4_RASTER.md) covers 282,976 sampled
 pixel positions and 140,532 non-pixel records; it does not establish full
 descriptor, width, compiler or device coverage.
@@ -63,8 +64,12 @@ sequence through the general fallback. Exceptional values, full caller
 bounds and shader compiler/device behavior still require acceptance. The
 [deskew and clamp evidence](PSEUDO64_STAGE4_SAMPLING.md) and
 [presentation evidence](PSEUDO64_STAGE4_PRESENTATION_COMPILATION.md) provide
-sampled GPU comparisons, not general acceptance. Priorities remain unresolved;
-other representative alternatives are deferred.
+sampled GPU comparisons, not general acceptance. The intended PC Engine
+send caller has analytically bounded priority-0 candidates for
+[output length](PSEUDO64_STAGE4_PRIORITY_CONSUMERS.md#pc-engine-timing-send-output-length-resolution)
+and [presentation fitting](PSEUDO64_STAGE4_PRIORITY_CONSUMERS.md#pc-engine-timing-send-fit-resolution);
+these preserve their source results without requiring general FP64 arithmetic.
+Other listed callers retain their separate priority and acceptance obligations.
 
 The following **15** additional explicit references are mapped; the relevant
 width declarations and promoted pixel-width raster calls were counted earlier.
@@ -132,8 +137,10 @@ aligned addend in limbs and round once; it is not equivalent to silently
 substituting separately rounded operations. The existing binary32 gate can
 also differ under contraction, independently of the carrier representation.
 The [Famicom GPU probes](PSEUDO64_STAGE4_FIELD_PHASE.md) demonstrate selected
-gate cases, not general waveform or cross-device acceptance. Priority remains
-unresolved; lower-numbered representative alternatives are deferred.
+gate cases, not general waveform or cross-device acceptance. The
+[carrier lookup](PSEUDO64_STAGE4_PRIORITY_CONSUMERS.md#famicom-carrier-per-clock-resolution)
+is a priority-3 candidate for the four intended SFC modes; phase arithmetic
+retains separate priority and acceptance obligations.
 
 | Additional source references | Physical lines | Lines |
 |---|---|---:|

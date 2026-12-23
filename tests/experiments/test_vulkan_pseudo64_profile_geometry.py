@@ -4,6 +4,7 @@ import copy
 import json
 import math
 import os
+from pathlib import Path
 import unittest
 from unittest import mock
 
@@ -41,7 +42,7 @@ class VulkanPseudo64ProfileGeometryTests(unittest.TestCase):
         self.assertEqual(report["reference_oracle_mismatch"], 0, report["examples"])
 
     def test_width_transport_unpack(self):
-        """Recover binary64 bits from independently packed width components."""
+        """Recover binary64 bits from oracle and production-packed components."""
         shader = vulkan_compute.compile_shader(
             raster.EXPERIMENT_SHADERCASES / "unit" / "pseudo64-width-unpack.comp",
             [width.generated_width_include(), experiment.generated_geometry_include(),
@@ -51,7 +52,46 @@ class VulkanPseudo64ProfileGeometryTests(unittest.TestCase):
         values = [bits for bits in width.packing_cases(random_count=4096)
                   if bits <= raster.double_bits(float(2**31))]
         words = [word for bits in values for word in (*width.packing_oracle(bits), 0, 0)]
-        actual, _ = raster.dispatch_words(shader, words, 5)
+
+        cases = [width.Case(mode, raster.float_bits(rate), 0, False, 0)
+                 for mode in range(len(width.profiles())) for rate in (0.0, 16.0, 32.0, 300.0)]
+        profile, profile_device = width.run_reference(cases)
+        for index, case in enumerate(cases):
+            base = index * 14
+            bits = profile[base + 5] | (profile[base + 6] << 32)
+            self.assertEqual(bits, raster.double_bits(width.oracle(case)), f"profile {case}")
+            values.append(bits)
+            words.extend((*profile[base + 9:base + 12], 0, 0))
+
+        modes = range(len(width.profiles()))
+        iq_words = [word for mode in modes for word in (0, mode, raster.float_bits(240.0), 0, 0, 0, 0)]
+        iq_shader = vulkan_compute.compile_shader(
+            Path("integration") / "reference-noise-iq-width.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"],
+        )
+        iq, iq_device = raster.dispatch_words(iq_shader, iq_words, 7)
+        iq_values = []
+        for mode in modes:
+            bits = iq[mode * 7 + 3] | (iq[mode * 7 + 4] << 32)
+            expected = width.oracle(width.Case(mode, raster.float_bits(32.0), 0, False, 0)) * 0.5
+            self.assertEqual(bits, raster.double_bits(expected), f"IQ mode {mode}")
+            iq_values.append(bits)
+        pack_shader = vulkan_compute.compile_shader(
+            Path("unit") / "frame-width.comp", [raster.ROOT / "shaders" / "include"]
+        )
+        pack_words = [word for bits in iq_values
+                      for word in (bits & 0xffffffff, bits >> 32, 0, 0, 0, 0)]
+        packed_iq, pack_device = raster.dispatch_words(pack_shader, pack_words, 6)
+        for index, bits in enumerate(iq_values):
+            self.assertEqual(packed_iq[index * 6:index * 6 + 2],
+                             [bits & 0xffffffff, bits >> 32], f"production IQ unpack {index}")
+            values.append(bits)
+            words.extend((*packed_iq[index * 6 + 2:index * 6 + 5], 0, 0))
+
+        actual, candidate_device = raster.dispatch_words(shader, words, 5)
+        self.assertEqual(profile_device, candidate_device)
+        self.assertEqual(profile_device, iq_device)
+        self.assertEqual(profile_device, pack_device)
         for index, bits in enumerate(values):
             self.assertEqual(actual[index * 5 + 3:index * 5 + 5],
                              [bits & 0xffffffff, bits >> 32], f"width {hex(bits)}")

@@ -8,6 +8,27 @@ uvec2 experiment_send_half_width(uvec2 width)
     return experiment_pseudo64_half(width);
 }
 
+// Only use after establishing a uniform descriptor and the caller's width domain.
+bool experiment_send_uniform_fit_fp32(vec3 parts, float height, float nominal, vec2 texture_size)
+{
+    precise float width = max(parts.x * 0.5, 1.0);
+    if (!(width > 0.0) || !(nominal > 0.0) || !(height > 0.0)
+        || !(texture_size.y >= ceil(height)))
+        return false;
+    precise float product = nominal * width;
+    precise float samples = product / nominal;
+    return texture_size.x >= ceil(samples);
+}
+
+float experiment_send_uniform_length_fp32(vec3 parts, float height, float nominal)
+{
+    precise float width = max(parts.x * 0.5, 1.0);
+    precise float clocks = height * nominal;
+    precise float product = clocks * width;
+    precise float samples = product / nominal;
+    return max(ceil(samples), 1.0);
+}
+
 bool experiment_send_presentation_fits(vec3 parts, float height, float nominal, vec4 pattern,
     ivec2 exceptions, ivec2 exception, vec2 texture_size)
 {
