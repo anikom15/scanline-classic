@@ -138,7 +138,8 @@ void main()
 #endif  // OPTION_DEBUG
 
     NoiseRenderParameters p;
-    p.frame = NoiseFrame(frame_width_unpack(vNoiseState.frame_width), vNoiseState.data_length,
+    p.frame = NoiseFrame(frame_width_unpack(vNoiseState.frame_width),
+        p64_width_unpack(vNoiseState.frame_width), vNoiseState.data_length,
         vNoiseState.storage_width, vNoiseState.texture_fits, vNoiseState.max_lod);
     p.trace_state = NoiseTraceSampling(config.SourceSize.xy, vNoiseState.storage_width,
         vNoiseState.data_length, 0.0, 0.0, 0.0, 0.0);

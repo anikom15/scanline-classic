@@ -135,7 +135,8 @@ layout(set = 0, binding = 1) uniform sampler2D Source;
 void main()
 {
     NoiseRenderParameters p;
-    p.frame = NoiseFrame(vNoiseState.frame_width, vNoiseState.data_length,
+    p.frame = NoiseFrame(vNoiseState.frame_width, p64_width_from_f32(vNoiseState.frame_width),
+        vNoiseState.data_length,
         vNoiseState.storage_width, vNoiseState.texture_fits, vNoiseState.max_lod);
     p.trace_state = NoiseTraceSampling(config.SourceSize.xy, vNoiseState.storage_width,
         vNoiseState.data_length, config.TRACE_LAYOUT, vNoiseState.fs, vNoiseState.fsc, vNoiseState.initial_subcarrier_phase_frac);

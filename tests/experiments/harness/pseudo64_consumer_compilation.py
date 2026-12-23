@@ -233,7 +233,7 @@ def generated_beam_frame_include(candidate=False):
         raise ValueError("Unexpected beam-frame function")
     if candidate:
         for old, new in (("double working_width", "vec4 working_width"),
-                         ("float(display_component_output_width(working_width))",
+                         ("float(display_output_width(working_width))",
                           "experiment_beam_output_width(working_width)")):
             if beam.count(old) != 1:
                 raise ValueError(f"Unexpected beam-frame expression: {old}")
@@ -257,17 +257,14 @@ def generated_field_clock_fp32_include():
         encoding="utf-8")
     functions = []
     for part in ("numerators", "denominators"):
-        signature = f"dvec4 timing_profile_field_clock_{part}(int mode)"
+        signature = f"uvec4 timing_profile_field_clock_{part}(int mode)"
         if source.count(signature) != 1:
             raise ValueError(f"Unexpected generated field-clock lookup: {signature}")
         body = source.split(signature, 1)[1]
         if "\n}" not in body:
             raise ValueError(f"Missing generated function terminator: {signature}")
         functions.append((signature + body.split("\n}", 1)[0] + "\n}")
-                         .replace("dvec4", "vec4")
-                         .replace("double(uintBitsToFloat(0x7fc00000u))",
-                                  "uintBitsToFloat(0x7fc00000u)")
-                         .replace("lf", ""))
+                         .replace("uvec4", "vec4"))
     content = "\n\n".join(functions) + "\n"
     directory = vulkan_compute.CACHE / (
         "field-clock-fp32-" + hashlib.sha256(content.encode("utf-8")).hexdigest())

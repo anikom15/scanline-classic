@@ -2,6 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 #include "timing-profiles.inc"
 #include "p64-profile-data.inc"
+#include "reference-profile-api.inc"
 #include "contract.inc"
 
 float reference_subframe_field_rate(
@@ -25,12 +26,12 @@ float reference_subframe_field_rate(
 
     uint odd = (frame_count % 2u + uint(first_odd)
         + (field_odd > 0.5 ? 1u : 0u)) % 2u;
-    dvec4 numerators = timing_profile_field_clock_numerators(mode);
-    dvec4 denominators = timing_profile_field_clock_denominators(mode);
+    dvec4 numerators = dvec4(timing_profile_field_clock_numerators(mode));
+    dvec4 denominators = dvec4(timing_profile_field_clock_denominators(mode));
     double field_clocks = scan_mode > 5.5
         ? (odd != 0u ? numerators.w / denominators.w : numerators.z / denominators.z)
         : (odd != 0u ? numerators.y / denominators.y : numerators.x / denominators.x);
-    double pixel_clock = timing_profile_pixel_clock_exact_hz(mode);
+    double pixel_clock = reference_profile_pixel_clock_exact_hz(mode);
     if (!(field_clocks > 0.0lf && pixel_clock > 0.0lf))
         return invalid;
 

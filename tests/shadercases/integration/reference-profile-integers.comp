@@ -1,6 +1,8 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "timing-profiles.inc"
+#include "p64-profile-data.inc"
+#include "reference-profile-api.inc"
 
 layout(local_size_x = 1) in;
 layout(set = 0, binding = 0, std430) buffer Results {
@@ -11,8 +13,8 @@ void main()
 {
     uint base = gl_GlobalInvocationID.x * 10u;
     int mode = int(results.words[base]);
-    dvec2 ratio = timing_profile_pixel_ratio(mode);
-    uvec2 ticks = unpackDouble2x32(timing_profile_subcarrier_ticks(mode));
+    dvec2 ratio = reference_profile_pixel_ratio(mode);
+    uvec2 ticks = unpackDouble2x32(reference_profile_subcarrier_ticks(mode));
     uvec2 first = unpackDouble2x32(ratio.x);
     uvec2 second = unpackDouble2x32(ratio.y);
     results.words[base + 1u] = ticks.x;

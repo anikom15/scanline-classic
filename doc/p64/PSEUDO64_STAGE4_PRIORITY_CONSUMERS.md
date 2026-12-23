@@ -4,17 +4,17 @@ Part of the [priority audit](PSEUDO64_STAGE4_PRIORITY_AUDIT.md) and [Stage 4 rep
 
 ## PC Engine timing-send fit resolution
 
-The only production caller of `display_component_presentation_fits` is the
+The only production caller of `display_ybr_presentation_fits` is the
 send-based YBR filter used by the consumer and professional PC Engine send
 presets. Their intended modes 22 and 23 have uniform 1,365-clock lines, no
-exceptions, a fixed 32 MHz working rate and field heights 262 or 263. Other
-mode selections and debug settings are unreachable for this evaluation.
+exceptions, a fixed 32 MHz working rate and field heights 262 or 263. The
+proof below addresses those intended modes, not all selectable settings.
 The fixed output texture is 2048 by 512; arbitrary descriptors are not part
 of this caller's domain.
 
 | Priority and selected representative | Disposition |
 |---|---|
-| 0: demote the uniform fit calculation to binary32, retaining multiply/divide order | **Viable candidate:** the [uniform FP32 experiment](../../tests/experiments/shadercases/integration/pseudo64-send-presentation.inc) uses the transported width's high component, exact half scaling, and separately rounded `precise` multiply and divide. The argument below establishes the fit threshold for both intended modes; the [GPU and compiler checks](PSEUDO64_STAGE4_PRESENTATION_COMPILATION.md#pc-engine-uniform-fp32-fitting) validate the implementation. |
+| 0: demote the fit calculation to binary32, retaining multiply/divide order | **Implemented in production:** the [uniform FP32 experiment](../../tests/experiments/shadercases/integration/pseudo64-send-presentation.inc) established the candidate for the intended PC Engine domain. Production now uses FP32 width scaling for all modes; the large-field nominal-raster scan remains separately P64. The Vulkan send-preset and [profile controls](#timing-send-fp32-profile-controls) pass; general equivalence and production RetroArch compiler validation remain open. |
 
 Both modes yield the same positive production output width
 `0x1.fc71cb57a7affp+9` (approximately `1016.889018017653`); the
@@ -33,11 +33,13 @@ texture comparisons use the same binary32 values in both implementations;
 therefore their decisions agree throughout the intended caller domain,
 including all frame/field states. Both actual preset textures fit. The
 candidate does not replace the width producer or certify arbitrary
-descriptors, filter arithmetic, or production integration.
+descriptors or filter arithmetic. Production uses the priority-0 binary32
+scaling path without a mode exception. Focused Vulkan send-preset texture-state
+tests pass; production RetroArch compiler validation remains open.
 
 ## PC Engine timing-send output length resolution
 
-The only caller of `display_component_output_length` is the same PC Engine
+The only caller of `display_ybr_output_length` is the same PC Engine
 send filter and has the [uniform caller domain](#pc-engine-timing-send-fit-resolution)
 described above. Its output is a binary32 integer length, not an exact
 binary64 width. The reference forms `height * nominal` in binary64, then
@@ -46,7 +48,7 @@ to binary32, and clamps to at least one.
 
 | Priority and selected representative | Disposition |
 |---|---|
-| 0: demote uniform clock-count, product and division to binary32 in the same order | **Viable candidate:** the [uniform FP32 experiment](../../tests/experiments/shadercases/integration/pseudo64-send-presentation.inc) preserves this order with `precise` intermediates. The finite-domain argument below and [GPU/compiler evidence](PSEUDO64_STAGE4_PRESENTATION_COMPILATION.md#pc-engine-uniform-fp32-output-length) establish the result for this caller. |
+| 0: demote clock-count, product and division to binary32 in the same order | **Implemented in production:** the output-length function uses `precise` binary32 intermediates for uniform and nonuniform descriptors without a mode exception. The [GPU regression](../../tests/test_vulkan_pseudo64_consumers.py) confirms output bits for the intended send presets and the profile controls below. |
 
 For heights 262 and 263, `height * 1365` is respectively 357630 and 358995,
 both exact binary32 integers. Using output width
@@ -65,7 +67,30 @@ thus ceil to 266425 or 267442, exactly representable in binary32, and the
 minimum clamp is inactive. The descriptor is uniform and fixed by the
 intended modes, so this covers all their frame/field states. No
 lower-numbered priority exists; general descriptor and downstream filter
-behavior are separate from this result.
+behavior are separate from this result. The production RetroArch compiler
+matrix for this function remains open; the candidate's earlier isolated
+compiler results do not substitute for it.
+
+## Timing-send FP32 profile controls
+
+The [Vulkan regressions](../../tests/test_vulkan_pseudo64_consumers.py) compare
+the production FP32 output length against an independently rounded
+profile-storage oracle for **244** profile-derived field states covering all
+23 generated modes, fixed 32/16 MHz rates and both frame/field settings.
+They compare production fit and an independent P64 fit control against the
+profile oracle at both sides of each texture-width boundary (**488**
+decisions). Separate descriptor tests exercise uniform, alternating and
+exceptional lines. The PC Engine full-filter and texture-state regressions
+also pass. These other profiles are arithmetic controls, not additional
+shipped timing-send presets; the complete caller, device and compiler
+domains remain **Not certified**.
+
+The new FP32 contract intentionally does not promise binary64 equivalence for
+arbitrary widths. For example, with height 262, nominal width 1,365 and width
+`1 + 2^-30`, the old extended-precision length is 263 while narrowing the
+width to binary32 gives 262. This synthetic control is not a real-preset
+no-go. The generated-profile storage and mode-zero uniform-length operations
+retain their separately documented counterexamples and priorities.
 
 ## Famicom carrier-per-clock resolution
 
@@ -108,7 +133,7 @@ branch; a legacy field rate is not reduced to a catalog constant.
 | 0: directly demote the division and multiply to binary32 | **Rejected empirically:** the [GPU control](PSEUDO64_STAGE4_FIELD_PHASE.md#field-rate-and-famicom-carrier-probes) disagrees in 306 of 976 documented cases. |
 | 1: multiply the binary32 pixel clock by subframes before division | **Rejected empirically:** this rearrangement disagrees in 292 of those cases. This does not exclude every algebraic method. |
 | 2: return only the field rate's untagged modulo-one residue | **Excluded analytically:** canonical PAL mode 8 at height 288 produces exactly 50 Hz for one subframe and 100 Hz for two; both residues are zero. The [GPU lookup regression](PSEUDO64_STAGE4_FIELD_PHASE.md#precomputed-subframe-field-rate) checks both results. A tagged or mode-aware reconstruction is a different method. |
-| 3: precompute each separately rounded binary32 result and select by generated field state | **Viable candidate:** the JSON-derived [lookup](../../tests/experiments/shadercases/integration/pseudo64-field-rate-lookup.comp) covers every current catalog `(mode, field clocks, subframes)` combination for 1-16 and retains the original binary32 mode-zero operation. GPU comparisons and the isolated compiler matrix are documented in the [field-rate evidence](PSEUDO64_STAGE4_FIELD_PHASE.md#precomputed-subframe-field-rate). |
+| 3: precompute each separately rounded binary32 result and select by generated field state | **Implemented in production:** `generate_timing_profiles.py` emits the table lookup in `p64-profile-data.inc`, and `p64_subframe_field_rate` selects it for integral catalog field clocks and subframes 1-16. The original binary32 mode-zero operation and general P64 fallback outside the table domain remain. The JSON-derived [lookup experiment](../../tests/experiments/shadercases/integration/pseudo64-field-rate-lookup.comp) and GPU comparisons cover every current catalog combination; evidence is documented in [field-rate results](PSEUDO64_STAGE4_FIELD_PHASE.md#precomputed-subframe-field-rate). |
 
 The table generator rounds the pixel clock to binary64, then separately
 rounds the division and multiplication before converting to binary32, as
@@ -118,9 +143,10 @@ threshold and parity rules as production, so enumerating both field
 parities, every distinct field-clock count and all supported subframe
 counts covers their runtime combinations; frame count affects only parity.
 Changing the catalog or supported subframe range requires regenerating and
-revalidating the table. The GPU mode-zero comparisons are sampled, but the
-candidate retains the same binary32 predicate and multiplication for every
-positive finite legacy rate. Texture transport, complete passes and D3D12
+revalidating the table. GPU tests compare production with the independent
+oracle over all catalog field states and subframe counts, including counts
+outside 1-16 through the P64 fallback. The table does not alter the sampled
+mode-zero binary32 branch. Texture transport, complete passes and D3D12
 numerical execution remain separate from this operation.
 
 ## Mode-zero uniform-length resolution

@@ -17,7 +17,7 @@ void main()
     float rate = uintBitsToFloat(results.words[base + 1u]);
     float height = uintBitsToFloat(results.words[base + 2u]);
     double working = contract_working_frame_width(mode, rate);
-    double output_width = display_component_output_width(working);
+    double output_width = display_output_width(working);
     results.words[base + 3u] = floatBitsToUint(contract_data_length(output_width, height));
     results.words[base + 4u] = floatBitsToUint(float(output_width));
 }

@@ -195,14 +195,16 @@ cross-backend equivalence claim.
 
 ### Precomputed subframe field rate
 
-The experimental [lookup](../../tests/experiments/shadercases/integration/pseudo64-field-rate-lookup.comp)
-selects JSON-derived, separately rounded binary32 rates by mode, selected
-field clocks and subframe count. RetroArch's supported shader-subframe
-setting is 1-16. Mode zero instead retains the production binary32 legacy
-rate validation and multiplication.
+Production `p64_subframe_field_rate` now uses the generated
+`timing_profile_subframe_field_rate_bits` lookup for catalog modes with
+integral field-clock counts and subframes 1-16. The generated table selects
+JSON-derived, separately rounded binary32 rates by mode, selected field clock
+and subframe count. Mode zero retains its binary32 legacy rate validation and
+multiplication; counts outside 1-16 and non-integral field clocks retain the
+general P64 arithmetic fallback.
 
 The RTX 4060 Ti [GPU regression](../../tests/test_vulkan_pseudo64_consumers.py)
-compared the lookup, production contract and an independently rounded oracle
+compares the production lookup, contract and an independently rounded oracle
 for 3,904 documented profile/height/frame/field/subframe records and 48
 mode-zero cases. Its coverage assertion verifies all 736 distinct catalog
 `(mode, field clocks, subframes)` combinations, including both scan and
@@ -212,10 +214,12 @@ explains why this finite enumeration covers the selected domain.
 
 The existing 9,516-record FrameV/phosphor caller regression also passed with
 the precomputed rates substituted; it remains a sampled compute comparison,
-not a full-pass or feedback-texture test. The lookup SPIR-V has no FP64 and
-its isolated probe compiled on stable and nightly RetroArch with Vulkan and
-Windows D3D12 (4/4). Compilation does not establish D3D12 numerical
-equivalence or production integration.
+not a full-pass or feedback-texture test. The production P64 compute shader
+and generated lookup compile and execute on the Vulkan test device with no
+FP64 operations in the candidate shader. The previously documented isolated
+RetroArch matrix applies to the experimental probe, not to the current
+production include; production RetroArch compilation and D3D12 numerical
+equivalence remain open.
 
 ### Famicom carrier lookup
 

@@ -35,7 +35,8 @@ def waveform_source(candidate, physical_source=False):
     if candidate:
         definitions = definitions.split("float famicom_phase_cycles(", 1)[0]
         header += '#include "pseudo64-famicom-phase.inc"\n'
-        old_raster = """    vec2 raster = raster_position(vRasterPattern, vRasterExceptions, sample_index, double(FrameWidth));
+        old_raster = """    vec2 raster = p64_raster_position(
+        p64_width_from_f32(FrameWidth), vRasterPattern, vRasterExceptions, sample_index);
     if (!famicom_raster_active(raster, config.OriginalSize.x, FrameWidth, ClockFactor, ActivePlacement,
         TIMING_PROFILE_MODE, vRasterPattern, vRasterExceptions)) {"""
         new_raster = """    uvec2 raster_value = experiment_geometry_position(width, geometry, uint(sample_index));
@@ -91,8 +92,11 @@ def waveform_source(candidate, physical_source=False):
     vec4 ActivePlacement = state.active_placement;
     vec4 vRasterPattern = state.pattern;
     ivec2 vRasterExceptions = state.exceptions;
-    dvec2 ratio = timing_profile_pixel_ratio(vTimingProfileMode);
-    vec2 CarrierPerClockOperands = vec2(float(ratio.y), float(ratio.x));
+    P64ProfilePixelRatio ratio = p64_profile_pixel_ratio(vTimingProfileMode);
+    vec2 CarrierPerClockOperands = fsc == 0.0 ? vec2(0.0, 1.0)
+        : ratio.tag == P64_RATIO_RELATIVE
+            ? vec2(float(ratio.denominator.x), float(ratio.numerator.x))
+            : vec2(fsc, max(fs, EPS));
     float InitialPhase = contract_initial_subcarrier_phase_frac(vTimingProfileMode, height, frame, field,
         offset + timing_profile_initial_phase(vTimingProfileMode, 0.0), vec3(-1.0));
     float PalMode = signal_pal(vTimingProfileMode, height, frame, field, 59.94, float(debug_pal));

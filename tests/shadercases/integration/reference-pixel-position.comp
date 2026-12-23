@@ -3,6 +3,7 @@
 #include "timing-profiles.inc"
 #include "contract.inc"
 #include "raster-mapping.inc"
+#include "reference-raster-position.inc"
 
 layout(local_size_x = 1) in;
 layout(set = 0, binding = 0, std430) buffer Results {
@@ -21,7 +22,7 @@ void main()
     vec4 pattern;
     ivec2 span;
     timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
-    vec2 position = raster_position(pattern, span, sample_index, width);
+    vec2 position = reference_raster_position(pattern, span, sample_index, width);
     results.words[base + 5u] = floatBitsToUint(position.x);
     results.words[base + 6u] = floatBitsToUint(position.y);
     if (span.x >= 0 && span.y == 0 && pattern.x == pattern.z && pattern.y == pattern.z) {

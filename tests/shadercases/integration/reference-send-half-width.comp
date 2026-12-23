@@ -11,7 +11,7 @@ void main()
 {
     uint base = gl_GlobalInvocationID.x * 4u;
     double width = packDouble2x32(uvec2(results.words[base], results.words[base + 1u]));
-    uvec2 half_width = unpackDouble2x32(display_component_output_width(width));
+    uvec2 half_width = unpackDouble2x32(display_output_width(width));
     results.words[base + 2u] = half_width.x;
     results.words[base + 3u] = half_width.y;
 }

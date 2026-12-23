@@ -2,6 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 #include "p64-profile-data.inc"
 #include "timing-profiles.inc"
+#include "reference-profile-api.inc"
 #include "timing-presentation.inc"
 #include "generated-filter-taps.inc"
 #include "display-rgb-filter.inc"
@@ -34,10 +35,10 @@ void main()
     precise float narrowed_output = float(output_width);
     precise float narrowed_delta = narrowed_output / max(narrowed_input, 1.0);
     precise float rate_hz = rate * 1.0e6;
-    precise float simplified_ratio = rate_hz / float(timing_profile_pixel_clock_exact_hz(mode));
+    precise float simplified_ratio = rate_hz / float(reference_profile_pixel_clock_exact_hz(mode));
     precise float minimum_ratio = 1.0 / narrowed_input;
     float simplified_delta = rate > 0.0 ? max(simplified_ratio, minimum_ratio) : 1.0;
-    double send_width = display_component_output_width(input_width);
+    double send_width = display_output_width(input_width);
     float send_delta = float(send_width / max(input_width, 1.0lf));
     precise float narrowed_half = max(narrowed_input * 0.5, 1.0);
     uvec2 input_bits = unpackDouble2x32(input_width);

@@ -27,6 +27,7 @@
 #include "contract-storage.inc"
 #include "raster-mapping.inc"
 #include "p64-raster.inc"
+#include "p64-sampling.inc"
 
 #ifndef DISPLAY_YBR_FILTER_INC
 #define DISPLAY_YBR_FILTER_INC
@@ -55,7 +56,8 @@ KaiserFilter design_kaiser_filter(float cutoff_mhz, float stopband_mhz, float fs
     return filt;
 }
 
-vec3 display_component_to_ybr(vec3 value, vec3 weights, bool ypbpr)
+// The supported input encodings are YPbPr when selected, otherwise unscaled YBR.
+vec3 display_ycc_to_ybr(vec3 value, vec3 weights, bool ypbpr)
 {
     if (!ypbpr)
         return value;
@@ -76,24 +78,24 @@ vec3 display_ypbpr_luma_weights(float input_mode)
     return vec3(invalid);
 }
 
-vec3 display_component_output(vec3 component, vec3 weights, float monochrome)
+vec3 display_ybr_output(vec3 ybr, vec3 weights, float monochrome)
 {
     if (monochrome >= 1.5)
-        return YIQ_TO_RGB * vec3(component.r, 0.33 * component.r, 0.0);
+        return YIQ_TO_RGB * vec3(ybr.r, 0.33 * ybr.r, 0.0);
     if (monochrome >= 0.5)
-        return vec3(component.r);
-    return luma_chroma_to_rgb(component, weights);
+        return vec3(ybr.r);
+    return luma_chroma_to_rgb(ybr, weights);
 }
 
-vec4 display_component_sample(
+vec4 display_ycc_sample(
     sampler2D source, vec2 source_size, vec2 pixel,
     KaiserFilter yfilt, KaiserFilter cfilt, float OutputFrameHeight,
     float InputDataLength, float OutputDataLength, double InputFrameWidth,
-    double OutputFrameWidth, vec3 componentGain, vec3 componentBias,
+    double OutputFrameWidth, vec3 ybrGain, vec3 ybrBias,
     float DeskewSampleRatio, float LineCarryClocksOut, float ClockFactorOut,
     float InputPackedWidth, float InputTextureFits, float BaseFrameWidthOut,
     vec4 vRasterPattern, ivec2 vRasterExceptions, vec3 weights, bool ypbpr,
-    bool svideo, float monochrome, float component_bypass, float filter_bypass,
+    bool svideo, float monochrome, float ycc_bypass, float filter_bypass,
     float deskew_bypass
 )
 {
@@ -102,7 +104,7 @@ vec4 display_component_sample(
     if (InputTextureFits < 0.5) {
         return vec4(1.0, 0.0, 1.0, 1.0);
     }
-    if (svideo && (isnan(componentGain.g) || isinf(componentGain.g))) {
+    if (svideo && (isnan(ybrGain.g) || isinf(ybrGain.g))) {
         return vec4(1.0, 0.0, 1.0, 1.0);
     }
     int output_x_i = int(floor(UV.x));
@@ -114,8 +116,13 @@ vec4 display_component_sample(
         frame_width_from_double(OutputFrameWidth), vRasterPattern, vRasterExceptions, output_y);
     vec2 clock_range = p64_raster_line_range(
         p64_width_from_f32(BaseFrameWidthOut), vRasterPattern, vRasterExceptions, output_y);
-    double line_width = double(clock_range.y) * OutputFrameWidth / double(BaseFrameWidthOut);
-    if (double(output_x) >= ceil(line_width) || output_y >= OutputFrameHeight) {
+    P64Real line_width = p64_real_div(
+        p64_real_mul(
+            p64_real_from_f32(clock_range.y),
+            p64_width_to_real(frame_width_from_double(OutputFrameWidth))),
+        p64_real_from_f32(BaseFrameWidthOut));
+    if (p64_real_ge(p64_real_from_f32(output_x), p64_real_ceil(line_width))
+        || output_y >= OutputFrameHeight) {
         return vec4(0.0);
     }
 
@@ -131,23 +138,31 @@ vec4 display_component_sample(
 #endif
         row_shift_output += sync_shift;
     }
-    double field_output_index = double(line_range.x) + double(output_x) + double(row_shift_output);
-    if (field_output_index < 0.0 || field_output_index >= OutputDataLength) {
+    P64Real field_output_index = p64_real_add(
+        p64_real_add(
+            p64_real_from_f32(line_range.x),
+            p64_real_from_f32(output_x)),
+        p64_real_from_f32(row_shift_output));
+    if (p64_real_lt(field_output_index, P64Real(0u, 0u))
+        || p64_real_ge(field_output_index, p64_real_from_f32(OutputDataLength))) {
         return vec4(0.0);
     }
 
     float Delta = yfilt.Delta;
     float invDelta = 1.0 / max(Delta, EPS);
-    double input_sample_pos = field_output_index * double(InputFrameWidth) / double(OutputFrameWidth);
-    double input_pos_floor = floor(input_sample_pos);
-    int input_index_int = int(input_pos_floor);
-    float frac_offset = float(input_sample_pos - input_pos_floor);
+    P64SamplePosition input_position = p64_display_sample_position(
+        line_range.x, output_x, row_shift_output,
+        frame_width_from_double(InputFrameWidth),
+        frame_width_from_double(OutputFrameWidth));
+    int input_index_int = input_position.floor_index;
+    float frac_offset = input_position.fraction;
     float input_data_limit = max(ceil(InputDataLength) - 1.0, 0.0);
-    float nearest_sample_index = clamp(float(floor(input_sample_pos + 0.5)), 0.0, input_data_limit);
+    float nearest_sample_index = clamp(
+        input_position.nearest_index, 0.0, input_data_limit);
     vec4 center_sample = fetch_input_sample(source, source_size, nearest_sample_index, input_storage_width, input_data_limit);
 
 #ifdef OPTION_DEBUG
-    if (component_bypass > 0.5) {
+    if (ycc_bypass > 0.5) {
         return center_sample;
     }
 
@@ -155,8 +170,8 @@ vec4 display_component_sample(
         if (isnan(weights.r)) {
             return vec4(1.0, 0.0, 1.0, 1.0);
         }
-        vec3 component = componentGain * (display_component_to_ybr(center_sample.rgb, weights, ypbpr) + componentBias);
-        vec3 color = display_component_output(component, weights, monochrome);
+        vec3 ybr = ybrGain * (display_ycc_to_ybr(center_sample.rgb, weights, ypbpr) + ybrBias);
+        vec3 color = display_ybr_output(ybr, weights, monochrome);
 
         return vec4(color, 1.0);
     }
@@ -166,7 +181,7 @@ vec4 display_component_sample(
         return vec4(1.0, 0.0, 1.0, 1.0);
     }
 
-    vec3 filtered_component;
+    vec3 filtered_ybr;
 
     float y_out = 0.0;
     int n_taps_y = int(yfilt.taps);
@@ -189,14 +204,14 @@ vec4 display_component_sample(
         float coeff = sinc(float(tap_offset) - frac_offset, cfilt.fc_norm) * w;
         float sample_index = clamp(float(input_index_int + tap_offset), 0.0, input_data_limit);
         vec3 sample_value = fetch_input_sample(source, source_size, sample_index, input_storage_width, input_data_limit).rgb;
-        c_out += coeff * display_component_to_ybr(sample_value, weights, ypbpr).gb;
+        c_out += coeff * display_ycc_to_ybr(sample_value, weights, ypbpr).gb;
     }
     c_out /= cfilt.gain;
 
-    filtered_component = vec3(y_out, c_out);
+    filtered_ybr = vec3(y_out, c_out);
 
-    vec3 component = componentGain * (filtered_component + componentBias);
-    vec3 color = display_component_output(component, weights, monochrome);
+    vec3 ybr = ybrGain * (filtered_ybr + ybrBias);
+    vec3 color = display_ybr_output(ybr, weights, monochrome);
 
     return vec4(color, 1.0);
 }

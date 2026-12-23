@@ -1,0 +1,45 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "p64-profile-data.inc"
+#include "p64-width.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 10u;
+    int mode = int(results.words[base]);
+    float rate = uintBitsToFloat(results.words[base + 1u]);
+    float nominal = p64_real_to_f32(p64_profile_nominal_width(mode));
+    P64Width width = p64_width_working(mode, rate);
+    P64Real clock = p64_profile_pixel_clock_exact_hz(mode);
+    double exact = packDouble2x32(uvec2(width.lo, width.hi));
+    double clock_value = packDouble2x32(uvec2(clock.lo, clock.hi));
+
+    precise float hz = rate * 1.0e6;
+    precise float float_product = nominal * hz;
+    precise float float_quotient = float_product / float(clock_value);
+    float direct = rate > 0.0 ? max(1.0, float_quotient) : nominal;
+
+    precise double factor = double(nominal) / clock_value;
+    precise double reordered = double(hz) * factor;
+    double reordered_width = rate > 0.0 ? max(1.0lf, reordered) : double(nominal);
+
+    float high = float(exact);
+    float low = float(exact - double(high));
+    double split = double(high) + double(low);
+    uvec2 reordered_bits = unpackDouble2x32(reordered_width);
+    uvec2 split_bits = unpackDouble2x32(split);
+    results.words[base + 2u] = width.lo;
+    results.words[base + 3u] = width.hi;
+    results.words[base + 4u] = reordered_bits.x;
+    results.words[base + 5u] = reordered_bits.y;
+    results.words[base + 6u] = floatBitsToUint(direct);
+    results.words[base + 7u] = split_bits.x;
+    results.words[base + 8u] = split_bits.y;
+    results.words[base + 9u] = floatBitsToUint(nominal);
+}

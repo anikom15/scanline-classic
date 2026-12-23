@@ -12,9 +12,10 @@
 #include "noise-trace.inc"
 #include "famicom-phase-test.inc"
 #include "raster-mapping.inc"
+#include "reference-raster-position.inc"
 #include "p64-raster.inc"
+#include "display-yc-demod.inc"
 #include "reference-raster-line-range.inc"
-#include "demod-phase-test.inc"
 #include "pseudo64-profile-raster.inc"
 
 layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
@@ -30,7 +31,7 @@ void main()
     if (input_data.words[12] == 4u) {
         float line = float(input_data.words[13]);
         P64Width working_width = timing_send_working_width_p64(timing);
-        P64Width display_width = p64_display_component_output_width(working_width);
+        P64Width display_width = p64_display_output_width(working_width);
         double width = frame_width_to_double(display_width);
         vec2 clocks = p64_raster_line_range(
             p64_width_from_f32(state.clocks), state.pattern, state.exceptions, line);
@@ -57,7 +58,8 @@ void main()
         double width = timing_send_working_width(timing);
         vec2 reference_range = reference_raster_line_range(
             state.pattern, state.exceptions, float(line), width);
-        vec2 reference_position = raster_position(state.pattern, state.exceptions, float(sample_index), width);
+        vec2 reference_position = reference_raster_position(
+            state.pattern, state.exceptions, float(sample_index), width);
         if (record == 0)
             result = vec4(float(start), float(end), vec2(position));
         else if (record == 1)
@@ -71,13 +73,18 @@ void main()
     else if (record == 1)
         result = vec4(state.interlaced, state.field, state.clocks, state.factor);
     else if (record == 2) {
-        if (input_data.words[12] == 2u) {
+        if (input_data.words[12] == 2u || input_data.words[12] == 5u) {
             vec4 signal = timing_send_yc_signal(timing);
             float sample_index = uintBitsToFloat(input_data.words[10]);
             vec2 yc = modulate_sys_component_yc(vec3(0.5, 0.25, -0.125), sample_index, 1.0,
                 signal.z, signal.y, signal.x, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
-            result = vec4(experiment_demod_phase(state, timing_send_working_width(timing),
-                sample_index, signal.z, signal.y, signal.x, yc), 0.0, 0.0);
+            vec2 raster;
+            float phase, phase_with_hue, pal_v_sign;
+            vec2 chroma = display_yc_demod_simple(timing_send_working_width_p64(timing),
+                state.pattern, state.exceptions, sample_index, signal.z, signal.y,
+                signal.x, float(input_data.words[12] == 5u), 0.0, yc.g,
+                raster, phase, phase_with_hue, pal_v_sign);
+            result = vec4(chroma, 0.0, 0.0);
         } else {
             result = vec4(state.packed_width, state.data_length, state.full_height, 0.0);
         }

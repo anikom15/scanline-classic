@@ -77,6 +77,15 @@ class FilterGeneratorTests(unittest.TestCase):
         for offset, coefficient in coeffs.items():
             self.assertAlmostEqual(coefficient, -coeffs[-offset])
 
+    def test_reference_tap_caps_near_fixed_rate(self):
+        """Check candidate fixed-rate perturbations against generated tap caps."""
+        baseline = filters.calculate_filter_taps(ROOT)
+        for delta in (-4.0, 4.0):
+            with self.subTest(delta=delta), \
+                    mock.patch.object(filters, "SYSTEM_DSP_HZ", 32_000_000.0 + delta), \
+                    mock.patch.object(filters, "DISPLAY_DSP_HZ", 32_000_000.0 + delta):
+                self.assertEqual(filters.calculate_filter_taps(ROOT), baseline)
+
     def test_generator_writes_only_to_selected_output_and_is_stable(self):
         """Generator output is confined to the requested directory and unchanged on reruns."""
         with tempfile.TemporaryDirectory() as directory:
@@ -166,6 +175,16 @@ class TimingGeneratorTests(unittest.TestCase):
             "timing_profile_storage_length(", parts["timing-profiles.inc"],
             "the runtime timing include must not emit the retired storage function",
         )
+        self.assertIn("uvec4 timing_profile_field_clock_numerators(int mode)", parts["timing-profiles.inc"])
+        self.assertIn("uvec4 timing_profile_field_clock_denominators(int mode)", parts["timing-profiles.inc"])
+        self.assertIn(
+            "uint timing_profile_subframe_field_rate_bits(int mode, uint field_clocks,",
+            parts["p64-profile-data.inc"],
+        )
+        self.assertIn("const uint timing_profile_field_rate_values[", parts["p64-profile-data.inc"])
+        self.assertNotIn("dvec", parts["timing-profiles.inc"])
+        self.assertNotIn("timing_profile_raster_position(", source)
+        self.assertNotIn("double", parts["timing-raster-position.inc"])
         self.assertIn(
             "ivec2 TIMING_RASTER_EXCEPTIONS[] = ivec2[](",
             parts["timing-profiles.inc"],

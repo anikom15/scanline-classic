@@ -58,9 +58,24 @@ provide bounded transport evidence. The 17,928-record
 [frame-state comparison](PSEUDO64_STAGE4_FRAME_CONSUMERS.md#shipped-frame-state-callers)
 tests composed width forwarding for noise, RF and Sys-YC. These justify a
 viable width strategy and interface mapping, not full acceptance of every
-consumer. The producer's bounded limb candidate is priority **6,
-provisional**; priority-0 narrowing has real-preset counterexamples, and
-representative priority-1 through priority-5 alternatives are deferred.
+consumer. The shared working-width producer's bounded limb candidate is
+priority **6, provisional**, including its existing nominal fallback. The
+[working-width resolution](PSEUDO64_STAGE4_PRIORITY_AUDIT.md#working-width-priority-resolution)
+disposes named priority-0 through priority-5 controls, including a rejected
+three-term compensated quotient and an unrounded rational that cannot meet
+the binary64 output contract. Other split, compensated and integer
+alternatives remain **Deferred**, and full acceptance is **Not certified**.
+Production currently uses the general P64 arithmetic rather than the
+bounded candidate.
+An alternative [rate-adjusted width contract](PSEUDO64_STAGE4_PRIORITY_AUDIT.md#rate-adjusted-fp32-width-alternative)
+would instead make an FP32 width authoritative and adjust the effective
+sample rate. Generated fixed-rate and runtime adjustable-rate candidates
+have focused evidence, but are not implemented or interchangeable with
+the exact-rate contract above. Coordinated producer, transport and consumer
+changes are required before adopting it. The proposed changes for both
+working and output geometry, including the versioned timing-send transport
+and removal of redundant width packing, are specified in the
+[implementation plan](PSEUDO64_API_IMPLEMENTATION_PLAN.md#rate-adjusted-width-implementation).
 The exact transport and general fallback priorities remain unresolved.
 The caller-specific [mode-zero uniform-length candidate](PSEUDO64_STAGE4_SAMPLING.md#mode-zero-fixed-point-uniform-length)
 uses priority-5 integer arithmetic with the originating rate and width scale.
@@ -85,7 +100,7 @@ the revised rule. The additional 83 are:
 | Width transport and send interfaces | `frame-width-transport.inc`: 28, 33, 35, 39, 41; `timing-send.inc`: 44, 49, 54 | 8 |
 | Generated width parameters | `generate_timing_profiles.py`: 688, 706, 749, 771 | 4 |
 | Uniform and generated length arithmetic | `contract.inc`: 50; `generate_timing_profiles.py`: 700 | 2 |
-| Forwarding declarations and callers | `beam-frame.inc`: 35; `clamp-render.inc`: 94, 129; `clamp-timing.inc`: 26; `clamp.inc`: 30; `contract-storage.inc`: 23; `display-component-frame.inc`: 34; `display-component-timing.inc`: 25, 57; `display-rgb-filter.inc`: 38, 98; `display-ybr-filter.inc`: 90, 91; `noise-frame-data.inc`: 23; `noise-frame.inc`: 32; `raster-mapping.inc`: 45, 65; `rf-frame.inc`: 42; `sys-bandlimit-filter.inc`: 75; `sys-yc-frame.inc`: 27; `timing-profiles.inc`: 59; `timing-presentation.inc`: 22, 24; `timing-raster-position.inc`: 22 | 24 |
+| Forwarding declarations and callers | `beam-frame.inc`: 35; `clamp-render.inc`: 94, 129; `clamp-timing.inc`: 26; `clamp.inc`: 30; `contract-storage.inc`: 23; `display-ycc-frame.inc`: 34; `display-ybr-timing.inc`: 25, 57; `display-rgb-filter.inc`: 38, 98; `display-ybr-filter.inc`: 90, 91; `noise-frame-data.inc`: 23; `noise-frame.inc`: 32; `raster-mapping.inc`: 45, 65; `rf-frame.inc`: 42; `sys-bandlimit-filter.inc`: 75; `sys-yc-frame.inc`: 27; `timing-profiles.inc`: 59; `timing-presentation.inc`: 22, 24; `timing-raster-position.inc`: 22 | 24 |
 | Forwarding shader callers | `display-cv.slang`: 141; `display-rgb-filter.slang`: 91, 92; `display-rgb-vga-filter.slang`: 96, 97; `display-ybr-filter.slang`: 106, 122; `display-yc-demod.slang`: 122; `display-ypbpr.slang`: 139, 140; `legacy-display-cv.slang`: 115, 240; `legacy-display-ybr-filter.slang`: 129, 130; `legacy-display-yc-demod.slang`: 147, 243; `legacy-display-yc-sharpen-amp.slang`: 114; `legacy-sys-bandlimit-cv.slang`: 91; `noise-txrx-dsp.slang`: 101, 124; `send-timing.slang`: 91; `sys-bandlimit-cv.slang`: 82, 102; `sys-bandlimit.slang`: 94; `sys-ybr.slang`: 115; `sys-yc-chroma-filter.slang`: 146; `sys-yc-luma-filter.slang`: 100 | 27 |
 
 The shader caller at `display-ybr-filter.slang:122` uses the separately mapped

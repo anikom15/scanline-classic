@@ -31,9 +31,7 @@ int timing_profile_select(float profile_id, vec2 size, float fps, float region_5
 void timing_profile_raster_descriptor(int mode, float height, uint frame_count, float field_odd,
                                       out vec4 pattern, out ivec2 exception_span);
 float timing_profile_subcarrier_hz(int mode);
-double timing_profile_subcarrier_ticks(int mode);
 float timing_profile_pixel_clock_hz(int mode);
-double timing_profile_pixel_clock_exact_hz(int mode);
 float timing_profile_clocks_per_line(int mode);
 float timing_profile_horizontal_frequency_hz(int mode);
 float timing_profile_top_blank_lines(int mode, float legacy);
@@ -54,8 +52,7 @@ float timing_profile_active_left(int mode, float line_width, float source_width,
 float timing_profile_v_mode(int mode, float height, float legacy);
 float timing_profile_v_freq(int mode, float height, uint frame_count, float field_odd, float legacy);
 float timing_profile_full_frame_height(int mode, float height, float legacy);
-dvec4 timing_profile_field_clock_numerators(int mode);
-dvec4 timing_profile_field_clock_denominators(int mode);
-dvec2 timing_profile_pixel_ratio(int mode);
+uvec4 timing_profile_field_clock_numerators(int mode);
+uvec4 timing_profile_field_clock_denominators(int mode);
 
 #endif  // TIMING_PROFILES_INC

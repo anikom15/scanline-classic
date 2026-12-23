@@ -108,7 +108,7 @@ BeamFrame beam_frame_from_timing(vec4 header, vec4 geometry, vec4 storage,
     frame.original_height = frame.interlaced > 0.5 ? frame.full_height * 0.5 : header.w;
     float presentation_height = frame.interlaced > 0.5 ? frame.full_height : frame.original_height;
     float scale = max(floor(source_size.y / max(presentation_height, 1.0)), 1.0);
-    frame.output_width = float(display_component_output_width(working_width));
+    frame.output_width = float(display_output_width(working_width));
     frame.output_height = presentation_height * scale;
     frame.original_width = 1.0;
     frame.active_center = vec2(0.0);

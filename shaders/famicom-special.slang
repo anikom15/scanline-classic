@@ -106,9 +106,11 @@ void main()
 
     float fsc = contract_subcarrier_freq_hz(TIMING_PROFILE_MODE);
     float fs = contract_fs_original(TIMING_PROFILE_MODE);
-    dvec2 ratio = timing_profile_pixel_ratio(TIMING_PROFILE_MODE);
+    P64ProfilePixelRatio ratio = p64_profile_pixel_ratio(TIMING_PROFILE_MODE);
     CarrierPerClockOperands = fsc == 0.0 ? vec2(0.0, 1.0)
-        : ratio.x > 0.0lf ? vec2(float(ratio.y), float(ratio.x)) : vec2(fsc, max(fs, EPS));
+        : ratio.tag == P64_RATIO_RELATIVE
+            ? vec2(float(ratio.denominator.x), float(ratio.numerator.x))
+            : vec2(fsc, max(fs, EPS));
     InitialPhase = contract_initial_subcarrier_phase_frac(
         TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD,
         config.PHASE_ZERO + timing_profile_initial_phase(TIMING_PROFILE_MODE, 0.0), vec3(-1.0));
@@ -300,7 +302,8 @@ void main()
         return;
     }
 
-    vec2 raster = raster_position(vRasterPattern, vRasterExceptions, sample_index, double(FrameWidth));
+    vec2 raster = p64_raster_position(
+        p64_width_from_f32(FrameWidth), vRasterPattern, vRasterExceptions, sample_index);
     if (!famicom_raster_active(raster, config.OriginalSize.x, FrameWidth, ClockFactor, ActivePlacement,
         TIMING_PROFILE_MODE, vRasterPattern, vRasterExceptions)) {
         FragColor = vec4(texelFetch(Source, ivec2(output_pos), 0).r, 0.0, 0.0, 1.0);

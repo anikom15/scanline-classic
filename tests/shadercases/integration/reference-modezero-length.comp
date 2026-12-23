@@ -15,5 +15,5 @@ void main()
     double width = contract_working_frame_width(0, rate);
     results.words[base + 1u] = floatBitsToUint(contract_data_length(width, 59.94));
     results.words[base + 2u] = floatBitsToUint(
-        contract_data_length(display_component_output_width(width), 59.94));
+        contract_data_length(display_output_width(width), 59.94));
 }

@@ -5,6 +5,10 @@
 #define P64_WIDTH_INC
 
 // Semantic line-width value encoded as a binary64 bit pattern in two words.
+//
+// Fields:
+//   - `lo`: low 32 bits of the binary64 encoding
+//   - `hi`: high 32 bits of the binary64 encoding
 struct P64Width {
     uint lo;
     uint hi;
@@ -77,7 +81,8 @@ bool p64_width_positive_finite(P64Width width)
     return p64_width_positive(width) && p64_real_is_finite(value);
 }
 
-// Divides a width by two using the binary64 software arithmetic contract.
+// Divides a width by two, using exact exponent adjustment on [1, 2^31].
+// Other widths use the general P64 multiply path.
 //
 // Parameters:
 //   - `width`: width to halve
@@ -85,8 +90,14 @@ bool p64_width_positive_finite(P64Width width)
 // Returns: the correctly rounded half-width
 P64Width p64_width_half(P64Width width)
 {
+    P64Real value = p64_width_to_real(width);
+    P64Real minimum = P64Real(0u, 0x3ff00000u);
+    P64Real maximum = P64Real(0u, 0x41e00000u);
+    if (p64_real_ge(value, minimum) && p64_real_le(value, maximum))
+        return P64Width(width.lo, width.hi - 0x00100000u);
+
     P64Real half_value = P64Real(0u, 0x3fe00000u);
-    return p64_width_from_real(p64_real_mul(p64_width_to_real(width), half_value));
+    return p64_width_from_real(p64_real_mul(value, half_value));
 }
 
 // Halves a width and applies the original lower bound of one.

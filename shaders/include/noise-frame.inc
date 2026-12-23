@@ -31,7 +31,11 @@ NoiseFrame noise_frame(int mode, vec2 original_size, vec2 source_size, vec2 outp
     NoiseFrame frame;
     double frame_width = pixel_domain ? contract_frame_width(mode)
         : contract_working_frame_width(mode, DSP_SD_WORKING_FS / 1.0e6);
+    P64Width frame_width_p64 = pixel_domain
+        ? p64_width_from_f32(contract_frame_width(mode))
+        : p64_width_working(mode, DSP_SD_WORKING_FS / 1.0e6);
     frame.frame_width = frame_width;
+    frame.frame_width_p64 = frame_width_p64;
     float frame_height = timing_profile_v_freq(mode, original_size.y, frame_count, field_odd, 59.94);
     float nominal_data_length = ceil(contract_data_length(frame_width, frame_height));
     frame.data_length = max(contract_profile_storage_length(mode, original_size.y,
@@ -39,6 +43,7 @@ NoiseFrame noise_frame(int mode, vec2 original_size, vec2 source_size, vec2 outp
     if (iq_domain) {
         frame.data_length = ceil(frame.data_length * (DSP_SD_IQ_WORKING_FS / DSP_SD_WORKING_FS));
         frame.frame_width *= double(DSP_SD_IQ_WORKING_FS / DSP_SD_WORKING_FS);
+        frame.frame_width_p64 = p64_width_half(frame.frame_width_p64);
     }
     frame.storage_width = contract_pixel_packed_width(frame.data_length);
     frame.texture_fits = contract_pixel_texture_fits(output_size, frame.data_length, frame.storage_width) &&

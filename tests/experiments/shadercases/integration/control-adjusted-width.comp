@@ -1,0 +1,41 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "timing-profiles.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 4u;
+    int mode = int(results.words[base]);
+    float requested = uintBitsToFloat(results.words[base + 1u]);
+    uint precomputed_width = results.words[base + 2u];
+    float nominal = timing_profile_clocks_per_line(mode);
+    float clock = timing_profile_pixel_clock_hz(mode);
+    float width;
+    float effective_hz;
+    if (!(clock > 0.0)) {
+        width = uintBitsToFloat(0x7fc00000u);
+        effective_hz = width;
+    } else if (!(requested > 0.0)) {
+        width = nominal;
+        effective_hz = clock;
+    } else {
+        precise float hz = requested * 1.0e6;
+        precise float product = nominal * hz;
+        precise float quotient = product / clock;
+        width = precomputed_width != 0u ? uintBitsToFloat(precomputed_width) : max(1.0, quotient);
+        if (quotient < 1.0) {
+            effective_hz = hz;
+        } else {
+            precise float ratio = width / nominal;
+            effective_hz = ratio * clock;
+        }
+    }
+    results.words[base + 2u] = floatBitsToUint(width);
+    results.words[base + 3u] = floatBitsToUint(effective_hz);
+}

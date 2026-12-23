@@ -98,10 +98,12 @@ layout(set = 0, binding = 1) uniform sampler2D Source;
 layout(set = 0, binding = 2) uniform sampler2D Timing;
 layout(set = 0, binding = 3) uniform sampler2D SystemSetup;
 
-NoiseFrame noise_txrx_frame_from_timing(double width, vec3 geometry, float max_lod, vec2 source_size, vec2 output_size)
+NoiseFrame noise_txrx_frame_from_timing(
+    double width, P64Width width_p64, vec3 geometry, float max_lod, vec2 source_size, vec2 output_size)
 {
     NoiseFrame frame;
     frame.frame_width = width;
+    frame.frame_width_p64 = width_p64;
     frame.data_length = geometry.x;
     frame.storage_width = geometry.y;
     frame.texture_fits = contract_pixel_texture_fits(source_size, frame.data_length, frame.storage_width)
@@ -122,6 +124,7 @@ void main()
     FrameHState timing = timing_send_read_frameh(Timing, config.TimingSize.xy, empty);
     vec3 geometry = timing_send_working_geometry(Timing);
     double width = timing_send_working_width(Timing);
+    P64Width width_p64 = timing_send_working_width_p64(Timing);
     float max_lod = system_setup_noise_max_lod(SystemSetup);
     if (timing.mode < 0 || timing.exceptions.y < 0 || timing.exceptions.y > 1
         || !frame_width_positive_finite(width)
@@ -140,7 +143,8 @@ void main()
     float carrier_present = isnan(sc_hz) || isinf(sc_hz) || sc_hz < 0.0
         ? uintBitsToFloat(0x7fc00000u) : (sc_hz == 0.0 ? 0.0 : 1.0);
     NoiseRenderParameters p;
-    p.frame = noise_txrx_frame_from_timing(width, geometry, max_lod, config.SourceSize.xy, config.OutputSize.xy);
+    p.frame = noise_txrx_frame_from_timing(
+        width, width_p64, geometry, max_lod, config.SourceSize.xy, config.OutputSize.xy);
     p.trace_state = NoiseTraceSampling(config.SourceSize.xy, p.frame.storage_width,
         p.frame.data_length, 0.0, 0.0, 0.0, 0.0);
     p.output_size = config.OutputSize.xy;

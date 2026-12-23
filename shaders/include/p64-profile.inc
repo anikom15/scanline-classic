@@ -19,12 +19,21 @@ const uint P64_RATIO_LEGACY = 2u;
 const uint P64_RATIO_INVALID = 3u;
 
 // Profile carrier tick count with an explicit validity tag.
+//
+// Fields:
+//   - `valid`: `P64_PROFILE_VALID` when the lookup succeeded
+//   - `value`: exact low-first carrier-tick limbs, or zero when invalid
 struct P64ProfileCarrierTicks {
     uint valid;
     uvec2 value;
 };
 
 // Tagged ratio with two-limb numerator and denominator values.
+//
+// Fields:
+//   - `tag`: relative, fixed-clock, legacy, or invalid ratio kind
+//   - `numerator`: low-first numerator limbs; zero for fixed-clock ratios
+//   - `denominator`: low-first denominator limbs; fixed-clock divisor when fixed
 struct P64ProfilePixelRatio {
     uint tag;
     uvec2 numerator;
@@ -134,6 +143,23 @@ float p64_subframe_field_rate(
     }
     if (mode < 0)
         return p64_real_to_f32(invalid);
+
+    if (total_subframes <= 16u) {
+        uvec2 numerator;
+        uvec2 denominator;
+        if (timing_profile_field_clock_bits(
+                mode, height, frame_count, field_odd, numerator, denominator)
+            && denominator == uvec2(0u, 0x3ff00000u)) {
+            float field_clock_value = p64_real_to_f32(P64Real(numerator.x, numerator.y));
+            if (field_clock_value > 0.0 && field_clock_value < 16777216.0
+                && floor(field_clock_value) == field_clock_value) {
+                uint rate_bits = timing_profile_subframe_field_rate_bits(
+                    mode, uint(field_clock_value), total_subframes);
+                if ((rate_bits & 0x7f800000u) != 0x7f800000u)
+                    return uintBitsToFloat(rate_bits);
+            }
+        }
+    }
 
     P64Real field_clocks = p64_profile_field_clock(mode, height, frame_count, field_odd);
     P64Real pixel_clock = p64_profile_pixel_clock_exact_hz(mode);

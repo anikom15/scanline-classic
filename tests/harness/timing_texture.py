@@ -47,25 +47,10 @@ def compile_reader():
     """Include the production Famicom phase and gate routines in the texture reader."""
     root = vulkan_compute.ROOT
     content = famicom_phase_source()
-    demod_source = (root / "shaders" / "display-yc-demod.slang").read_text(encoding="utf-8")
-    demod = demod_source.split("    float phase = 2.0 * PI * carrier_phase(", 1)[1]
-    demod = "    float phase = 2.0 * PI * carrier_phase(" + demod.split(
-        "    vec2 chroma_components = simple_components;", 1
-    )[0] + "    vec2 chroma_components = simple_components;\n"
-    demod = (
-        "struct ExperimentDemodConfig { float USER_COLOR; float USER_TINT; };\n"
-        "vec2 experiment_demod_phase(FrameHState timing, double FrameWidth, float sample_index,\n"
-        "    float Fsc, float Fs, float InitialSubcarrierPhaseFrac, vec2 yc) {\n"
-        "    ExperimentDemodConfig config = ExperimentDemodConfig(50.0, 0.0);\n"
-        "    ivec2 exceptions = timing.exceptions; float DecoderPal = 0.0;\n"
-        + demod + "    return chroma_components;\n}\n"
-    )
-    digest = hashlib.sha256((content + demod).encode("utf-8")).hexdigest()
+    digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
     directory = vulkan_compute.CACHE / f"timing-gate-v2-{digest}"
     path = directory / "famicom-phase-test.inc"
     cache_text(path, content)
-    demod_path = directory / "demod-phase-test.inc"
-    cache_text(demod_path, demod)
     return vulkan_compute.compile_shader(
         root / "tests" / "shadercases" / "integration" / "timing-texture-reader.frag",
         [vulkan_compute.generate_timing_include(), root / "shaders" / "include", directory,

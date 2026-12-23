@@ -2,7 +2,6 @@
 
 from dataclasses import dataclass
 from fractions import Fraction
-import hashlib
 import math
 from pathlib import Path
 import struct
@@ -12,7 +11,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from experiments.harness import pseudo64_profile_geometry_experiment as geometry
 from experiments.harness import pseudo64_raster_experiment as raster
 from experiments.harness import pseudo64_width_experiment as width
-from harness import timing_texture
 from harness import vulkan_compute
 
 
@@ -44,76 +42,11 @@ class DeskewCase:
     physical: float
 
 
-def line_from(path, prefix):
-    """Extract one production statement, rejecting missing or ambiguous matches."""
-    lines = (raster.ROOT / "shaders" / "include" / path).read_text(encoding="utf-8").splitlines()
-    matches = [line.strip() for line in lines if line.strip().startswith(prefix)]
-    if len(matches) != 1:
-        raise ValueError(f"{path}: expected one statement starting {prefix!r}, found {len(matches)}")
-    return matches[0]
-
-
 def compile_reference():
-    """Compile real consumer expressions and production precomputation functions."""
-    display = "display-ybr-filter.inc"
-    rgb = "display-rgb-filter.inc"
-    statements = ("double field_output_index =", "double input_sample_pos =",
-                  "double input_pos_floor =", "int input_index_int =", "float frac_offset =")
-    display_lines = [line_from(display, prefix) for prefix in statements]
-    rgb_lines = [line_from(rgb, prefix) for prefix in statements]
-    if display_lines != rgb_lines:
-        raise ValueError("RGB and component display mapping expressions differ")
-    band = "sys-bandlimit-filter.inc"
-    band_lines = [line_from(band, prefix) for prefix in statements[1:]]
-    source = """#version 450
-#extension GL_GOOGLE_include_directive : require
-#include "timing-profiles.inc"
-#include "contract.inc"
-layout(local_size_x = 1) in;
-layout(set = 0, binding = 0, std430) buffer Results { uint words[]; } results;
-void main() {
-    uint base = gl_GlobalInvocationID.x * 19u;
-    double InputFrameWidth = packDouble2x32(uvec2(results.words[base + 1u], results.words[base + 2u]));
-    double OutputFrameWidth = packDouble2x32(uvec2(results.words[base + 3u], results.words[base + 4u]));
-    float start = uintBitsToFloat(results.words[base + 7u]);
-    float output_x = uintBitsToFloat(results.words[base + 8u]);
-    float row_shift_output = uintBitsToFloat(results.words[base + 9u]);
-    float base_width = uintBitsToFloat(results.words[base + 10u]);
-    float clocks = uintBitsToFloat(results.words[base + 11u]);
-    float stored = uintBitsToFloat(results.words[base + 12u]);
-    float height = uintBitsToFloat(results.words[base + 13u]);
-    float floor_value;
-    float fraction;
-    float nearest;
-    if (results.words[base] == 0u) {
-        vec2 line_range = vec2(start, 0.0);
-""" + "\n".join("        " + line for line in display_lines) + """
-        floor_value = float(input_index_int);
-        fraction = frac_offset;
-        nearest = float(floor(input_sample_pos + 0.5));
-    } else {
-        float output_y = start;
-        float output_width = 1.0;
-        double input_frame_width = InputFrameWidth;
-        double output_frame_width = OutputFrameWidth;
-""" + "        " + line_from(band, "float field_output_index =") + "\n" \
-        + "\n".join("        " + line for line in band_lines) + """
-        floor_value = float(input_index_int);
-        fraction = frac_offset;
-        nearest = float(floor(input_sample_pos + 0.5));
-    }
-    results.words[base + 14u] = floatBitsToUint(floor_value);
-    results.words[base + 15u] = floatBitsToUint(fraction);
-    results.words[base + 16u] = floatBitsToUint(nearest);
-    results.words[base + 17u] = floatBitsToUint(contract_hsync_sample_offset(clocks, base_width, OutputFrameWidth, stored));
-    results.words[base + 18u] = floatBitsToUint(contract_data_length(OutputFrameWidth, height));
-}
-"""
-    directory = vulkan_compute.CACHE / ("consumer-reference-" + hashlib.sha256(source.encode()).hexdigest())
-    path = directory / "consumer-reference.comp"
-    timing_texture.cache_text(path, source)
+    """Compile the production P64 sampling API and precomputation functions."""
     return vulkan_compute.compile_shader(
-        path, [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
+        Path("integration") / "reference-consumer-sampling.comp",
+        [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
 
 
 def f64(value):

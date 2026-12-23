@@ -1,0 +1,26 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "p64-profile-data.inc"
+#include "timing-profiles.inc"
+#define TIMING_SEND_RASTER_INC
+#include "display-ybr-timing.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results { uint words[]; } results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 10u;
+    float height = uintBitsToFloat(results.words[base]);
+    float nominal = uintBitsToFloat(results.words[base + 1u]);
+    float width = uintBitsToFloat(results.words[base + 2u]);
+    vec4 pattern = vec4(uintBitsToFloat(results.words[base + 3u]),
+                        uintBitsToFloat(results.words[base + 4u]), nominal, height);
+    ivec2 exceptions = ivec2(int(results.words[base + 5u]), int(results.words[base + 6u]));
+    TIMING_RASTER_EXCEPTIONS[0] = ivec2(2, 1);
+    results.words[base + 8u] = uint(display_ybr_presentation_fits(
+        height, nominal, width, pattern, exceptions,
+        vec2(uintBitsToFloat(results.words[base + 7u]), ceil(height))));
+    results.words[base + 9u] = floatBitsToUint(
+        display_ybr_output_length(height, nominal, width, pattern, exceptions));
+}

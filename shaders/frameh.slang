@@ -262,7 +262,8 @@ void main()
         return;
     }
 
-    vec2 raster = raster_position(vRasterPattern, vRasterExceptions, sample_index, FrameWidth);
+    vec2 raster = p64_raster_position(
+        p64_width_from_f32(FrameWidth), vRasterPattern, vRasterExceptions, sample_index);
     vec2 source_sample_pos;
     bool in_active = sample_maps_to_active_time(raster.x, raster.y, source_sample_pos);
 

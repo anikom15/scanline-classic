@@ -1,4 +1,4 @@
-// Filename: display-component-frame.inc
+// Filename: display-ycc-frame.inc
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -21,18 +21,19 @@
 #include "timing-presentation.inc"
 #include "display-ybr-filter.inc"
 
-#ifndef DISPLAY_COMPONENT_FRAME_INC
-#define DISPLAY_COMPONENT_FRAME_INC
+#ifndef DISPLAY_YCC_FRAME_INC
+#define DISPLAY_YCC_FRAME_INC
 
-void display_component_frame(
+// Shared frame setup for YBR and YPbPr display inputs.
+void display_ycc_frame(
     int mode, vec4 original_size, vec4 source_size, vec4 output_size,
     uint frame_count, float field_odd, float original_fps, float region_525, float region_625,
     float cutoff_y, float stopband_y, float cutoff_c, float stopband_c,
     float gain_y, float gain_c, float bias_y, float bias_c, bool svideo,
     out KaiserFilter yfilt, out KaiserFilter cfilt,
     out float OutputFrameHeight, out float InputDataLength, out float OutputDataLength,
-    out double InputFrameWidth, out double OutputFrameWidth, out vec3 componentGain,
-    out vec3 componentBias, out float DeskewSampleRatio, out float LineCarryClocksOut,
+    out double InputFrameWidth, out double OutputFrameWidth, out vec3 ybrGain,
+    out vec3 ybrBias, out float DeskewSampleRatio, out float LineCarryClocksOut,
     out float ClockFactorOut, out float InputPackedWidth, out float InputTextureFits,
     out float BaseFrameWidthOut, out vec4 vRasterPattern, out ivec2 vRasterExceptions)
 {
@@ -59,7 +60,9 @@ void display_component_frame(
     OutputDataLength = max(contract_profile_storage_length(mode, original_size.y,
         frame_count, field_odd, OutputFrameWidth,
         contract_data_length(OutputFrameWidth, OutputFrameHeight)), 1.0);
-    float Delta = float(OutputFrameWidth / max(InputFrameWidth, 1.0lf));
+    float Delta = contract_fs_original(mode) > 0.0 ? 0.5 : p64_filter_delta(
+        frame_width_from_double(OutputFrameWidth),
+        frame_width_from_double(InputFrameWidth));
 
     float OutputSampleRate = contract_output_sample_rate(mode, (DSP_SD_WORKING_FS / 1.0e6), (DSP_SD_OUTPUT_FS / 1.0e6));
 
@@ -71,20 +74,20 @@ void display_component_frame(
     yfilt = design_kaiser_filter(cutoff_y, stopband_y, WorkingSampleRate, Delta);
     cfilt = design_kaiser_filter(cutoff_c, stopband_c, WorkingSampleRate, Delta);
 
-    componentGain = vec3(
+    ybrGain = vec3(
         db_to_linear(gain_y),
         db_to_linear(gain_c),
         db_to_linear(gain_c));
     if (svideo) {
         float system_carrier = contract_subcarrier_freq_hz(mode);
-        componentGain.gb *= mode < 0 ? uintBitsToFloat(0x7fc00000u)
+        ybrGain.gb *= mode < 0 ? uintBitsToFloat(0x7fc00000u)
             : region_color_lock(system_carrier, original_fps,
                 region_525, region_625);
     }
-    componentBias = vec3(
+    ybrBias = vec3(
         bias_y * 10e-3,
         bias_c * 10e-3,
         bias_c * 10e-3);
 }
 
-#endif  // DISPLAY_COMPONENT_FRAME_INC
+#endif  // DISPLAY_YCC_FRAME_INC

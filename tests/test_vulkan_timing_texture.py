@@ -128,6 +128,20 @@ class VulkanTimingTextureTests(unittest.TestCase):
                 for actual, expected in zip(demodulated[:2], zero[:2]):
                     self.assertAlmostEqual(actual, expected, places=6)
 
+    def test_texture_demodulation_pal_line_parity(self):
+        """Check PAL alternation using the transported PC Engine raster width."""
+        cases, _ = geometry.cases()
+        case = next(case for case in cases if case.mode == 23
+                    and case.rate == raster.float_bits(32) and case.line == 1
+                    and case.frame == 0 and case.field_odd == 0
+                    and case.position[1] == 1)
+        signal = (0, raster.float_bits(4000.0), raster.float_bits(789.0))
+        normal = self.render(mode=case.mode, index=case.sample, injected=signal, gate=2)[2]
+        pal = self.render(mode=case.mode, index=case.sample, injected=signal, gate=5)[2]
+        self.assertNotEqual(normal[1], 0.0)
+        self.assertEqual(pal[0], normal[0])
+        self.assertEqual(pal[1], -normal[1])
+
     def test_texture_phase_discrete_gate(self):
         """Check production Famicom gate decisions around six phase boundaries."""
         f32 = lambda value: raster.float_from_bits(raster.float_bits(value))
@@ -174,6 +188,7 @@ class VulkanTimingTextureTests(unittest.TestCase):
             for label, line, frame, field in (
                 ("legacy/uniform", 237, 0, 0), ("sfc/ntsc/progressive/odd", 258, 0, 1),
                 ("sfc/pal/interlaced/odd", 17, 0, 0), ("psx/ntsc/progressive/even", 2, 0, 0),
+                ("pcengine/line263/progressive/even", 1, 0, 0),
             )
         ]
         for case in selected:

@@ -93,11 +93,12 @@ vec2 clamp_horizontal_window(float sync, float active_left, float maximum_porch,
 }
 
 // Intersect a physical clock interval with the samples stored for this line.
-vec2 clamp_sample_window(vec4 pattern, ivec2 exceptions, float line, double width,
+vec2 clamp_sample_window(vec4 pattern, ivec2 exceptions, float line, P64Width width_p64,
     float base_width, float first_clock, float end_clock)
 {
+    double width = frame_width_to_double(width_p64);
     vec2 range = p64_raster_line_range(
-        frame_width_from_double(width), pattern, exceptions, line);
+        width_p64, pattern, exceptions, line);
     vec2 clocks = p64_raster_line_range(
         p64_width_from_f32(base_width), pattern, exceptions, line);
     double start = double(clocks.x) * width / double(base_width);
@@ -130,8 +131,8 @@ bool clamp_reference(sampler2D source, vec2 source_size, float index,
     ClampState state, int mode, float source_width, uint frame, float horizontal_count,
     bool sync_measurement, out vec4 reference)
 {
-    double width = frame_width_unpack(state.width);
-    vec2 raster = raster_position(state.pattern, state.exceptions, index, width);
+    P64Width width_p64 = p64_width_unpack(state.width);
+    vec2 raster = p64_raster_position(width_p64, state.pattern, state.exceptions, index);
     float line = raster.y;
     float previous_line = line > 0.0 ? line - 1.0 : 1.0;
     float left = clamp_active_left(state, mode, source_width, line);
@@ -146,9 +147,9 @@ bool clamp_reference(sampler2D source, vec2 source_size, float index,
         p64_width_from_f32(state.base_width), state.pattern, state.exceptions, line);
     vec2 hp_clocks = p64_raster_line_range(
         p64_width_from_f32(state.base_width), state.pattern, state.exceptions, previous_line);
-    vec2 h_window = clamp_sample_window(state.pattern, state.exceptions, line, width,
+    vec2 h_window = clamp_sample_window(state.pattern, state.exceptions, line, width_p64,
         state.base_width, h.x, h.y);
-    vec2 hp_window = clamp_sample_window(state.pattern, state.exceptions, previous_line, width,
+    vec2 hp_window = clamp_sample_window(state.pattern, state.exceptions, previous_line, width_p64,
         state.base_width, hp.x, hp.y);
     h_window.y = min(h_window.y, state.data_length);
     hp_window.y = min(hp_window.y, state.data_length);

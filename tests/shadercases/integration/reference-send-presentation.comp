@@ -3,7 +3,7 @@
 #include "p64-profile-data.inc"
 #include "timing-profiles.inc"
 #define TIMING_SEND_RASTER_INC
-#include "display-component-timing.inc"
+#include "display-ybr-timing.inc"
 #include "contract.inc"
 
 layout(local_size_x = 1) in;
@@ -24,9 +24,15 @@ void main()
     float nominal = timing_profile_clocks_per_line(mode);
     float lines = timing_profile_v_freq(mode, height, frame, field, 59.94);
     double input_width = contract_working_frame_width(mode, 32.0);
-    double output_width = display_component_output_width(input_width);
-    results.words[base + 5u] = floatBitsToUint(display_component_output_length(
-        lines, nominal, output_width, pattern, exceptions));
-    results.words[base + 6u] = uint(display_component_presentation_fits(
-        lines, nominal, output_width, pattern, exceptions, size));
+    double output_width = display_output_width(input_width);
+    results.words[base + 5u] = floatBitsToUint(display_ybr_output_length(
+        lines, nominal, float(output_width), pattern, exceptions));
+    results.words[base + 6u] = uint(display_ybr_presentation_fits(
+        lines, nominal, float(output_width), pattern, exceptions, size));
+    P64Real product = p64_real_mul(
+        p64_real_from_f32(display_ybr_max_line_clocks(lines, nominal, pattern, exceptions)),
+        p64_width_to_real(frame_width_from_double(output_width)));
+    P64Real required = p64_real_ceil(p64_real_div(product, p64_real_from_f32(nominal)));
+    results.words[base + 7u] = uint(size.y >= ceil(lines)
+        && p64_real_le(required, p64_real_from_f32(size.x)));
 }

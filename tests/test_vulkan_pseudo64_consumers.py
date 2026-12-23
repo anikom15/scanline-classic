@@ -1027,10 +1027,17 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
             [raster.EXPERIMENT_SHADERCASES / "integration",
              width.generated_width_include(), geometry.generated_geometry_include()],
         )
+        p64_candidate = vulkan_compute.compile_shader(
+            Path("integration") / "pseudo64-pixel-position.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"],
+        )
         raster.require_no_fp64(candidate)
+        raster.require_no_fp64(p64_candidate)
         actual, device = raster.dispatch_words(reference, words, 9)
         proposed, other = raster.dispatch_words(candidate, words, 9)
+        p64_proposed, p64_device = raster.dispatch_words(p64_candidate, words, 9)
         self.assertEqual(device, other)
+        self.assertEqual(device, p64_device)
         mismatches = []
         for index, case in enumerate(cases):
             expected = [raster.float_bits(case[-2]), raster.float_bits(case[-1])]
@@ -1039,6 +1046,8 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
             simplified = proposed[index * 9 + 5:index * 9 + 7]
             direct = proposed[index * 9 + 7:index * 9 + 9]
             self.assertEqual(production, expected, f"production pixel position mismatch: {case}")
+            self.assertEqual(p64_proposed[index * 9 + 5:index * 9 + 7], production,
+                             f"P64 pixel position mismatch: {case}")
             self.assertEqual(simplified, expected, f"pixel position mismatch: {case}")
             self.assertEqual(direct, control, f"direct-float position mismatch: {case}")
             if control != [0xffffffff, 0xffffffff] and control != expected:
@@ -1730,8 +1739,8 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
             Path("integration") / "reference-profile-field-rate.comp",
             [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
         candidate = vulkan_compute.compile_shader(
-            raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-field-rate-lookup.comp",
-            [field_rate.generated_profile_include(), field_rate.generated_lookup_include()])
+            Path("unit") / "pseudo64-profile-field-rate.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
         raster.require_no_fp64(candidate)
         actual, device = raster.dispatch_words(reference, words, 7)
         proposed, other = raster.dispatch_words(candidate, words, 7)
@@ -1754,7 +1763,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                 rate = float(Fraction.from_float(pixel_clock) / clocks)
                 expected = raster.float_bits(float(Fraction.from_float(rate) * subframes))
             self.assertEqual(actual[index * 7 + 5], expected, f"production case {index}")
-            self.assertEqual(proposed[index * 7 + 5], expected, f"lookup case {index}")
+            self.assertEqual(proposed[index * 7 + 6], expected, f"production lookup case {index}")
         expected_coverage = {(mode, clocks, subframes)
                              for mode, profile in enumerate(modes, 1)
                              for scan in profile["field_clocks"].values()
@@ -2523,7 +2532,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         producer = vulkan_compute.compile_shader(Path("integration") / "famicom-waveform-producer.frag", [])
         families = sorted({("crt-rgb-" not in case[1], case[12])
                            for choices in grouped.values() for case in choices})
-        for component, source_size in families:
+        for ycc, source_size in families:
             records = []
             for name, choices in grouped.items():
                 modes_for_preset = {}
@@ -2536,10 +2545,10 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                                     for case in list(selected)
                                     for rate in (0.0, 300.0, *_vga_boundary_rates(case, modes)))
                 for case in selected:
-                    if ("crt-rgb-" not in case[1]) != component or case[12] != source_size:
+                    if ("crt-rgb-" not in case[1]) != ycc or case[12] != source_size:
                         continue
                     parameters = case[11]
-                    if component:
+                    if ycc:
                         filters = [parameters[key] for key in
                                    ("DISPLAY_CUTOFF_Y", "DISPLAY_STOPBAND_Y",
                                     "DISPLAY_CUTOFF_BR", "DISPLAY_STOPBAND_BR")]
@@ -2564,7 +2573,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
             data = struct.pack(f"<{len(words)}I", *words)
             for candidate in (False, True):
                 shaders[candidate] = presentation_filter.compile_filter(
-                    component, candidate, _generated_presentation_include())
+                    ycc, candidate, _generated_presentation_include())
             actual, device = vulkan_compute.execute_fragments(
                 vertex, producer, shaders[False], data, rows=len(records) // 11,
                 buffer_words=len(words), source_size=source_size)
@@ -2579,7 +2588,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
             self.assertEqual(mismatches[:5], [], f"full-filter mismatches: {len(mismatches)}")
             if all(not record[-1] for _, record, _ in records):
                 delta_shader = presentation_filter.compile_filter(
-                    component, False, _generated_presentation_include(), fixed_delta=True)
+                    ycc, False, _generated_presentation_include(), fixed_delta=True)
                 delta_output, delta_device = vulkan_compute.execute_fragments(
                     vertex, producer, delta_shader, data, rows=len(records) // 11,
                     buffer_words=len(words), source_size=source_size)
@@ -2615,16 +2624,16 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         vertex = vulkan_compute.compile_shader(Path("integration") / "timing-texture.vert", [])
         producer = vulkan_compute.compile_shader(Path("integration") / "presentation-pattern-producer.frag", [])
         shaders = {}
-        for component in (False, True):
+        for ycc in (False, True):
             for candidate in (False, True):
-                shaders[component, candidate] = presentation_filter.compile_filter(
-                    component, candidate, _generated_presentation_include())
+                shaders[ycc, candidate] = presentation_filter.compile_filter(
+                    ycc, candidate, _generated_presentation_include())
         samples = ((0, 0), (1, 1), (100, 18), (500, 100), (1000, 261), (2047, 480))
         for display, case in displays.items():
-            component = "crt-rgb-" not in display
+            ycc = "crt-rgb-" not in display
             vga = display == "disp/crt-rgb-vga.json"
             params = case[11]
-            if component:
+            if ycc:
                 default = tuple(params[key] for key in
                                 ("DISPLAY_CUTOFF_Y", "DISPLAY_STOPBAND_Y",
                                  "DISPLAY_CUTOFF_BR", "DISPLAY_STOPBAND_BR"))
@@ -2655,10 +2664,10 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                 words = [pattern] + [0] * 43 + [word for _, record in records for word in record]
                 data = struct.pack(f"<{len(words)}I", *words)
                 actual, device = vulkan_compute.execute_fragments(
-                    vertex, producer, shaders[component, False], data, rows=len(records) // 11,
+                    vertex, producer, shaders[ycc, False], data, rows=len(records) // 11,
                     buffer_words=len(words), source_size=case[12])
                 proposed, other = vulkan_compute.execute_fragments(
-                    vertex, producer, shaders[component, True], data, rows=len(records) // 11,
+                    vertex, producer, shaders[ycc, True], data, rows=len(records) // 11,
                     buffer_words=len(words), source_size=case[12])
                 self.assertEqual(device, other)
                 pixels = list(struct.iter_unpack("<4I", actual))[:count]
@@ -2774,6 +2783,75 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                 input_width = (struct.unpack("<d", struct.pack("<Q", first | (second << 32)))[0]
                                if kind == 0 else width.oracle(width.Case(first, second, 0, False, 0)))
                 self.assertEqual(actual[base + 12], raster.float_bits(max(input_width * 0.5, 1.0)))
+
+    def test_send_output_length_descriptors(self):
+        """Check FP32 lengths and fitting for uniform, alternating and exceptional lines."""
+        cases = (
+            (262.0, 1365.0, 1.0, 1365.0, 1365.0, -1, 0, 1.0, 1, 262.0),
+            (2.0, 1.0, 1.25, 1.0, 2.0, 0, 0, 2.0, 0, 4.0),
+            (2.0, 1.0, 1.25, 1.0, 2.0, 0, 1, 4.0, 1, 5.0),
+        )
+        words = [word for height, nominal, value, odd, even, start, count, texture, _, _ in cases
+                 for word in (raster.float_bits(height), raster.float_bits(nominal),
+                              raster.float_bits(value), raster.float_bits(odd),
+                              raster.float_bits(even), start & 0xffffffff, count,
+                              raster.float_bits(texture), 0, 0)]
+        shader = vulkan_compute.compile_shader(
+            Path("integration") / "send-output-length.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
+        actual, _ = raster.dispatch_words(shader, words, 10)
+        for index, case in enumerate(cases):
+            self.assertEqual(actual[index * 10 + 8], case[-2])
+            self.assertEqual(actual[index * 10 + 9], raster.float_bits(case[-1]))
+
+    def test_send_output_length_profile_controls(self):
+        """Compare fixed-rate FP32 lengths with the profile-based storage oracle."""
+        cases = _preset_profile_fields()
+        self.assertTrue(cases)
+        words = [word for mode, height, frame, field in cases
+                 for word in (mode, raster.float_bits(float(height)), frame,
+                              raster.float_bits(field), raster.float_bits(2048.0),
+                              raster.float_bits(512.0), 0, 0)]
+        shader = vulkan_compute.compile_shader(
+            Path("integration") / "reference-send-presentation.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
+        actual, _ = raster.dispatch_words(shader, words, 8)
+        for index, ((mode, height, frame, field), preset) in enumerate(cases.items()):
+            clocks, nominal = _field_clock_sum(mode, height, frame, field)
+            input_width = width.oracle(width.Case(mode, raster.float_bits(32.0), 0, False, 0))
+            output_width = max(input_width * 0.5, 1.0)
+            product = float(Fraction(clocks) * Fraction.from_float(output_width))
+            expected = max(math.ceil(float(Fraction.from_float(product) / nominal)), 1)
+            self.assertEqual(actual[index * 8 + 5], raster.float_bits(expected),
+                             f"profile control: {preset}, mode={mode}, height={height}")
+
+    def test_send_fit_profile_controls(self):
+        """Compare direct FP32 and P64 fit decisions at profile boundaries."""
+        data = json.loads((raster.ROOT / "presetdata" / "timing-profiles.json").read_text(
+            encoding="utf-8"))
+        modes = [mode for profile in data["profiles"] for mode in profile["modes"]]
+        cases = []
+        for mode, height, frame, field in _preset_profile_fields():
+            low, high = 0, 4096
+            while low < high:
+                middle = (low + high) // 2
+                if _profile_presentation_oracle(mode, height, frame, field, (middle, 1024), 16.0, modes):
+                    high = middle
+                else:
+                    low = middle + 1
+            self.assertLess(low, 4096)
+            for texture_width in (low - 1, low):
+                cases.append((mode, height, frame, field, texture_width, int(texture_width == low)))
+        words = [word for mode, height, frame, field, texture_width, _ in cases
+                 for word in (mode, raster.float_bits(float(height)), frame, raster.float_bits(field),
+                              raster.float_bits(float(texture_width)), raster.float_bits(1024.0), 0, 0)]
+        shader = vulkan_compute.compile_shader(
+            Path("integration") / "reference-send-presentation.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
+        actual, _ = raster.dispatch_words(shader, words, 8)
+        for index, case in enumerate(cases):
+            self.assertEqual(actual[index * 8 + 6], case[-1], f"production fit: {case}")
+            self.assertEqual(actual[index * 8 + 7], case[-1], f"P64 fit: {case}")
 
     def test_send_preset_presentation_fitting(self):
         """Check the timing-send fitting decision for the shipped PCE presets."""

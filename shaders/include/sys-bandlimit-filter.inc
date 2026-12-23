@@ -21,6 +21,8 @@
 #include "lowpass.inc"
 #include "filter-taps.inc"
 #include "dsp.inc"
+#include "frame-width-transport.inc"
+#include "p64-sampling.inc"
 
 #ifndef SYS_BANDLIMIT_FILTER_INC
 #define SYS_BANDLIMIT_FILTER_INC
@@ -87,14 +89,16 @@ vec4 sys_bandlimit_sample(sampler2D source, vec2 source_size, vec2 pixel,
 
     int n_taps = int(gfilt.taps);
     int center = (n_taps - 1) / 2;
-    double input_sample_pos = double(field_output_index) * input_frame_width / output_frame_width;
-    double input_pos_floor = floor(input_sample_pos);
-    int input_index_int = int(input_pos_floor);
-    float frac_offset = float(input_sample_pos - input_pos_floor);
+    P64SamplePosition input_position = p64_bandlimit_sample_position(
+        field_output_index,
+        frame_width_from_double(input_frame_width),
+        frame_width_from_double(output_frame_width));
+    int input_index_int = input_position.floor_index;
+    float frac_offset = input_position.fraction;
     float input_data_limit = max(ceil(input_length) - 1.0, 0.0);
 
     if (bypass) {
-        float sample_index = clamp(float(floor(input_sample_pos + 0.5)), 0.0, input_data_limit);
+        float sample_index = clamp(input_position.nearest_index, 0.0, input_data_limit);
         return sys_bandlimit_output(fetch_input_sample(source, source_size, sample_index,
             input_width, input_data_limit), cv);
     }

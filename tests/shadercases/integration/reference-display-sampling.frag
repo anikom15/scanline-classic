@@ -1,6 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #define OPTION_DEBUG
+#include "p64-profile-data.inc"
 #include "timing-profiles.inc"
 #include "display-rgb-filter.inc"
 

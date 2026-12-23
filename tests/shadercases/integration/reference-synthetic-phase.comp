@@ -2,7 +2,9 @@
 #extension GL_GOOGLE_include_directive : require
 
 #include "timing-profiles.inc"
-#include "contract.inc"
+#include "p64-profile-data.inc"
+#include "reference-profile-api.inc"
+#include "reference-phase.inc"
 
 layout(local_size_x = 1) in;
 layout(set = 0, binding = 0, std430) buffer Results {

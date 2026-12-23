@@ -190,7 +190,7 @@ void main()
     bool use_comb = config.COLOR_FILTER_MODE >= 1.0;
     bool adaptive_comb = config.COLOR_FILTER_MODE >= 1.5;
     if (use_comb && signal.z > 0.5 && signal.x > 0.0 && signal.y > 0.0) {
-        vec2 raster = raster_position(timing.pattern, exceptions, index, frame_width);
+        vec2 raster = p64_raster_position(frame_width_p64, timing.pattern, exceptions, index);
         float previous_y = max(raster.y - 1.0, 0.0);
         vec2 previous_range = p64_raster_line_range(
             frame_width_p64, timing.pattern, exceptions, previous_y);

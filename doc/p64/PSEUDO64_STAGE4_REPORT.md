@@ -62,14 +62,20 @@ compiler probes do not demonstrate D3D12 numerical equivalence.
 | --- | --- | --- |
 | Mapping coverage | The crosswalk references **290 of 290 explicit reference lines**; full-domain viability and the implicit-operation audit remain open. | Audit implicit operations, callers, unsupported domains and fallback viability. |
 | Unresolved map entries | No rows explicitly use the unresolved label; the number genuinely resolved against all required domains has not been established. | Audit evidence-backed dispositions rather than counting labels. |
-| Not-certified entries | **11 of 47** rows explicitly contain **Not certified** text. | Resolve each obligation over its defined preset/parameter domain; audit inherited and unmarked obligations. |
-| Deferred entries | **14 of 47** rows explicitly contain **Deferred** text, including all 11 not-certified rows. | Triage the remaining representatives and document their dispositions. |
+| Not-certified entries | **32 of 51** operation-map rows explicitly contain **Not certified** text. | Resolve each obligation over its defined preset/parameter domain; audit inherited and unmarked obligations. |
+| Deferred entries | **17 of 51** rows explicitly contain **Deferred** text; all 17 also contain **Not certified** text. | Triage the remaining representatives and document their dispositions. |
 | Priority resolution | The [bounded re-audit](PSEUDO64_STAGE4_PRIORITY_AUDIT.md) records exclusions and rejections alongside unresolved representatives. | Resolve or explicitly retain residual uncertainty without requiring a proven global minimum. |
 | Candidate acceptance | The 88-test Pseudo64 suite passed, including GPU and host-side cases. Existing compilation evidence covers the candidate matrix; full numerical, transport and caller acceptance remains open. | Meet the plan's numerical, transport, candidate compatibility and performance criteria. |
 | Stages 5 and 6 | Deferred until after migration, despite the compatibility and performance evidence already collected. | Complete their outstanding checks and publish the final feasibility decision. |
 | Overall evaluation | **Conditional; full acceptance incomplete**. | Close or explicitly disposition each acceptance gap with supporting evidence. |
 
 These are overlapping row-text counts, not counts of independent blockers.
+The revised counts reflect split operations and explicit inherited or previously
+unmarked obligations, not new failures or a change in test evidence.
+The [rate-adjusted FP32 width proposal](PSEUDO64_STAGE4_MAPPING.md#proposed-rate-adjusted-width-contract)
+adds viable fixed-rate and selectable-rate alternatives under changed
+semantics; it does not change the existing-contract row counts or certify
+their production integration.
 
 ## Live Vulkan evidence rerun
 

@@ -18,7 +18,4 @@
 #ifndef TIMING_RASTER_POSITION_INC
 #define TIMING_RASTER_POSITION_INC
 
-vec2 timing_profile_raster_position(int mode, float height, uint frame_count, float field_odd,
-                                    float sample_index, double width);
-
 #endif  // TIMING_RASTER_POSITION_INC

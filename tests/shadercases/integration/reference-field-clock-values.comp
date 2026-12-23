@@ -11,11 +11,11 @@ void main()
 {
     uint base = gl_GlobalInvocationID.x * 17u;
     int mode = int(results.words[base]);
-    dvec4 numerators = timing_profile_field_clock_numerators(mode);
-    dvec4 denominators = timing_profile_field_clock_denominators(mode);
+    uvec4 numerators = timing_profile_field_clock_numerators(mode);
+    uvec4 denominators = timing_profile_field_clock_denominators(mode);
     for (uint i = 0u; i < 4u; ++i) {
-        uvec2 numerator = unpackDouble2x32(numerators[i]);
-        uvec2 denominator = unpackDouble2x32(denominators[i]);
+        uvec2 numerator = unpackDouble2x32(double(numerators[i]));
+        uvec2 denominator = unpackDouble2x32(double(denominators[i]));
         results.words[base + 1u + 2u * i] = numerator.x;
         results.words[base + 2u + 2u * i] = numerator.y;
         results.words[base + 9u + 2u * i] = denominator.x;

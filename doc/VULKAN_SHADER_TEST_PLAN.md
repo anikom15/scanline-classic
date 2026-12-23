@@ -75,7 +75,7 @@ parity, migration, and timing coverage in that order where applicable.
 - [`shaders/include/frame-width-transport.inc`](../shaders/include/frame-width-transport.inc)
   and [`shaders/include/contract.inc`](../shaders/include/contract.inc) contain
   precision-sensitive functions. Procedures such as
-  [`display_component_sample`](../shaders/include/display-ybr-filter.inc)
+  [`display_ycc_sample`](../shaders/include/display-ybr-filter.inc)
   compose several helpers and read actual textures.
 - The existing [frame-width precision tool](../tools/frame_width_precision_reference.py)
   is a CPU reference and experiment, not a GPU execution test.
@@ -261,7 +261,7 @@ and a rounded binary64 answer can differ at a boundary.
 - **Precomputation:** test state-construction and send-related procedures with
   controlled inputs and observable results, including the boundary and invalid
   cases needed by migrating consumers.
-- **Rendering:** for `display_component_sample`, bind a small known RGBA32F
+- **Rendering:** for `display_ycc_sample`, bind a small known RGBA32F
   texture and the real helpers. Start with deterministic bypass and invalid-fit
   behavior, then add a controlled filtering case with a separately calculated
   oracle. Match stage, descriptor format, sampler, coordinate origin, and

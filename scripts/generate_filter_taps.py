@@ -399,7 +399,7 @@ def calculate_filter_taps(root):
         SYSTEM_DSP_HZ, composite_threshold)
 
     min_transition = _constant(shaders / 'include' / 'window.inc', 'DISPLAY_MIN_TRANSITION_WIDTH_HZ')
-    display_component = shaders / 'include' / 'display-ybr-filter.inc'
+    display_ybr = shaders / 'include' / 'display-ybr-filter.inc'
     display_rgb = shaders / 'include' / 'display-rgb-filter.inc'
     component_transition = min(
         _minimum_transition(menus / menu, 'DISPLAY_CUTOFF_' + channel,
@@ -409,7 +409,7 @@ def calculate_filter_taps(root):
     rgb_transition = _minimum_transition(menus / 'ccb-service-rgb-filter.inc',
                                          'DISPLAY_CUTOFF', 'DISPLAY_STOPBAND', min_transition)
     component_kaiser = _kaiser_taps(DISPLAY_DSP_HZ, component_transition,
-                                    _constant(display_component, 'KAISER_ATTEN_DB'))
+                                    _constant(display_ybr, 'KAISER_ATTEN_DB'))
     rgb_kaiser = _kaiser_taps(DISPLAY_DSP_HZ, rgb_transition,
                               _constant(display_rgb, 'KAISER_ATTEN_DB'))
     sharpener = shaders / 'include' / 'display-yc-sharpen-setup.inc'

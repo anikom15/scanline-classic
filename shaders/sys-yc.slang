@@ -36,6 +36,7 @@
 #include "include/region-select.inc"
 #include "include/timing-profiles.inc"
 #include "include/raster-mapping.inc"
+#include "include/p64-raster.inc"
 #include "include/signal-standard.inc"
 #include "include/sys-yc-frame.inc"
 #include "include/sys-yc-modulate.inc"
@@ -200,8 +201,8 @@ void main()
     vec3 component = rgb_to_luma_chroma(rgbs.rgb);
     component.r += rgbs.a;
 
-    vec2 raster = raster_position(vRasterPattern, vRasterExceptions, sample_index,
-        frame_width_unpack(FrameWidthParts));
+    vec2 raster = p64_raster_position(
+        p64_width_unpack(FrameWidthParts), vRasterPattern, vRasterExceptions, sample_index);
     vec2 yc = modulate_sys_component_yc(
         component, sample_index, raster.y, Fsc, Fs, InitialSubcarrierPhaseFrac,
         c_leakage, g_iq, p_iq, config.CV_DIFFERENTIAL_GAIN / 100.0,

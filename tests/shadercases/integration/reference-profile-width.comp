@@ -3,6 +3,7 @@
 
 #include "timing-profiles.inc"
 #include "p64-profile-data.inc"
+#include "reference-profile-api.inc"
 #include "frame-width-transport.inc"
 #include "raster-mapping.inc"
 #include "reference-raster-line-range.inc"
@@ -10,7 +11,7 @@
 double reference_working_frame_width(int mode, float dsp_working_fs)
 {
     double width = double(timing_profile_clocks_per_line(mode));
-    double clock = timing_profile_pixel_clock_exact_hz(mode);
+    double clock = reference_profile_pixel_clock_exact_hz(mode);
     if (!(clock > 0.0lf))
         return double(uintBitsToFloat(0x7fc00000u));
     return dsp_working_fs > 0.0
@@ -20,7 +21,7 @@ double reference_working_frame_width(int mode, float dsp_working_fs)
 double reference_output_frame_width(int mode, float dsp_working_fs, float dsp_output_fs)
 {
     double width = double(timing_profile_clocks_per_line(mode));
-    double clock = timing_profile_pixel_clock_exact_hz(mode);
+    double clock = reference_profile_pixel_clock_exact_hz(mode);
     if (!(clock > 0.0lf))
         return double(uintBitsToFloat(0x7fc00000u));
     float requested = dsp_output_fs > 0.0 ? dsp_output_fs : dsp_working_fs;
@@ -45,7 +46,7 @@ void main()
         : reference_output_frame_width(mode, working, output_rate);
     vec3 parts = frame_width_pack(width);
     uvec2 width_bits = unpackDouble2x32(width);
-    uvec2 clock_bits = unpackDouble2x32(timing_profile_pixel_clock_exact_hz(mode));
+    uvec2 clock_bits = unpackDouble2x32(reference_profile_pixel_clock_exact_hz(mode));
     results.words[base + 5u] = width_bits.x;
     results.words[base + 6u] = width_bits.y;
     results.words[base + 7u] = clock_bits.x;

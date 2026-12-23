@@ -22,7 +22,7 @@ void main()
     float field = uintBitsToFloat(results.words[base + 4u]);
     float line = float(results.words[base + 5u]);
     float nominal = timing_profile_clocks_per_line(mode);
-    double output_width = display_component_output_width(contract_working_frame_width(mode, rate));
+    double output_width = display_output_width(contract_working_frame_width(mode, rate));
     vec4 pattern;
     ivec2 span;
     timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);

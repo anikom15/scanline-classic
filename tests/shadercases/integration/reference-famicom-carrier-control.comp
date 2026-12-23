@@ -1,6 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "timing-profiles.inc"
+#include "reference-profile-api.inc"
 #include "contract.inc"
 #include "signal-standard.inc"
 #include "famicom-phase-test.inc"
@@ -20,7 +21,7 @@ void main()
     float line = float(results.words[base + 6u]);
     float initial = contract_initial_subcarrier_phase_frac(
         mode, height, frame, field, offset + timing_profile_initial_phase(mode, 0.0), vec3(-1.0));
-    dvec2 ratio = timing_profile_pixel_ratio(mode);
+    dvec2 ratio = reference_profile_pixel_ratio(mode);
     double carrier = double(float(ratio.y)) / double(float(ratio.x));
     float pal = signal_pal(mode, height, frame, field, 59.94, 0.0);
     float original = famicom_phase_cycles(sample_index, carrier, initial, line, pal);

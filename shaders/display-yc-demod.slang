@@ -44,6 +44,7 @@
 #include "include/timing-send-raster.inc"
 #include "include/raster-mapping.inc"
 #include "include/p64-raster.inc"
+#include "include/display-yc-demod.inc"
 
 #pragma parameter DEBUG_DISPLAY_SVIDEO_DEMOD_HEADER " —— Debug Display S-Video Demodulator —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_SVIDEO_DEMOD_BYPASS "Bypass display S-Video stage" 0.0 0.0 1.0 1.0
@@ -166,15 +167,13 @@ void main()
     }
 
     // Demodulate chroma from real subcarrier.
-    float phase = 2.0 * PI * carrier_phase(sample_index, Fsc, Fs, InitialSubcarrierPhaseFrac);
-    // PAL V-axis alternation is applied after delay-line component separation.
-    vec2 raster = raster_position(timing.pattern, exceptions, sample_index, FrameWidth);
-    float pal_v_sign = 1.0 - 2.0 * floor(mod(raster.y, 2.0)) * DecoderPal;
+    vec2 raster;
+    float phase, phase_with_hue, pal_v_sign;
+    vec2 simple_components = display_yc_demod_simple(
+        FrameWidthP64, timing.pattern, exceptions, sample_index, Fsc, Fs,
+        InitialSubcarrierPhaseFrac, DecoderPal, config.USER_TINT, yc.g,
+        raster, phase, phase_with_hue, pal_v_sign);
     float c_gain = 0.01 * (2.0 * config.USER_COLOR);
-    float c_phase = PI * config.USER_TINT / 180.0;
-    float phase_with_hue = phase + c_phase;
-    vec2 simple_components = vec2(2.0 * yc.g * sin(phase_with_hue),
-        pal_v_sign * 2.0 * yc.g * cos(phase_with_hue));
     vec2 chroma_components = simple_components;
 
     if (DecoderPal > 0.5 && config.PAL_DECODER_MODE > 0.5

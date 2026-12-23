@@ -61,18 +61,21 @@ def _filter_taps():
     return output.parent
 
 
-def compile_filter(component, candidate, presentation_include, fixed_delta=False):
+def compile_filter(ycc, candidate, presentation_include, fixed_delta=False):
     """Compile the real filter with selected experimental substitutions."""
     root = vulkan_compute.ROOT
-    filename = "display-component-frame.inc" if component else "display-rgb-filter.inc"
+    filename = "display-ycc-frame.inc" if ycc else "display-rgb-filter.inc"
     frame = (root / "shaders" / "include" / filename).read_text(encoding="utf-8")
     if fixed_delta:
         frame = _replace_pattern_once(
-            frame, r"float Delta\s*=\s*float\([^;]+\);",
+            frame,
+            r"float Delta\s*=\s*(?:(?:!vga\s*&&\s*)?contract_fs_original\(mode\)\s*>\s*0\.0\s*\?\s*0\.5\s*:\s*)?p64_filter_delta\(\s*"
+            r"frame_width_from_double\(OutputFrameWidth\),\s*"
+            r"frame_width_from_double\(InputFrameWidth\)\s*\);",
             _read_shadercase("presentation-filter-fixed-delta-statement.inc").strip())
         frame = _read_shadercase("presentation-filter-fixed-delta-include.inc") + frame
     if candidate:
-        rates = "presentation-filter-candidate-rates-component.inc" if component else \
+        rates = "presentation-filter-candidate-rates-ycc.inc" if ycc else \
             "presentation-filter-candidate-rates-rgb.inc"
         setup = _render_template(
             "presentation-filter-candidate-setup.inc",
@@ -95,7 +98,7 @@ def compile_filter(component, candidate, presentation_include, fixed_delta=False
                 root / "shaders" / "include"]
     candidate_includes = _read_shadercase("presentation-filter-candidate-include.inc") if candidate else ""
     filter_calls = _read_shadercase(
-        "presentation-filter-component-body.inc" if component else "presentation-filter-rgb-body.inc")
+        "presentation-filter-ycc-body.inc" if ycc else "presentation-filter-rgb-body.inc")
     source = _render_template(
         "presentation-filter-wrapper.frag.in",
         CANDIDATE_INCLUDES=candidate_includes,
@@ -128,16 +131,16 @@ def compile_send_filter(candidate, fixed_delta=False, uniform_fp32=False, unifor
     if uniform_length_fp32:
         body = _replace_pattern_once(
             body,
-            r"display_component_output_length\(\s*timing\.height,\s*timing\.width,"
-            r"\s*output_width_p64,\s*timing\.pattern,\s*timing\.exceptions\s*\)",
+            r"display_ybr_output_length\(\s*(?:timing\.mode,\s*)?timing\.height,\s*timing\.width,"
+            r"\s*output_width_f32,\s*timing\.pattern,\s*timing\.exceptions\s*\)",
             _read_shadercase("presentation-send-uniform-length.inc").strip())
     if candidate or uniform_fp32:
         replacement = "presentation-send-uniform-fit.inc" if uniform_fp32 else \
             "presentation-send-pseudo64-fit.inc"
         body = _replace_pattern_once(
             body,
-            r"display_component_presentation_fits\(\s*timing\.height,\s*timing\.width,"
-            r"\s*output_width_p64,\s*timing\.pattern,\s*timing\.exceptions,\s*config\.OutputSize\.xy\s*\)",
+            r"display_ybr_presentation_fits\(\s*(?:timing\.mode,\s*)?timing\.height,\s*timing\.width,"
+            r"\s*output_width_f32,\s*timing\.pattern,\s*timing\.exceptions,\s*config\.OutputSize\.xy\s*\)",
             _read_shadercase(replacement).strip())
     if candidate or uniform_fp32 or uniform_length_fp32:
         experiment_includes += _read_shadercase("presentation-send-candidate-includes.inc")

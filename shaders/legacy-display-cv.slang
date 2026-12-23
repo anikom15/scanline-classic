@@ -238,9 +238,8 @@ void main()
     bool adaptive_comb = config.COLOR_FILTER_MODE >= 1.5;
 
     if (use_comb && ColorLock > 0.5 && ChromaFrequency > 0.0 && HorizontalFrequency > 0.0) {
-        double FrameWidth = frame_width_unpack(FrameWidthParts);
         P64Width FrameWidthP64 = p64_width_unpack(FrameWidthParts);
-        vec2 raster = raster_position(vRasterPattern, vRasterExceptions, index, FrameWidth);
+        vec2 raster = p64_raster_position(FrameWidthP64, vRasterPattern, vRasterExceptions, index);
         float previous_y = max(raster.y - 1.0, 0.0);
         vec2 previous_range = p64_raster_line_range(
             FrameWidthP64, vRasterPattern, vRasterExceptions, previous_y);

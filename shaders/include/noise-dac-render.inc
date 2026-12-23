@@ -19,6 +19,7 @@
 #include "dsp.inc"
 #include "random.inc"
 #include "raster-mapping.inc"
+#include "p64-raster.inc"
 #include "subframe.inc"
 
 #ifndef NOISE_DAC_RENDER_INC
@@ -100,7 +101,8 @@ vec4 noise_dac_render(sampler2D source, vec2 tex_coord, NoiseDACRenderParameters
     if (output_x >= packed_width || sample_index >= p.data_length)
         return vec4(0.0);
 
-    vec2 raster = raster_position(p.raster_pattern, p.raster_exceptions, sample_index, p.frame_width);
+    vec2 raster = p64_raster_position(
+        p64_width_from_f32(p.frame_width), p.raster_pattern, p.raster_exceptions, sample_index);
     int raster_y_i = int(raster.y);
 
     if (p.bypass)

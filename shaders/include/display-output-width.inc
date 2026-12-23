@@ -26,7 +26,7 @@
 //   - `working_width`: exact software width
 //
 // Returns: max(1, working_width / 2), rounded according to the P64 width contract
-P64Width p64_display_component_output_width(P64Width working_width)
+P64Width p64_display_output_width(P64Width working_width)
 {
     return p64_width_half_min_one(working_width);
 }
@@ -38,9 +38,9 @@ P64Width p64_display_component_output_width(P64Width working_width)
 //
 // Returns: the P64 output width re-encoded as binary64
 // Returns: the P64 output width re-encoded as binary64
-double display_component_output_width(double working_width)
+double display_output_width(double working_width)
 {
-    P64Width output_width = p64_display_component_output_width(
+    P64Width output_width = p64_display_output_width(
         frame_width_from_double(working_width));
     return frame_width_to_double(output_width);
 }

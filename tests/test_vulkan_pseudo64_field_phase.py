@@ -166,11 +166,36 @@ class VulkanFieldPhaseTests(unittest.TestCase):
             and case.frame in (1, 2**32 - 1)
         ]
         self.assertEqual(len(selected), 48)
-        results, _ = experiment.compare(selected, generated_profiles=True)
+        results, _ = experiment.compare(
+            selected, generated_profiles=True, production_api=True)
         for item in results:
             with self.subTest(case=item["case"]):
                 self.assertEqual(item["limbs"], item["expected"])
                 self.assertEqual(item["fp64"], item["expected"])
+
+    def test_production_phase_offset_boundaries(self):
+        """Match the FP64 phase and rational oracle at supported offset endpoints."""
+        cases, _ = experiment.profile_cases()
+        selected = [
+            replace(case, phase_zero=offset)
+            for case in cases
+            if case.label in ("sfc/ntsc/progressive", "psx/pal/progressive")
+            and case.frame in (0, 1, 0xFFFFFFFF)
+            for offset in (-180.0, 0.0, 180.0)
+        ]
+        results, _ = experiment.compare(
+            selected, generated_profiles=True, production_api=True)
+        for item in results:
+            with self.subTest(case=item["case"]):
+                reference = raster.float_from_bits(item["fp64"])
+                actual = raster.float_from_bits(item["limbs"])
+                expected = Fraction.from_float(raster.float_from_bits(item["expected"]))
+                for value in (reference, actual):
+                    distance = abs(Fraction.from_float(value) - expected)
+                    self.assertLessEqual(min(distance, 1 - distance), Fraction(1, 360))
+                reference_bin = int(math.floor(12.0 * reference + 1e-4)) % 12
+                actual_bin = int(math.floor(12.0 * actual + 1e-4)) % 12
+                self.assertEqual(actual_bin, reference_bin)
 
     def test_profile_invalid_and_legacy(self):
         """Compare invalid-mode and receiver handling, plus legacy mode."""
@@ -180,8 +205,8 @@ class VulkanFieldPhaseTests(unittest.TestCase):
             [vulkan_compute.generate_timing_include(), include],
         )
         candidate = vulkan_compute.compile_shader(
-            raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-generated-phase.comp",
-            [experiment.generated_profile_include()],
+            Path("integration") / "pseudo64-profile-phase.comp",
+            [vulkan_compute.generate_timing_include(), include],
         )
         raster.require_no_fp64(candidate)
         cases = [

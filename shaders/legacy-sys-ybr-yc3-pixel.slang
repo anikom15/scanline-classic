@@ -145,6 +145,7 @@ void main()
     SysYC3PixelRenderParameters p;
     p.output_size = config.OutputSize.xy;
     p.frame_width = FrameWidth;
+    p.frame_width_p64 = p64_width_from_f32(FrameWidth);
     p.data_length = DataLength;
     p.storage_width = StorageWidth;
     p.texture_fits = TextureFits;

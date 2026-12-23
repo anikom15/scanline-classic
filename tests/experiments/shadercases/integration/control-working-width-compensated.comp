@@ -1,0 +1,35 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "p64-profile-data.inc"
+#include "p64-profile.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 5u;
+    int mode = int(results.words[base]);
+    float rate = uintBitsToFloat(results.words[base + 1u]);
+    float nominal = p64_real_to_f32(p64_profile_nominal_width(mode));
+    P64Real clock_value = p64_profile_pixel_clock_exact_hz(mode);
+    float clock = p64_real_to_f32(clock_value);
+    float clock_tail = p64_real_to_f32(p64_real_sub(clock_value, p64_real_from_f32(clock)));
+    precise float hz = rate * 1.0e6;
+    precise float product = nominal * hz;
+    precise float product_error = fma(nominal, hz, -product);
+    precise float high = product / clock;
+    precise float residual = fma(-high, clock, product);
+    precise float clock_error = fma(-high, clock_tail, residual);
+    precise float corrected = clock_error + product_error;
+    precise float middle = corrected / clock;
+    precise float low_residual = fma(-middle, clock, corrected);
+    precise float low_clock_error = fma(-middle, clock_tail, low_residual);
+    precise float low = low_clock_error / clock;
+    results.words[base + 2u] = floatBitsToUint(high);
+    results.words[base + 3u] = floatBitsToUint(middle);
+    results.words[base + 4u] = floatBitsToUint(low);
+}

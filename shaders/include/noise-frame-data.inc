@@ -15,12 +15,15 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+#include "p64-width.inc"
+
 #ifndef NOISE_FRAME_DATA_INC
 #define NOISE_FRAME_DATA_INC
 
 struct NoiseFrame
 {
     double frame_width;
+    P64Width frame_width_p64;
     float data_length;
     float storage_width;
     float texture_fits;

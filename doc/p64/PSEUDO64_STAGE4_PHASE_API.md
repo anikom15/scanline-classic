@@ -2,13 +2,42 @@
 
 Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md) and [PSEUDO64_STAGE4_API.md](PSEUDO64_STAGE4_API.md).
 
-### Proposed phase arithmetic contract and audit
+### Implemented bounded profile path
 
-The general fallback for phase uses the same low/high binary64-bit layout as
-`P64Width`, but exposes a distinct `P64Real` type so that exact intermediate
-arithmetic is not confused with width semantics. A `P64Real` value can
-represent all finite binary64 values, signed zeros, infinities and NaNs.
-Implement the following operations with 32-bit integer limbs:
+`shaders/include/p64-phase.inc` routes catalog modes through the integer-limb
+and FP32-expansion implementation in `p64-phase-fast.inc`. The production
+`contract_initial_subcarrier_phase_frac` adapter and Famicom carrier setup use
+the typed phase/profile APIs. Generated field-clock numerators and
+denominators are now `uvec4` integer records; carrier ticks and pixel ratios
+remain tagged integer lookups. The unused generated FP64 raster-position
+function and duplicate FP64 profile clock/ratio adapters are removed.
+
+The path is bounded to the current catalog: field-clock fractions must be
+integral, generated initial phase offsets must be zero, and the shared
+`PHASE_ZERO` parameter is bounded to `[-180, 180]` degrees. The generator
+rejects fractional field clocks or nonzero generated phase offsets instead of
+emitting values the fast API cannot represent. Receiver validation, mode-zero
+fallback, profile field selection, carrier-zero behavior, frame parity and
+the Famicom phase-bin decision remain explicit. Supported offset endpoints
+compare circular phase and discrete bin results against the legacy FP64 path.
+This is not a general-domain software binary64 phase fallback or full phase
+acceptance.
+
+The focused Vulkan suite compares generated-profile and receiver cases with
+the test-only legacy FP64 oracle and rational expectations. Synthetic GCD,
+overflow, invalid/legacy cases, and Famicom phase gates are covered separately.
+The experimental wide-offset suite continues to exercise its distinct
+reference candidate; those wider offsets are outside the production parameter
+domain.
+
+### Remaining extended-domain phase contract
+
+For domains outside the bounded catalog, a general fallback would use the
+same low/high binary64-bit layout as `P64Width`, but expose a distinct
+`P64Real` type so exact intermediate arithmetic is not confused with width
+semantics. A `P64Real` value can represent all finite binary64 values, signed
+zeros, infinities and NaNs. The following broader operations remain
+unimplemented for phase:
 
 - exact binary32-to-binary64 promotion and binary64 constants; compare with
   unordered NaN behavior and preserve sign/classification;
@@ -55,8 +84,12 @@ phase expansion on the reference GPU, but not every fallback operation or
 fractional field-clock path. Focused GPU tests also cover invalid/legacy
 inputs, long GCD and overflow, and modular limb boundaries. These establish
 useful components and a concrete fallback plan, not full numerical,
-compiler or gate acceptance. The priority of each phase operation remains
-unresolved; lower-priority representative alternatives are deferred.
+compiler or gate acceptance. The bounded catalog initial-phase path combines
+priority-5 integer/modular arithmetic and a compensated float expansion, so
+its composite candidate is provisionally priority 5. Lower-priority
+representatives are **Deferred**; the distinct Famicom carrier-product phase
+candidate and extended-domain fallback are tracked separately in the
+[operation map](PSEUDO64_STAGE4_MAPPING.md).
 
 The following **83** additional `contract.inc` reference lines are mapped to
 these operations. `timing_fractional_clock_phase` is the separately counted

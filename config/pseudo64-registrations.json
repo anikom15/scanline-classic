@@ -8,9 +8,9 @@
       "reference": "doc/p64/PSEUDO64_STAGE4_WIDTH_CONSUMERS.md"
     },
     "shaders/include/contract.inc": {
-      "reason": "Binary32 width scaling, storage arithmetic and field-clock division change documented profile results; preserve the separately rounded binary64 operations.",
-      "scope": "Working/output frame-width producers, uniform/profile storage lengths and generated profile subframe field-rate calculation.",
-      "error": "Changed widths or storage lengths alter allocation/raster decisions, while changed rates can cross field-rate gates.",
+      "reason": "Binary32 width scaling, storage arithmetic and field-clock division change documented profile results; phase also depends on exact profile and receiver arithmetic.",
+      "scope": "Working/output frame-width producers, storage lengths, generated subframe field rate, and initial-subcarrier phase.",
+      "error": "Changed widths or storage lengths alter allocation/raster decisions, while changed rates or phase can cross field-rate and carrier-selection gates.",
       "reference": "doc/p64/PSEUDO64_STAGE4_API.md"
     },
     "shaders/include/frame-width-transport.inc": {
@@ -25,11 +25,23 @@
       "error": "A changed width can alter downstream raster boundaries and sample lengths.",
       "reference": "doc/p64/PSEUDO64_STAGE4_API.md"
     },
-    "shaders/include/display-component-timing.inc": {
-      "reason": "Binary32 narrowing before the output-length and presentation-fit rounding steps can change storage and texture-boundary decisions.",
-      "scope": "Separately rounded width multiplication/division, ceiling, and texture-width comparison for display component presentation.",
-      "error": "A changed ceiling or fit decision alters allocation and can reject a texture that satisfies the established geometry.",
+    "shaders/include/display-ybr-timing.inc": {
+      "reason": "The large-field presentation-fit fallback still uses the shared P64 nominal-clock raster API; its mapped replacement is not yet integrated.",
+      "scope": "Nominal-clock line ranges in the per-line YBR presentation-fit fallback.",
+      "error": "Changed line ranges can alter the texture-fit decision.",
       "reference": "doc/p64/PSEUDO64_STAGE4_MAPPING.md"
+    },
+    "shaders/include/display-yc-demod.inc": {
+      "reason": "Profile-width rounding can move sample positions across scanlines.",
+      "scope": "Raster position for PAL chroma demodulation.",
+      "error": "Changed line parity alters PAL chroma phase.",
+      "reference": "doc/p64/PSEUDO64_STAGE4_MAPPING.md"
+    },
+    "shaders/include/display-ycc-frame.inc": {
+      "reason": "Binary32 width narrowing changes the separately rounded filter sample ratio and its floor, fraction, and nearest-index consumers.",
+      "scope": "Typed P64 filter-delta production for component display filtering.",
+      "error": "A changed delta can alter filter design and downstream sampled output.",
+      "reference": "doc/p64/PSEUDO64_STAGE4_SAMPLING.md"
     },
     "shaders/display-cv.slang": {
       "reason": "Binary32 rounding of profile widths can move raster boundaries across comb-filter scanlines.",
@@ -79,6 +91,12 @@
       "error": "Changed boundaries alter output coverage and horizontal sync alignment.",
       "reference": "tests/test_vulkan_pseudo64_consumers.py"
     },
+    "shaders/include/sys-bandlimit-filter.inc": {
+      "reason": "Binary32 narrowing changes separately rounded sample positions, floor indices, fractions and nearest-sample choices.",
+      "scope": "Bandlimit input sample-position mapping and integer sample selection.",
+      "error": "Changed indices select different texture taps and alter filter output.",
+      "reference": "doc/p64/PSEUDO64_STAGE4_SAMPLING.md"
+    },
     "shaders/include/famicom-raster.inc": {
       "reason": "Binary32 width multiplication can change the selected active-line width for profile raster geometry.",
       "scope": "Famicom active-placement adjustment for line-specific raster geometry.",
@@ -96,6 +114,120 @@
       "scope": "Typed working-width validation and fixed half-width output production before forwarding to the existing raster and filter interfaces.",
       "error": "Changed widths can alter presentation fit, stored lengths, and filter sample positions.",
       "reference": "doc/p64/PSEUDO64_STAGE4_MAPPING.md"
+    },
+    "shaders/famicom-rgb.slang": {
+      "reason": "Binary32 operations cannot preserve the exact frame-width multiply and ceil decisions used to select the Famicom raster line.",
+      "scope": "Inverse raster position for the Famicom RGB consumer.",
+      "error": "A changed boundary selects a different raster line or sample offset.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/famicom-special.slang": {
+      "reason": "Binary32 raster arithmetic changes exact line selection, and narrowed profile ratios can change Famicom carrier operands.",
+      "scope": "Inverse raster position plus tagged profile-ratio selection for Famicom carrier reconstruction.",
+      "error": "Changed raster boundaries select different samples; changed carrier operands can select a different phase bin.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/include/p64-phase-fast.inc": {
+      "reason": "Binary32-only or unchecked integer arithmetic can alter profile carrier ratios, modular field phase and receiver override validation.",
+      "scope": "Bounded exact integer carrier setup, phase composition and FP32 expansion for catalog timing profiles.",
+      "error": "Changed phase bits can cross the Famicom's discrete phase-bin gates.",
+      "reference": "tests/test_vulkan_pseudo64_field_phase.py"
+    },
+    "shaders/include/noise-dac-render.inc": {
+      "reason": "Binary32 operations cannot preserve the exact frame-width multiply and ceil decisions used to map packed DAC samples to raster lines.",
+      "scope": "Inverse raster position for DAC noise rendering.",
+      "error": "A changed boundary selects a different raster line or sample offset.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/include/noise-frame-data.inc": {
+      "reason": "The render state must retain the exact two-word width rather than narrowing it before inverse raster mapping.",
+      "scope": "Typed frame-width state forwarded to noise raster consumers.",
+      "error": "A narrowed transported width can select a different raster line.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/include/noise-frame.inc": {
+      "reason": "The binary64 frame-width producer must also produce its exact typed representation for inverse raster mapping.",
+      "scope": "Typed width production and forwarding for pixel, working-rate, and IQ noise frames.",
+      "error": "A mismatched or narrowed width can select a different raster line.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/include/noise-render.inc": {
+      "reason": "Binary32 operations cannot preserve the exact frame-width multiply and ceil decisions used to map packed noise samples to raster lines.",
+      "scope": "Inverse raster position for noise rendering.",
+      "error": "A changed boundary selects a different raster line or sample offset.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/include/sys-sync-render.inc": {
+      "reason": "Binary32 operations cannot preserve the exact frame-width multiply and ceil decisions used to map packed samples to raster lines.",
+      "scope": "Inverse raster position for sync rendering.",
+      "error": "A changed boundary selects a different raster line or sample offset.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/include/sys-yc3-pixel-render.inc": {
+      "reason": "Binary32 operations cannot preserve the exact frame-width multiply and ceil decisions used to map packed component samples to raster lines.",
+      "scope": "Inverse raster position for the YC3 pixel consumer.",
+      "error": "A changed boundary selects a different raster line or sample offset.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/legacy-noise-txrx-dsp.slang": {
+      "reason": "Binary32 narrowing of the transported frame width changes inverse raster boundaries on profile-derived inputs.",
+      "scope": "P64 width transport into the legacy DSP noise raster consumer.",
+      "error": "A changed boundary selects a different raster line or sample offset.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/legacy-noise-txrx-pixel.slang": {
+      "reason": "Binary32 raster arithmetic cannot preserve the exact promoted profile width at line boundaries.",
+      "scope": "P64 width forwarding into the legacy pixel noise raster consumer.",
+      "error": "A changed boundary selects a different raster line or sample offset.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/legacy-sys-ybr-yc3-pixel.slang": {
+      "reason": "Binary32 raster arithmetic cannot preserve the exact promoted profile width at line boundaries.",
+      "scope": "P64 width forwarding into the legacy YC3 pixel raster consumer.",
+      "error": "A changed boundary selects a different raster line or sample offset.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/noise-trace.slang": {
+      "reason": "Binary32 raster arithmetic cannot preserve the exact promoted profile width at line boundaries.",
+      "scope": "P64 width forwarding into the noise trace raster consumer.",
+      "error": "A changed boundary selects a different raster line or sample offset.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/noise-txrx-dsp.slang": {
+      "reason": "Binary32 narrowing of timing-texture width data changes inverse raster boundaries.",
+      "scope": "P64 width transport into the timing-driven DSP noise raster consumer.",
+      "error": "A changed boundary selects a different raster line or sample offset.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/noise-txrx-iq.slang": {
+      "reason": "Binary32 narrowing of the transported IQ frame width changes inverse raster boundaries.",
+      "scope": "P64 width transport into the IQ noise raster consumer.",
+      "error": "A changed boundary selects a different raster line or sample offset.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/noise-txrx-pixel.slang": {
+      "reason": "Binary32 raster arithmetic cannot preserve the exact promoted profile width at line boundaries.",
+      "scope": "P64 width forwarding into the pixel noise raster consumer.",
+      "error": "A changed boundary selects a different raster line or sample offset.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/sys-ybr-yc.slang": {
+      "reason": "Binary32 narrowing of the transported frame width can move component modulation across a raster boundary.",
+      "scope": "P64 inverse raster position for system YBR/Y-C modulation.",
+      "error": "A changed boundary selects a different raster line or sample offset.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/sys-ybr-yc3-pixel.slang": {
+      "reason": "Binary32 narrowing of timing frame width can move component modulation across a raster boundary.",
+      "scope": "P64 inverse raster position for timing-driven YC3 pixel rendering.",
+      "error": "A changed boundary selects a different raster line or sample offset.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
+    },
+    "shaders/sys-yc.slang": {
+      "reason": "Binary32 narrowing of the transported frame width can move component modulation across a raster boundary.",
+      "scope": "P64 inverse raster position for system Y-C modulation.",
+      "error": "A changed boundary selects a different raster line or sample offset.",
+      "reference": "tests/test_vulkan_pseudo64_consumers.py"
     }
   }
 }

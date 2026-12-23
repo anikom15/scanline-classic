@@ -47,15 +47,15 @@ parameter declarations were already counted in the width audit.
 
 ### Deskew, clamp, length and presentation audit
 
-These callers use the same exact width and `P64Real` operations; method names
-describe semantic outputs rather than a required common algorithm:
+The historical contracts below distinguish exact-width operations from the
+timing-send FP32 length and fit calculations now used in production:
 
 | Method | Required source behavior |
 |---|---|
 | `p64_hsync_sample_offset` | Promote clock start, base width and stored start; multiply clock start by width, divide by base width, subtract the stored start, then convert to binary32. This aligns to the physical boundary, not the ceil-rounded sample boundary. |
 | `p64_clamp_sample_window` | Retain both raster range queries. Compute the binary64 physical start and each first/end clock offset using the existing multiply, divide and add order, then ceil and convert at the original points before the binary32 range intersection. |
-| `p64_component_output_length` | Preserve uniform versus descriptor clock selection, including the binary64 product in the uniform branch, and the product/division/ceil/conversion sequence and binary32 minimum clamp. |
-| `p64_component_presentation_fits` | Retain width/height/texture validation, maximum-line fast path and per-line fallback, and compare the binary64 ceiling of each rounded product/division to the promoted texture width. Keep the existing binary32 maximum and line calculations. |
+| Timing-send YBR output length | Use a binary32 width, preserve uniform versus descriptor clock selection, and compute the product/division/ceiling and minimum clamp in binary32. Equivalence to the historical binary64 sequence is not asserted for arbitrary inputs. |
+| Timing-send YBR presentation fit | Retain width/height/texture validation, maximum-line fast path and per-line fallback; scale and compare in binary32. The fallback's nominal-clock raster query remains a separate P64 operation. |
 | `p64_profile_presentation_fits` | Preserve generated mode/field/height conditions, the fast-path maximum test, and the generated line-range scan fallback, including the original conversions, comparisons and invalid-input behavior. |
 
 Use the existing bounded deskew, clamp and presentation candidates where
@@ -65,10 +65,11 @@ bounds and shader compiler/device behavior still require acceptance. The
 [deskew and clamp evidence](PSEUDO64_STAGE4_SAMPLING.md) and
 [presentation evidence](PSEUDO64_STAGE4_PRESENTATION_COMPILATION.md) provide
 sampled GPU comparisons, not general acceptance. The intended PC Engine
-send caller has analytically bounded priority-0 candidates for
+send caller has analytically bounded priority-0 evidence for
 [output length](PSEUDO64_STAGE4_PRIORITY_CONSUMERS.md#pc-engine-timing-send-output-length-resolution)
 and [presentation fitting](PSEUDO64_STAGE4_PRIORITY_CONSUMERS.md#pc-engine-timing-send-fit-resolution);
-these preserve their source results without requiring general FP64 arithmetic.
+production now uses FP32 scaling for all modes, with broader equivalence
+still not certified.
 Other listed callers retain their separate priority and acceptance obligations.
 
 The following **15** additional explicit references are mapped; the relevant
@@ -78,7 +79,7 @@ width declarations and promoted pixel-width raster calls were counted earlier.
 |---|---|---:|
 | `contract-storage.inc` | 25-26 | 2 |
 | `clamp-render.inc` | 99-101 | 3 |
-| `display-component-timing.inc` | 28-30, 60, 65, 68 | 6 |
+| `display-ybr-timing.inc` | 28-30, 60, 65, 68 | 6 |
 | `generate_timing_profiles.py` presentation templates | 788, 792-794 | 4 |
 
 ### Filter design and sampling audit
@@ -111,7 +112,7 @@ lower-numbered alternatives are deferred.
 
 | Additional source references | Physical lines | Lines |
 |---|---|---:|
-| `display-component-frame.inc` and `display-rgb-filter.inc` filter Delta | 62; 79 | 2 |
+| `display-ycc-frame.inc` and `display-rgb-filter.inc` filter Delta | 62; 79 | 2 |
 | `display-ybr-filter.slang` filter Delta | 134 | 1 |
 | `display-rgb-filter.inc` sample mapping | 116-117, 139, 144-145 | 5 |
 | `display-ybr-filter.inc` sample mapping | 114-115, 131, 138-139 | 5 |

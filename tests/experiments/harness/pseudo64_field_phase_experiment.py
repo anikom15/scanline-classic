@@ -331,16 +331,22 @@ def case_words(cases, generated_profiles=False):
     return words
 
 
-def compare(cases, generated_profiles=False):
+def compare(cases, generated_profiles=False, production_api=False):
     """Dispatch the production phase contract and the bounded limb candidate."""
     words = case_words(cases, generated_profiles)
     include = raster.ROOT / "shaders" / "include"
     generated = vulkan_compute.generate_timing_include()
     reference = vulkan_compute.compile_shader(Path("integration") / "reference-field-phase.comp", [generated, include])
-    candidate = vulkan_compute.compile_shader(
-        raster.EXPERIMENT_SHADERCASES / "integration" / ("pseudo64-generated-phase.comp" if generated_profiles else "pseudo64-field-phase.comp"),
-        [generated_profile_include()] if generated_profiles else [],
-    )
+    if production_api:
+        candidate = vulkan_compute.compile_shader(
+            Path("integration") / "pseudo64-profile-phase.comp", [generated, include])
+    elif generated_profiles:
+        candidate = vulkan_compute.compile_shader(
+            raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-generated-phase.comp",
+            [generated_profile_include()])
+    else:
+        candidate = vulkan_compute.compile_shader(
+            raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-field-phase.comp", [])
     raster.require_no_fp64(candidate)
     actual, device = raster.dispatch_words(reference, words, 18)
     proposed, candidate_device = raster.dispatch_words(candidate, words, 18)

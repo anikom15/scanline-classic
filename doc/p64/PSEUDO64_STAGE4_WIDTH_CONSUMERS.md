@@ -15,13 +15,15 @@ probe tests width and filter setup, not rendered images or a real allocation.
 On the RTX 4060 Ti, **24 SD records** cover all generated modes and the
 packaged legacy mode at the fixed 32/16 MHz rates. The production `Delta`
 is exactly `0.5` in all of them. The real half-width and
-`display_component_output_width` agree with exact halving and clamping, but
+`display_output_width` agree with exact halving and clamping, but
 rounding the input width to binary32 before halving changes its binary64
 result in **21 of 24** records. The direct binary32 *division* control
 changes `Delta` in **9 of 24** SD records; for mode 0 it returns
 `0x3effffff` instead of production `0x3f000000`. Replacing the complete SD
 width with a float is therefore not interchangeable with an exact
-representation, while algebraic half-scaling is a priority-1 proposal.
+representation. Production now uses the priority-1 exponent adjustment for
+canonical half-widths and the mapped `0.5` SD `Delta`; generic P64 arithmetic
+remains the fallback outside those caller domains.
 
 The [FP64-free SD Delta candidate](../../tests/experiments/shadercases/integration/pseudo64-sd-delta.inc)
 returns `0.5`; its compute output matches production `Delta` in all 24 SD
@@ -35,10 +37,10 @@ substitutes the same candidate after the production descriptor and width
 checks; all **792** requested records from the two shipped PC Engine presets
 match production on the reference GPU. It uses actual GPU-produced timing
 texels and synthetic input colors in the same RGBA32F image, as described in
-the [presentation-fitting section](PSEUDO64_STAGE4_PRESENTATION_COMPILATION.md#realized-presentation-fitting). The constant candidate applies only
-after establishing a valid SD mode and the fixed rates; it does not itself
-preserve invalid-mode behavior. It is an experiment, not a defined general
-contract API for division.
+the [presentation-fitting section](PSEUDO64_STAGE4_PRESENTATION_COMPILATION.md#realized-presentation-fitting).
+Production now applies the constant after validating the SD profile and fixed
+rates; VGA and invalid-profile paths retain the P64 division. This is a
+caller-specific optimization, not a general API for division.
 
 The [FP64-free half-width probe](../../tests/shadercases/integration/pseudo64-send-half-width.comp)
 generates the working width on the GPU, decodes its three transport components
@@ -54,6 +56,13 @@ the production half-width function and an independent exact-halving oracle:
 the bounds and neighboring values around 1, 2 and `2^31`, plus 4,096
 seeded values (seed 42032). All result bits match. This supplements, but
 does not replace, the 24 GPU-generated profile-width comparisons.
+
+Production `p64_width_half` now uses that exponent adjustment for canonical
+`[1, 2^31]` widths and retains the general P64 multiply fallback outside the
+domain. `display_output_width` applies its existing minimum-one
+clamp through this method; `noise_frame` uses it without the display clamp.
+Focused Vulkan tests cover production width bits and shipped noise-IQ caller
+states.
 
 The same probe covers **30,010 VGA records**: ten modes reached by the two
 shipped VGA presets, each at zero fallback and every 0.1 MHz menu step through
@@ -128,7 +137,7 @@ to priority 0 for the exact IQ width, not a visual comparison.
 
 For positive canonical input widths in `[1, 2^31]`, subtracting one from
 the binary64 exponent exactly halves the width and yields a value in
-`[0.5, 2^30]`. Unlike `display_component_output_width`, the IQ path does
+`[0.5, 2^30]`. Unlike `display_output_width`, the IQ path does
 **not** clamp the result to one. An additional **4,103** host-supplied
 boundary and seeded cases (seed 42034) match the production multiplication
 sequence and independent oracle; these supplement the GPU-generated preset

@@ -25,6 +25,7 @@
 #include "timing-presentation.inc"
 #include "raster-mapping.inc"
 #include "p64-raster.inc"
+#include "p64-sampling.inc"
 
 #ifndef DISPLAY_RGB_FILTER_INC
 #define DISPLAY_RGB_FILTER_INC
@@ -77,7 +78,9 @@ void display_rgb_frame(int mode, vec4 original_size, vec4 source_size, vec4 outp
     LineCarryClocksOut = LineCarryClocks;
     ClockFactorOut = ClockFactor;
 
-    float Delta = float(OutputFrameWidth / max(InputFrameWidth, 1.0lf));
+    float Delta = !vga && contract_fs_original(mode) > 0.0 ? 0.5 : p64_filter_delta(
+        frame_width_from_double(OutputFrameWidth),
+        frame_width_from_double(InputFrameWidth));
     kfilt.Delta = Delta;
 
     // Kaiser window design from cutoff and stopband
@@ -116,8 +119,13 @@ vec4 display_rgb_sample(
         frame_width_from_double(OutputFrameWidth), vRasterPattern, vRasterExceptions, output_y);
     vec2 clock_range = p64_raster_line_range(
         p64_width_from_f32(BaseFrameWidthOut), vRasterPattern, vRasterExceptions, output_y);
-    double line_width = double(clock_range.y) * OutputFrameWidth / double(BaseFrameWidthOut);
-    if (double(output_x) >= ceil(line_width) || output_y >= OutputFrameHeight) {
+    P64Real line_width = p64_real_div(
+        p64_real_mul(
+            p64_real_from_f32(clock_range.y),
+            p64_width_to_real(frame_width_from_double(OutputFrameWidth))),
+        p64_real_from_f32(BaseFrameWidthOut));
+    if (p64_real_ge(p64_real_from_f32(output_x), p64_real_ceil(line_width))
+        || output_y >= OutputFrameHeight) {
         return vec4(0.0);
     }
 
@@ -139,22 +147,29 @@ vec4 display_rgb_sample(
         row_shift_output += sync_shift;
     }
 
-    double field_output_index = double(line_range.x) + double(output_x) + double(row_shift_output);
-    if (field_output_index < 0.0 || field_output_index >= OutputDataLength) {
+    P64Real field_output_index = p64_real_add(
+        p64_real_add(
+            p64_real_from_f32(line_range.x),
+            p64_real_from_f32(output_x)),
+        p64_real_from_f32(row_shift_output));
+    if (p64_real_lt(field_output_index, P64Real(0u, 0u))
+        || p64_real_ge(field_output_index, p64_real_from_f32(OutputDataLength))) {
         return vec4(0.0);
     }
 
-    double input_sample_pos = field_output_index * double(InputFrameWidth) / double(OutputFrameWidth);
-    double input_pos_floor = floor(input_sample_pos);
-    int input_index_int = int(input_pos_floor);
-    float frac_offset = float(input_sample_pos - input_pos_floor);
+    P64SamplePosition input_position = p64_display_sample_position(
+        line_range.x, output_x, row_shift_output,
+        frame_width_from_double(InputFrameWidth),
+        frame_width_from_double(OutputFrameWidth));
+    int input_index_int = input_position.floor_index;
+    float frac_offset = input_position.fraction;
     float input_data_limit = max(ceil(InputDataLength) - 1.0, 0.0);
 
     vec3 color = vec3(0.0);
 
 #ifdef OPTION_DEBUG
     if (filter_bypass > 0.5) {
-        float sample_index = clamp(float(floor(input_sample_pos + 0.5)), 0.0, input_data_limit);
+        float sample_index = clamp(input_position.nearest_index, 0.0, input_data_limit);
         color = fetch_input_sample(source, source_size, sample_index, input_storage_width, input_data_limit).rgb;
     } else {
 #endif  // OPTION_DEBUG

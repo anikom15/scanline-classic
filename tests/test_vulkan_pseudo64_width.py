@@ -2,6 +2,8 @@
 
 import math
 import os
+import random
+from fractions import Fraction
 from pathlib import Path
 import unittest
 
@@ -13,6 +15,43 @@ from harness import vulkan_compute
 @unittest.skipUnless(os.environ.get("SCANLINE_VULKAN_TESTS") == "1", "GPU test not requested")
 class VulkanPseudo64WidthTests(unittest.TestCase):
     """Compare production FP64 with direct double-free producer/consumer paths."""
+
+    def test_working_width_priority_controls(self):
+        """Compare real-preset widths with named lower-priority controls."""
+        cases = [(23, 0.0), (23, 25.0), (23, 32.0), (13, 32.0)]
+        words = [word for mode, rate in cases
+                 for word in (mode, raster.float_bits(rate), *([0] * 8))]
+        control = vulkan_compute.compile_shader(
+            raster.EXPERIMENT_SHADERCASES / "integration" / "control-working-width-priorities.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"],
+        )
+        values, device = raster.dispatch_words(control, words, 10)
+        selected = [experiment.Case(mode, raster.float_bits(rate), 0, False, 0)
+                    for mode, rate in cases]
+        reference, reference_device = experiment.run_reference(selected)
+        candidate, candidate_device = experiment.run_candidate(selected)
+        self.assertIn("Vulkan GPU", device)
+        self.assertEqual(device, reference_device)
+        self.assertEqual(device, candidate_device)
+        for index, case in enumerate(selected):
+            output = values[index * 10:index * 10 + 10]
+            expected = raster.double_bits(experiment.oracle(case))
+            self.assertEqual(output[2] | output[3] << 32, expected, cases[index])
+            self.assertEqual(reference[index * 14 + 5] | reference[index * 14 + 6] << 32, expected)
+            self.assertEqual(candidate[index * 14 + 5] | candidate[index * 14 + 6] << 32, expected)
+
+        fallback, vga, pc_engine = (values[index * 10:index * 10 + 10] for index in range(3))
+        self.assertEqual(fallback[2] | fallback[3] << 32, raster.double_bits(1365.0))
+        self.assertNotEqual(vga[2:4], pc_engine[2:4])
+        self.assertEqual(pc_engine[2] | pc_engine[3] << 32, 0x409fc71cb57a7aff)
+        self.assertEqual(pc_engine[4] | pc_engine[5] << 32, 0x409fc71cb57a7b00)
+        self.assertEqual(pc_engine[6], 0x44fe38e5)
+        self.assertEqual(raster.float_bits(experiment.oracle(selected[2])), 0x44fe38e6)
+        self.assertEqual(pc_engine[7] | pc_engine[8] << 32, 0x409fc71cb57a7b00)
+        ratio = Fraction(1365 * 32000000, 21477270)
+        self.assertEqual(ratio, Fraction(1456000000, 715909))
+        self.assertNotEqual(ratio, Fraction.from_float(experiment.oracle(selected[2])))
+        self.assertEqual(Fraction.from_float(experiment.oracle(selected[2])).numerator.bit_length(), 53)
 
     def test_profile_widths_and_adjacent_raster_lines(self):
         """Compare every profile and both width selection paths."""
@@ -36,6 +75,133 @@ class VulkanPseudo64WidthTests(unittest.TestCase):
                     "reconstruction_mismatch", "raster_mismatch", "raster_oracle_mismatch", "raster_omitted"):
             self.assertEqual(report[key], 0, (key, report["examples"]))
         self.assertGreater(report["raster_compared"], 0)
+
+    def test_compensated_working_width_control(self):
+        """Check a split-clock compensated quotient against real profile widths."""
+        cases = [(5, 32.0), (23, 32.0)]
+        words = [word for mode, rate in cases
+                 for word in (mode, raster.float_bits(rate), 0, 0, 0)]
+        shader = vulkan_compute.compile_shader(
+            raster.EXPERIMENT_SHADERCASES / "integration" / "control-working-width-compensated.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"],
+        )
+        raster.require_no_fp64(shader)
+        actual, device = raster.dispatch_words(shader, words, 5)
+        self.assertIn("Vulkan GPU", device)
+        results = []
+        for index, (mode, rate) in enumerate(cases):
+            terms = (raster.float_from_bits(word) for word in actual[index * 5 + 2:index * 5 + 5])
+            exact_sum = sum((Fraction.from_float(term) for term in terms), Fraction())
+            expected = experiment.oracle(experiment.Case(mode, raster.float_bits(rate), 0, False, 0))
+            results.append((raster.double_bits(float(exact_sum)), raster.double_bits(expected)))
+        self.assertEqual(results[0], (0x409fc84dd9a05866, 0x409fc84dd9a0585c))
+        self.assertEqual(results[1][0], results[1][1])
+
+    def test_working_width_unquantized_rate(self):
+        """Check distinct representable rates between VGA menu steps."""
+        rates = (raster.float_bits(25.0), raster.float_bits(25.0) + 1)
+        cases = [experiment.Case(23, rate, 0, False, 0) for rate in rates]
+        words, device = experiment.run_reference(cases)
+        candidate, other_device = experiment.run_candidate(cases)
+        self.assertIn("Vulkan GPU", device)
+        self.assertEqual(device, other_device)
+        outputs = []
+        for index, case in enumerate(cases):
+            expected = raster.double_bits(experiment.oracle(case))
+            self.assertEqual(words[index * 14 + 5] | words[index * 14 + 6] << 32, expected)
+            self.assertEqual(candidate[index * 14 + 5] | candidate[index * 14 + 6] << 32, expected)
+            outputs.append(expected)
+        self.assertNotEqual(*outputs)
+
+    def test_adjusted_fp32_width_rate_error(self):
+        """Bound implied-rate error for fixed and shipped VGA sample rates."""
+        rates = [raster.float_bits(step / 10) for step in range(1, 3001)]
+        rates.extend((raster.float_bits(25.0) - 1, raster.float_bits(25.0) + 1))
+        cases = [(mode, raster.float_bits(rate))
+                 for mode in range(len(experiment.profiles())) for rate in (16.0, 32.0)]
+        cases.extend((mode, rate) for mode in (*range(11, 19), 22, 23) for rate in rates)
+        rng = random.Random(42055)
+        cases.extend((rng.choice((*range(11, 19), 22, 23)), raster.float_bits(rng.uniform(0.016, 300.0)))
+                     for _ in range(1024))
+        cases.extend((mode, raster.float_bits(0.001)) for mode in range(len(experiment.profiles())))
+        cases.extend((mode, 0) for mode in (0, 1, 23))
+        cases.append((-1, raster.float_bits(32.0)))
+        words = [word for mode, rate in cases
+                 for word in (mode & 0xffffffff, rate, 0, 0)]
+        shader = vulkan_compute.compile_shader(
+            raster.EXPERIMENT_SHADERCASES / "integration" / "control-adjusted-width.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"],
+        )
+        raster.require_no_fp64(shader)
+        actual, device = raster.dispatch_words(shader, words, 4)
+        self.assertIn("Vulkan GPU", device)
+        largest_adjustment = Fraction()
+        largest_rate_rounding = Fraction()
+        for index, (mode, rate_bits) in enumerate(cases):
+            width = raster.float_from_bits(actual[index * 4 + 2])
+            effective = raster.float_from_bits(actual[index * 4 + 3])
+            if mode < 0:
+                self.assertTrue(math.isnan(width))
+                self.assertTrue(math.isnan(effective))
+                continue
+            clock, nominal_bits = experiment.profiles()[mode]
+            nominal = Fraction.from_float(raster.float_from_bits(nominal_bits))
+            clock = Fraction.from_float(float(clock))
+            if rate_bits == 0:
+                self.assertEqual(width, float(nominal))
+                continue
+            requested = raster.float_from_bits(raster.float_bits(
+                raster.float_from_bits(rate_bits) * 1.0e6))
+            if rate_bits == raster.float_bits(0.001):
+                self.assertEqual(width, 1.0)
+                self.assertEqual(effective, requested)
+                continue
+            implied = Fraction.from_float(width) * clock / nominal
+            largest_adjustment = max(largest_adjustment,
+                                     abs(implied / Fraction.from_float(requested) - 1))
+            largest_rate_rounding = max(largest_rate_rounding,
+                                        abs(Fraction.from_float(effective) / implied - 1))
+            self.assertTrue(math.isfinite(width) and width >= 1.0)
+        for mode in range(len(experiment.profiles())):
+            output = raster.float_from_bits(actual[mode * 8 + 2])
+            working = raster.float_from_bits(actual[mode * 8 + 6])
+            self.assertEqual(output, working * 0.5)
+        self.assertLess(float(largest_adjustment), 0.0000005)
+        self.assertLess(float(largest_rate_rounding), 0.0000005)
+
+    def test_precomputed_fp32_width_rate_error(self):
+        """Check generated fixed widths and their effective rates on the GPU."""
+        cases = [(mode, rate) for mode in range(len(experiment.profiles())) for rate in (16.0, 32.0)]
+        words = []
+        for mode, rate in cases:
+            rate_bits = raster.float_bits(rate)
+            exact = experiment.oracle(experiment.Case(mode, rate_bits, 0, False, 0))
+            words.extend((mode, rate_bits, raster.float_bits(exact), 0))
+        shader = vulkan_compute.compile_shader(
+            raster.EXPERIMENT_SHADERCASES / "integration" / "control-adjusted-width.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"],
+        )
+        raster.require_no_fp64(shader)
+        actual, device = raster.dispatch_words(shader, words, 4)
+        self.assertIn("Vulkan GPU", device)
+        for index, (mode, rate) in enumerate(cases):
+            self.assertEqual(actual[index * 4 + 2], words[index * 4 + 2])
+            width = Fraction.from_float(raster.float_from_bits(actual[index * 4 + 2]))
+            effective = Fraction.from_float(raster.float_from_bits(actual[index * 4 + 3]))
+            clock, nominal_bits = experiment.profiles()[mode]
+            implied = width * Fraction.from_float(float(clock)) \
+                / Fraction.from_float(raster.float_from_bits(nominal_bits))
+            self.assertLess(float(abs(implied / int(rate * 1.0e6) - 1)), 0.0000001)
+            self.assertLess(float(abs(effective / implied - 1)), 0.0000005)
+        for mode in range(len(experiment.profiles())):
+            output = raster.float_from_bits(actual[mode * 8 + 2])
+            working = raster.float_from_bits(actual[mode * 8 + 6])
+            self.assertEqual(output, working * 0.5)
+        canonical = experiment.Case(7, raster.float_bits(32.0), 0, False, 0)
+        old_width = experiment.oracle(canonical)
+        adjusted_width = raster.float_from_bits(actual[(7 * 2 + 1) * 4 + 2])
+        self.assertEqual((math.ceil(261 * old_width), math.ceil(261 * adjusted_width)),
+                         (530816, 530817))
 
     def test_invalid_and_nonfinite_rates(self):
         """Compare invalid modes, rate classifications, and selected fallbacks."""

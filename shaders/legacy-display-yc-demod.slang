@@ -241,9 +241,8 @@ void main()
     );
 
     // PAL V-axis alternation is applied after delay-line component separation.
-    double FrameWidth = frame_width_unpack(FrameWidthParts);
     P64Width FrameWidthP64 = p64_width_unpack(FrameWidthParts);
-    vec2 raster = raster_position(vRasterPattern, vRasterExceptions, sample_index, FrameWidth);
+    vec2 raster = p64_raster_position(FrameWidthP64, vRasterPattern, vRasterExceptions, sample_index);
     float decoder_pal = DecoderPal;
     float pal_v_sign = 1.0 - 2.0 * floor(mod(raster.y, 2.0)) * decoder_pal;
 

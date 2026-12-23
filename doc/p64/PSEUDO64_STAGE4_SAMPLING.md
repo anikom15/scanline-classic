@@ -2,10 +2,55 @@
 
 Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md).
 
+## Current production implementation
+
+`shaders/include/p64-sampling.inc` now provides `p64_filter_delta`,
+`p64_display_sample_position` and `p64_bandlimit_sample_position` over typed
+`P64Width` inputs. RGB, component and system bandlimit paths use the shared
+methods for the separately rounded width ratio, sample-position multiply and
+divide, floor, fraction subtraction, and nearest-index addition/floor. The
+original binary32 clamping and downstream filter-tap operations remain at the
+call sites. The display line-width and output-index bounds also use P64
+arithmetic.
+
+The production consumer harness now invokes this API directly and compares it
+with the independent binary64/rational oracle. The focused Vulkan sampling,
+real-texture nearest-sample, and full-filter presentation regressions pass.
+These checks do not certify every deskew, tap, rate, texture-size, compiler, or
+backend combination; the remaining production FP64 width interfaces and
+acceptance obligations are tracked in the [Stage 4 mapping](PSEUDO64_STAGE4_MAPPING.md).
+
+### Focused RetroArch compiler results
+
+The changed consumer shaders were staged with:
+
+```text
+python tests/harness/build-shader-presets.py --shader display-rgb-filter.slang --shader display-ybr-filter.slang --shader sys-bandlimit.slang --release stable --release nightly
+```
+
+The stable compile command used `.vscode/retroarch.shaders-stable.json`,
+`--release stable`, both `--driver vulkan` and `--driver d3d12`, and each of
+`--preset shaders/aaa-generic-display-rgb-filter.slangp`,
+`--preset shaders/aaa-generic-display-ybr-filter.slangp`, and
+`--preset shaders/aaa-generic-sys-bandlimit.slangp`. Result: **3/6 passed**
+(all Vulkan cases); all three D3D12 cases failed because SPIRV-Cross rejects
+`packDouble2x32`/`unpackDouble2x32`.
+
+The Nightly command used `.vscode/retroarch.shaders-nightly.json`,
+`--release nightly`, both drivers, and the same three presets. Result: **0/6
+passed**; RSLC rejected `unpackDouble2x32` in the vertex stage on both Vulkan
+and D3D12. Logs are under `var/retroarch-test-logs/run-39ytn5t0` and
+`var/retroarch-test-logs/run-oyxmgkag`. This confirms that the remaining
+binary64 compatibility transport at the shader boundary still blocks these
+full consumer shaders; passing isolated P64 candidates does not close that
+integration gap.
+
 ## Sampling and precomputation experiment
 
-The [production-facing harness](../../tests/harness/consumer_precision.py) extracts
-the current shared display and bandlimit mapping statements and calls the real
+The [production-facing harness](../../tests/harness/consumer_precision.py)
+compiles the maintained
+[consumer fixture](../../tests/shadercases/integration/reference-consumer-sampling.comp),
+which directly calls the production P64 sampling methods and the real
 `contract_hsync_sample_offset` and `contract_data_length` functions on Vulkan.
 It checks each separately rounded binary64 operation against an independent
 rational model. The [FP32 control](../../tests/experiments/shadercases/integration/pseudo64-consumer-float.comp)
@@ -32,11 +77,11 @@ Zero shift is a synthetic input here and can also arise with debug deskew
 bypass; the experiment does not assert that every offset/line combination
 occurs in normal presentation.
 
-The arithmetic harness executes extracted expressions, not full filter
-functions or their texture fetches. Its separate FP32
-operations are deliberately non-contracted; it does not establish behavior
-under every compiler contraction policy. The 1 kHz input is a lower bound,
-not frequency quantization.
+The maintained shader fixture exercises the shared functions, not full filter
+functions or their texture fetches. The independent rational model validates
+the operation sequence, but this does not establish behavior under every
+compiler contraction policy. The 1 kHz input is a lower bound, not frequency
+quantization.
 
 The [sampled RGB regression](../../tests/test_vulkan_pseudo64_consumers.py)
 compares production `display_rgb_sample` in debug nearest-sample bypass with

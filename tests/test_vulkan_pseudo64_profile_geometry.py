@@ -41,7 +41,8 @@ class VulkanPseudo64ProfileGeometryTests(unittest.TestCase):
         """Check duplicated sample boundaries and their selected positions."""
         reference = vulkan_compute.compile_shader(
             Path("unit") / "reference-empty-lines.comp",
-            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"],
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include",
+             raster.ROOT / "tests" / "shadercases" / "integration"],
         )
         candidate = vulkan_compute.compile_shader(
             raster.EXPERIMENT_SHADERCASES / "unit" / "pseudo64-empty-lines.comp",

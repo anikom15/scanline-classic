@@ -23,4 +23,14 @@ bool timing_profile_subcarrier_ticks_parts(int mode, out uvec2 ticks);
 // Encodes relative, fixed, legacy and invalid pixel-ratio records with tags 0-3.
 uvec4 timing_profile_pixel_ratio_components(int mode);
 
+// Looks up a precomputed field rate for catalog field clocks.
+//
+// Parameters:
+//   - `mode`: generated timing mode; zero and invalid modes are not present
+//   - `field_clocks`: positive integer field-clock count from the timing profile
+//   - `subframes`: shader-subframe count in the inclusive range 1-16
+//
+// Returns: binary32 field-rate bits, or quiet NaN bits when no entry matches
+uint timing_profile_subframe_field_rate_bits(int mode, uint field_clocks, uint subframes);
+
 #endif

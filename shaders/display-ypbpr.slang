@@ -30,7 +30,7 @@
 // YPbPr is converted to unscaled color differences before filtering.
 // The selected standard also determines the luma weights used for RGB.
 
-#pragma name DisplayComponent
+#pragma name DisplayYPbPr
 #pragma format R16G16B16A16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
@@ -43,13 +43,13 @@
 #include "menus/parameters/aba-user-video.inc"
 
 #include "include/color.inc"
-#include "include/display-component-frame.inc"
+#include "include/display-ycc-frame.inc"
 #include "include/contract.inc"
 #include "include/frame-width-transport.inc"
 
-#pragma parameter DEBUG_DISPLAY_COMPONENT_HEADER " —— Debug Display Component —— " 0.0 0.0 0.0 0.0
-#pragma parameter DISPLAY_COMPONENT_BYPASS "Bypass display component stage" 0.0 0.0 1.0 1.0
-#pragma parameter DISPLAY_COMPONENT_FILTER_BYPASS "Bypass display component filter" 0.0 0.0 1.0 1.0
+#pragma parameter DEBUG_DISPLAY_YPBPR_HEADER " —— Debug Display YPbPr —— " 0.0 0.0 0.0 0.0
+#pragma parameter DISPLAY_YPBPR_BYPASS "Bypass display YPbPr stage" 0.0 0.0 1.0 1.0
+#pragma parameter DISPLAY_YPBPR_FILTER_BYPASS "Bypass display YPbPr filter" 0.0 0.0 1.0 1.0
 #pragma parameter DESKEW_BYPASS "Bypass integrated deskew" 0.0 0.0 1.0 1.0
 #ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
@@ -77,8 +77,8 @@ layout(push_constant) uniform Push
     float YPBPR_INPUT_MODE;
     float USER_MONOCHROME;
 #ifdef OPTION_DEBUG
-    float DISPLAY_COMPONENT_FILTER_BYPASS;
-    float DISPLAY_COMPONENT_BYPASS;
+    float DISPLAY_YPBPR_FILTER_BYPASS;
+    float DISPLAY_YPBPR_BYPASS;
     float DESKEW_BYPASS;
 #endif
 } config;
@@ -97,8 +97,8 @@ layout(std140, set = 0, binding = 0) uniform UBO
 } global;
 
 #ifdef OPTION_DEBUG
-#define DISPLAY_COMPONENT_FILTER_BYPASS config.DISPLAY_COMPONENT_FILTER_BYPASS
-#define DISPLAY_COMPONENT_BYPASS config.DISPLAY_COMPONENT_BYPASS
+#define DISPLAY_YPBPR_FILTER_BYPASS config.DISPLAY_YPBPR_FILTER_BYPASS
+#define DISPLAY_YPBPR_BYPASS config.DISPLAY_YPBPR_BYPASS
 #define DESKEW_BYPASS config.DESKEW_BYPASS
 #endif  // OPTION_DEBUG
 
@@ -120,8 +120,8 @@ layout(location = 13) flat out float InputDataLength;
 layout(location = 14) flat out float OutputDataLength;
 layout(location = 15) flat out vec3 InputFrameWidthParts;
 layout(location = 16) flat out vec3 OutputFrameWidthParts;
-layout(location = 17) flat out vec3 componentGain;
-layout(location = 18) flat out vec3 componentBias;
+layout(location = 17) flat out vec3 ybrGain;
+layout(location = 18) flat out vec3 ybrBias;
 layout(location = 19) flat out float DeskewSampleRatio;
 layout(location = 20) flat out float LineCarryClocksOut;
 layout(location = 21) flat out float ClockFactorOut;
@@ -138,12 +138,12 @@ void main()
     int timingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
     double InputFrameWidth;
     double OutputFrameWidth;
-    display_component_frame(timingProfileMode, config.OriginalSize, config.SourceSize, config.OutputSize,
+    display_ycc_frame(timingProfileMode, config.OriginalSize, config.SourceSize, config.OutputSize,
         config.FrameCount, config.FIELD_ODD, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625,
         DISPLAY_CUTOFF_Y, DISPLAY_STOPBAND_Y, DISPLAY_CUTOFF_BR, DISPLAY_STOPBAND_BR,
         DISPLAY_GAIN_Y, DISPLAY_GAIN_BR, DISPLAY_BIAS_Y, DISPLAY_BIAS_BR, false,
         yfilt, cfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
-        InputFrameWidth, OutputFrameWidth, componentGain, componentBias, DeskewSampleRatio,
+        InputFrameWidth, OutputFrameWidth, ybrGain, ybrBias, DeskewSampleRatio,
         LineCarryClocksOut, ClockFactorOut, InputPackedWidth, InputTextureFits,
         BaseFrameWidthOut, vRasterPattern, vRasterExceptions);
     InputFrameWidthParts = frame_width_pack(InputFrameWidth);
@@ -159,8 +159,8 @@ layout(location = 13) flat in float InputDataLength;
 layout(location = 14) flat in float OutputDataLength;
 layout(location = 15) flat in vec3 InputFrameWidthParts;
 layout(location = 16) flat in vec3 OutputFrameWidthParts;
-layout(location = 17) flat in vec3 componentGain;
-layout(location = 18) flat in vec3 componentBias;
+layout(location = 17) flat in vec3 ybrGain;
+layout(location = 18) flat in vec3 ybrBias;
 layout(location = 19) flat in float DeskewSampleRatio;
 layout(location = 20) flat in float LineCarryClocksOut;
 layout(location = 21) flat in float ClockFactorOut;
@@ -174,21 +174,21 @@ layout(set = 0, binding = 1) uniform sampler2D Source;
 
 void main()
 {
-    float component_bypass = 0.0;
+    float ycc_bypass = 0.0;
     float filter_bypass = 0.0;
     float deskew_bypass = 0.0;
 #ifdef OPTION_DEBUG
-    component_bypass = DISPLAY_COMPONENT_BYPASS;
-    filter_bypass = DISPLAY_COMPONENT_FILTER_BYPASS;
+    ycc_bypass = DISPLAY_YPBPR_BYPASS;
+    filter_bypass = DISPLAY_YPBPR_FILTER_BYPASS;
     deskew_bypass = DESKEW_BYPASS;
 #endif
-    FragColor = display_component_sample(
+    FragColor = display_ycc_sample(
         Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         yfilt, cfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
         frame_width_unpack(InputFrameWidthParts), frame_width_unpack(OutputFrameWidthParts),
-        componentGain, componentBias, DeskewSampleRatio,
+        ybrGain, ybrBias, DeskewSampleRatio,
         LineCarryClocksOut, ClockFactorOut, InputPackedWidth, InputTextureFits, BaseFrameWidthOut,
         vRasterPattern, vRasterExceptions, display_ypbpr_luma_weights(config.YPBPR_INPUT_MODE), true, false,
-        config.USER_MONOCHROME, component_bypass, filter_bypass, deskew_bypass
+        config.USER_MONOCHROME, ycc_bypass, filter_bypass, deskew_bypass
     );
 }

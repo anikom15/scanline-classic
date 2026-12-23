@@ -1,6 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "timing-profiles.inc"
+#include "reference-profile-api.inc"
 #include "contract.inc"
 
 layout(local_size_x = 1) in;
@@ -12,7 +13,7 @@ void main()
     int mode = int(results.words[base]);
     float fsc = contract_subcarrier_freq_hz(mode);
     float fs = contract_fs_original(mode);
-    dvec2 ratio = timing_profile_pixel_ratio(mode);
+    dvec2 ratio = reference_profile_pixel_ratio(mode);
     vec2 operands = fsc == 0.0 ? vec2(0.0, 1.0)
         : ratio.x > 0.0lf ? vec2(float(ratio.y), float(ratio.x)) : vec2(fsc, max(fs, EPS));
     double carrier = double(operands.x) / double(operands.y);

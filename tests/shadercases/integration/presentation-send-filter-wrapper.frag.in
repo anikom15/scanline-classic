@@ -4,7 +4,7 @@
 #include "p64-profile-data.inc"
 #include "generated-filter-taps.inc"
 #include "timing-send.inc"
-#include "display-component-timing.inc"
+#include "display-ybr-timing.inc"
 #include "display-ybr-filter.inc"
 @EXPERIMENT_INCLUDES@
 layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;

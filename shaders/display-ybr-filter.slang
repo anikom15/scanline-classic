@@ -31,7 +31,7 @@
 #define FRAMEH_STATE_DATA_ONLY
 #include "include/filter-taps.inc"
 #include "include/timing-send.inc"
-#include "include/display-component-timing.inc"
+#include "include/display-ybr-timing.inc"
 #include "include/display-ybr-filter.inc"
 
 #pragma parameter DEBUG_DISPLAY_SVIDEO_FILTER_HEADER " —— Debug Display S-Video Filter —— " 0.0 0.0 0.0 0.0
@@ -119,35 +119,36 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    P64Width output_width_p64 = p64_display_component_output_width(input_width_p64);
+    P64Width output_width_p64 = p64_display_output_width(input_width_p64);
+    float output_width_f32 = p64_width_to_f32(output_width_p64);
     double input_width = frame_width_to_double(input_width_p64);
     double output_width = frame_width_to_double(output_width_p64);
-    float output_length = display_component_output_length(timing.height, timing.width,
-        output_width_p64, timing.pattern, timing.exceptions);
+    float output_length = display_ybr_output_length(timing.height,
+        timing.width, output_width_f32, timing.pattern, timing.exceptions);
     if (!(output_length >= 1.0 && output_length < 2147483648.0)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
     float fits = contract_pixel_texture_fits(config.SourceSize.xy, geometry.x, geometry.y)
-        && display_component_presentation_fits(timing.height, timing.width, output_width_p64,
-            timing.pattern, timing.exceptions, config.OutputSize.xy) ? 1.0 : 0.0;
+        && display_ybr_presentation_fits(timing.height, timing.width,
+            output_width_f32, timing.pattern, timing.exceptions, config.OutputSize.xy) ? 1.0 : 0.0;
     KaiserFilter kfilty = yfilt;
     KaiserFilter kfiltc = cfilt;
     kfilty.Delta = float(output_width / max(input_width, 1.0lf));
     kfiltc.Delta = kfilty.Delta;
-    float component_bypass = 0.0;
+    float ycc_bypass = 0.0;
     float filter_bypass = 0.0;
     float deskew_bypass = 0.0;
 #ifdef OPTION_DEBUG
-    component_bypass = config.DISPLAY_YBR_BYPASS;
+    ycc_bypass = config.DISPLAY_YBR_BYPASS;
     filter_bypass = config.DISPLAY_YBR_FILTER_BYPASS;
     deskew_bypass = config.DESKEW_BYPASS;
 #endif
-    FragColor = display_component_sample(
+    FragColor = display_ycc_sample(
         Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         kfilty, kfiltc, timing.height, geometry.x, output_length, input_width, output_width,
         vec3(1.0), vec3(0.0), DSP_SD_OUTPUT_FS / max(pixel_rate, EPS), 0.0, timing.factor,
         geometry.y, fits, timing.width, timing.pattern, timing.exceptions, RGB_TO_Y_601, false, true,
-        config.USER_MONOCHROME, component_bypass, filter_bypass, deskew_bypass
+        config.USER_MONOCHROME, ycc_bypass, filter_bypass, deskew_bypass
     );
 }
