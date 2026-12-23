@@ -4,11 +4,14 @@ Part of the [evaluation plan](PSEUDO64_EVALUATION_PLAN.md).
 
 ## Evaluation exit criteria
 
-Stage 4 finalizes as a conditional handoff with its remaining mapping,
-priority and acceptance obligations explicitly deferred to post-migration.
-The next step is to finalize the Pseudo64 API implementation plan, followed
-by migration; stages 5 and 6 are post-migration work. This sequencing does
-not certify a candidate or imply a production rewrite has occurred.
+Stage 4 finalized as a conditional handoff with its remaining mapping,
+priority and acceptance obligations planned for post-migration follow-up.
+Work on a gap may be pulled into migration when it prevents a
+behavior-preserving replacement.
+The [Pseudo64 API implementation plan](PSEUDO64_API_IMPLEMENTATION_PLAN.md)
+is finalized; the next step is implementation and migration. Stages 5 and 6
+are post-migration work. This sequencing does not certify a candidate or
+imply a production rewrite has occurred.
 
 A positive full-evaluation recommendation still requires the following
 criteria. Until then, retain the conditional decision, identify the affected

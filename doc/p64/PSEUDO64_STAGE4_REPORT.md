@@ -8,8 +8,10 @@ entry is not an accepted production replacement.
 ## Final Stage 4 disposition
 
 Stage 4 is ready to finalize as a **conditional handoff**. Remaining mapping,
-priority and acceptance obligations are deferred to post-migration; they are
-not resolved or certified by this decision:
+priority and acceptance obligations are planned for post-migration follow-up;
+they are not resolved or certified by this decision. If one prevents a
+behavior-preserving production replacement, it may be pulled into the
+corresponding migration work:
 
 - Some operation-map entries have bounded or forwarding proposals without
   evidence for their complete required domains; labels alone do not close them.
@@ -22,20 +24,22 @@ not resolved or certified by this decision:
 - Stage 5 compatibility and numerical-assumption work and Stage 6 performance
   and final feasibility work are also deferred until after migration.
 
-The next step is to finalize the Pseudo64 API implementation plan, then migrate.
-Mapped proposals are implementation handoffs, not accepted production
-replacements; the full-evaluation recommendation remains conditional.
+The [Pseudo64 API implementation plan](PSEUDO64_API_IMPLEMENTATION_PLAN.md)
+is finalized. The next step is to implement it and migrate. Mapped proposals
+are implementation handoffs, not accepted production replacements; the
+full-evaluation recommendation remains conditional.
 
-## Next step: API implementation plan
+## Finalized API and implementation plan
 
-Consolidate the provisional [width and profile](PSEUDO64_STAGE4_API.md),
+The finalized plan assigns source modules, public symbols, the lint-enforced
+per-file registration catalog, and an ordered migration sequence. It
+consolidates the provisional [width and profile](PSEUDO64_STAGE4_API.md),
 [phase](PSEUDO64_STAGE4_PHASE_API.md), and
 [raster and consumer](PSEUDO64_STAGE4_CONSUMER_API.md) contracts with the
-[operation map](PSEUDO64_STAGE4_MAPPING.md). Finalize interfaces, supported
-domains, transport, fallback choices and migration order, retaining the
-unresolved risks below as post-migration work. Preserve FP64 reference
-procedures or equivalent test fixtures as production callers migrate so the
-deferred numerical comparisons remain possible.
+[operation map](PSEUDO64_STAGE4_MAPPING.md). Supported-domain, fallback and
+numerical acceptance obligations remain open as listed below. Preserve FP64
+reference procedures or equivalent test fixtures during migration so the
+deferred comparisons remain possible.
 
 ## Scope
 

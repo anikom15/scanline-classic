@@ -4,8 +4,9 @@ This document is not for the discussion of implementation details, nor is it a C
 
 ## Pseudo64 Migration
 
-  * Next step is finalization of Pseudo64 API design
-  * See doc/p64 for more information
+  * Complete the FP64 migration, using the registered P64 API where appropriate, per
+    [doc/p64/PSEUDO64_API_IMPLEMENTATION_PLAN.md](doc/p64/PSEUDO64_API_IMPLEMENTATION_PLAN.md)
+  * See doc/p64 for the evaluation, operation mapping and acceptance evidence
 
 ## Contract Fetch Migration
 

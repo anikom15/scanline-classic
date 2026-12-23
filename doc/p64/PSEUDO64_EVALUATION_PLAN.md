@@ -129,8 +129,9 @@ compatibility remain acceptance obligations after migration.
 Retain the actual status of provisional priorities, deferred methods and
 unassessed domains; do not relabel them merely to lower a count. Follow up
 over the applicable preset-derived domain or explicitly defined packaged-shader
-domain, not all hypothetical inputs. The immediate next step is finalizing
-the API implementation plan, not additional Stage 4 investigations.
+domain, not all hypothetical inputs. The immediate next step is implementing
+the finalized [API implementation plan](PSEUDO64_API_IMPLEMENTATION_PLAN.md),
+not additional Stage 4 investigations.
 
 ## Stage 4.5: code-change priority mapping
 
