@@ -1,6 +1,0 @@
-@GATE@
-float famicom_phase_cycles(@CYCLES@
-int experiment_famicom_phase_index(float phase_cycles) {
-    int phase_index = @PHASE_INDEX@
-    return phase_index;
-}

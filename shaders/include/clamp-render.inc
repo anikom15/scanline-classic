@@ -104,9 +104,9 @@ vec2 clamp_sample_window(vec4 pattern, ivec2 exceptions, float line, float width
     uint nominal = uint(base_width);
     uint first_sample;
     uint end_sample;
-    if (!fp32x_ceil_sum_scaled_rn64(
+    if (!fp32x_ceil_sum_scaled(
             uint(clocks.x), width_scalar, nominal, first_clock, first_sample)
-        || !fp32x_ceil_sum_scaled_rn64(
+        || !fp32x_ceil_sum_scaled(
             uint(clocks.x), width_scalar, nominal, end_clock, end_sample))
         return vec2(uintBitsToFloat(0x7fc00000u));
     float first = max(range.x, float(first_sample));

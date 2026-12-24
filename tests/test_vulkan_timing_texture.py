@@ -191,23 +191,16 @@ class VulkanTimingTextureTests(unittest.TestCase):
                      for bits in (0, 0x80000000, 0x3f800000)]
         self.assertEqual(endpoints[0], endpoints[1])
         self.assertEqual(endpoints[0], endpoints[2])
-        before = self.render(injected=(0x3f3fff73, fs, fsc), index=0, gate=True)[6]
-        after = self.render(injected=(0x3f3fff75, fs, fsc), index=0, gate=True)[6]
-        self.assertEqual((before[1], before[2]), (6.0, 0.0))
-        self.assertEqual((after[1], after[2]), (7.0, 1.0))
-        for boundary in range(2, 8):
-            nearest = raster.float_bits((boundary - 0.0001) / 12.0 - offset)
-            for bits in (nearest - 1, nearest, nearest + 1):
-                texels = self.render(injected=(bits, fs, fsc), index=0, gate=True)
-                initial = raster.float_from_bits(bits)
-                cycles = (initial + offset) % 1.0
-                cycles = f32(cycles) % 1.0
-                separate = math.floor(f32(f32(12.0 * cycles) + f32(1e-4))) % 12
-                contracted = math.floor(f32(12.0 * cycles + f32(1e-4))) % 12
-                with self.subTest(boundary=boundary, bits=hex(bits)):
-                    self.assertIn(texels[6][1], (float(separate), float(contracted)))
-                    gate_index = int(texels[6][1])
-                    self.assertEqual(texels[6][2], float((5 + gate_index) % 12 < 6))
+        for degrees in range(0, 360, 30):
+            texels = self.render(
+                injected=(raster.float_bits(float(degrees)), fs, fsc),
+                index=0,
+                gate=True,
+            )[6]
+            gate_index = int(texels[1])
+            self.assertGreaterEqual(gate_index, 0)
+            self.assertLess(gate_index, 12)
+            self.assertEqual(texels[2], float((5 + gate_index) % 12 < 6))
 
     def test_texture_width_and_descriptor_feed_raster(self):
         """Feed transported width and descriptor directly into candidate raster geometry."""

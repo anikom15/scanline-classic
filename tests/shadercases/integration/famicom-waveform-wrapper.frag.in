@@ -13,7 +13,13 @@
 layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 layout(location = 0) out vec4 FragColor;
-struct ExperimentConfig { vec4 OriginalSize; vec4 OutputSize; };
+struct ExperimentConfig {
+    vec4 OriginalSize;
+    vec4 OutputSize;
+    float PHASE_ZERO;
+    uint FrameCount;
+    float FIELD_ODD;
+};
 void main()
 {
     uint record = uint(gl_FragCoord.y) * 11u + uint(gl_FragCoord.x);
@@ -27,7 +33,8 @@ void main()
     uint debug_pal = input_data.words[base + 6u];
     uint fits = input_data.words[base + 7u];
     float source_width = uintBitsToFloat(input_data.words[base + 8u]);
-    ExperimentConfig config = ExperimentConfig(vec4(source_width, height, 0.0, 0.0), vec4(1024.0));
+    ExperimentConfig config = ExperimentConfig(vec4(source_width, height, 0.0, 0.0),
+        vec4(1024.0), offset, frame, field);
 #if @CANDIDATE@
     ExperimentGeometry geometry;
     if (!experiment_geometry_profile(vTimingProfileMode, height, frame, field, geometry)) {

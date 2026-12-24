@@ -18,5 +18,6 @@ void main()
     uvec2 bits = unpackDouble2x32(physical_start);
     results.words[base + 5u] = bits.x;
     results.words[base + 6u] = bits.y;
-    results.words[base + 7u] = floatBitsToUint(contract_hsync_sample_offset(clocks, nominal, width, stored));
+    double residual = physical_start - double(stored);
+    results.words[base + 7u] = floatBitsToUint(float(residual));
 }

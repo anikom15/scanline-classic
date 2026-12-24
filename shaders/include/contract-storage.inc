@@ -24,13 +24,10 @@
 float contract_hsync_sample_offset(
     float clock_line_start, float base_width, float output_width, float stored_line_start)
 {
-    uint clocks = uint(clock_line_start);
-    uint nominal = uint(base_width);
-    uint stored = uint(stored_line_start);
     float residual;
-    if (!fp32x_scaled_residual_rn64(
-            clocks, output_width, nominal, stored, residual))
-        return 0.0;
+    if (!fp32x_hsync_deskew(clock_line_start, base_width, output_width,
+            stored_line_start, residual))
+        return uintBitsToFloat(0x7fc00000u);
     return residual;
 }
 

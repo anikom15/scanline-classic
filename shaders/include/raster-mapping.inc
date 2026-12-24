@@ -67,6 +67,8 @@ bool raster_uniform_split_supported(float width, float line)
 // Returns: ceil(line * width), exactly represented in binary32
 float raster_uniform_split_boundary(float width, float line)
 {
+    if (line <= 0.0)
+        return 0.0;
     float boundary;
     if (fp32x_ceil_product(line, width, boundary))
         return boundary;
@@ -101,23 +103,32 @@ bool raster_uniform_split_position(float width, float sample_index, out vec2 pos
             && sample_index >= 0.0 && sample_index < 16777216.0
             && sample_index == floor(sample_index)))
         return false;
+    if (width == 1.0) {
+        position = vec2(0.0, sample_index);
+        return true;
+    }
     float line = floor(sample_index / width);
-    while (!raster_uniform_split_supported(width, line)) {
-        if (line <= 0.0)
-            return false;
-        line -= 1.0;
-    }
+    if (line < 0.0)
+        return false;
     float start = raster_uniform_split_boundary(width, line);
-    while (sample_index < start) {
+    if (!raster_uniform_split_supported(width, line) || isnan(start))
+        return false;
+    for (int step = 0; step < 2 && sample_index < start; ++step) {
         line -= 1.0;
+        if (line < 0.0)
+            return false;
         start = raster_uniform_split_boundary(width, line);
+        if (!raster_uniform_split_supported(width, line) || isnan(start))
+            return false;
     }
-    while (raster_uniform_split_supported(width, line + 1.0)) {
+    for (int step = 0;
+            step < 2 && raster_uniform_split_supported(width, line + 1.0);
+            ++step) {
         float next = raster_uniform_split_boundary(width, line + 1.0);
-        if (sample_index < next)
+        if (isnan(next) || sample_index < next)
             break;
-        line += 1.0;
-        start = next;
+            line += 1.0;
+            start = next;
     }
     position = vec2(sample_index - start, line);
     return true;

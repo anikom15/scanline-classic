@@ -80,7 +80,9 @@ def prepare_out_folder(verbose=False):
                 """Exclude IDE-only shader prototypes from the copied output."""
                 if dirname == 'shaders' and directory == os.path.join(src, 'include'):
                     return {'filter-taps.inc', 'rf-taps.inc', 'rf-cheb-taps.inc', 'timing-profiles.inc',
-                            'timing-raster-position.inc', 'timing-presentation.inc'}.intersection(names)
+                            'timing-raster-position.inc', 'timing-presentation.inc',
+                            'p64-real.inc', 'p64-width.inc', 'p64-profile.inc', 'p64-raster.inc',
+                            'p64-sampling.inc', 'p64-phase.inc', 'p64-phase-fast.inc'}.intersection(names)
                 return set()
 
             shutil.copytree(src, dst, dirs_exist_ok=True, ignore=ignore_prototypes)

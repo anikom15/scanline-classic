@@ -48,5 +48,5 @@ void main()
     results.words[base + 15u] = floatBitsToUint(fraction);
     results.words[base + 16u] = floatBitsToUint(nearest);
     results.words[base + 17u] = floatBitsToUint(
-        contract_hsync_sample_offset(clocks, base_width, OutputFrameWidth, stored));
+        contract_hsync_sample_offset(clocks, base_width, float(OutputFrameWidth), stored));
 }

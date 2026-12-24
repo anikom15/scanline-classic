@@ -34,7 +34,7 @@ void main()
             p64_width_from_f32(state.clocks), state.pattern, state.exceptions, line);
         vec2 samples = p64_raster_line_range(
             p64_width_from_f32(width), state.pattern, state.exceptions, line);
-        result = vec4(contract_hsync_sample_offset(clocks.x, state.clocks, double(width), samples.x),
+        result = vec4(contract_hsync_sample_offset(clocks.x, state.clocks, float(width), samples.x),
                       clocks.x, samples.x, 1.0);
         return;
     }

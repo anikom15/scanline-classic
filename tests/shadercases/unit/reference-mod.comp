@@ -9,6 +9,15 @@ layout(set = 0, binding = 0, std430) buffer Results {
     uint words[];
 } results;
 
+double timing_multiply_mod(double a, double b, double modulus)
+{
+    a = mod(a, modulus);
+    b = mod(b, modulus);
+    if (modulus <= 0.0lf)
+        return 0.0lf;
+    return mod(a * b, modulus);
+}
+
 void main()
 {
     uint base = gl_GlobalInvocationID.x * 8u;

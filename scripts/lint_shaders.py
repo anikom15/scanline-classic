@@ -68,6 +68,12 @@ SHADER_EXTENSIONS = {".slang", ".inc"}
 PSEUDO64_API_SYMBOL_PATTERN = re.compile(
     r"\b(?:P64(?:_[A-Z0-9_]+|[A-Za-z0-9_]+)|p64_[A-Za-z0-9_]+)\b"
 )
+NATIVE_FP64_PATTERN = re.compile(
+    r"\b(?:double|dvec[234]|dmat[234](?:x[234])?)\b"
+)
+FP64_EMULATION_PATTERN = re.compile(
+    r"\b(?:RN64|fp32x_[A-Za-z0-9_]*(?:limb|rn64)[A-Za-z0-9_]*|P64Real|p64_real_[A-Za-z0-9_]+)\b"
+)
 PSEUDO64_IMPLEMENTATION_PATHS = frozenset({
     "include/p64-real.inc",
     "include/p64-width.inc",
@@ -2466,6 +2472,25 @@ def lint_one_file(
     lines = raw.splitlines()
     issues: list[LintIssue] = []
     changed = False
+
+    try:
+        production_relative = path.resolve().relative_to(DEFAULT_SHADER_DIR.resolve()).as_posix()
+    except ValueError:
+        production_relative = None
+    if production_relative is not None and production_relative not in PSEUDO64_IMPLEMENTATION_PATHS:
+        source_without_comments = "\n".join(strip_comments_lines(lines))
+        if NATIVE_FP64_PATTERN.search(source_without_comments):
+            issues.append(LintIssue(
+                path=path,
+                line=1,
+                message="Production shader source contains a native FP64 type",
+            ))
+        if FP64_EMULATION_PATTERN.search(source_without_comments):
+            issues.append(LintIssue(
+                path=path,
+                line=1,
+                message="Production shader source contains identifiable FP64 emulation",
+            ))
 
     if fix_structure and strict_structure and path.suffix.lower() == ".slang":
         for _ in range(3):

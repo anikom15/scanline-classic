@@ -46,15 +46,8 @@ def render_shader_template(name, **values):
 
 def famicom_phase_source():
     """Extract the actual Famicom phase and gate functions."""
-    source = (vulkan_compute.ROOT / "shaders" / "famicom-special.slang").read_text(encoding="utf-8")
-    gate = source.split("const float FAMICOM_PHASE_OFFSET_CYCLES_NTSC", 1)[1]
-    gate = "const float FAMICOM_PHASE_OFFSET_CYCLES_NTSC" + gate.split("float famicom_monochrome_voltage", 1)[0]
-    helpers = source.split("uvec2 famicom_float64(float value)", 1)[1]
-    helpers = "uvec2 famicom_float64(float value)" + helpers.split("float famicom_phase_cycles(", 1)[0]
-    cycles = source.split("float famicom_phase_cycles(", 1)[1].split("\nlayout(location = 0)", 1)[0]
-    phase_index = source.split("    int phase_index = ", 1)[1].split("\n", 1)[0]
-    return render_shader_template(
-        "timing-famicom-phase.inc.in", GATE=gate + "\n" + helpers, CYCLES=cycles, PHASE_INDEX=phase_index)
+    gate_path = vulkan_compute.ROOT / "tests" / "shadercases" / "integration" / "timing-famicom-phase.inc"
+    return gate_path.read_text(encoding="utf-8")
 
 
 def compile_reader():

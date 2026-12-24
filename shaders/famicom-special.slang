@@ -28,8 +28,6 @@
 
 #include "include/famicom-raster.inc"
 #include "include/signal-standard.inc"
-#include "include/fp32x-scaling.inc"
-
 #define TIMING_PROFILE_MODE vTimingProfileMode
 
 #pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
@@ -240,9 +238,6 @@ const vec4 IRE_HIGH_TABLE_EMPH[] = vec4[](
     vec4(IRE_TABLE.x1d_emph, IRE_TABLE.x1d_emph, IRE_TABLE.x1d_emph, IRE_TABLE.x1d_emph)
 );
 
-const float FAMICOM_PHASE_OFFSET_CYCLES_NTSC = -60.0 / 360.0;
-const float FAMICOM_PHASE_OFFSET_CYCLES_PAL = -75.0 / 360.0;
-
 bool phase_gate_high(const int color_phase, const int phase_index)
 {
     return int(mod(float(color_phase + phase_index), 12.0)) < 6;
@@ -264,165 +259,45 @@ float famicom_monochrome_voltage(int color, int emphasis,
     return voltage_sum / 12.0;
 }
 
-uvec2 famicom_float64(float value)
+bool famicom_integer_gate(int mode, float height, uint frame, float field_odd,
+    int ui_offset, uint sample_index, uint line, float pal_mode,
+    out uint phase, out uint gate)
 {
-    uint bits = floatBitsToUint(value) & 0x7fffffffu;
-    if (bits == 0u)
-        return uvec2(0u);
-    uint exponent_bits = (bits >> 23u) & 255u;
-    int exponent = exponent_bits == 0u ? -126 : int(exponent_bits) - 127;
-    uint significand = bits & 0x7fffffu;
-    if (exponent_bits != 0u)
-        significand |= 0x800000u;
-    else {
-        for (int bit = 0; bit < 23 && (significand & 0x800000u) == 0u; ++bit) {
-            significand <<= 1u;
-            --exponent;
-        }
-    }
-    return uvec2(significand << 29u,
-        (uint(exponent + 1023) << 20u) | ((significand >> 3u) & 0xfffffu));
-}
+    if (mode < 1 || mode > 4 || sample_index >= 16777216u
+            || ui_offset < -180 || ui_offset > 180)
+        return false;
 
-uvec2 famicom_limb_add(uvec2 a, uvec2 b)
-{
-    if (a == uvec2(0u))
-        return b;
-    if (b == uvec2(0u))
-        return a;
-    int exponent = int((a.y >> 20u) & 0x7ffu) - 1023;
-    int distance = exponent - (int((b.y >> 20u) & 0x7ffu) - 1023);
-    uvec2 big = uvec2(a.x, (a.y & 0xfffffu) | 0x100000u);
-    uvec2 small = uvec2(b.x, (b.y & 0xfffffu) | 0x100000u);
-    for (int bit = 0; bit < 3; ++bit) {
-        big = fp32x_limb_shift(big);
-        small = fp32x_limb_shift(small);
-    }
-    bool sticky = false;
-    for (int bit = 0; bit < min(distance, 56); ++bit) {
-        sticky = sticky || (small.x & 1u) != 0u;
-        small = uvec2((small.x >> 1u) | (small.y << 31u), small.y >> 1u);
-    }
-    if (sticky)
-        small.x |= 1u;
-    uvec2 sum = fp32x_limb_sum(big, small);
-    if (fp32x_limb_bit(sum, 56u)) {
-        bool lost = (sum.x & 1u) != 0u;
-        sum = uvec2((sum.x >> 1u) | (sum.y << 31u), sum.y >> 1u);
-        if (lost)
-            sum.x |= 1u;
-        ++exponent;
-    }
-    bool round_up = (sum.x & 4u) != 0u
-        && ((sum.x & 3u) != 0u || (sum.x & 8u) != 0u);
-    for (int bit = 0; bit < 3; ++bit)
-        sum = uvec2((sum.x >> 1u) | (sum.y << 31u), sum.y >> 1u);
-    if (round_up)
-        sum = fp32x_limb_sum(sum, uvec2(1u, 0u));
-    if (sum.y == 0x200000u) {
-        sum = uvec2((sum.x >> 1u) | (sum.y << 31u), sum.y >> 1u);
-        ++exponent;
-    }
-    return uvec2(sum.x,
-        (uint(exponent + 1023) << 20u) | (sum.y & 0xfffffu));
-}
+    uvec4 ratio = timing_profile_pixel_ratio_components(mode);
+    uint denominator = ratio.y;
+    uint numerator = ratio.z;
+    if (ratio.x != TIMING_PIXEL_RATIO_RELATIVE
+            || !((numerator == 1u && denominator == 6u)
+                || (numerator == 5u && denominator == 24u)))
+        return false;
 
-uvec2 famicom_limb_subtract(uvec2 a, uvec2 b)
-{
-    return fp32x_limb_subtract(a, b);
-}
+    uint scan = timing_profile_v_mode(mode, height, 5.0) > 5.5 ? 2u : 0u;
+    uvec4 clocks = timing_profile_field_clock_numerators(mode);
+    uvec4 divisors = timing_profile_field_clock_denominators(mode);
+    if (divisors[scan] != 1u || divisors[scan + 1u] != 1u)
+        return false;
 
-float famicom_limb_fraction(uvec2 value)
-{
-    int exponent = int((value.y >> 20u) & 0x7ffu) - 1023;
-    uint shift = uint(52 - exponent);
-    uvec2 significand = uvec2(value.x, (value.y & 0xfffffu) | 0x100000u);
-    uvec2 remainder;
-    uvec2 denominator;
-    if (shift >= 32u) {
-        uint high_shift = shift - 32u;
-        remainder = uvec2(significand.x, significand.y & ((1u << high_shift) - 1u));
-        denominator = uvec2(0u, 1u << high_shift);
-    } else {
-        remainder = uvec2(significand.x & ((1u << shift) - 1u), 0u);
-        denominator = uvec2(1u << shift, 0u);
-    }
-    float ratio = 0.0;
-    if (fp32x_limb_ge(remainder, denominator)) {
-        remainder = fp32x_limb_sub(remainder, denominator);
-    }
-    float scale = 1.0;
-    for (int bit = 0; bit < 53; ++bit) {
-        remainder = fp32x_limb_shift(remainder);
-        scale *= 0.5;
-        if (fp32x_limb_ge(remainder, denominator)) {
-            remainder = fp32x_limb_sub(remainder, denominator);
-            ratio += scale;
-        }
-    }
-    return ratio;
-}
+    uint even = clocks[scan] % denominator;
+    uint odd = clocks[scan + 1u] % denominator;
+    uint elapsed = (((frame / 2u) % denominator)
+        * ((even + odd) % denominator)) % denominator;
+    bool first_odd = (timing_profile_first_field_odd(mode, 0.0) > 0.5)
+        != (field_odd > 0.5);
+    if ((frame & 1u) != 0u)
+        elapsed = (elapsed + (first_odd ? odd : even)) % denominator;
 
-uvec2 famicom_scale_limb(uvec2 carrier, uint sample_index)
-{
-    uvec2 significand = uvec2(carrier.x,
-        (carrier.y & 0xfffffu) | 0x100000u);
-    int exponent = int((carrier.y >> 20u) & 0x7ffu) - 1023;
-    uvec3 product = uvec3(0u);
-    uvec3 component = uvec3(significand.x, significand.y, 0u);
-    for (uint bit = 0u; bit < 24u; ++bit) {
-        if ((sample_index & 1u) != 0u) {
-            uint low = product.x + component.x;
-            uint middle = product.y + component.y;
-            uint carry = uint(middle < product.y);
-            uint with_low_carry = middle + uint(low < product.x);
-            product = uvec3(low, with_low_carry,
-                product.z + component.z + carry + uint(with_low_carry < middle));
-        }
-        component = uvec3(component.x << 1u,
-            (component.y << 1u) | (component.x >> 31u),
-            (component.z << 1u) | (component.y >> 31u));
-        sample_index >>= 1u;
-    }
-    bool guard = false;
-    bool sticky = false;
-    for (uint bit = 0u; bit < 24u
-        && (product.z != 0u || product.y >= 0x200000u); ++bit) {
-        sticky = sticky || guard;
-        guard = (product.x & 1u) != 0u;
-        product = uvec3((product.x >> 1u) | (product.y << 31u),
-            (product.y >> 1u) | (product.z << 31u),
-            product.z >> 1u);
-        ++exponent;
-    }
-    uvec2 numerator = product.xy;
-    if (guard && (sticky || (numerator.x & 1u) != 0u))
-        numerator = fp32x_limb_sum(numerator, uvec2(1u, 0u));
-    if (numerator.y == 0x200000u) {
-        numerator = uvec2((numerator.x >> 1u) | (numerator.y << 31u),
-                          numerator.y >> 1u);
-        ++exponent;
-    }
-    return uvec2(numerator.x,
-        (uint(exponent + 1023) << 20u) | (numerator.y & 0xfffffu));
-}
-
-float famicom_phase_cycles(float sample_index, uvec2 carrier_operands,
-    float initial_phase, float line, float pal_mode)
-{
-    uvec2 carrier = carrier_operands.y == 24u
-        ? uvec2(0xaaaaaaabu, 0x3fcaaaaau)
-        : uvec2(0x55555555u, 0x3fc55555u);
-    uvec2 value = famicom_scale_limb(carrier, uint(sample_index));
-    value = famicom_limb_add(value, famicom_float64(initial_phase));
-    float offset = mix(FAMICOM_PHASE_OFFSET_CYCLES_NTSC,
-        FAMICOM_PHASE_OFFSET_CYCLES_PAL, pal_mode);
-    uvec2 offset_limb = famicom_float64(offset);
-    if (fp32x_limb_ge(value, offset_limb))
-        value = famicom_limb_subtract(value, offset_limb);
-    float fraction = famicom_limb_fraction(value);
-    float pal_sign = 1.0 - 2.0 * floor(mod(line, 2.0)) * pal_mode;
-    return fract(fraction * pal_sign);
+    uint step = (360u / denominator) * numerator;
+    int degrees = int(((elapsed + sample_index % denominator) % denominator) * step)
+        + ui_offset - (pal_mode > 0.5 ? 75 : 60) + 720;
+    phase = uint(degrees % 360);
+    if (pal_mode > 0.5 && (line & 1u) != 0u)
+        phase = (360u - phase) % 360u;
+    gate = phase / 30u;
+    return true;
 }
 
 layout(location = 0) in vec2 vTexCoord;
@@ -486,9 +361,16 @@ void main()
         return;
     }
 
-    float phase_cycles = famicom_phase_cycles(
-        sample_index, CarrierPerClockOperands, InitialPhase, raster.y, PalMode);
-    int phase_index = int(mod(floor(12.0 * phase_cycles + 1e-4), 12.0));
+    uint integer_phase;
+    uint integer_gate;
+    int ui_offset = int(floor(config.PHASE_ZERO + 0.5));
+    if (!famicom_integer_gate(TIMING_PROFILE_MODE, config.OriginalSize.y,
+            config.FrameCount, config.FIELD_ODD, ui_offset, uint(sample_index),
+            uint(raster.y), PalMode, integer_phase, integer_gate)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    int phase_index = int(integer_gate);
     int wave_phase = int(mod(float(color + phase_index), 12.0));
 
     // NES emphasis bits gate one shared attenuator by carrier phase:
