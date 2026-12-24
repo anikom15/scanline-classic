@@ -1,6 +1,6 @@
 # FP32X API Implementation Plan
 
-Status: **draft; implementation and certification pending**. This targets
+Status: **implementation complete; certification pending**. This targets
 the techniques already selected in the
 [Stage 4 map](PSEUDO64_STAGE4_MAPPING.md#remaining-native-fp64-compilation-barriers),
 not a new evaluation or search for alternative algorithms. Implement first;
@@ -148,3 +148,66 @@ fractions have the existing `2^-24` input-sample tolerance.
 - Track full preset rendering, representative performance and stable/nightly
   Vulkan and Windows D3D12 compilation/numerics as subsequent certification;
   the [acceptance criteria](PSEUDO64_ACCEPTANCE.md) remain authoritative.
+
+## Progress report and conclusion
+
+### Implemented progress
+
+- Added the reusable FP32X API surface:
+  [fp32x-expansion.inc](../../shaders/include/fp32x-expansion.inc),
+  [fp32x-scaling.inc](../../shaders/include/fp32x-scaling.inc), and
+  [fp32x-sampling.inc](../../shaders/include/fp32x-sampling.inc).
+- Extracted uniform raster boundaries and nonuniform scaled raster boundaries
+  into `fp32x_ceil_product` and `fp32x_ceil_scaled`.
+- Migrated compensated display and bandlimit sampling to
+  `fp32x_sample_position`, and removed `sampling-split.inc` after all
+  production references were migrated.
+- Migrated H-sync deskew and clamp-window arithmetic to
+  `fp32x_scaled_residual_rn64` and `fp32x_ceil_sum_scaled_rn64`.
+- Updated presentation fitting and the timing-profile generator and IDE
+  declarations to binary32 width interfaces without native FP64.
+- Migrated Famicom carrier/phase forwarding and local phase composition away
+  from native FP64. P64 reference code remains available for independent
+  comparisons.
+- Updated the Stage 4 map to identify each migrated barrier as an
+  `FP32X_CANDIDATE` with implementation status distinct from certification.
+
+### Findings
+
+- The production extraction is structurally complete: the four mapped native
+  FP64 barriers now have FP32X or local bounded-integer implementations.
+- Strict shader lint passed for 209 shader files, and the repository build
+  completed with generated presets and shaders.
+- Python lint passed, and the repository `.venv` unittest discovery passed 221
+  tests. GPU-dependent Vulkan tests were skipped because
+  `SCANLINE_VULKAN_TESTS=1` was not enabled.
+- Independent CPU tests should not be treated as GPU numerical certification.
+  Backend contraction, `precise` behavior and exact gate decisions still need
+  stable/nightly Vulkan and Windows D3D12 verification.
+- The implementation is not certified against arbitrary callers or widths.
+  The existing narrower supported domains, stored-boundary checks and caller
+  failure paths remain important; unsupported inputs must continue to return
+  false or NaN/invalid state rather than an invented approximation.
+
+### Suggested followup
+
+1. Enable focused Vulkan consumer tests for raster, sampler, deskew, clamp,
+   presentation and Famicom paths, and require independent FP64/rational
+   references for their expected values.
+2. Add direct CPU or shader boundary tests for every public FP32X helper,
+   including overflow, subnormal, NaN/infinity, ties-to-even and
+   out-of-domain output behavior.
+3. Audit all real preset/UI widths and endpoints against the documented
+   supported ranges. Resolve or explicitly disposition any caller outside
+   those ranges before promotion.
+4. Compile and render representative Famicom, clamp/AGC, RGB/YCC and VGA/SD
+   presets on stable/nightly Vulkan and Windows D3D12. Inspect phase-gate,
+   deskew, tap-nearest and window-intersection decisions, not only pass/fail
+   compilation.
+5. Record representative performance and full-preset rendering results in the
+   Stage 4 map. Promote individual barriers only after those results satisfy
+   the acceptance criteria.
+
+This plan has completed implementation, but should remain **certification
+pending** until focused GPU equivalence, real-domain coverage and cross-backend
+validation are reported.

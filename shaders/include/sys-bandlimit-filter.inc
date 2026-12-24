@@ -21,7 +21,7 @@
 #include "lowpass.inc"
 #include "filter-taps.inc"
 #include "dsp.inc"
-#include "sampling-split.inc"
+#include "fp32x-sampling.inc"
 
 #ifndef SYS_BANDLIMIT_FILTER_INC
 #define SYS_BANDLIMIT_FILTER_INC
@@ -92,8 +92,14 @@ bool sys_bandlimit_sample_position(float field_output_index, float input_frame_w
     }
     if (!(field_output_index >= 0.0 && field_output_index < 1048576.0))
         return false;
-    return sampling_split_position(field_output_index, 0.0, input_frame_width,
-        output_frame_width, index, fraction, nearest);
+    FP32X_SamplePosition mapped;
+    if (!fp32x_sample_position(field_output_index, 0.0, input_frame_width,
+        output_frame_width, mapped))
+        return false;
+    index = mapped.floor_index;
+    fraction = mapped.fraction;
+    nearest = mapped.nearest_index;
+    return true;
 }
 
 vec4 sys_bandlimit_sample(sampler2D source, vec2 source_size, vec2 pixel,

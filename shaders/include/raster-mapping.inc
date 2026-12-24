@@ -18,6 +18,8 @@
 // Selected line pattern: odd clocks, even clocks, nominal clocks, field lines.
 // The exception span indexes one-based line numbers and clock deltas.
 
+#include "fp32x-scaling.inc"
+
 #ifndef RASTER_MAPPING_INC
 #define RASTER_MAPPING_INC
 
@@ -65,14 +67,10 @@ bool raster_uniform_split_supported(float width, float line)
 // Returns: ceil(line * width), exactly represented in binary32
 float raster_uniform_split_boundary(float width, float line)
 {
-    float whole = floor(width);
-    precise float integral = line * whole;
-    precise float fractional = line * (width - whole);
-    precise float error = fma(line, width - whole, -fractional);
-    float rounded = ceil(fractional);
-    if (fractional == rounded && error > 0.0)
-        rounded += 1.0;
-    return integral + rounded;
+    float boundary;
+    if (fp32x_ceil_product(line, width, boundary))
+        return boundary;
+    return uintBitsToFloat(0x7fc00000u);
 }
 
 // Computes a uniform line range in the bounded split-width domain.
@@ -136,34 +134,7 @@ bool raster_uniform_split_position(float width, float sample_index, out vec2 pos
 // Returns: true when the calculation is in its exact integer domain
 bool raster_scaled_boundary(float clock, float width, float nominal, out float boundary)
 {
-    if (!(clock >= 0.0 && clock < 16777216.0 && clock == floor(clock)
-            && width >= 512.0 && width < 16384.0
-            && nominal >= 1.0 && nominal < 16384.0 && nominal == floor(nominal)))
-        return false;
-    precise float product = clock * width;
-    precise float product_error = fma(clock, width, -product);
-    float candidate = ceil(product / nominal);
-    for (int i = 0; i < 4; ++i) {
-        if (!(candidate >= 0.0 && candidate < 16777216.0))
-            return false;
-        precise float upper = candidate * nominal;
-        precise float upper_error = fma(candidate, nominal, -upper);
-        if (product > upper || (product == upper && product_error > upper_error)) {
-            candidate += 1.0;
-            continue;
-        }
-        if (candidate > 0.0) {
-            precise float lower = (candidate - 1.0) * nominal;
-            precise float lower_error = fma(candidate - 1.0, nominal, -lower);
-            if (product < lower || (product == lower && product_error <= lower_error)) {
-                candidate -= 1.0;
-                continue;
-            }
-        }
-        boundary = candidate;
-        return true;
-    }
-    return false;
+    return fp32x_ceil_scaled(clock, width, nominal, boundary);
 }
 
 // Computes the ceiling of a line's scaled width.

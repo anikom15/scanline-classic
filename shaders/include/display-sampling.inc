@@ -15,7 +15,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-#include "sampling-split.inc"
+#include "fp32x-sampling.inc"
 
 #ifndef DISPLAY_SAMPLING_INC
 #define DISPLAY_SAMPLING_INC
@@ -103,8 +103,13 @@ bool display_vga_sample_position(
     in_field = shift >= -index && shift < output_length - index;
     if (!in_field)
         return true;
-    return sampling_split_position(index, shift, input_width, output_width,
-        position.floor_index, position.fraction, position.nearest_index);
+    FP32X_SamplePosition mapped;
+    if (!fp32x_sample_position(index, shift, input_width, output_width, mapped))
+        return false;
+    position.floor_index = mapped.floor_index;
+    position.fraction = mapped.fraction;
+    position.nearest_index = mapped.nearest_index;
+    return true;
 }
 
 #endif  // DISPLAY_SAMPLING_INC

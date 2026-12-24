@@ -15,15 +15,23 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+#include "fp32x-scaling.inc"
+
 #ifndef CONTRACT_STORAGE_INC
 #define CONTRACT_STORAGE_INC
 
 // Offset from the first stored sample to the exact physical line boundary.
 float contract_hsync_sample_offset(
-    float clock_line_start, float base_width, double output_width, float stored_line_start)
+    float clock_line_start, float base_width, float output_width, float stored_line_start)
 {
-    return float(double(clock_line_start) * double(output_width) / double(base_width)
-        - double(stored_line_start));
+    uint clocks = uint(clock_line_start);
+    uint nominal = uint(base_width);
+    uint stored = uint(stored_line_start);
+    float residual;
+    if (!fp32x_scaled_residual_rn64(
+            clocks, output_width, nominal, stored, residual))
+        return 0.0;
+    return residual;
 }
 
 // Convert a row's wrapped integer-clock carry to samples at the output rate.

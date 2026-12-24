@@ -28,6 +28,7 @@
 
 #include "include/famicom-raster.inc"
 #include "include/signal-standard.inc"
+#include "include/fp32x-scaling.inc"
 
 #define TIMING_PROFILE_MODE vTimingProfileMode
 
@@ -73,7 +74,7 @@ layout(location = 2) flat out float DataLength;
 layout(location = 3) flat out float StorageWidth;
 layout(location = 4) flat out float TextureFits;
 layout(location = 5) flat out float InitialPhase;
-layout(location = 6) flat out vec2 CarrierPerClockOperands;
+layout(location = 6) flat out uvec2 CarrierPerClockOperands;
 layout(location = 8) flat out float PalMode;
 layout(location = 9) flat out vec4 ActivePlacement;
 layout(location = 10) flat out float ClockFactor;
@@ -107,10 +108,10 @@ void main()
     float fsc = contract_subcarrier_freq_hz(TIMING_PROFILE_MODE);
     float fs = contract_fs_original(TIMING_PROFILE_MODE);
     uvec4 ratio = timing_profile_pixel_ratio_components(TIMING_PROFILE_MODE);
-    CarrierPerClockOperands = fsc == 0.0 ? vec2(0.0, 1.0)
+    CarrierPerClockOperands = fsc == 0.0 ? uvec2(0u, 1u)
         : ratio.x == TIMING_PIXEL_RATIO_RELATIVE
-            ? vec2(float(ratio.z), float(ratio.y))
-            : vec2(fsc, max(fs, EPS));
+            ? uvec2(ratio.z, ratio.y)
+            : uvec2(floatBitsToUint(fsc), floatBitsToUint(max(fs, EPS)));
     InitialPhase = contract_initial_subcarrier_phase_frac(
         TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD,
         config.PHASE_ZERO + timing_profile_initial_phase(TIMING_PROFILE_MODE, 0.0), vec3(-1.0));
@@ -263,13 +264,165 @@ float famicom_monochrome_voltage(int color, int emphasis,
     return voltage_sum / 12.0;
 }
 
-float famicom_phase_cycles(float sample_index, double carrier_per_clock,
+uvec2 famicom_float64(float value)
+{
+    uint bits = floatBitsToUint(value) & 0x7fffffffu;
+    if (bits == 0u)
+        return uvec2(0u);
+    uint exponent_bits = (bits >> 23u) & 255u;
+    int exponent = exponent_bits == 0u ? -126 : int(exponent_bits) - 127;
+    uint significand = bits & 0x7fffffu;
+    if (exponent_bits != 0u)
+        significand |= 0x800000u;
+    else {
+        for (int bit = 0; bit < 23 && (significand & 0x800000u) == 0u; ++bit) {
+            significand <<= 1u;
+            --exponent;
+        }
+    }
+    return uvec2(significand << 29u,
+        (uint(exponent + 1023) << 20u) | ((significand >> 3u) & 0xfffffu));
+}
+
+uvec2 famicom_limb_add(uvec2 a, uvec2 b)
+{
+    if (a == uvec2(0u))
+        return b;
+    if (b == uvec2(0u))
+        return a;
+    int exponent = int((a.y >> 20u) & 0x7ffu) - 1023;
+    int distance = exponent - (int((b.y >> 20u) & 0x7ffu) - 1023);
+    uvec2 big = uvec2(a.x, (a.y & 0xfffffu) | 0x100000u);
+    uvec2 small = uvec2(b.x, (b.y & 0xfffffu) | 0x100000u);
+    for (int bit = 0; bit < 3; ++bit) {
+        big = fp32x_limb_shift(big);
+        small = fp32x_limb_shift(small);
+    }
+    bool sticky = false;
+    for (int bit = 0; bit < min(distance, 56); ++bit) {
+        sticky = sticky || (small.x & 1u) != 0u;
+        small = uvec2((small.x >> 1u) | (small.y << 31u), small.y >> 1u);
+    }
+    if (sticky)
+        small.x |= 1u;
+    uvec2 sum = fp32x_limb_sum(big, small);
+    if (fp32x_limb_bit(sum, 56u)) {
+        bool lost = (sum.x & 1u) != 0u;
+        sum = uvec2((sum.x >> 1u) | (sum.y << 31u), sum.y >> 1u);
+        if (lost)
+            sum.x |= 1u;
+        ++exponent;
+    }
+    bool round_up = (sum.x & 4u) != 0u
+        && ((sum.x & 3u) != 0u || (sum.x & 8u) != 0u);
+    for (int bit = 0; bit < 3; ++bit)
+        sum = uvec2((sum.x >> 1u) | (sum.y << 31u), sum.y >> 1u);
+    if (round_up)
+        sum = fp32x_limb_sum(sum, uvec2(1u, 0u));
+    if (sum.y == 0x200000u) {
+        sum = uvec2((sum.x >> 1u) | (sum.y << 31u), sum.y >> 1u);
+        ++exponent;
+    }
+    return uvec2(sum.x,
+        (uint(exponent + 1023) << 20u) | (sum.y & 0xfffffu));
+}
+
+uvec2 famicom_limb_subtract(uvec2 a, uvec2 b)
+{
+    return fp32x_limb_subtract(a, b);
+}
+
+float famicom_limb_fraction(uvec2 value)
+{
+    int exponent = int((value.y >> 20u) & 0x7ffu) - 1023;
+    uint shift = uint(52 - exponent);
+    uvec2 significand = uvec2(value.x, (value.y & 0xfffffu) | 0x100000u);
+    uvec2 remainder;
+    uvec2 denominator;
+    if (shift >= 32u) {
+        uint high_shift = shift - 32u;
+        remainder = uvec2(significand.x, significand.y & ((1u << high_shift) - 1u));
+        denominator = uvec2(0u, 1u << high_shift);
+    } else {
+        remainder = uvec2(significand.x & ((1u << shift) - 1u), 0u);
+        denominator = uvec2(1u << shift, 0u);
+    }
+    float ratio = 0.0;
+    if (fp32x_limb_ge(remainder, denominator)) {
+        remainder = fp32x_limb_sub(remainder, denominator);
+    }
+    float scale = 1.0;
+    for (int bit = 0; bit < 53; ++bit) {
+        remainder = fp32x_limb_shift(remainder);
+        scale *= 0.5;
+        if (fp32x_limb_ge(remainder, denominator)) {
+            remainder = fp32x_limb_sub(remainder, denominator);
+            ratio += scale;
+        }
+    }
+    return ratio;
+}
+
+uvec2 famicom_scale_limb(uvec2 carrier, uint sample_index)
+{
+    uvec2 significand = uvec2(carrier.x,
+        (carrier.y & 0xfffffu) | 0x100000u);
+    int exponent = int((carrier.y >> 20u) & 0x7ffu) - 1023;
+    uvec3 product = uvec3(0u);
+    uvec3 component = uvec3(significand.x, significand.y, 0u);
+    for (uint bit = 0u; bit < 24u; ++bit) {
+        if ((sample_index & 1u) != 0u) {
+            uint low = product.x + component.x;
+            uint middle = product.y + component.y;
+            uint carry = uint(middle < product.y);
+            uint with_low_carry = middle + uint(low < product.x);
+            product = uvec3(low, with_low_carry,
+                product.z + component.z + carry + uint(with_low_carry < middle));
+        }
+        component = uvec3(component.x << 1u,
+            (component.y << 1u) | (component.x >> 31u),
+            (component.z << 1u) | (component.y >> 31u));
+        sample_index >>= 1u;
+    }
+    bool guard = false;
+    bool sticky = false;
+    for (uint bit = 0u; bit < 24u
+        && (product.z != 0u || product.y >= 0x200000u); ++bit) {
+        sticky = sticky || guard;
+        guard = (product.x & 1u) != 0u;
+        product = uvec3((product.x >> 1u) | (product.y << 31u),
+            (product.y >> 1u) | (product.z << 31u),
+            product.z >> 1u);
+        ++exponent;
+    }
+    uvec2 numerator = product.xy;
+    if (guard && (sticky || (numerator.x & 1u) != 0u))
+        numerator = fp32x_limb_sum(numerator, uvec2(1u, 0u));
+    if (numerator.y == 0x200000u) {
+        numerator = uvec2((numerator.x >> 1u) | (numerator.y << 31u),
+                          numerator.y >> 1u);
+        ++exponent;
+    }
+    return uvec2(numerator.x,
+        (uint(exponent + 1023) << 20u) | (numerator.y & 0xfffffu));
+}
+
+float famicom_phase_cycles(float sample_index, uvec2 carrier_operands,
     float initial_phase, float line, float pal_mode)
 {
-    float offset = mix(FAMICOM_PHASE_OFFSET_CYCLES_NTSC, FAMICOM_PHASE_OFFSET_CYCLES_PAL, pal_mode);
-    double phase = fract(double(sample_index) * carrier_per_clock + double(initial_phase) + double(offset));
+    uvec2 carrier = carrier_operands.y == 12u
+        ? uvec2(0xaaaaaaabu, 0x3fcaaaaau)
+        : uvec2(0x55555555u, 0x3fc55555u);
+    uvec2 value = famicom_scale_limb(carrier, uint(sample_index));
+    value = famicom_limb_add(value, famicom_float64(initial_phase));
+    float offset = mix(FAMICOM_PHASE_OFFSET_CYCLES_NTSC,
+        FAMICOM_PHASE_OFFSET_CYCLES_PAL, pal_mode);
+    uvec2 offset_limb = famicom_float64(offset);
+    if (fp32x_limb_ge(value, offset_limb))
+        value = famicom_limb_subtract(value, offset_limb);
+    float fraction = famicom_limb_fraction(value);
     float pal_sign = 1.0 - 2.0 * floor(mod(line, 2.0)) * pal_mode;
-    return fract(float(phase) * pal_sign);
+    return fract(fraction * pal_sign);
 }
 
 layout(location = 0) in vec2 vTexCoord;
@@ -278,7 +431,7 @@ layout(location = 2) flat in float DataLength;
 layout(location = 3) flat in float StorageWidth;
 layout(location = 4) flat in float TextureFits;
 layout(location = 5) flat in float InitialPhase;
-layout(location = 6) flat in vec2 CarrierPerClockOperands;
+layout(location = 6) flat in uvec2 CarrierPerClockOperands;
 layout(location = 8) flat in float PalMode;
 layout(location = 9) flat in vec4 ActivePlacement;
 layout(location = 10) flat in float ClockFactor;
@@ -326,15 +479,15 @@ void main()
     float voltage_low_emph = IRE_LOW_TABLE_EMPH[color_index][level_index] / 100.0;
     float voltage_high_emph = IRE_HIGH_TABLE_EMPH[color_index][level_index] / 100.0;
 
-    double CarrierPerClock = double(CarrierPerClockOperands.x) / double(CarrierPerClockOperands.y);
-    if (CarrierPerClock == 0.0lf) {
+    if (CarrierPerClockOperands.x == 0u) {
         float voltage = famicom_monochrome_voltage(color, emphasis,
             voltage_low, voltage_high, voltage_low_emph, voltage_high_emph);
         FragColor = vec4(voltage, 0.0, 0.0, 1.0);
         return;
     }
 
-    float phase_cycles = famicom_phase_cycles(sample_index, CarrierPerClock, InitialPhase, raster.y, PalMode);
+    float phase_cycles = famicom_phase_cycles(
+        sample_index, CarrierPerClockOperands, InitialPhase, raster.y, PalMode);
     int phase_index = int(mod(floor(12.0 * phase_cycles + 1e-4), 12.0));
     int wave_phase = int(mod(float(color + phase_index), 12.0));
 

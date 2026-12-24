@@ -84,15 +84,15 @@ bool display_ybr_presentation_fits(float height, float base_width, float width,
         return false;
     float maximum = display_ybr_max_line_clocks(height, base_width, pattern, exceptions);
     if (ceil(height) * maximum <= 16777216.0) {
-        precise float product = maximum * width;
-        precise float samples = product / base_width;
-        return ceil(samples) <= texture_size.x;
+        float samples;
+        return fp32x_ceil_scaled(maximum, width, base_width, samples)
+            && samples <= texture_size.x;
     }
     for (int line = 0; line < int(ceil(height)); ++line) {
         vec2 range = raster_pixel_line_range(base_width, pattern, exceptions, float(line));
-        precise float product = range.y * width;
-        precise float samples = product / base_width;
-        if (!(ceil(samples) <= texture_size.x))
+        float samples;
+        if (!fp32x_ceil_scaled(range.y, width, base_width, samples)
+            || !(samples <= texture_size.x))
             return false;
     }
     return true;

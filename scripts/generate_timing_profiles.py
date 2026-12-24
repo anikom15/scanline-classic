@@ -726,8 +726,9 @@ def generate_source_parts(data):
         lines += ['    return uvec4(0u);', '}', '']
     raster_start = len(lines)
     presentation_start = raster_start
-    lines += ['vec2 timing_profile_line_range(int mode, float height, uint frame_count, float field_odd,',
-              '    float line, double width)', '{']
+    lines += ['#include "fp32x-scaling.inc"', '',
+              'vec2 timing_profile_line_range(int mode, float height, uint frame_count, float field_odd,',
+              '    float line, float width)', '{']
     for index, mode in enumerate(modes, 1):
         threshold = _glsl(mode['raster']['interlace_height_threshold'])
         first = 1 if mode['first_field'] == 'odd' else 0
@@ -739,17 +740,23 @@ def generate_source_parts(data):
             start = _line_clock_sum(mode, scan, parity, 'line')
             end = _line_clock_sum(mode, scan, parity, '(line + 1.0)')
             lines += [f'        if ({condition}) {{',
-                      f'            float start = float(ceil(double({start}) * double(width) / double({scale})));',
-                      f'            float end = float(ceil(double({end}) * double(width) / double({scale})));',
+                      f'            float start;',
+                      f'            float end;',
+                      f'            if (!fp32x_ceil_scaled({start}, width, {_glsl(scale)}, start)',
+                      f'                || !fp32x_ceil_scaled({end}, width, {_glsl(scale)}, end))',
+                      '                return vec2(uintBitsToFloat(0x7fc00000u));',
                       '            return vec2(start, end - start);', '        }']
         lines += ['    }']
     lines += ['    if (mode == 0) {',
-              '        float start = float(ceil(double(line) * double(width)));',
-              '        float end = float(ceil(double(line + 1.0) * double(width)));',
+              '        float start;',
+              '        float end;',
+              '        if (!fp32x_ceil_product(line, width, start)',
+              '            || !fp32x_ceil_product(line + 1.0, width, end))',
+              '            return vec2(uintBitsToFloat(0x7fc00000u));',
               '        return vec2(start, end - start);', '    }',
               '    return vec2(uintBitsToFloat(0x7fc00000u));', '}', '']
     lines += ['bool timing_profile_presentation_fits(int mode, float height, uint frame_count, float field_odd,',
-              '    double width, float base_width, float field_height, vec2 texture_size)', '{',
+              '    float width, float base_width, float field_height, vec2 texture_size)', '{',
               '    if (!(width > 0.0) || !(base_width > 0.0) || !(field_height > 0.0) || !(texture_size.y >= ceil(field_height)))',
               '        return false;']
     for index, mode in enumerate(modes, 1):
@@ -766,13 +773,16 @@ def generate_source_parts(data):
                 continue
             condition = f"height {'>' if scan == 'interlaced' else '<='} {threshold} && {'odd' if parity == 'odd' else '!odd'}"
             lines += [f'        if ({condition} && ceil(field_height) == {_glsl(count)})',
-                      f'            return double(texture_size.x) >= ceil(double({_glsl(max_line)}) * width / double(base_width));']
+                      f'            float fit;',
+                      f'            return fp32x_ceil_scaled({_glsl(max_line)}, width, base_width, fit)'
+                      '                && fit <= texture_size.x;']
         lines += ['    }']
     lines += [
               '    for (int line = 0; line < int(ceil(field_height)); ++line) {',
-              '        vec2 range = timing_profile_line_range(mode, height, frame_count, field_odd, float(line), double(base_width));',
-              '        double line_width = double(range.y) * width / double(base_width);',
-              '        if (!(double(texture_size.x) >= ceil(line_width)))',
+              '        vec2 range = timing_profile_line_range(mode, height, frame_count, field_odd, float(line), base_width);',
+              '        float line_width;',
+              '        if (!fp32x_ceil_scaled(range.y, width, base_width, line_width)',
+              '            || !(texture_size.x >= line_width))',
               '            return false;',
               '    }',
               '    return true;', '}', '']

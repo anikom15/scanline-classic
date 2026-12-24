@@ -100,7 +100,7 @@ void main()
         if (input_data.words[12] != 0u) {
             float initial = timing_send_yc_signal(timing).x;
             float sample_index = uintBitsToFloat(input_data.words[10]);
-            float phase = famicom_phase_cycles(sample_index, 1.0lf / 12.0lf, initial, 0.0, 0.0);
+            float phase = famicom_phase_cycles(sample_index, uvec2(1u, 12u), initial, 0.0, 0.0);
             int phase_index = int(mod(floor(12.0 * phase + 1e-4), 12.0));
             result = vec4(phase, float(phase_index), float(phase_gate_high(5, phase_index)), initial);
         } else {

@@ -19,6 +19,7 @@
 #include "dsp.inc"
 #include "raster-mapping.inc"
 #include "random.inc"
+#include "fp32x-scaling.inc"
 
 #ifndef CLAMP_RENDER_INC
 #define CLAMP_RENDER_INC
@@ -94,16 +95,22 @@ vec2 clamp_horizontal_window(float sync, float active_left, float maximum_porch,
 vec2 clamp_sample_window(vec4 pattern, ivec2 exceptions, float line, float width_scalar,
     float base_width, float first_clock, float end_clock, bool pixel_domain)
 {
-    double width = double(width_scalar);
     vec2 range;
     if (pixel_domain)
         range = raster_pixel_line_range(base_width, pattern, exceptions, line);
     else if (!raster_working_line_range(width_scalar, pattern, exceptions, line, range))
         return vec2(uintBitsToFloat(0x7fc00000u));
     vec2 clocks = raster_pixel_line_range(base_width, pattern, exceptions, line);
-    double start = double(clocks.x) * width / double(base_width);
-    float first = max(range.x, float(ceil(start + double(first_clock) * width / double(base_width))));
-    float end = min(range.x + range.y, float(ceil(start + double(end_clock) * width / double(base_width))));
+    uint nominal = uint(base_width);
+    uint first_sample;
+    uint end_sample;
+    if (!fp32x_ceil_sum_scaled_rn64(
+            uint(clocks.x), width_scalar, nominal, first_clock, first_sample)
+        || !fp32x_ceil_sum_scaled_rn64(
+            uint(clocks.x), width_scalar, nominal, end_clock, end_sample))
+        return vec2(uintBitsToFloat(0x7fc00000u));
+    float first = max(range.x, float(first_sample));
+    float end = min(range.x + range.y, float(end_sample));
     return vec2(first, end);
 }
 
