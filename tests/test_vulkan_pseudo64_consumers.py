@@ -1878,6 +1878,110 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         index = cases.index(example)
         self.assertEqual((observed[index * 11 + 10], observed[index * 11 + 7]), (0, 11))
 
+    def test_famicom_carrier_ratio_phase_and_gates(self):
+        """Check the SFC carrier ratios against independent phase and gate values."""
+        profiles = json.loads((raster.ROOT / "presetdata" / "timing-profiles.json").read_text(
+            encoding="utf-8"))["profiles"]
+        modes = next(profile for profile in profiles if profile["name"] == "sfc")["modes"]
+        content = timing_texture.famicom_phase_source()
+        directory = vulkan_compute.CACHE / ("famicom-phase-" + hashlib.sha256(
+            content.encode("utf-8")).hexdigest())
+        timing_texture.cache_text(directory / "famicom-phase-test.inc", content)
+        shader = vulkan_compute.compile_shader(
+            Path("integration") / "reference-famicom-phase.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include", directory])
+        cases = [(mode, sample) for mode in (1, 2, 3, 4) for sample in (24804, 24806)]
+        words = [value for mode, sample in cases
+                 for value in (mode, raster.float_bits(224.0), 0, raster.float_bits(0.0),
+                               raster.float_bits(-180.0), sample, 18, 0, 0, 0, 0)]
+        actual, _ = raster.dispatch_words(shader, words, 11)
+        for index, (mode, sample) in enumerate(cases):
+            numerator, denominator = modes[mode - 1]["pixel_clock_multiplier"]
+            carrier = Fraction(denominator, numerator)
+            offset = raster.float_from_bits(raster.float_bits((-60.0 if mode == 1 else -75.0) / 360.0))
+            expected = (Fraction(1, 2) + sample * carrier + Fraction.from_float(offset)) % 1
+            phase = raster.float_from_bits(actual[index * 11 + 9])
+            with self.subTest(mode=mode, sample=sample):
+                self.assertAlmostEqual(phase, float(expected), delta=1e-6)
+                self.assertEqual(actual[index * 11 + 10], int(expected * 12 + Fraction(1, 10000)) % 12)
+
+    def test_famicom_integer_gate_rational_oracle(self):
+        """Check bounded integer Famicom phase and waveform decisions against exact ratios."""
+        profiles = json.loads((raster.ROOT / "presetdata" / "timing-profiles.json").read_text(
+            encoding="utf-8"))["profiles"]
+        modes = next(profile for profile in profiles if profile["name"] == "sfc")["modes"]
+        self.assertEqual([mode["initial_phase_degrees"] for mode in modes], [0, 0, 0, 0])
+        shader = vulkan_compute.compile_shader(
+            raster.EXPERIMENT_SHADERCASES / "integration" / "famicom-integer-gate.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
+        raster.require_no_fp64(shader)
+        assembly = vulkan_compute.run_checked(
+            [str(vulkan_compute.tool("spirv-dis")), str(shader)]).stdout.decode("utf-8")
+        self.assertNotRegex(assembly, r"\b(?:OpCapability\s+Int64|OpTypeInt\s+64)\b")
+        examined = 0
+        phase_values, waveform_states = set(), set()
+        for mode, profile in enumerate(modes, 1):
+            pixel_numerator, pixel_denominator = profile["pixel_clock_multiplier"]
+            carrier = Fraction(pixel_denominator, pixel_numerator)
+            for height in (224, 448):
+                scan = ("interlaced" if height > profile["raster"]["interlace_height_threshold"]
+                        else "progressive")
+                clocks = profile["field_clocks"][scan]
+                self.assertEqual((clocks["even"] + clocks["odd"]) % pixel_numerator, 0)
+                for field in (0, 1):
+                    first_odd = (profile["first_field"] == "odd") != bool(field)
+                    for frame in (0, 1, 0xfffffffe, 0xffffffff):
+                        elapsed = (frame // 2) * (clocks["even"] + clocks["odd"])
+                        if frame % 2:
+                            elapsed += clocks["odd" if first_odd else "even"]
+                        odd = bool((frame + int(profile["first_field"] == "odd") + field) % 2)
+                        raster_data = profile["raster"]
+                        top = raster_data["vertical_sync_lines"] + raster_data["vertical_back_porch_lines"]
+                        blank = raster_data["horizontal_sync_cycles"] + raster_data["horizontal_back_porch_cycles"]
+                        offsets = range(-180, 181) if frame < 2 else (-180, -91, 0, 90, 180)
+                        for debug_pal in ((0, 1) if mode == 1 else (0,)):
+                            pal = mode != 1 or bool(debug_pal)
+                            words, expected, cases = [], [], []
+                            for line in (top, top + 1):
+                                adjustment = sum(
+                                    item["clocks"] - profile["clocks_per_line"]
+                                    for item in profile.get("line_overrides", [])
+                                    if item["scan"] == scan and item["field"] == ("odd" if odd else "even")
+                                    and line >= item["line"])
+                                start = line * profile["clocks_per_line"] + adjustment + blank
+                                for offset in offsets:
+                                    for column in range(24):
+                                        sample = start + column
+                                        phase = ((elapsed + sample) * carrier
+                                                 + Fraction(offset - (75 if pal else 60), 360)) % 1
+                                        if pal and line % 2:
+                                            phase = (-phase) % 1
+                                        degrees = phase * 360
+                                        self.assertEqual(degrees.denominator, 1)
+                                        gate = int(phase * 12)
+                                        color = examined % 16
+                                        emphasis = (examined // 16) % 8
+                                        high = (color + gate) % 12 < 6
+                                        emph = color < 14 and any(
+                                            (emphasis & bit) and (gate + shift) % 12 < 6
+                                            for bit, shift in ((1, 12), (2, 4), (4, 8)))
+                                        words.extend((mode, raster.float_bits(float(height)), frame, field,
+                                                      offset & 0xffffffff, sample, line, debug_pal,
+                                                      color | (emphasis << 4), 0, 0, 0))
+                                        expected.append((int(degrees), gate, int(high) | (int(emph) << 1)))
+                                        phase_values.add(int(degrees))
+                                        waveform_states.add((color, emphasis, gate))
+                                        cases.append((mode, height, frame, field, offset, sample,
+                                                      line, debug_pal, color, emphasis))
+                                        examined += 1
+                            actual, _ = raster.dispatch_words(shader, words, 12)
+                            for index, result in enumerate(expected):
+                                self.assertEqual(tuple(actual[index * 12 + 9:index * 12 + 12]), result,
+                                                 str(cases[index]))
+        self.assertGreater(examined, 600000)
+        self.assertEqual(len(phase_values), 360)
+        self.assertEqual(len(waveform_states), 16 * 8 * 12)
+
     def test_famicom_profile_phase_and_gates(self):
         """Compare packaged Famicom phase and gates on the documented SFC estimate."""
         profiles = json.loads((raster.ROOT / "presetdata" / "timing-profiles.json").read_text(
@@ -3496,6 +3600,70 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                     expected.append(raster.float_bits(float(max(length, 1))))
                 self.assertEqual(actual[index * 11 + 9:index * 11 + 11], expected)
                 self.assertEqual(proposed[index * 11 + 9:index * 11 + 11], expected)
+
+    def test_preset_bounded_offset_deskew_sampling(self):
+        """Check deskew decisions against an independently rounded reference."""
+        presets = _all_preset_presentation_cases()
+        selected = [
+            ("professional/psx-rgb.json", 5, 240, 0, 0, 0, 16.0, False),
+            ("professional/psx-rgb.json", 5, 240, 0, 0, 55, 16.0, False),
+            ("professional/psx-rgb.json", 5, 240, 0, 0, 73, 16.0, False),
+            ("professional/psx-rgb.json", 5, 240, 0, 0, 255, 16.0, False),
+            ("professional/psx-rgb.json", 5, 240, 0, 0, 262, 16.0, False),
+            ("professional/sfc-rgb.json", 1, 224, 0, 1, 260, 16.0, False),
+            ("computer/pckd863g.json", 23, 242, 0, 0, 233, 25.0, True),
+            ("computer/teradrive.json", 11, 224, 0, 0, 233, 30.0, True),
+        ]
+        profiles = json.loads((raster.ROOT / "presetdata" / "timing-profiles.json").read_text(
+            encoding="utf-8"))["profiles"]
+        modes = [mode for profile in profiles for mode in profile["modes"]]
+        records = []
+        words = []
+        for preset, mode, height, frame, field, line, rate, vga in selected:
+            self.assertTrue(any(case[0] == preset and case[8] == mode and case[3][1] == height
+                                for case in presets), (preset, mode, height))
+            profile = modes[mode - 1]
+            scan = ("interlaced" if height > profile["raster"].get("interlace_height_threshold", math.inf)
+                    else "progressive")
+            parity = "odd" if (frame + int(profile["first_field"] == "odd") + field) % 2 else "even"
+            nominal = profile["clocks_per_line"]
+            pair = profile.get("line_clocks", {"odd": nominal, "even": nominal})
+            overrides = {item["line"]: item["clocks"] for item in profile.get("line_overrides", [])
+                         if item["scan"] == scan and item["field"] == parity}
+            clocks = sum(overrides.get(index + 1, pair["odd" if index % 2 == 0 else "even"])
+                         for index in range(line))
+            for lane in range(4):
+                records.append((preset, mode, line, lane, nominal, clocks))
+                words.extend((mode, raster.float_bits(float(height)), frame, raster.float_bits(float(field)),
+                              line, raster.float_bits(rate), int(vga), lane, 0, *([0] * 15)))
+        shader = vulkan_compute.compile_shader(
+            raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-deskew-offset.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include",
+             raster.EXPERIMENT_SHADERCASES / "integration"],
+        )
+        raster.require_no_fp64(shader)
+        geometry_words, device = raster.dispatch_words(shader, words, 24)
+        for index, record in enumerate(records):
+            _, _, _, _, nominal, clocks = record
+            base = index * 24
+            self.assertEqual(geometry_words[base + 9], raster.float_bits(float(clocks)), record)
+            stored = raster.float_from_bits(geometry_words[base + 10])
+            output_width = raster.float_from_bits(geometry_words[base + 11])
+            product = float(Fraction(clocks) * Fraction.from_float(output_width))
+            physical = float(Fraction.from_float(product) / nominal)
+            self.assertEqual(stored, math.ceil(physical), record)
+            words[base + 8] = raster.float_bits(float(Fraction.from_float(physical) - int(stored)))
+        actual, other = raster.dispatch_words(shader, words, 24)
+        self.assertEqual(device, other)
+        for index, record in enumerate(records):
+            base = index * 24
+            with self.subTest(case=record):
+                self.assertEqual(actual[base + 14:base + 16], actual[base + 19:base + 21])
+                self.assertEqual(actual[base + 14], 1)
+                if actual[base + 15]:
+                    self.assertEqual(actual[base + 16:base + 18], actual[base + 21:base + 23])
+                    self.assertLessEqual(abs(raster.float_from_bits(actual[base + 18])
+                                             - raster.float_from_bits(actual[base + 23])), 2**-20)
 
     def test_bounded_physical_deskew(self):
         """Match separately rounded physical starts and their signed residuals."""

@@ -1,0 +1,89 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "timing-profile-data.inc"
+#include "timing-profiles.inc"
+#include "contract.inc"
+#include "raster-mapping.inc"
+#include "display-sampling.inc"
+#include "pseudo64-deskew-offset.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+bool sample_position(bool vga, float start, float x, float shift, float length,
+                     float input_width, float output_width, out bool in_field,
+                     out DisplaySamplePosition position)
+{
+    if (vga && !(input_width == output_width && shift == 0.0))
+        return display_vga_sample_position(start, x, shift, length,
+                                           input_width, output_width, in_field, position);
+    return display_fixed_sample_position(start, x, shift, length,
+                                         input_width, output_width, in_field, position);
+}
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 24u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame = results.words[base + 2u];
+    float field = uintBitsToFloat(results.words[base + 3u]);
+    float line = float(results.words[base + 4u]);
+    float rate = uintBitsToFloat(results.words[base + 5u]);
+    bool vga = results.words[base + 6u] != 0u;
+    uint lane = results.words[base + 7u];
+    float reference = uintBitsToFloat(results.words[base + 8u]);
+    float nominal = timing_profile_clocks_per_line(mode);
+    float input_width = contract_working_frame_width_f32(mode, vga ? 0.0 : 32.0);
+    float output_width = vga ? contract_working_frame_width_f32(mode, rate)
+                             : contract_output_frame_width_f32(mode, 32.0, 16.0);
+    float length = contract_profile_storage_length(mode, height, frame, field, output_width);
+    vec4 pattern;
+    ivec2 span;
+    timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
+    vec2 clocks = raster_pixel_line_range(nominal, pattern, span, line);
+    vec2 range;
+    if (vga)
+        range = raster_uniform_split_line_range(output_width, line);
+    else if (!raster_working_line_range(output_width, pattern, span, line, range)) {
+        results.words[base + 14u] = 0xffffffffu;
+        return;
+    }
+    float line_width;
+    if (!raster_scaled_line_width(clocks.y, output_width, nominal, line_width)) {
+        results.words[base + 14u] = 0xffffffffu;
+        return;
+    }
+    float x = lane == 0u ? 0.0 : lane == 1u ? 1.0
+        : lane == 2u ? floor(line_width * 0.5) : line_width - 1.0;
+    float candidate = experiment_deskew_offset(clocks.x, nominal, output_width, range.x);
+    results.words[base + 9u] = floatBitsToUint(clocks.x);
+    results.words[base + 10u] = floatBitsToUint(range.x);
+    results.words[base + 11u] = floatBitsToUint(output_width);
+    results.words[base + 12u] = floatBitsToUint(length);
+    results.words[base + 13u] = floatBitsToUint(candidate);
+    bool in_field = false;
+    DisplaySamplePosition position;
+    bool valid = sample_position(vga, range.x, x, reference, length,
+                                 input_width, output_width, in_field, position);
+    results.words[base + 14u] = uint(valid);
+    results.words[base + 15u] = uint(in_field);
+    if (valid && in_field) {
+        results.words[base + 16u] = uint(position.floor_index);
+        results.words[base + 17u] = floatBitsToUint(position.nearest_index);
+        results.words[base + 18u] = floatBitsToUint(position.fraction);
+    }
+    in_field = false;
+    valid = sample_position(vga, range.x, x, candidate, length,
+                            input_width, output_width, in_field, position);
+    results.words[base + 19u] = uint(valid);
+    results.words[base + 20u] = uint(in_field);
+    if (valid && in_field) {
+        results.words[base + 21u] = uint(position.floor_index);
+        results.words[base + 22u] = floatBitsToUint(position.nearest_index);
+        results.words[base + 23u] = floatBitsToUint(position.fraction);
+    }
+}

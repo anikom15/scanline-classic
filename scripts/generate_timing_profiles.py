@@ -773,9 +773,11 @@ def generate_source_parts(data):
                 continue
             condition = f"height {'>' if scan == 'interlaced' else '<='} {threshold} && {'odd' if parity == 'odd' else '!odd'}"
             lines += [f'        if ({condition} && ceil(field_height) == {_glsl(count)})',
+                      f'            {{',
                       f'            float fit;',
                       f'            return fp32x_ceil_scaled({_glsl(max_line)}, width, base_width, fit)'
-                      '                && fit <= texture_size.x;']
+                      '                && fit <= texture_size.x;',
+                      f'            }}']
         lines += ['    }']
     lines += [
               '    for (int line = 0; line < int(ceil(field_height)); ++line) {',

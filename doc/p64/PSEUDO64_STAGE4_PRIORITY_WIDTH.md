@@ -99,7 +99,7 @@ tests, not complete preset renders.
 | 5: calculate the unscaled nominal-width-times-Hz numerator in one unsigned 32-bit integer | **Excluded analytically:** the PC Engine input requires `1365 * 32000000 = 43680000000`, exceeding `2^32 - 1`. |
 | 5: store the rounded width as one 32-bit fixed-point integer with a power-of-two scale | **Excluded analytically:** the PC Engine result is `8944650395745023 / 2^42` in lowest terms; its odd numerator requires 53 bits, so no change of binary scale fits it in one 32-bit integer. This does not exclude multiword or other representations. |
 | 5: retain the exact numerator/clock rational without rounding it to binary64 | **Excluded analytically:** the same input produces the reduced rational `1456000000 / 715909`, which is not a finite binary value. The contract requires the rounded binary64 width `0x409fc71cb57a7aff`, not that unrounded rational; later transport and consumers must receive the rounded value. Explicit multiword binary64 rounding is a priority-6 method. Other bounded integer representations remain **Deferred**. |
-| 6: bounded integer-limb multiplication, division and binary64 rounding with the original branch and clamp | **Viable candidate:** the [stage 2 width study](PSEUDO64_STAGE2_REPORT.md#implementation-feedback) covers profile-derived cases and arithmetic boundaries, and the focused controls above match the independent reference. The candidate contains no FP64 SPIR-V and its isolated compiler matrix passed. Production still uses general P64 arithmetic rather than this bounded implementation; full caller, exceptional-input and backend acceptance are **Not certified**. |
+| 6: bounded integer-limb multiplication, division and binary64 rounding with the original branch and clamp | **Historical candidate:** the [stage 2 width study](PSEUDO64_STAGE2_REPORT.md#implementation-feedback) covers profile-derived cases and arithmetic boundaries. This emulation is prohibited in production; scalar width has since replaced the former general P64 path. Full caller and backend acceptance remain **Not certified**. |
 
 The stage 2 profile experiment was rerun on Vulkan: all 5,914 candidate
 widths matched the FP64 reference, as did their clocks, packed components,
@@ -119,10 +119,11 @@ resolve these production-pass failures.
 
 This resolves the named representatives, not every technique at priorities
 0-5. In particular, rate-dependent split or compensated computations and
-other bounded integer representations remain **Deferred**. Priority 6 is
-the lowest demonstrated viable method for the shared contract, not a proven
-global minimum. Preserve the general P64 fallback where the bounded
-candidate's required domain is not established.
+other bounded integer representations remained **Deferred** in this
+historical evaluation. Priority 6 was its lowest demonstrated candidate, not
+a proven global minimum. Both the bounded binary64-emulating candidate and
+the general P64 fallback are prohibited in production; the subsequent scalar
+width contract and [current handoff](FP32X_API_IMPLEMENTATION_PLAN.md) supersede them.
 
 ### Rate-adjusted FP32 width alternative
 

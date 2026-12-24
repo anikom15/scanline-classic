@@ -7,6 +7,9 @@ Part of the [evaluation plan](PSEUDO64_EVALUATION_PLAN.md).
 Prefer lower numerical priority values when their behavior meets the
 documented operation contract. A proposed priority is the lowest demonstrated
 viable choice among the methods evaluated, not necessarily a proven minimum.
+This table preserves the historical evaluation vocabulary. For production
+handoff, the [FP32X plan](FP32X_API_IMPLEMENTATION_PLAN.md#production-policy)
+prohibits both bounded and general FP64 emulation, regardless of priority.
 
 | Priority | Technique | Preferred use |
 | --- | --- | --- |
@@ -16,14 +19,14 @@ viable choice among the methods evaluated, not necessarily a proven minimum.
 | 3 | Split representation / precomputation | High-low components, exact profile constants and shared values |
 | 4 | Compensated FP32 arithmetic | Two-float or three-float expansions for continuous results |
 | 5 | Bounded integer arithmetic | Exact counters, ratios, products, comparisons and modular operations |
-| 6 | Bounded integer-limb emulation | Exact binary64 rounding, division and discrete boundaries |
-| 7 | General software FP64 | Last resort when specialized bounded methods cannot cover the operation |
+| 6 | Bounded integer-limb FP64 emulation | Historical evaluation only; prohibited in production |
+| 7 | General software FP64 | Historical evaluation only; prohibited in production |
 
 The priority describes mitigation risk and target complexity, not a mandate to
 rewrite production code. Direct demotion is not acceptable when it changes
 discrete indices, gate decisions, exact width transport or rounding-sensitive
-boundaries. Bounded integer limbs are a fallback where simpler methods have
-not been shown sufficient, not a requirement for every operation.
+boundaries, except where an explicitly accepted operation contract says
+otherwise. Exact multiword integer arithmetic is distinct from FP64 emulation.
 
 ### Bounded priority investigation
 
@@ -42,8 +45,8 @@ optional further optimization is separate work.
 | 3 | Precomputed constants; split high/low representation |
 | 4 | Error-compensated sum; error-compensated product or quotient |
 | 5 | Bounded integer or fixed-point arithmetic; bounded modular arithmetic |
-| 6 | Fixed-size integer-limb arithmetic with explicit binary64 rounding |
-| 7 | General software binary64 arithmetic |
+| 6 | Historical fixed-size limb arithmetic with binary64 rounding; not a production option |
+| 7 | Historical general software binary64 arithmetic; not a production option |
 
 Prefer inexpensive analytical screening before additional prototypes.
 Classify each selected method or explicitly bounded family as:
@@ -84,13 +87,9 @@ For each method distinguish:
   forwarding to each consumer.
 - **Computation:** the representation and precision required by that consumer.
 
-Use the representation each contract requires: binary32, canonical components,
-bounded integers, binary64 bits or another defined representation. Exact
-binary64 bits are a fallback, not a universal interface requirement.
-Different methods may use different internals behind stable contract
-interfaces. A shared method may dispatch to domain-specific implementations
-when their conditions and behavior are documented, each preserves the full
-applicable contract, and an identified general fallback covers other supported
-inputs. Do not expand a supported domain merely to make an algorithm universal
-or substitute preset-specific shortcuts for a shared contract.
+Use binary32, bounded integers or other representations that satisfy the
+accepted operation contract without emulating FP64. Domain-specific
+implementations must cover supported inputs or report a concrete blocker for
+a user decision; they must not silently add an emulation fallback. Do not
+expand a supported domain merely to make an algorithm universal.
 

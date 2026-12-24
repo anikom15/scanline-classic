@@ -4,39 +4,32 @@ Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md) and [code-change map](PS
 
 ### Width contract API
 
-The following shader-facing contracts describe current code. Implementation
-and focused tests do not by themselves constitute migration acceptance.
+The `P64Width` and `p64_*` entries below describe historical/reference
+contracts, not current production requirements. Software FP64 arithmetic,
+including the former bounded and general fallbacks, is prohibited in
+production; see the [current handoff](FP32X_API_IMPLEMENTATION_PLAN.md).
+The scalar `sample_geometry` contract describes current production.
 
 | Method or type | Contract |
 | --- | --- |
-| `P64Width` | Exact working value with two `uint` binary64 bits, low word first. Preserve finite values, signed zero, infinity and NaN classification; NaN payloads need not survive. This is the general exact-width fallback, not a required representation for unrelated methods. |
-| `p64_width_from_f32(x)` | Convert a normal binary32 input exactly to `P64Width`, preserving zero, infinity and NaN classification. Use for binary32 pixel widths when the receiving method needs an exact width; pixel-only methods may instead accept binary32 directly. Subnormal conversion policy is an unresolved target-GPU obligation. |
+| `P64Width` | Historical exact-width representation with two `uint` binary64 words, low word first; not a production fallback. |
+| `p64_width_from_f32(x)` | Historical conversion from binary32 to `P64Width`; not a production requirement. |
 | `sample_geometry(mode, working_mhz)` | Return the authoritative binary32 width and effective rate; fixed SD rates use generated geometry, and other rates use the separately rounded scalar contract. Invalid modes and finite intermediate overflow return NaNs. |
-| `p64_profile_storage_length(mode, height, frame, field, width)` | For generated modes retain the selected field-clock calculation, separately rounded binary64 multiplication and division, ceiling and binary32 result. Invalid modes return NaN; profile 0 is out of scope. |
+| `p64_profile_storage_length(mode, height, frame, field, width)` | Historical reference for binary64 storage arithmetic; production uses the scalar-width storage disposition. |
 
 Generated exact pixel-clock lookup returns its rounded binary64 bits rather
 than a shader `double`; its mode-zero and invalid-mode behavior remains
-unchanged. Stage 2's bounded implementation multiplies binary32
-significands, divides with fixed-width limbs and guard/sticky ties-to-even,
-and produces these width bits. For inputs outside an optimized method's
-bounds but still supported, the general fallback operates on sign, exponent
-and significand limbs, handles zero, infinity and NaN before arithmetic, and
-normalizes with guard, round and sticky bits for ties-to-even conversions,
-products and sums. Division uses bounded significand long division with the
-same rounding and exponent/subnormal/overflow handling.
-Ceiling clears fractional bits and adjusts according to sign before the
-specified conversion; zero, infinity and NaN retain the original
-classification. The retained P64 storage helper uses these general operations;
-production storage instead uses the
-[scalar-width contract](PSEUDO64_STAGE4_STORAGE_CLAMP.md#production-storage-disposition).
-The general arithmetic and P64 storage helper are implemented and GPU-tested;
+unchanged. Stage 2's bounded implementation and the general P64 storage
+helper reproduced binary64 arithmetic with limbs. They remain historical
+test references, not production fallbacks. Production storage uses the
+[scalar-width contract](PSEUDO64_STAGE4_STORAGE_CLAMP.md#production-storage-disposition);
 full caller-domain and cross-device acceptance remain open.
 
 The earlier audit bounded catalog widths at 0, 0.001, 16, 32 and 300 MHz in
 `[1, 19285]`; rate selection is monotone between positive endpoints for each
 valid profile. That remains a conservative superset of the current VGA menu
-maximum of 250 MHz. Other supported caller bounds and the fallback's exceptional
-behavior remain acceptance obligations; do not silently clamp wider inputs.
+maximum of 250 MHz. Other supported caller bounds and exceptional behavior
+remain acceptance obligations; do not silently clamp wider inputs.
 Preserve the device-observed subnormal rate selection or explicitly resolve
 its supported semantics rather than assuming flush-to-zero.
 
@@ -61,10 +54,9 @@ The current working and output geometry and versioned timing-send transport
 are specified in the
 [implementation plan](PSEUDO64_API_IMPLEMENTATION_PLAN.md#rate-adjusted-width-implementation).
 The old three-component transport and its P64 helpers are removed.
-[generated-storage](PSEUDO64_STAGE4_STORAGE_CLAMP.md#real-preset-storage-priorities-and-production-rounding-fix)
-candidate remains provisional at priority 6, with selected lower-numbered
-methods deferred. Preserve in-scope clamp and invalid-mode semantics when
-integrating a replacement.
+Historical priority-6 generated-storage evidence is superseded by the
+[production storage disposition](PSEUDO64_STAGE4_STORAGE_CLAMP.md#production-storage-disposition).
+Preserve in-scope clamp and invalid-mode semantics.
 
 ### Width and length occurrence audit
 
@@ -85,9 +77,9 @@ have since been removed; consult the implemented map for current status.
 The shader caller at `display-ybr-filter.slang:122` uses the separately mapped
 clamped half method; the other listed lines forward a width, decode canonical
 components, or exactly promote binary32. Priorities for these interfaces are
-unresolved except where a separate operation entry identifies one. The
-general fallback, wider input domains, and unchanged consumers' arithmetic
-still need implementation and acceptance evidence.
+unresolved except where a separate operation entry identifies one. Wider
+input domains and consumers' arithmetic still need acceptance evidence;
+the historical general FP64 fallback is prohibited in production.
 
 ### Proposed profile-integer contract and audit
 

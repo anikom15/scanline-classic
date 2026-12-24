@@ -2,7 +2,82 @@
 
 Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md).
 
+## Frozen clamp disposition
+
+The selected **priority-0 viable candidate, not yet integrated or certified**,
+uses direct FP32 arithmetic for the physical line start and each window
+endpoint. For clock start `C`, positive nominal width `N`, binary32 sample
+width `W` and clock endpoint `E`, the exploratory probe separately evaluated
+`C * W`, division by `N`, `E * W`, division by `N`, their sum, and `ceil`.
+It marked the intermediate calculations `precise`, then intersected the
+result with the production raster range and data length. It did not use limbs.
+Implement and validate this ordering rather than assuming backend contraction
+is harmless. The separately tested priority-1 alternative combined `C + E`
+before scaling; it is not the selected candidate.
+
+The [clamp acceptance](PSEUDO64_ACCEPTANCE.md) is porch safety, not exact
+binary64 endpoint or selected-sample identity. Windows must be nonempty for
+valid supported cases, remain within the field and texture, and keep every
+possible averaging tap out of the sync pulse and active video/border. Preserve
+bypass and diagnostics. Exact prior guard endpoints are not required, but
+their reduction must not compromise this safety. The previous synthetic
+mode-zero reassociation example below does not establish a real-preset no-go.
+AGC is outside this disposition, although it shares clamp implementation.
+
+In an exploratory Vulkan compute probe on the NVIDIA RTX 4060 Ti, API 1.4.357,
+580 distinct preset-derived mode, original-size, texture-size, frame/field and
+pixel/working-domain states represented 41 shipped presets and documented
+mode selections. All field lines yielded **167,386** windows: 34,324 pixel
+and 133,062 working-rate. The probe used production profile state, horizontal
+window generation, raster range and clipping, with zero rate for pixel-domain
+clamp and 32 MHz for working-domain clamp. It compared each window with an
+independently evaluated, separately rounded binary64 CPU reference. States
+for presets using timing send were constructed through the local profile
+path, not actual timing-texture transport.
+
+For both direct FP32 and combined-clock controls, no window was empty where
+the reference was valid, and no integer sample in a window left the modeled
+safe region. Direct FP32 differed from the reference in **1,200** pixel and
+**3,140** working windows; each endpoint differed by at most one sample.
+It extended beyond the computed guarded interval in 1,200 pixel and 1,488
+working windows. In this probe the minimum distance to an unguarded safe
+boundary was 8 pixel samples and approximately 3.13 working samples. These
+are observed minima, not guaranteed tolerances.
+
+The safety check mapped sample index `i` to the idealized clock coordinate
+`i * N / W - C`. Outside vertical sync it checked `[sync, min(active_left,
+porch_end))`; during vertical sync it checked `[0, sync)`. The latter follows
+the generated `h_sync != v_sync` pulse in
+[`sys-sync-render.inc`](../../shaders/include/sys-sync-render.inc). This is
+an idealized geometric check of all indices in each window, not a rendered
+texture, filtered-waveform or timing-send test. The exploratory shader and
+driver were temporary and are not retained as a regression fixture.
+
+The current production limb path is not a suitable reference. For the shipped
+[Mega 6](../../presetdata/input/arcade/m6.json) preset at 256x192, 50 Hz,
+automatic mode 13 and zero-based line 3, the probe found the expected window
+`[6331, 6469)` but production returned the empty `[6172, 1563)`. With width
+`2057.010498046875`, nominal `3420` and start `10260`, the binary64 physical
+start is `6171.031494140625`; `fp32x_scaled_limb` returned approximately
+`1265.4127806903325`. Its 53-bit significand times 10260 needs 66 bits, but
+`fp32x_limb_product` retains only 64 before normalization. The same probe
+observed 132,134 invalid production working windows out of 133,062 valid
+reference windows. This identifies a real arithmetic defect, not a count of
+full rendered-preset failures; other defects may also exist.
+
+Integration must add a retained real-preset regression, cover current and
+previous lines, intersections, supported UI states and bypass/diagnostics,
+and validate actual filtered texture taps, timing-send clamp inputs, shader
+compilation and rendered behavior. The probe does not establish D3D
+numerics, other backend results, full-domain safety or final acceptance.
+
 ## Bounded profile clamp-window candidate
+
+The following is historical pre-extraction evidence for the limb experiment,
+not the current production status or the selected priority-0 method. In
+particular, the old passing comparisons must not be used to certify the
+current production helper, and their synthetic windows do not establish the
+present porch-safety contract.
 
 The [FP64-free candidate](../../tests/experiments/shadercases/integration/pseudo64-clamp.inc)
 computes the actual profile width and raster boundaries, separately rounds

@@ -69,7 +69,7 @@ void main()
     vec4 ActivePlacement = state.active_placement;
     vec4 vRasterPattern = state.pattern;
     ivec2 vRasterExceptions = state.exceptions;
-    vec2 CarrierPerClockOperands;
+    uvec2 CarrierPerClockOperands;
 @CARRIER_SETUP@
     float InitialPhase = contract_initial_subcarrier_phase_frac(vTimingProfileMode, height, frame, field,
         offset + timing_profile_initial_phase(vTimingProfileMode, 0.0), vec3(-1.0));

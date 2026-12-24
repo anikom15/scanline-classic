@@ -2,6 +2,45 @@
 
 Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md).
 
+## Accepted integer Famicom gate
+
+The test-only [integer gate probe](../../tests/experiments/shadercases/integration/famicom-integer-gate.comp)
+reduces elapsed clocks and sample indices modulo the carrier period and
+computes phase in integer degrees. SFC mode 2 uses 75 degrees per clock;
+the other modes use 60. PAL inversion and NTSC/PAL offsets precede the
+30-degree gate. The experiment has no 64-bit types or FP64-emulation limbs.
+
+On the RTX 4060 Ti, the [Vulkan regression](../../tests/test_vulkan_pseudo64_consumers.py)
+matched an independent JSON-derived rational phase and waveform-decision
+oracle in **702,720** records. It covers SFC modes 1-4, heights 224 and 448,
+both field selections, frames 0 and 1, every integer UI offset from -180 to
+180, 24 active samples on each of the first two active lines, and forced PAL
+for NTSC. Frames `2^32-2` and `2^32-1` use five representative offsets.
+All 360 degree values and all 1,536 color/emphasis/gate combinations occur.
+Each generated even-plus-odd field-clock sum is divisible by its carrier
+period, so the tested SFC field residue repeats every two frames.
+
+The user accepted this candidate against the rational phase and discrete
+waveform decisions; legacy FP64 gate or bit equivalence is not required.
+It is not yet integrated or certified as a complete shader: raster and
+texture integration, vertex transport, full rendering and backend compilation
+remain open. No current preset uses `famicom-special`; SFC timing is its
+documented estimate.
+
+### Migration checkpoint
+
+The current limb implementation's PAL carrier selector was corrected from
+denominator 12 to 24. Focused phase/gate and texture-backed waveform tests
+passed on Vulkan. A finer-than-UI-step offset test found 928 gate differences
+between production and an experimental path, all outside the supported UI
+steps; the timing-texture gate test cannot compile due to an obsolete deskew
+signature. These results do not alter the accepted integer contract.
+
+The isolated current Famicom shader passed stable Vulkan, stable D3D12 and
+nightly Vulkan. Nightly D3D12 failed because `phase_receiver_quarters`
+leaves its `quarters` output incompletely initialized on a return path.
+These are compilation checks, not full-preset or D3D numerical tests.
+
 ## Production initial-phase disposition
 
 The [initial-phase contract](../../shaders/include/contract.inc) now calls
@@ -221,7 +260,8 @@ all those cases; explicitly preventing contraction changed **628** indices.
 The candidate therefore specifies `fma` for this gate. This selects the
 observed Vulkan reference semantics; it does not assert that every production
 compiler currently contracts the implicit expression, or establish D3D12
-numerical equivalence.
+numerical equivalence. This limb-based candidate and its gate semantics are
+historical; the accepted integer gate above supersedes them for production.
 
 The [fragment harness](../../tests/harness/famicom_waveform.py) extracts the
 packaged waveform fragment and compares its real raster and phase procedures

@@ -2,37 +2,25 @@
 
 Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md) and [code-change map](PSEUDO64_STAGE4_MAPPING.md).
 
+This is a historical audit, not a production implementation specification.
+FP64-emulating `P64Real` methods and fallbacks are prohibited in production;
+the [current handoff](FP32X_API_IMPLEMENTATION_PLAN.md) and
+[acceptance criteria](PSEUDO64_ACCEPTANCE.md) supersede earlier contracts.
+
 ### Shared raster contract sketch and audit
 
-The shared `p64_raster_line_range` and `p64_raster_position` methods accept
+The historical `p64_raster_line_range` and `p64_raster_position` sketches accepted
 the existing descriptor, exception span, binary32 line or sample coordinate,
 and exact `P64Width`, and return the existing binary32 pairs. Profile-generated
 entry points retain their mode, field and invalid-mode selection, using the
 same representation and contract operations. They need not be replaced by
 descriptor calls unless their behavior is separately shown equivalent.
 
-The general path retains each existing branch, exception adjustment, binary
-search and float operation. Convert binary32 operands exactly to `P64Real`,
-perform binary64 multiply, divide, floor, ceil, subtraction and ordered
-comparisons in source order, and round each result to binary32 at the original
-conversion point. In particular, keep the binary32 `line + 1.0`, descriptor
-clock calculations and returned offset subtraction as binary32 operations;
-do not replace rounded intermediate boundaries by exact rational arithmetic.
-Preserve the uniform `-1` span path, invalid negative-span NaNs and the
-generated functions' mode-zero and invalid-mode paths. The implementation
-must preserve defined inputs and observed exceptional behavior; bounds and
-compiler contraction remain acceptance obligations.
-
-An internal pixel-domain fast path can use nominal-width clock sums only
-under its documented descriptor, integer-input and representability bounds.
-For other widths, the stage 3 limb candidate applies only within its tested
-bounded profile domain; the general `P64Real` path handles the remainder
-without requiring a mode-specific function split. Pixel-domain priority 1
-and non-pixel priority 6 are provisional for the bounded candidates: the
-tested direct-FP32 control has counterexamples, while other representative
-lower-numbered methods remain deferred. The optional full-domain software
-fallback is priority 7. It is not a blocker when a viable lower-numbered
-candidate covers the required domain.
+The historical general path proposed preserving the original binary64
+operations and conversion points with `P64Real`; the former bounded
+non-pixel candidate used limbs. Neither is a production fallback. Current
+pixel and non-pixel raster paths and their remaining acceptance obligations
+are recorded in the [map](PSEUDO64_STAGE4_MAPPING.md#implemented-production-map).
 [Raster GPU evidence](PSEUDO64_STAGE4_RASTER.md) covers 282,976 sampled
 pixel positions and 140,532 non-pixel records; it does not establish full
 descriptor, width, compiler or device coverage.
@@ -48,9 +36,13 @@ parameter declarations were already counted in the width audit.
 ### Deskew, clamp, length and presentation audit
 
 The historical contracts below distinguish exact-width operations from the
-timing-send FP32 length and fit calculations now used in production:
+timing-send FP32 length and fit calculations now used in production. For
+deskew and clamp, their exact-rounding sketches are superseded by the
+[frozen deskew](PSEUDO64_STAGE4_LENGTH_DESKEW.md#post-handoff-bounded-offset-candidate)
+and [clamp](PSEUDO64_STAGE4_STORAGE_CLAMP.md#frozen-clamp-disposition)
+dispositions; they remain reference descriptions, not replacement mandates:
 
-| Method | Required source behavior |
+| Method | Historical or reference behavior |
 |---|---|
 | `p64_hsync_sample_offset` | Promote clock start, base width and stored start; multiply clock start by width, divide by base width, subtract the stored start, then convert to binary32. This aligns to the physical boundary, not the ceil-rounded sample boundary. |
 | `p64_clamp_sample_window` | Retain both raster range queries. Compute the binary64 physical start and each first/end clock offset using the existing multiply, divide and add order, then ceil and convert at the original points before the binary32 range intersection. |
@@ -58,10 +50,10 @@ timing-send FP32 length and fit calculations now used in production:
 | Timing-send YBR presentation fit | Retain width/height/texture validation, maximum-line fast path and per-line fallback; scale and compare in binary32. The fallback's nominal-clock raster query remains a separate P64 operation. |
 | `p64_profile_presentation_fits` | Preserve generated mode/field/height conditions, the fast-path maximum test, and the generated line-range scan fallback, including the original conversions, comparisons and invalid-input behavior. |
 
-Use the existing bounded deskew, clamp and presentation candidates where
-their documented domains apply; otherwise evaluate the source operation
-sequence through the general fallback. Exceptional values, full caller
-bounds and shader compiler/device behavior still require acceptance. The
+Use the frozen mapped deskew and clamp candidates for their required domains;
+do not add a general FP64 fallback for hypothetical inputs. Presentation
+retains its own mapped candidate and caller obligations. Exceptional values,
+full caller bounds and shader compiler/device behavior still require acceptance. The
 [deskew and clamp evidence](PSEUDO64_STAGE4_SAMPLING.md) and
 [presentation evidence](PSEUDO64_STAGE4_PRESENTATION_COMPILATION.md) provide
 sampled GPU comparisons, not general acceptance. The intended PC Engine
@@ -84,7 +76,7 @@ width declarations and promoted pixel-width raster calls were counted earlier.
 
 ### Filter design and sampling audit
 
-`p64_filter_delta(output_width, input_width)` performs the existing binary64
+The former `p64_filter_delta(output_width, input_width)` sketch reproduced binary64
 maximum with one, division and binary32 conversion; it must not substitute a
 fixed-rate constant outside a documented equivalent domain. For RGB/YBR,
 `p64_display_sample_position` preserves the promoted clock-range length
@@ -93,15 +85,15 @@ line start, output coordinate and binary32 deskew. Preserve the signed
 position checks before the rounded width product/division. Return the same
 integer floor index, binary32 fractional residual, and, where requested, the
 nearest index computed by the original add-0.5/floor sequence. Keep the
-original binary32 clamp and subsequent filter calculations outside the API.
+original binary32 clamp and subsequent filter calculations outside that API.
 
 `p64_bandlimit_sample_position` uses the same rounding primitives but takes
 the already computed **binary32** field index; promoting and recomputing that
-index in higher precision would change behavior. For both methods, use the
-general `P64Real` fallback and preserve each binary64-to-integer or binary32
-conversion at its original point. Retain the original branch order and
-supported integer-conversion domain; exceptional inputs, possible contraction
-and full filter output remain acceptance obligations.
+index in higher precision would change behavior. The proposed general
+`P64Real` fallback is historical and prohibited in production. Current SD and
+VGA fraction limits and exact sampling decisions are in the
+[acceptance criteria](PSEUDO64_ACCEPTANCE.md); full filter output remains
+an acceptance obligation.
 
 This includes implicit FP64 comparisons and the subtraction and nearest
 operations following the explicit declarations. Existing
@@ -120,28 +112,12 @@ lower-numbered alternatives are deferred.
 
 ### Famicom carrier-phase audit
 
-`p64_carrier_per_clock` promotes the two existing binary32 operands exactly
-and performs their binary64 division. Its caller retains the binary64
-comparison to zero and the monochrome branch, including signed-zero and
-unordered behavior. `p64_famicom_phase_cycles` accepts that result and the
-existing binary32 sample index and phase inputs. Preserve the binary32
-offset `mix`, the binary64 multiply, two additions and `fract` in source
-order, conversion to binary32, and the subsequent binary32 PAL sign and
-`fract`. Keep the existing downstream phase-bin gate unchanged.
-
-The general `P64Real` operations provide a concrete fallback; the bounded
-Famicom candidate is usable only on its demonstrated domain. Reference
-compiler contraction, subnormal handling and exact gate equivalence remain
-open acceptance decisions. If an applicable reference contracts a binary64
-multiply-add, a software fused operation must retain the full product and
-aligned addend in limbs and round once; it is not equivalent to silently
-substituting separately rounded operations. The existing binary32 gate can
-also differ under contraction, independently of the carrier representation.
-The [Famicom GPU probes](PSEUDO64_STAGE4_FIELD_PHASE.md) demonstrate selected
-gate cases, not general waveform or cross-device acceptance. The
-[carrier lookup](PSEUDO64_STAGE4_PRIORITY_CONSUMERS.md#famicom-carrier-per-clock-resolution)
-is a priority-3 candidate for the four intended SFC modes; phase arithmetic
-retains separate priority and acceptance obligations.
+The former proposal reproduced binary64 carrier and phase arithmetic using
+`P64Real`, including a possible fused-operation fallback. It is superseded
+by the [accepted integer phase/gate candidate](PSEUDO64_STAGE4_FIELD_PHASE.md#accepted-integer-famicom-gate):
+exact rational phase and discrete waveform decisions are the target, not
+legacy FP64 gate equivalence. The candidate is test-only; production
+integration, full rendering and cross-backend acceptance remain open.
 
 | Additional source references | Physical lines | Lines |
 |---|---|---:|

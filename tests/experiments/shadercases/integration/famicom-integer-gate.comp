@@ -1,0 +1,61 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+#include "timing-profile-data.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results { uint words[]; } results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 12u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame = results.words[base + 2u];
+    bool field_odd = results.words[base + 3u] != 0u;
+    int offset = int(results.words[base + 4u]);
+    uint sample_index = results.words[base + 5u];
+    uint line = results.words[base + 6u];
+    bool pal = mode != 1 || results.words[base + 7u] != 0u;
+    uint color = results.words[base + 8u] & 15u;
+    uint emphasis = (results.words[base + 8u] >> 4u) & 7u;
+
+    uvec4 ratio = timing_profile_pixel_ratio_components(mode);
+    uint denominator = ratio.y;
+    uint numerator = ratio.z;
+    uint scan = timing_profile_v_mode(mode, height, 5.0) > 5.5 ? 2u : 0u;
+    uvec4 clocks = timing_profile_field_clock_numerators(mode);
+    uvec4 divisors = timing_profile_field_clock_denominators(mode);
+    if (mode < 1 || mode > 4 || ratio.x != TIMING_PIXEL_RATIO_RELATIVE
+        || !((numerator == 1u && denominator == 6u)
+             || (numerator == 5u && denominator == 24u))
+        || divisors[scan] != 1u || divisors[scan + 1u] != 1u
+        || offset < -180 || offset > 180) {
+        results.words[base + 9u] = 0xffffffffu;
+        results.words[base + 10u] = 0xffffffffu;
+        results.words[base + 11u] = 0xffffffffu;
+        return;
+    }
+
+    uint even = clocks[scan] % denominator;
+    uint odd = clocks[scan + 1u] % denominator;
+    uint elapsed = (((frame / 2u) % denominator) * ((even + odd) % denominator)) % denominator;
+    bool first_odd = (timing_profile_first_field_odd(mode, 0.0) > 0.5) != field_odd;
+    if ((frame & 1u) != 0u)
+        elapsed = (elapsed + (first_odd ? odd : even)) % denominator;
+    uint step = (360u / denominator) * numerator;
+    int degrees = int(((elapsed + sample_index % denominator) % denominator) * step)
+        + offset - (pal ? 75 : 60) + 720;
+    uint phase = uint(degrees % 360);
+    if (pal && (line & 1u) != 0u)
+        phase = (360u - phase) % 360u;
+    uint gate = phase / 30u;
+    bool high = (color + gate) % 12u < 6u;
+    bool emph = color < 14u
+        && (((emphasis & 1u) != 0u && gate < 6u)
+            || ((emphasis & 2u) != 0u && (gate + 4u) % 12u < 6u)
+            || ((emphasis & 4u) != 0u && (gate + 8u) % 12u < 6u));
+    results.words[base + 9u] = phase;
+    results.words[base + 10u] = gate;
+    results.words[base + 11u] = uint(high) | (uint(emph) << 1u);
+}

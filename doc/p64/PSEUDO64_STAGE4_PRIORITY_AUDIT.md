@@ -6,6 +6,14 @@ Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md) and
 [width](PSEUDO64_STAGE4_PRIORITY_WIDTH.md), and
 [consumer](PSEUDO64_STAGE4_PRIORITY_CONSUMERS.md).
 
+This audit preserves the historical handoff snapshot. The
+[frozen map](PSEUDO64_STAGE4_MAPPING.md) supersedes its older priority-6
+deskew and clamp summary: deskew has a provisional priority-2 candidate and
+clamp has a provisional priority-0 candidate. Neither is certified. The
+Famicom integer candidate is accepted but not integrated. All bounded and
+general FP64 emulation described here is prohibited in production; see the
+[current handoff](FP32X_API_IMPLEMENTATION_PLAN.md#production-policy).
+
 ## Consumer priority resolutions
 
 See the [consumer priority resolutions](PSEUDO64_STAGE4_PRIORITY_CONSUMERS.md).
@@ -17,15 +25,14 @@ production replacements. Rejected controls remain rejected only for their named
 methods and domains, excluded priority-0 lookups do not establish a lower-tier
 implementation, and bounded candidates remain useful only for their
 demonstrated domains. Coverage of required caller domains, candidate
-compilation and real-GPU acceptance remain separate obligations. A general
-fallback is needed only where the chosen candidate does not cover a required
-domain.
+compilation and real-GPU acceptance remain separate obligations. If a
+non-emulating candidate does not cover a required domain, report the concrete
+case for a user decision rather than introducing an emulation fallback.
 
-Stage 4 is ready for a conditional finalization handoff, not a claim of
-complete mapping or accepted production replacements. The remaining
-obligations are deferred to post-migration. A future pass may close entries
-only with focused evidence on the real preset or packaged-shader domain and
-must update this audit, the operation map and the Stage 4 metrics together.
+Stage 4 is frozen as a conditional handoff, not a claim of complete mapping
+or accepted production replacements. Remaining obligations are deferred to
+migration and certification. Record actual changes and certification against
+the frozen map; do not reopen the Stage 4 priority evaluation.
 
 ## Live GPU rerun
 
@@ -55,7 +62,7 @@ packaged shader without an associated preset, define its domain explicitly:
 the Famicom shader evaluation uses SFC modes 1-4. Its sampled gate and phase
 results are evidence for, not exhaustive coverage of, that domain.
 
-| Former unresolved entry group | Final disposition |
+| Former unresolved entry group | Historical disposition |
 |---|---|
 | Width pack; width unpack | Viable candidate at priority 3 |
 | Width declaration and forwarding interface | Priority 0 forwarding viable; exact producer interfaces remain **Not certified** |
@@ -72,16 +79,17 @@ results are evidence for, not exhaustive coverage of, that domain.
 | Famicom carrier product and fractional phase | Bounded binary64-rounding limb candidate at priority 6; lower-priority alternatives **Deferred** or **Not certified** as specified in the map |
 | RF storage/allocation; Sys-YC width/storage | Sampled caller evidence; shared storage and width obligations remain open |
 
-When an entry is resolved, update its evidence and status in the map, then
-update this breakdown and the report metric. Do not count a **Viable candidate**
-as numerical acceptance or hide its **Deferred**/**Not certified** obligations.
+This breakdown is a snapshot, not the current selected-priority map. Record
+actual implementation and certification results without rewriting its
+historical metrics. Do not count a **Viable candidate** as numerical acceptance
+or hide its **Deferred**/**Not certified** obligations.
 
 ## Unresolved representatives and blockers
 
 Each empirical rejection applies only to its named control and tested domain.
 Other listed methods are **Deferred** unless marked **Not certified**; both
-statuses identify post-migration follow-up. These groups identify the current work,
-not an exhaustive catalog of every mathematically conceivable alternative.
+statuses identify post-migration follow-up. These historical groups are not
+an exhaustive catalog of every mathematically conceivable alternative.
 
 | Operation group | Re-audited disposition and remaining work |
 |---|---|
@@ -95,8 +103,8 @@ not an exhaustive catalog of every mathematically conceivable alternative.
 | Phase and gate-sensitive consumers | Viable sampled candidates do not cover the full phase, receiver and discrete-gate domains. Required contraction and candidate behavior are **Not certified**; lower-priority representatives are **Deferred**. The Famicom carrier lookup is resolved separately above. |
 | Packing, unpacking and forwarding | The canonical decoder is resolved above. Packing, forwarding and downstream consumer acceptance retain separate obligations. |
 
-Define the remaining representative methods and domains before assigning
-individual dispositions. Do not treat a family-wide label in this summary as
-a proof that every member fails or is inapplicable. The optional priority-7
-general software fallback is a specified design, not a blocker when a viable
-lower-numbered candidate covers the required domain.
+The historical audit did not establish every representative method and
+domain. Do not treat a family-wide label in this summary as proof that every
+member fails or is inapplicable. The optional priority-7 general software
+fallback is not a blocker when a viable lower-numbered candidate covers the
+required domain.

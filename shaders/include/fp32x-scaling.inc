@@ -127,6 +127,8 @@ uvec2 fp32x_scaled_limb(float width, uint clocks, uint nominal)
 {
     if (clocks == 0u)
         return uvec2(0u);
+    if (width == float(nominal))
+        return fp32x_float_limb(float(clocks));
     uvec2 width_limb = fp32x_float_limb(width);
     uvec2 width_sig = uvec2(width_limb.x, (width_limb.y & 0xfffffu) | 0x100000u);
     int exponent = int((width_limb.y >> 20u) & 0x7ffu) - 1023;
@@ -486,13 +488,34 @@ bool fp32x_scaled_residual_rn64(
     uint physical_ceil = fp32x_limb_ceil(physical);
     if (physical_ceil == 0xffffffffu || physical_ceil != stored)
         return false;
-    uvec2 stored_limb = fp32x_uint_limb(stored);
-    bool physical_larger = fp32x_limb_ge(physical, stored_limb);
-    uvec2 difference = physical_larger
-        ? fp32x_limb_subtract(physical, stored_limb)
-        : fp32x_limb_subtract(stored_limb, physical);
-    float magnitude = fp32x_limb_to_f32(difference);
-    result = physical_larger ? magnitude : -magnitude;
+    if (physical == uvec2(0u))
+        return stored == 0u;
+    int exponent = int((physical.y >> 20u) & 0x7ffu) - 1023;
+    uvec2 significand = uvec2(physical.x,
+        (physical.y & 0xfffffu) | 0x100000u);
+    if (exponent >= 0) {
+        uint shift = uint(52 - exponent);
+        uvec2 remainder = uvec2(0u);
+        for (uint bit = 0u; bit < shift; ++bit) {
+            if (fp32x_limb_bit(significand, bit)) {
+                if (bit < 32u)
+                    remainder.x |= 1u << bit;
+                else
+                    remainder.y |= 1u << (bit - 32u);
+            }
+        }
+        if (remainder == uvec2(0u)) {
+            result = 0.0;
+            return true;
+        }
+        uvec2 unit = shift < 32u
+            ? uvec2(1u << shift, 0u)
+            : uvec2(0u, 1u << (shift - 32u));
+        uvec2 delta = fp32x_limb_subtract(unit, remainder);
+        result = -fp32x_limb_to_f32(delta);
+        return true;
+    }
+    result = fp32x_limb_to_f32(physical) - float(stored);
     return true;
 }
 
@@ -513,7 +536,6 @@ bool fp32x_scaled_residual_rn64(
 bool fp32x_ceil_sum_scaled_rn64(
     uint clocks, float width, uint nominal, float endpoint, out uint result)
 {
-    uint endpoint_bits = floatBitsToUint(endpoint) & 0x7fffffffu;
     if (!(width >= 1.0 && width < 2147483648.0 && !isinf(width)
             && clocks < 16777216u && nominal > 0u && nominal < 16777216u
             && (endpoint == 0.0
@@ -525,3 +547,5 @@ bool fp32x_ceil_sum_scaled_rn64(
     result = fp32x_limb_ceil(sum);
     return result != 0xffffffffu;
 }
+
+#endif // FP32X_SCALING_INC

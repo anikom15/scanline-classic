@@ -2,6 +2,10 @@
 
 Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md).
 
+Stage 4 is frozen as a conditional handoff. Update this map only for actual
+implementation changes and certification; report a real-preset-backed
+blocker rather than silently selecting a different candidate.
+
 ## Implemented production map
 
 This table describes current implementation, not acceptance or an intended
@@ -16,11 +20,11 @@ downstream arithmetic. Historical exact-rate proposals are in
 | [Beam](../../shaders/include/beam-frame.inc), [RGB](../../shaders/include/display-rgb-filter.inc) and [YCC](../../shaders/include/display-ycc-frame.inc) | Fixed SD Delta and checked 2:1 display sampling use FP32. Equal-width VGA display sampling cancels its ratio; adjusted VGA uses checked split FP32. | VGA filtering fractions have an explicit `2^-24`-sample tolerance; deskew, generated presentation fitting and cross-backend acceptance remain open. |
 | [Bandlimit](../../shaders/include/sys-bandlimit-filter.inc) | Equal-width VGA sampling cancels its ratio; unequal-width SD sampling uses a checked compensated FP32 split position. | SD fractional filtering has an explicit `2^-24`-sample tolerance; full rendering and backend acceptance remain open. |
 | [Noise](../../shaders/include/noise-frame.inc), [RF](../../shaders/include/rf-frame.inc), [Sys-YC](../../shaders/include/sys-yc-frame.inc) and [YC3](../../shaders/include/sys-yc3-pixel-render.inc) | State and stage varyings carry scalar widths. Pixel and trace noise use the nominal-clock raster; DSP and IQ noise use checked FP32 working raster. IQ halves its scalar width without a minimum-one clamp. | Full rendering and backend acceptance remain open. |
-| [Clamp](../../shaders/include/clamp-render.inc) | Legacy contract and timing-send readers carry scalar width through state; pixel and working raster use FP32 paths. | Clamp-window arithmetic still reconstructs FP64; no precision replacement is claimed. |
+| [Clamp](../../shaders/include/clamp-render.inc) | Legacy contract and timing-send readers carry scalar width through state; pixel and working raster use FP32 paths. The current window calculation emulates FP64 with limbs. | The limb implementation has real-preset failures; the selected priority-0 porch-safe replacement is not integrated or certified. |
 | [Raster](../../shaders/include/raster-mapping.inc), [storage](../../shaders/include/contract.inc), [phase](../../shaders/include/phase.inc) | Raster uses checked FP32 paths; profile storage uses nominal-clock cancellation, split-width arithmetic or fixed-rate lookup. Initial phase uses 32-bit modular arithmetic and FP32 composition. Generated subframe rates use a lookup. | Full rendering, arbitrary storage and receiver inputs, and backend acceptance remain open. |
 | Profile storage interface | Profile-0 fallback is removed; shipped generated-profile fields use the [storage disposition](PSEUDO64_STAGE4_STORAGE_CLAMP.md#production-storage-disposition) without P64. | Exceptional field totals reject unknown widths; arbitrary widths, backend and full-render acceptance remain open. |
-| Famicom carrier operands | The Famicom and phase callers use generated tagged integer ratio components directly; the P64 ratio wrapper and Famicom registration are removed. | The separate per-sample Famicom carrier/phase calculation still uses FP64 and needs migration. |
-| Width transport | The former three-component adapters, unused P64 pack/unpack and half-width interfaces, and their historical tests are removed; timing sends carry scalar widths. | Clamp and other downstream arithmetic still use binary64. |
+| Famicom carrier operands | The Famicom and phase callers use generated tagged integer ratio components directly; the P64 ratio wrapper and Famicom registration are removed. | Per-sample production phase still emulates FP64 with limbs. The accepted integer phase/gate candidate is test-only; integration and certification remain open. |
+| Width transport | The former three-component adapters, unused P64 pack/unpack and half-width interfaces, and their historical tests are removed; timing sends carry scalar widths. | Some downstream paths still emulate binary64 arithmetic and require separate disposition or acceptance. |
 
 There are no direct P64 registrations. Sampling and initial phase are
 dispositioned for shipped domains; complete rendering and backend acceptance
@@ -32,29 +36,27 @@ remain in scope.
 
 ## Remaining native-FP64 compilation barriers
 
-The production source and generated runtime inventory has four arithmetic
-families. The generated `timing-presentation.inc` also contains the
-`timing_profile_line_range` fallback and both FP64 declarations. The following
-is a migration map, not a claim that the replacements are integrated or
-certified. The candidate implementations below use their own bounded integer
-or FP32 operations, not the `P64Real`, `P64Width`, or domain-specific P64 API.
-Some reproduce binary64 rounding with integer limbs; avoiding the P64 API does
-not mean avoiding all software-emulated wide arithmetic.
+The historical native-FP64 inventory identified four arithmetic families.
+Their first extraction removed native FP64 from production and generated
+runtime paths, but does not establish numerical acceptance. The following
+is a migration map, not a claim that the selected replacements are integrated
+or certified. Renaming or avoiding the P64 API does not avoid the production
+prohibition on FP64 emulation; the existing emulation paths must be replaced.
 
 | Native FP64 occurrence and callers | P64-API-free replacement and evidence | Remaining obligation |
 | --- | --- | --- |
-| [`contract_hsync_sample_offset`](../../shaders/include/contract-storage.inc), called by the [RGB](../../shaders/include/display-rgb-filter.inc) and [YCC](../../shaders/include/display-ybr-filter.inc) sample paths | **`FP32X_CANDIDATE`:** use `fp32x_scaled_residual_rn64` in [`fp32x-scaling.inc`](../../shaders/include/fp32x-scaling.inc), preserving the bounded limb residual and stored-boundary check. The earlier limb candidate matched profile-derived GPU cases and an independent oracle; direct FP32 was rejected for sampled deskew bits. | Establish every supported caller is in bounds or explicitly disposition uncovered cases. Check sampled tap decisions, filtering output, performance and backends. |
-| [`clamp_sample_window`](../../shaders/include/clamp-render.inc), reached by clamp and AGC passes through `clamp_reference` | **`FP32X_CANDIDATE`:** use `fp32x_ceil_sum_scaled_rn64` in [`fp32x-scaling.inc`](../../shaders/include/fp32x-scaling.inc), including separately rounded terms, ceiling and caller-owned range intersection. | Validate actual pixel and working domains, including generated endpoint bounds, both windows, selected taps and timing-send input. Check performance and other backends. |
+| [`contract_hsync_sample_offset`](../../shaders/include/contract-storage.inc), called by the [RGB](../../shaders/include/display-rgb-filter.inc) and [YCC](../../shaders/include/display-ybr-filter.inc) sample paths | Production currently uses `fp32x_scaled_residual_rn64` in [`fp32x-scaling.inc`](../../shaders/include/fp32x-scaling.inc). A simpler [priority-2 bounded-offset candidate](PSEUDO64_STAGE4_LENGTH_DESKEW.md#post-handoff-bounded-offset-candidate) has provisional real-preset sampling evidence but is not integrated. | Establish every supported caller is in bounds or explicitly disposition uncovered cases. Check sampled tap decisions, filtering output, performance and backends. |
+| [`clamp_sample_window`](../../shaders/include/clamp-render.inc), reached through `clamp_reference` | **Priority-0 provisional candidate:** direct FP32 start/offset arithmetic, ceiling and caller-owned intersection; see the [clamp disposition](PSEUDO64_STAGE4_STORAGE_CLAMP.md#frozen-clamp-disposition). Production still uses the defective `fp32x_ceil_sum_scaled_rn64` limb path. | Integrate and validate porch safety for actual pixel and working domains, both windows, texture taps and timing-send input. Check performance and backends. AGC is outside this disposition. |
 | Generated `timing_profile_presentation_fits` and `timing_profile_line_range` in [`generate_timing_profiles.py`](../../scripts/generate_timing_profiles.py), with declarations in [`timing-presentation.inc`](../../shaders/include/timing-presentation.inc); fit is called by [RGB](../../shaders/include/display-rgb-filter.inc) and [YCC](../../shaders/include/display-ycc-frame.inc) frame setup | **`FP32X_CANDIDATE`:** binary32 width interfaces use `fp32x_ceil_scaled` and `fp32x_ceil_product` in [`fp32x-scaling.inc`](../../shaders/include/fp32x-scaling.inc). Generated line-range arithmetic has no native FP64 fallback. | Validate scalar-width fit thresholds, field/descriptor coverage, fallback behavior and invalid inputs. Update generator and IDE declarations together and test complete filters. |
-| `CarrierPerClock` division and [`famicom_phase_cycles`](../../shaders/famicom-special.slang) product, additions and fractional reduction | **`FP32X_CANDIDATE`:** preserve generated integer carrier operands and use the bounded local Famicom limb composition in `famicom-special.slang` without P64 or native FP64. | Cover the documented SFC modes, active bounds and UI offsets. Preserve monochrome and PAL behavior, gate decisions and contraction semantics; verify other backends and full rendered output. |
+| `CarrierPerClock` division and [`famicom_phase_cycles`](../../shaders/famicom-special.slang) product, additions and fractional reduction | **Accepted test-only integer candidate:** calculate rational carrier phase and waveform decisions using bounded integer arithmetic; see [evidence](PSEUDO64_STAGE4_FIELD_PHASE.md#accepted-integer-famicom-gate). The existing local FP64-emulating limbs remain in production. | Integrate the accepted contract for documented SFC modes, active bounds and UI offsets; preserve applicable monochrome and PAL behavior, then test texture/render integration and all backends. Legacy FP64 gate equivalence is not required. |
 
-The generated fit fallback is part of the compilation barrier even when a
-specific preset takes its optimized branch: shader compilation sees the whole
-generated function. The historical candidate results predate some scalar-width
-and initial-phase changes. They demonstrate feasible P64-API-free techniques,
+The generated fit fallback was part of the original compilation barrier even
+when a specific preset took its optimized branch: shader compilation sees the
+whole generated function. The historical candidate results predate some
+scalar-width and initial-phase changes. They demonstrate feasible P64-API-free techniques,
 not that every current supported input already has a validated replacement.
-Resolve those gaps before removing native FP64; retain independent reference
-tests throughout. The separate timing-send YBR fit already uses FP32 and is
+Resolve those gaps during migration and certification; retain independent
+reference tests throughout. The separate timing-send YBR fit uses FP32 and is
 not this generated-profile barrier.
 
 After the profile-data include rename, the isolated `sys-ybr.slang` harness
@@ -118,11 +120,10 @@ rejections and remaining obligations. A viable-candidate map entry may retain
 **Deferred** or **Not certified** representatives; these are deferred to
 post-migration, not treated as certified or as Stage 4 handoff blockers.
 
-Production replacements need not use the P64 API. Specify semantic, transport
-and computational requirements separately; integer limbs reproducing exact
-binary64 rounding are one bounded candidate, not a universal representation.
-Methods may dispatch by documented domain, but must cover other supported
-inputs or explicitly disposition them. Each crosswalk row distinguishes
+Production replacements must not emulate FP64, including via local limbs,
+renamed helpers or fallbacks. Exact multiword integer arithmetic is distinct
+and allowed. Methods may dispatch by documented domain, but must cover other
+supported inputs or report a concrete blocker for a user decision. Each row distinguishes
 production integration from candidate evidence and acceptance.
 
 The proposed [width and profile API](PSEUDO64_STAGE4_API.md),
@@ -157,7 +158,7 @@ than a general priority-0 claim; the out-of-table P64 fallback is removed.
 The pixel-domain raster candidate is integrated for nominal-clock callers.
 Bounded uniform and nonuniform adjusted-width raster are integrated across
 the working callers; unsupported geometry is rejected. H-sync deskew and
-clamp-window paths still use FP64 implementations described below. No new
+clamp-window paths still use limb-based FP64 emulation described below. No new
 real-preset-backed no-go justifying those departures was found: these are pending implementation/acceptance
 items, not approved deviations. The mode-zero uniform-length resolution is
 historical and does not justify retaining `contract_data_length` for in-scope
@@ -182,8 +183,8 @@ callers.
 | Former out-of-table field-rate fallback | Removed | Actual callers use one subframe or RetroArch's supported 1-16 setting. Generated modes return NaN for counts outside that range or missing lookup data. |
 | Former uniform field length and storage mode-zero fallback | Removed; out of scope | Generated-profile storage ignored this legacy input. The uniform-length interfaces, fallback and obsolete tests are removed; historical controls do not establish an in-scope precision requirement. |
 | [display_ybr_output_length](../../shaders/include/display-ybr-timing.inc), timing-send YBR caller | 0, implemented; acceptance in progress | **Viable candidate:** separately rounded binary32 arithmetic for uniform and nonuniform descriptors, without a mode-specific exception. [Vulkan controls](PSEUDO64_STAGE4_PRIORITY_CONSUMERS.md#timing-send-fp32-profile-controls) cover 244 profile-derived cases and the intended PC Engine send presets; equivalence for arbitrary descriptors and cross-backend acceptance are **Not certified**. |
-| [contract_hsync_sample_offset](../../shaders/include/contract-storage.inc) | 6, implemented; certification pending | `FP32X_CANDIDATE` uses `fp32x_scaled_residual_rn64` in [fp32x-scaling.inc](../../shaders/include/fp32x-scaling.inc). Priority 0 direct FP32 remains **Rejected empirically** for sampled deskew bits. Complete real-caller acceptance is **Not certified**. |
-| [clamp_sample_window](../../shaders/include/clamp-render.inc) | 6, implemented; certification pending | `FP32X_CANDIDATE` uses `fp32x_ceil_sum_scaled_rn64` in [fp32x-scaling.inc](../../shaders/include/fp32x-scaling.inc). Priority 1 combining clock terms remains a synthetic caution. Full caller state and texture taps are **Not certified**. |
+| [contract_hsync_sample_offset](../../shaders/include/contract-storage.inc) | 2, provisional; production still uses priority 6 | The test-only [bounded-offset candidate](PSEUDO64_STAGE4_LENGTH_DESKEW.md#post-handoff-bounded-offset-candidate) preserves sampled real-preset decisions within the deskew fraction allowance. Priority 0 and several priority-1 rearrangements change nearest selections for PSX RGB; other priority-1 identities remain **Not certified**. Complete caller, rendered-output and backend acceptance remain **Not certified**. |
+| [clamp_sample_window](../../shaders/include/clamp-render.inc) | 0, provisional; production still uses priority 6 | **Viable candidate:** [direct FP32 porch-safe windows](PSEUDO64_STAGE4_STORAGE_CLAMP.md#frozen-clamp-disposition). Endpoints may differ from binary64; modeled preset-derived windows remained safe. Production limbs have real-preset failures. Complete caller, texture and backend acceptance is **Not certified**; AGC is outside this disposition. |
 | VGA filter-design `Delta` | Corrected FP32, implemented | A residual correction matches the binary64-first result for tested preset-derived modes at every UI rate. Direct FP32 division has real fitting-preset counterexamples. Full-filter and cross-backend acceptance remain **Not certified**; see [VGA Delta](PSEUDO64_STAGE4_WIDTH_CONSUMERS.md#vga-bounded-delta). |
 | RGB/YBR display floor, fraction and nearest selection | Fixed SD 2:1, unshifted equal-width VGA and adjusted VGA split mapping implemented | Direct FP32 adjusted VGA changes discrete decisions; compensated split mapping keeps sampled decisions exact and fractions within the `2^-24`-sample filtering tolerance. See [sampling disposition](PSEUDO64_STAGE4_SAMPLING.md#current-production-implementation). Cross-backend acceptance is **Not certified**. |
 | Bandlimit floor, fraction and nearest selection | Equal-width cancellation and compensated unequal-width FP32 implemented | An exhaustive Vulkan audit of 8,761,150 shipped width/index combinations found no floor or nearest differences and a maximum `2^-24`-sample fractional error. The [SD filtering exception](PSEUDO64_ACCEPTANCE.md) permits this error, not changed discrete decisions. Cross-backend and full-preset acceptance are **Not certified**. |
@@ -191,9 +192,9 @@ callers.
 | [display_ybr_presentation_fits](../../shaders/include/display-ybr-timing.inc), timing-send YBR width scaling | 0, implemented; acceptance in progress | **Viable candidate:** binary32 width scaling for all modes. The separate large-field nominal-raster scan has its own priority above. [Vulkan controls](PSEUDO64_STAGE4_PRIORITY_CONSUMERS.md#timing-send-fp32-profile-controls) cover 488 fit-boundary decisions across 244 profile-derived states; general descriptor and cross-backend equivalence remain **Not certified**. |
 | [contract_initial_subcarrier_phase_frac](../../shaders/include/contract.inc), catalog initial phase | 5, implemented; provisional | **Viable candidate:** exact unsigned-32 modular field reduction and ordinary FP32 phase composition. A direct FP32 elapsed-clock control is **Rejected empirically** by the real PSX example in the [phase disposition](PSEUDO64_STAGE4_FIELD_PHASE.md#production-initial-phase-disposition). Other priority 1-4 representatives remain **Deferred**; full rendering and cross-backend acceptance are **Not certified**. |
 | [famicom-special.slang](../../shaders/famicom-special.slang) `carrier_per_clock`, SFC modes | 3, implemented; certification pending | Generated integer operands now bypass P64 and native FP64. Carrier resolution and monochrome behavior remain **Not certified** across backends. |
-| [`famicom_phase_cycles`](../../shaders/famicom-special.slang), carrier product and fractional phase | 6, implemented locally; certification pending | The Famicom shader uses bounded local limbs and the current initial-phase input. Full frame/offset coverage and cross-backend gate behavior are **Not certified**. |
+| [`famicom_phase_cycles`](../../shaders/famicom-special.slang), carrier product and fractional phase | 6 currently; integer candidate accepted, not integrated | The current local FP64-emulating limbs must be replaced by the [accepted integer candidate](PSEUDO64_STAGE4_FIELD_PHASE.md#accepted-integer-famicom-gate). The PAL carrier selector was corrected; full integration and cross-backend behavior are **Not certified**. |
 | Famicom carrier and phase forwarding in [famicom-special.slang](../../shaders/famicom-special.slang) | 0, implemented interface | Forward generated integer ratio components without a P64 wrapper. Focused phase-bin GPU controls pass; cross-backend contraction and waveform acceptance are **Not certified**. This forwarding priority does not describe the carrier lookup or phase calculation. |
-| Famicom gate index calculation | 0, implemented | **Viable candidate:** retain the existing binary32 [fused gate semantics](PSEUDO64_STAGE4_FIELD_PHASE.md#field-rate-and-famicom-carrier-probes). Cross-backend numerical behavior is **Not certified**; phase tolerance cannot excuse a changed gate. |
+| Famicom gate index calculation | 0 currently; integer candidate accepted, not integrated | The accepted candidate computes discrete gates from integer phase rather than requiring legacy FP64 or fused-FP32 gate equivalence. Full waveform integration and cross-backend behavior remain **Not certified**. |
 | Noise frame width forwarding | 0, interface | **Viable candidate:** forward exact profile width bits or exactly promoted pixel width bits. Width producers, half-scaling and raster consumers have separate priorities. |
 | [noise_frame](../../shaders/include/noise-frame.inc) IQ width multiplication | 0, implemented; acceptance in progress | Halve the authoritative scalar width without the display clamp. The focused GPU test checks shipped noise callers; allocation and fragment acceptance are **Not certified**. Former exact-rate counterexamples are historical. |
 | [noise_frame](../../shaders/include/noise-frame.inc) IQ length scaling and ceiling | 0, implemented | **Viable candidate:** retain binary32 scaling and ceiling after the separate field-length operation; [sampled caller state](PSEUDO64_STAGE4_FRAME_CONSUMERS.md#shipped-frame-state-callers) matches. |
@@ -260,10 +261,10 @@ unverified fallbacks remain open.
 | [`raster-mapping.inc`](../../shaders/include/raster-mapping.inc) | Pixel-domain callers use direct clock-boundary cancellation. Working callers use checked split or compensated FP32 geometry and reject unsupported inputs. Production no longer includes `p64-raster.inc`; full rendering and backend acceptance remain open. |
 | Binary32-width promotions in [`famicom-raster.inc`](../../shaders/include/famicom-raster.inc), [`famicom-rgb.slang`](../../shaders/famicom-rgb.slang) and [`famicom-special.slang`](../../shaders/famicom-special.slang) | Forward the existing binary32 widths to the shared pixel-domain descriptor method above. Preserve active-region and phase logic. |
 | [`contract-storage.inc`](../../shaders/include/contract-storage.inc) | Use the scalar width in a native-FP64-free physical H-sync residual while preserving the required rounding and decisions. Existing bounded deskew evidence does not cover every caller state. |
-| [`clamp-render.inc`](../../shaders/include/clamp-render.inc), [`clamp.inc`](../../shaders/include/clamp.inc), [`clamp-timing.inc`](../../shaders/include/clamp-timing.inc) | Forward scalar widths into clamp state; replace FP64 window arithmetic only with a separately validated method preserving boundaries, taps and validity decisions. |
+| [`clamp-render.inc`](../../shaders/include/clamp-render.inc), [`clamp.inc`](../../shaders/include/clamp.inc), [`clamp-timing.inc`](../../shaders/include/clamp-timing.inc) | Forward scalar widths into clamp state; integrate and validate the selected priority-0 window arithmetic against the separate porch-safety contract, including bounds, valid windows and diagnostics. |
 | Former display-output-width adapter | Removed; current callers use scalar contract or sent output widths. |
 | [`display-ybr-timing.inc`](../../shaders/include/display-ybr-timing.inc) | Length and fit scale the binary32 output width for uniform/nonuniform descriptors; preserve texture-size checks and the separate pixel-clock raster scan for large fields. General descriptor equivalence remains **Not certified**. |
-| [`display-ycc-frame.inc`](../../shaders/include/display-ycc-frame.inc), [`display-rgb-filter.inc`](../../shaders/include/display-rgb-filter.inc), [`display-ybr-filter.inc`](../../shaders/include/display-ybr-filter.inc), [`sys-bandlimit-filter.inc`](../../shaders/include/sys-bandlimit-filter.inc) | RGB/YCC frame and sampling interfaces forward scalar adjusted widths. SD display, bandlimit and VGA sampling use FP32. Line clipping uses checked FP32. H-sync deskew and generated presentation fit retain binary64 interfaces. Complete caller acceptance is **Not certified**. |
+| [`display-ycc-frame.inc`](../../shaders/include/display-ycc-frame.inc), [`display-rgb-filter.inc`](../../shaders/include/display-rgb-filter.inc), [`display-ybr-filter.inc`](../../shaders/include/display-ybr-filter.inc), [`sys-bandlimit-filter.inc`](../../shaders/include/sys-bandlimit-filter.inc) | RGB/YCC frame and sampling interfaces forward scalar adjusted widths. SD display, bandlimit and VGA sampling use FP32. Line clipping uses checked FP32. Deskew still emulates FP64; presentation fit uses scalar-width helpers. Complete caller acceptance is **Not certified**. |
 | [`display-ybr-filter.slang`](../../shaders/display-ybr-filter.slang), [`display-rgb-filter.slang`](../../shaders/display-rgb-filter.slang), [`display-rgb-vga-filter.slang`](../../shaders/display-rgb-vga-filter.slang), [`display-ypbpr.slang`](../../shaders/display-ypbpr.slang), [`legacy-display-ybr-filter.slang`](../../shaders/legacy-display-ybr-filter.slang) | Legacy passes forward scalar widths as flat varyings; send YBR validates the 2:1 relationship and uses fixed Delta. Focused GPU filter comparisons cover the current sampler. Earlier isolated backend probes predate this sampling migration; complete current backend acceptance remains open. |
 | [`sys-bandlimit-cv.slang`](../../shaders/sys-bandlimit-cv.slang), [`sys-bandlimit.slang`](../../shaders/sys-bandlimit.slang), [`sys-bandlimit-vga.slang`](../../shaders/sys-bandlimit-vga.slang), [`legacy-sys-bandlimit-cv.slang`](../../shaders/legacy-sys-bandlimit-cv.slang) | Forward scalar widths to the shared sampler and validate floor/fraction/nearest decisions and full filter output independently of transport. |
 | [`beam.slang`](../../shaders/beam.slang), [`beam-frame.inc`](../../shaders/include/beam-frame.inc) | Timing-send beam fetches the scalar output width; profile beam uses the scalar output contract directly. Focused GPU width checks pass; cross-backend selectable-rate reproducibility remains **Not certified**. |
@@ -271,7 +272,7 @@ unverified fallbacks remain open.
 | [`rf-frame.inc`](../../shaders/include/rf-frame.inc), [`sys-yc-frame.inc`](../../shaders/include/sys-yc-frame.inc), [`sys-yc3-pixel-render.inc`](../../shaders/include/sys-yc3-pixel-render.inc), [`sys-ybr-yc3-pixel.slang`](../../shaders/sys-ybr-yc3-pixel.slang) | Forward scalar RF and Sys-YC widths; validate shared storage, modulation and backend acceptance. Preserve the distinct Sys-YC3 pixel-width path. |
 | [`display-cv.slang`](../../shaders/display-cv.slang), [`display-yc-demod.slang`](../../shaders/display-yc-demod.slang), [`legacy-display-cv.slang`](../../shaders/legacy-display-cv.slang), [`legacy-display-yc-demod.slang`](../../shaders/legacy-display-yc-demod.slang), [`legacy-display-yc-sharpen-amp.slang`](../../shaders/legacy-display-yc-sharpen-amp.slang) | Send consumers no longer materialize unused binary64 widths; legacy CV and YC demodulation pass scalar widths between stages, and sharpening uses scalar storage. Raster calls use checked FP32 geometry. Full-pass acceptance is **Not certified**. |
 | [`sys-ybr.slang`](../../shaders/sys-ybr.slang), [`sys-yc-luma-filter.slang`](../../shaders/sys-yc-luma-filter.slang), [`sys-yc-chroma-filter.slang`](../../shaders/sys-yc-chroma-filter.slang) | Pass scalar contract widths to the dispositioned scalar storage interfaces instead of materializing FP64 locals; full-pass backend acceptance remains open. |
-| [`famicom-special.slang`](../../shaders/famicom-special.slang) | Carrier setup uses the tagged integer profile ratio and initial phase uses the 32-bit modular path. The separate per-sample carrier-product phase still uses FP64. Pixel-domain raster uses the nominal-clock implementation; preserve the observed fused gate and discrete-index checks. Cross-backend numerical behavior remains open. |
+| [`famicom-special.slang`](../../shaders/famicom-special.slang) | Current per-sample phase uses local FP64-emulating limbs. Replace it and its gate with the accepted integer candidate; retain applicable raster, PAL and monochrome behavior. Rendering and cross-backend acceptance remain open. |
 
 This crosswalk is not yet a completed full-domain map: fallback coverage and
 caller domains still require audit, and generated signatures must be addressed

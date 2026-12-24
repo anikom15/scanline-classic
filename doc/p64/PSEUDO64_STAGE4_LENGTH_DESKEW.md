@@ -15,6 +15,78 @@ This historical candidate is not required by the current contract.
 
 ## Bounded physical H-sync deskew candidate
 
+### Post-handoff bounded-offset candidate
+
+The test-only [bounded-offset candidate](../../tests/experiments/shadercases/integration/pseudo64-deskew-offset.inc)
+reduces the clock start around the nearest nominal line before evaluating the
+residual. It computes `q = roundEven(clocks / nominal)`, then
+`remainder = fma(-q, nominal, clocks)` and
+`fma(remainder, width / nominal, fma(q, width, -stored))`. Its inputs are
+the production binary32 width and integer-valued clock, nominal and stored
+boundaries. It has no limb representation or loops; the display callers
+evaluate it per fragment. Complete domain and performance acceptance remain
+open.
+
+The [deskew acceptance](PSEUDO64_ACCEPTANCE.md) permits up to `2^-20` input
+samples of additional filtering-fraction error attributable to deskew, while
+requiring exact tap origins, nearest selections, field bounds and validity.
+This is a distinct allowance from the existing sampling-method tolerances.
+
+On the RTX 4060 Ti, Vulkan API 1.4.357, an exploratory audit covered 70,302
+line records from 244 shipped SD preset-derived mode, height and field states.
+At four horizontal positions per line it checked 281,208 positions, of which
+281,120 were in-field. No tap origin, nearest selection or validity differed
+from the same production sampler fed the binary64-reference residual. The
+maximum observed deskew error was `2.086162567138672e-7` output samples and
+the maximum same-origin fraction error was `4.172325134277344e-7` input
+samples. An independently rounded rational oracle matched the binary64
+residuals for all tested lines. This is not a full horizontal or image sweep.
+
+A separate VGA audit used both shipped VGA presets, 36 distinct mode, scan and
+field geometries, every `0.1` MHz UI rate from 0 to 250 MHz, and the packaged
+2048-by-512 output and 2048-by-2048 input texture fit gates. The 8,668 fitting
+geometry/rate combinations contained 2,469,270 field lines. Candidate and
+binary64-reference residuals matched in every line, treating signed zeros as
+equal. These geometries have nominal-length lines; this observation does not
+cover nonuniform VGA descriptors or larger texture configurations.
+
+The focused [preset sampling regression](../../tests/test_vulkan_pseudo64_consumers.py)
+rechecks PSX, SFC and both shipped VGA presets against independent clock and
+binary64-residual expectations and enforces the fraction and discrete
+criteria. It is not a replacement for the broader exploratory audits.
+With the Vulkan SDK configured, run it on Windows with:
+
+```powershell
+$env:SCANLINE_VULKAN_TESTS = '1'
+$env:PYTHONPATH = 'tests'
+.\.venv\Scripts\python.exe -m unittest test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_bounded_offset_deskew_sampling -v
+```
+
+An isolated probe of the same expression passed stable and nightly RetroArch
+Vulkan and D3D12 compilation in `var/retroarch-test-logs/run-pqwd1em0`.
+Those results are compilation only, not a full-preset matrix or numerical
+D3D execution.
+
+For a PSX RGB preset and a synthetic texture, a full-filter Vulkan comparison
+over 1,841 line/position records found a maximum per-channel difference of
+`3.04e-6` between the binary64-reference residual and this candidate. This is
+not a general bound on rendered output. As a separate alternative, keeping the
+Kaiser FIR but interpolating two neighboring source samples per tap changes
+the filter response: with the same preset and a roughly half-sample offset,
+a 6.5 MHz tone was approximately 1.91 dB lower than with the current
+fractional-tap FIR. The same synthetic texture comparison showed a maximum
+per-channel difference of approximately `0.0312`. Interpolation is therefore
+not an equivalent arithmetic replacement; its image quality and packed-row
+boundary handling would require a separate design decision.
+
+Priority 2 is a **provisional candidate**, not a certified production
+replacement. The direct FP32 control and several priority-1 rearrangements
+changed nearest selections for the shipped PSX RGB preset; other priority-1
+identities are not all excluded. The candidate still needs complete caller,
+texture, output and backend acceptance before replacing production deskew.
+
+### Historical bounded-limb candidate
+
 The [FP64-free candidate](../../tests/experiments/shadercases/integration/pseudo64-deskew.inc)
 reconstructs the separately rounded binary64 physical start with integer
 limbs and rounds its signed difference from the ceil-rounded stored start to

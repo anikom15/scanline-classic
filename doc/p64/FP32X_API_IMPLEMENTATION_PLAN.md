@@ -1,213 +1,172 @@
 # FP32X API Implementation Plan
 
-Status: **implementation complete; certification pending**. This targets
-the techniques already selected in the
-[Stage 4 map](PSEUDO64_STAGE4_MAPPING.md#remaining-native-fp64-compilation-barriers),
-not a new evaluation or search for alternative algorithms. Implement first;
-complete broad numerical, performance and backend certification afterward.
+Status: **Step 2 in progress; not certified**. This is the implementation
+handoff for the frozen [Stage 4 map](PSEUDO64_STAGE4_MAPPING.md) and
+[Pseudo64 plan](PSEUDO64_API_IMPLEMENTATION_PLAN.md#next-steps). Deskew and
+clamp candidates are provisional; the Famicom integer candidate is accepted.
+None is integrated and certified. Historical evidence is linked below.
 
-## Scope and rules
+## Production policy
 
-- Consolidate reusable, bounded FP32 and integer techniques under `fp32x_`
-  function and `FP32X_` type/constant prefixes. This is not a general FP64
-  library and must not depend on the P64 API.
-- Follow the mapped candidate and priority for each caller. Do not introduce
-  new experimental alternatives or widen a domain for hypothetical inputs.
-  If a mapped candidate cannot preserve a supported preset/UI case, stop,
-  record the concrete case and request a decision before deviating.
+- Remove **all native FP64 and FP64 emulation** from production shaders,
+  generated runtime code and packaged shaders. This includes general or
+  bounded software implementations, binary64 rounding or operations
+  reproduced with limbs, renamed helpers, FP32X wrappers, dispatch branches
+  and fallbacks. Avoiding `P64Real` or `double` alone is not sufficient.
+- Ordinary bounded integer arithmetic, exact multiword integer carrier ticks,
+  precomputed data, FP32 expansions and compensated FP32 are permitted when
+  they implement the accepted domain contract rather than emulate binary64.
+  Host tooling and independent test-only FP64/emulation references may remain,
+  but must not be included in the production shader package.
+- Follow the selected frozen candidates; do not reopen the Stage 4 priority
+  search. If a candidate cannot cover a supported real-preset/UI case, or
+  requires substantial redesign, document the concrete case and request a
+  user decision before deviating. Do not silently drop behavior, use an
+  emulation fallback, or justify one with hypothetical inputs.
 - Timing profile 0 and manual values finer than the UI step are out of scope.
-  Preserve supported behavior and diagnostics; do not silently clamp or
-  manufacture successful results.
-- Keep one-off techniques local when sharing adds no value. Explain their
-  precision mechanism and bounds in code, including the modular initial-phase
-  path and any local Famicom carrier-phase calculation.
-- The exact signatures below are the intended public surface. Internal limb
-  representations are private implementation details, not a new binary64 type.
-  Do not add a generic FP64 arithmetic API.
-- Every global type and function needs hover documentation: fields or
-  parameters, returns, supported domain, rounding, overflow/subnormal and
-  contraction assumptions. `bool` functions return false outside their domain;
-  output arguments are usable only on true. Callers must check failure.
+  Preserve actual presets, valid UI values, reachable runtime states,
+  diagnostics and defined invalid-input behavior; do not quantize input just
+  to enforce the evaluation boundary. Famicom has no shipped preset: its
+  defined evaluation domain is SFC modes 1-4 and integer UI offsets.
 
-## API surface
+## Milestone 1: establish the caller inventory
 
-Implement under `shaders/include/`; put dependencies before guards. The
-candidate domains below are not certified; preserve narrower existing checks.
+1. Trace deskew, clamp, Famicom and presentation through direct and
+   transitive source, generated code, timing sends, texture consumers and
+   packaged shaders. Record supported domains, failure propagation and tests.
+2. Audit P64 includes and `fp32x-scaling.inc` for existing emulation; the
+   absence of direct P64 registrations is not evidence that it is absent.
+   Record the test/reference dependencies before replacing helpers.
 
-### `fp32x-expansion.inc`
+**Exit:** each replacement has identified production callers, bounds and
+independent tests; uncovered supported cases are escalated, not worked around.
 
-```glsl
-struct FP32X_Expansion { float hi; float lo; };
-FP32X_Expansion fp32x_two_sum(float a, float b);
-FP32X_Expansion fp32x_two_product(float a, float b);
-```
+## Milestone 2: integrate deskew
 
-`hi` is the rounded FP32 result; `lo` is its residual. Extract two-sum from
-`sampling_split_sum` and use `fma(a, b, -hi)` for product residuals. Specify
-exactness only for finite inputs with representable rounded result and residual,
-round-to-nearest behavior, and the required subnormal support. Preserve
-`precise` ordering and explicit `fma`; do not assume backends preserve either
-without validation. These are preconditioned helpers, not checked entry points.
+Integrate the test-only [priority-2 bounded-offset candidate](PSEUDO64_STAGE4_LENGTH_DESKEW.md#post-handoff-bounded-offset-candidate)
+through `contract_hsync_sample_offset` and its RGB/YBR display and YCC
+frame callers. Retain the Kaiser FIR. Handle zero, field edges, exceptional
+and alternating lines, debug bypass, malformed states and timing transport.
+Propagate failures explicitly; do not return a success-shaped zero.
 
-### `fp32x-scaling.inc`
+Compare production sampling with the same sampler using an independent
+binary64/rational deskew reference. Additional fraction error must be at most
+`2^-20` input samples; tap origins, nearest selections, field bounds,
+validity and bypass must match exactly. Cover real SD presets and fitting VGA
+UI rates, texture taps and filtered output. Preserve the separate `2^-24`
+SD-bandlimit and VGA display fraction allowances; deskew does not replace them.
 
-```glsl
-bool fp32x_ceil_product(float integer_factor, float value, out float result);
-bool fp32x_ceil_scaled(float clocks, float width, float nominal, out float result);
-bool fp32x_scaled_residual_rn64(
-    uint clocks, float width, uint nominal, uint stored, out float result);
-bool fp32x_ceil_sum_scaled_rn64(
-    uint clocks, float width, uint nominal, float endpoint, out uint result);
-```
+**Exit:** production-caller GPU regressions pass these conditions and supported
+bounds and diagnostics are established. The existing RN64 limb residual is
+neither an oracle nor an acceptable production fallback.
 
-- Extract `ceil_product` and `ceil_scaled` from the uniform and scaled
-  boundary calculations in `raster-mapping.inc`. Preserve their checks,
-  correction limits and exact integer decisions. `ceil_scaled` computes the
-  mathematical ratio ceiling, not separately rounded binary64 arithmetic.
-- `R(x)` denotes binary64 round-to-nearest-even. The `rn64` suffix requires
-  rounding after *each* indicated operation; convert the result to FP32 where
-  applicable. Do not use native `double` or the P64 API in the implementation.
-- `scaled_residual_rn64` returns `float(R(R(R(clocks*width)/nominal)-stored))`.
-  Adapt [experiment_deskew](../../tests/experiments/shadercases/integration/pseudo64-deskew.inc); require its stored boundary and
-  representability checks, including `stored == ceil(physical start)`.
-- `ceil_sum_scaled_rn64` returns the ceiling of
-  `R(R(R(clocks*width)/nominal)+R(R(endpoint*width)/nominal))`.
-  Adapt [experiment_clamp_offset and experiment_clamp_add](../../tests/experiments/shadercases/integration/pseudo64-clamp.inc); intersection
-  with the line range remains the clamp caller's responsibility.
-- For these bounded limb candidates, width is in `[1, 2^31]`, clock starts,
-  nominal clocks and final boundaries are below `2^24`, and nominal is
-  positive. Clamp endpoints are zero or in `[2^-20, 2^24)`; retain all other
-  candidate checks and do not assume these limits cover all real callers.
-  Report supported cases outside them instead of inventing a fallback.
+## Milestone 3: integrate clamp
 
-### `fp32x-sampling.inc`
+Implement the provisional [priority-0 FP32 candidate](PSEUDO64_STAGE4_STORAGE_CLAMP.md#frozen-clamp-disposition)
+in the shared clamp path. Preserve field/line intersections, bypass, valid
+windows and diagnostics. AGC remains a consumer, but is out of scope for
+choosing or evaluating the clamp disposition.
 
-```glsl
-struct FP32X_SamplePosition {
-    int floor_index;
-    float fraction;
-    float nearest_index;
-};
-bool fp32x_sample_position(
-    float index, float shift, float input_width, float output_width,
-    out FP32X_SamplePosition result);
-```
+Use an independent physical safety oracle on real preset/UI states. Every
+averaging tap must be in the appropriate non-sync blanking region, outside
+active video and border; valid supported cases must not produce empty
+windows. Check normal and vertical-sync regions, current and previous lines,
+alternating/exceptional lines, shortened windows and data-length bounds.
+Exercise actual sampled textures and timing-send input. FP64 endpoints may
+differ; use them to characterize differences, not as the acceptance target.
 
-Move the shared compensated mapping from `sampling-split.inc`, including its
-index, shift, width and estimated-origin bounds. Keep field-bound checks and
-fixed 1:1/2:1 shortcuts in their domain callers. Preserve exact tap origins,
-nearest indices and validity; only SD bandlimit and unequal-width VGA display
-fractions have the existing `2^-24` input-sample tolerance.
+**Exit:** production-path GPU tests establish porch safety and the required
+window/diagnostic behavior. Replace obsolete exact-endpoint assertions with
+contract tests without dropping in-scope coverage.
 
-## Ordered rollout
+## Milestone 4: integrate Famicom integer phase and gate
 
-1. **Map:** Add `FP32X_CANDIDATE` and the relevant function/file names to each
-   remaining barrier row in the Stage 4 map. This label is a proposed
-   implementation, not a certification or a P64 registration.
-2. **Extract:** Add the expansion and scaling helpers; migrate uniform and
-   nonuniform raster numeric boundaries together. Move compensated sampling
-   and update display and bandlimit callers together. Preserve current code
-   ordering, checks, behavior and interfaces outside the intended extraction.
-   Remove `sampling-split.inc` only after all references are migrated.
-3. **Deskew then clamp:** Adapt the existing bounded limb candidates into the
-   `rn64` operations. Change all affected RGB/YCC and clamp/AGC callers;
-   preserve residual rounding, window intersections and failure handling.
-   Exercise real scalar widths, raster boundaries and representative taps.
-4. **Presentation:** Use the mapped direct-FP32 candidate where applicable;
-   use the mapped bounded fitting candidate where required. Update
-   `scripts/generate_timing_profiles.py` and the IDE declarations in
-   `timing-presentation.inc` together. Replace the FP64 fallback scan and
-   remove the line-range helper only if it has no remaining callers.
-5. **Famicom:** Adapt the mapped bounded carrier-phase candidate to consume
-   the current initial phase. Keep its one-off logic local unless an existing
-   FP32X primitive truly applies. Preserve PAL, monochrome and phase-gate
-   decisions and the documented contraction semantics.
-6. **Handoff:** Update the Stage 4 map, implementation status and outstanding
-   metrics after each slice. Keep independent FP64/rational reference fixtures;
-   do not delete P64 reference code as part of this rollout.
+Integrate the [accepted integer candidate](PSEUDO64_STAGE4_FIELD_PHASE.md#accepted-integer-famicom-gate)
+in `famicom-special`, replacing the local binary64-emulating phase path.
+Its target is exact rational phase and discrete waveform decisions for SFC
+modes 1-4 and integer UI offsets, not legacy FP64 bits or gate equivalence.
+Keep supported PAL inversion, forced PAL, monochrome and field selection.
 
-## Focused validation and exit
+The test-only probe passed 702,720 records against an independent JSON-derived
+rational oracle, including all 360 phase degrees and 1,536 color/emphasis/gate
+combinations. It does not exercise the complete production shader. Carry
+its modulo-period and 30-degree gate semantics into the actual raster and
+texture path; validate vertex/fragment transport, active boundaries, field
+parity, large frame counts and rendered waveform against the oracle.
 
-- Per slice, run the existing focused Vulkan consumer tests for the changed
-  raster, sampler, deskew, clamp, presentation or Famicom path, plus focused
-  boundary/failure tests for newly introduced helpers. Use independent
-  references, not an FP32X implementation compared with itself.
-- On Windows, set `VULKAN_SDK`, add its `Bin` to `PATH`, set
-  `SCANLINE_VULKAN_TESTS=1` and `PYTHONPATH=tests`. For example, run
-  `python -m unittest -v test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_clamp_windows`.
-  Other focused methods include `test_profile_geometry_drives_physical_deskew`,
-  `test_all_preset_automatic_presentation_fitting` and
-  `test_famicom_profile_phase_and_gates`.
-- Run `python build.py --lint-shaders --strict-structure`; run
-  `python scripts\lint_py.py` and generator tests if Python changes. Verify
-  changed production and generated shader paths contain no native FP64.
-- Implementation completes when all four mapped barriers are migrated, focused
-  regressions pass, source and generated native-FP64 inventories are zero,
-  and unsupported real cases are resolved. Report unresolved cases as blockers;
-  failures and timeouts are not passes.
-- Track full preset rendering, representative performance and stable/nightly
-  Vulkan and Windows D3D12 compilation/numerics as subsequent certification;
-  the [acceptance criteria](PSEUDO64_ACCEPTANCE.md) remain authoritative.
+**Exit:** production-path GPU and texture/render tests pass for the defined
+domain, and the old Famicom FP64-emulating helpers have no runtime callers.
 
-## Progress report and conclusion
+### Famicom carrier correction
 
-### Implemented progress
+The current limb implementation's PAL selector was corrected to recognize
+the SFC `(5, 24)` ratio. This fix and earlier isolated compiler observations
+are recorded in the [field-phase evidence](PSEUDO64_STAGE4_FIELD_PHASE.md#migration-checkpoint);
+they are not certification of the replacement.
 
-- Added the reusable FP32X API surface:
-  [fp32x-expansion.inc](../../shaders/include/fp32x-expansion.inc),
-  [fp32x-scaling.inc](../../shaders/include/fp32x-scaling.inc), and
-  [fp32x-sampling.inc](../../shaders/include/fp32x-sampling.inc).
-- Extracted uniform raster boundaries and nonuniform scaled raster boundaries
-  into `fp32x_ceil_product` and `fp32x_ceil_scaled`.
-- Migrated compensated display and bandlimit sampling to
-  `fp32x_sample_position`, and removed `sampling-split.inc` after all
-  production references were migrated.
-- Migrated H-sync deskew and clamp-window arithmetic to
-  `fp32x_scaled_residual_rn64` and `fp32x_ceil_sum_scaled_rn64`.
-- Updated presentation fitting and the timing-profile generator and IDE
-  declarations to binary32 width interfaces without native FP64.
-- Migrated Famicom carrier/phase forwarding and local phase composition away
-  from native FP64. P64 reference code remains available for independent
-  comparisons.
-- Updated the Stage 4 map to identify each migrated barrier as an
-  `FP32X_CANDIDATE` with implementation status distinct from certification.
+## Milestone 5: validate presentation and dependent contracts
 
-### Findings
+Validate generated presentation fitting, its fallback scan and IDE
+declarations with actual RGB/YCC callers, fields, descriptors, fit
+thresholds and invalid inputs. Verify timing-send producers/readers,
+version-1015 payloads, mixed/malformed records and the PC Engine send
+pipeline. Preserve other established sampling, raster, storage and phase
+contracts and their explicit tolerances.
 
-- The production extraction is structurally complete: the four mapped native
-  FP64 barriers now have FP32X or local bounded-integer implementations.
-- Strict shader lint passed for 209 shader files, and the repository build
-  completed with generated presets and shaders.
-- Python lint passed, and the repository `.venv` unittest discovery passed 221
-  tests. GPU-dependent Vulkan tests were skipped because
-  `SCANLINE_VULKAN_TESTS=1` was not enabled.
-- Independent CPU tests should not be treated as GPU numerical certification.
-  Backend contraction, `precise` behavior and exact gate decisions still need
-  stable/nightly Vulkan and Windows D3D12 verification.
-- The implementation is not certified against arbitrary callers or widths.
-  The existing narrower supported domains, stored-boundary checks and caller
-  failure paths remain important; unsupported inputs must continue to return
-  false or NaN/invalid state rather than an invented approximation.
+Retain `fp32x_ceil_product`, `fp32x_ceil_scaled`, expansions and compensated
+sampling while their source or generated callers need them. `ceil_scaled`
+computes a mathematical ratio ceiling, not separately rounded FP64; do not
+remove it merely because RN64 emulation is prohibited.
 
-### Suggested followup
+**Exit:** relevant focused GPU, generator and caller tests pass, including
+exact threshold and invalid-input decisions, without regressing existing
+consumer contracts.
 
-1. Enable focused Vulkan consumer tests for raster, sampler, deskew, clamp,
-   presentation and Famicom paths, and require independent FP64/rational
-   references for their expected values.
-2. Add direct CPU or shader boundary tests for every public FP32X helper,
-   including overflow, subnormal, NaN/infinity, ties-to-even and
-   out-of-domain output behavior.
-3. Audit all real preset/UI widths and endpoints against the documented
-   supported ranges. Resolve or explicitly disposition any caller outside
-   those ranges before promotion.
-4. Compile and render representative Famicom, clamp/AGC, RGB/YCC and VGA/SD
-   presets on stable/nightly Vulkan and Windows D3D12. Inspect phase-gate,
-   deskew, tap-nearest and window-intersection decisions, not only pass/fail
-   compilation.
-5. Record representative performance and full-preset rendering results in the
-   Stage 4 map. Promote individual barriers only after those results satisfy
-   the acceptance criteria.
+## Milestone 6: remove emulation and prevent packaging
 
-This plan has completed implementation, but should remain **certification
-pending** until focused GPU equivalence, real-domain coverage and cross-backend
-validation are reported.
+After replacing their last callers, remove the deskew/clamp RN64 helpers and
+Famicom-only emulation primitives; specifically reassess
+`fp32x_scaled_residual_rn64` and `fp32x_ceil_sum_scaled_rn64`. Trace their
+shared limb primitives and Famicom callers before removing those dependencies.
+Preserve independent FP64 oracles and P64 references in test/host scope.
+Relocate them or change the build copy rules so emulation modules and
+generated emulation are absent from the production package, including unused
+packaged includes.
+
+Audit source, generated output, direct and transitive imports and the actual
+built package for native FP64 and emulation, including renamed equivalents.
+Update lint/tests to catch identifiable reintroductions and verify packaging;
+the existing P64-name/registration check cannot prove semantic absence. A
+manual semantic audit remains required; no naming convention is an exemption.
+
+**Exit:** no production or packaged FP64 emulation or native FP64 remains;
+test/host references still work, legitimate integer and FP32 callers remain
+intact, and enforcement plus the semantic audit are documented.
+
+## Milestone 7: final validation and handoff
+
+Run focused independent GPU regressions for every changed family, full
+relevant test discovery (`python -m unittest discover -s tests -p "test_*.py" -v`),
+`python scripts\lint_py.py`, and
+`python build.py --lint-shaders --strict-structure`. Test generated code and
+the resulting package, not only shader source. Record reference hardware,
+coverage, bounds and observed maxima; skipped tests are not passes.
+For Vulkan tests on Windows, configure the Vulkan SDK and its `Bin` on `PATH`,
+and set `SCANLINE_VULKAN_TESTS=1` and `PYTHONPATH=tests`. The existing
+`test_preset_bounded_offset_deskew_sampling` and
+`test_all_preset_automatic_presentation_fitting` are starting points, not
+substitutes for the production-path coverage specified above.
+
+Compile affected shader families **and representative complete presets**
+on each of stable Vulkan, stable Windows D3D12, nightly Vulkan and nightly
+Windows D3D12. Compile the packaged Famicom shader separately because no
+current preset uses it. Record exact targets and outcomes; failures and
+timeouts are not passes, and isolated compilation is not full-preset success.
+The Step 2 compilation exit requires all four full-preset targets to pass.
+GPU numerical testing and full rendered-output/performance acceptance remain
+separate from compilation.
+
+**Exit:** all milestone exits and the four-target gate pass; update the
+frozen map with actual implementations, evidence and remaining certification.
+If blocked, report the concrete supported case, failed command or backend
+and its outcome; do not declare completion.

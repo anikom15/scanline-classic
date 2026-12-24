@@ -4,10 +4,12 @@ Part of the [evaluation plan](PSEUDO64_EVALUATION_PLAN.md).
 
 ## Evaluation exit criteria
 
-Stage 4 finalized as a conditional handoff with its remaining mapping,
-priority and acceptance obligations planned for post-migration follow-up.
+Stage 4 is **frozen as a conditional handoff** as of 2026-12-23, with its
+remaining mapping, priority and acceptance obligations planned for
+post-migration follow-up.
 Work on a gap may be pulled into migration when it prevents a
-behavior-preserving replacement.
+behavior-preserving replacement. Subsequent documentation updates record
+actual implementation changes and certification, not a new Stage 4 evaluation.
 The [Pseudo64 API implementation plan](PSEUDO64_API_IMPLEMENTATION_PLAN.md)
 is being implemented; see its migration progress and remaining metrics for the
 current status. Stages 5 and 6 remain post-migration work. This sequencing does
@@ -23,9 +25,10 @@ operations and evidence gaps, and do not relabel untested work as acceptable.
    bounds, representation, valid fallback behavior, and whether it is covered
    by a candidate, proven unnecessary, or still unresolved. Declarations and
    unused helpers are distinguished from reachable operations.
-2. **Numerical acceptance.** For each proposed bounded candidate, independently
-   derive expected results and exercise real FP64 procedures on Vulkan at
-   normal, endpoint and adversarial rounding inputs in scope. Within its stated
+2. **Numerical acceptance.** Except for the Famicom contract below, for each
+   proposed bounded candidate independently derive expected results and
+   exercise real FP64 procedures on Vulkan at normal, endpoint and adversarial
+   rounding inputs in scope. Within its stated
    supported domain, require zero differences in discrete indices, ranges,
    validity and fallback decisions, and exact width reconstruction where the
    transport promises it. For other non-phase binary32 operation results,
@@ -37,10 +40,29 @@ operations and evidence gaps, and do not relabel untested work as acceptable.
    case counts, seeds and counterexamples.
    The SD bandlimit and VGA display filtering fractions are exceptions: for
    their shipped unequal-width domains, an absolute error of at most `2^-24`
-   input samples is permitted. Tap origins, nearest selections, field bounds,
-   bypass sampling and validity remain exact. This exception does not apply
-   to other binary32 operations, and rendered filter output still requires
-   separate acceptance.
+   input samples is permitted. For H-sync deskew, comparing the same display
+   sampler with the candidate and binary64-reference deskew offsets, an
+   additional fraction error of at most `2^-20` input samples is permitted.
+   For these sampling exceptions, tap origins, nearest selections, field
+   bounds, bypass sampling and validity remain exact. Rendered filter output
+   still requires separate acceptance.
+
+   Clamp porch averaging has a separate safety-based exception: its window
+   endpoints and chosen samples need not match the binary64 reference exactly,
+   provided the samples remain in the appropriate non-sync blanking region,
+   outside active video and border. Preserve nonempty valid windows, field and
+   texture bounds, bypass behavior and diagnostic handling. The normal-line
+   and vertical-sync regions differ because the generated sync pulse reverses
+   there; see the [clamp disposition](PSEUDO64_STAGE4_STORAGE_CLAMP.md#frozen-clamp-disposition).
+   The observed one-sample boundary difference is evidence, not an approved
+   universal error bound. AGC is outside this clamp disposition. None of
+   these exceptions relaxes requirements for unrelated operations.
+
+   For `famicom-special`, the integer-degree candidate is accepted against
+   exact rational phase and discrete waveform decisions for SFC modes 1-4
+   and supported UI steps. Legacy FP64 bits or gate decisions are not its
+   acceptance target. Production integration, rendering and compatibility
+   are still open; see the [evidence](PSEUDO64_STAGE4_FIELD_PHASE.md#accepted-integer-famicom-gate).
 3. **Transport and domains.** Cover profile and legacy inputs, supported scans
    and fields, RGBA32F send/read, and each required consumer; document exact
    bounds, unsupported inputs, subnormal policy, and zero/fallback semantics.

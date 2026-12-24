@@ -10,6 +10,15 @@
 layout(local_size_x = 1) in;
 layout(set = 0, binding = 0, std430) buffer Results { uint words[]; } results;
 
+float reference_famicom_phase_cycles(float sample_index, double carrier_per_clock,
+    float initial_phase, float line, float pal_mode)
+{
+    float offset = mix(FAMICOM_PHASE_OFFSET_CYCLES_NTSC, FAMICOM_PHASE_OFFSET_CYCLES_PAL, pal_mode);
+    double phase = fract(double(sample_index) * carrier_per_clock + double(initial_phase) + double(offset));
+    float pal_sign = 1.0 - 2.0 * floor(mod(line, 2.0)) * pal_mode;
+    return fract(float(phase) * pal_sign);
+}
+
 void main()
 {
     uint base = gl_GlobalInvocationID.x * 11u;
@@ -25,8 +34,8 @@ void main()
     dvec2 ratio = reference_profile_pixel_ratio(mode);
     double carrier = double(float(ratio.y)) / double(float(ratio.x));
     float pal = signal_pal(mode, height, frame, field, 0.0);
-    float original = famicom_phase_cycles(sample_index, carrier, initial, line, pal);
-    float narrow = famicom_phase_cycles(sample_index, double(float(carrier)), initial, line, pal);
+    float original = reference_famicom_phase_cycles(sample_index, carrier, initial, line, pal);
+    float narrow = reference_famicom_phase_cycles(sample_index, double(float(carrier)), initial, line, pal);
     results.words[base + 7u] = uint(experiment_famicom_phase_index(narrow));
     results.words[base + 10u] = uint(experiment_famicom_phase_index(original));
 }

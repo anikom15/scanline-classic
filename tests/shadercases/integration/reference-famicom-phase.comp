@@ -25,10 +25,9 @@ void main()
     float initial = reference_contract_initial_subcarrier_phase_frac(
         mode, height, frame, field, offset + timing_profile_initial_phase(mode, 0.0), vec3(-1.0));
     dvec2 ratio = reference_profile_pixel_ratio(mode);
-    vec2 operands = vec2(float(ratio.y), float(ratio.x));
-    double carrier = double(operands.x) / double(operands.y);
+    uvec2 carrier_operands = uvec2(uint(ratio.y), uint(ratio.x));
     float pal = signal_pal(mode, height, frame, field, debug_pal);
-    float phase = famicom_phase_cycles(sample_index, carrier, initial, line, pal);
+    float phase = famicom_phase_cycles(sample_index, carrier_operands, initial, line, pal);
     results.words[base + 8u] = floatBitsToUint(initial);
     results.words[base + 9u] = floatBitsToUint(phase);
     results.words[base + 10u] = uint(experiment_famicom_phase_index(phase));

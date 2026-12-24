@@ -5,34 +5,41 @@ The full evaluation is **not complete**. The
 acceptance and the final feasibility decision separately. A proposed map
 entry is not an accepted production replacement.
 
+This report preserves historical findings and priority labels. Its former
+bounded and general software-FP64 proposals are prohibited in production.
+The [current handoff](FP32X_API_IMPLEMENTATION_PLAN.md) supersedes them,
+and the [accepted integer Famicom candidate](PSEUDO64_STAGE4_FIELD_PHASE.md#accepted-integer-famicom-gate)
+is test-only until integrated and certified.
+
 ## Final Stage 4 disposition
 
-Stage 4 is ready to finalize as a **conditional handoff**. Remaining mapping,
-priority and acceptance obligations are planned for post-migration follow-up;
-they are not resolved or certified by this decision. If one prevents a
-behavior-preserving production replacement, it may be pulled into the
-corresponding migration work:
+Stage 4 is **frozen as a conditional handoff** as of 2026-12-23. Remaining
+mapping, priority and acceptance obligations are planned for post-migration
+follow-up; they are not resolved or certified by this decision. Subsequent
+documentation changes record actual implementation and certification, not a
+new Stage 4 evaluation. If a real-preset-backed issue prevents a selected
+production replacement, report it before deviating from the frozen map:
 
 - Some operation-map entries have bounded or forwarding proposals without
   evidence for their complete required domains; labels alone do not close them.
 - Selected bounded candidates remain **Viable candidate** entries with separate
   **Not certified** or **Deferred** obligations where their real-caller
-  domain or acceptance evidence is incomplete. A fallback is needed only
-  for required inputs not covered by the chosen candidate.
+  domain or acceptance evidence is incomplete. Uncovered supported inputs
+  require a concrete blocker report and user decision, not an FP64-emulation
+  fallback.
 - The **Not certified** and **Deferred** counts overlap and do not capture all
   inherited or unmarked obligations.
 - Stage 5 compatibility and numerical-assumption work and Stage 6 performance
   and final feasibility work are also deferred until after migration.
 
 The [Pseudo64 API implementation plan](PSEUDO64_API_IMPLEMENTATION_PLAN.md)
-is finalized. The next step is to implement it and migrate. Mapped proposals
-are implementation handoffs, not accepted production replacements; the
-full-evaluation recommendation remains conditional.
+is in progress; continue the mapped migration and its validation. Mapped
+proposals are implementation handoffs, not accepted production replacements;
+the full-evaluation recommendation remains conditional.
 
 ## Finalized API and implementation plan
 
-The finalized plan assigns source modules, public symbols, the lint-enforced
-per-file registration catalog, and an ordered migration sequence. It
+The current plan defines the no-emulation policy and ordered migration sequence. It
 consolidates the provisional [width and profile](PSEUDO64_STAGE4_API.md),
 [phase](PSEUDO64_STAGE4_PHASE_API.md), and
 [raster and consumer](PSEUDO64_STAGE4_CONSUMER_API.md) contracts with the
@@ -61,6 +68,24 @@ compiler probes do not demonstrate D3D12 numerical equivalence.
 These are the conditional-handoff snapshot, not current implementation
 metrics. Consult the [implementation plan](PSEUDO64_API_IMPLEMENTATION_PLAN.md#migration-progress)
 and current map for progress since that snapshot.
+
+The 2026-12-23 migration snapshot recorded 24 native-FP64 source markers on
+12 lines in four shader files and 839 generated markers on 283 presentation
+lines. A subsequent extraction removed native FP64 declarations and
+operations from the production and generated runtime paths, but deskew,
+clamp and Famicom still use unaccepted FP64-emulation limbs. The current
+[implementation handoff](FP32X_API_IMPLEMENTATION_PLAN.md) controls their
+replacement and packaging cleanup.
+
+Earlier isolated raster and filter probes and the PC Engine send preset
+passed some Vulkan targets; D3D12 probes also reported timeouts or missing
+HLSL tables. A later nightly D3D12 full-preset probe failed in
+`phase_receiver_quarters` due to an uninitialized output. These historical
+results are not the required final four-target compilation matrix. Detailed
+arithmetic, input domains and earlier checkpoints remain in the linked
+[raster](PSEUDO64_STAGE4_RASTER.md), [storage](PSEUDO64_STAGE4_STORAGE_CLAMP.md),
+[sampling](PSEUDO64_STAGE4_SAMPLING.md) and
+[field-phase](PSEUDO64_STAGE4_FIELD_PHASE.md) studies.
 
 | Track | Current status | Post-migration follow-up |
 | --- | --- | --- |
@@ -166,7 +191,7 @@ and generated field-clock lookups, declarations and field-rate forwarding
 | Width production and transport | Establish the required semantics and information at each interface; audit valid fallback coverage and remaining **Deferred**/**Not certified** representatives. | [Width consumers](PSEUDO64_STAGE4_WIDTH_CONSUMERS.md), [stage 2](PSEUDO64_STAGE2_REPORT.md), [stage 3](PSEUDO64_STAGE3_REPORT.md) |
 | Raster, storage and clamp | Validate fallback domains and exceptional behavior beyond sampled bounded candidates. | [Raster](PSEUDO64_STAGE4_RASTER.md), [storage and clamp](PSEUDO64_STAGE4_STORAGE_CLAMP.md) |
 | Sampling, deskew and fitting | Validate full-domain behavior and filter output beyond the mapped bounded candidates. | [Sampling and deskew](PSEUDO64_STAGE4_SAMPLING.md), [presentation](PSEUDO64_STAGE4_PRESENTATION_COMPILATION.md) |
-| Field rate, phase and gates | Resolve contraction and exact gate semantics; validate general fallback and receiver overrides. | [Field and phase](PSEUDO64_STAGE4_FIELD_PHASE.md), [stage 1](PSEUDO64_STAGE1_REPORT.md) |
+| Field rate, phase and gates | Validate current initial-phase receiver behavior and integrate the accepted rational Famicom gate; no software-FP64 fallback. | [Field and phase](PSEUDO64_STAGE4_FIELD_PHASE.md), [stage 1](PSEUDO64_STAGE1_REPORT.md) |
 | Declarations, forwarding and callers | Audit all occurrences, implicit operations and generated signatures against real consumers; do not require a single representation for every method. | [Code-change map and crosswalk](PSEUDO64_STAGE4_MAPPING.md) |
 
 When this work resumes, identify the mapping decision or acceptance criterion

@@ -38,7 +38,7 @@ def waveform_source(candidate, physical_source=False):
 
     carrier = ""
     if candidate:
-        definitions = definitions.split("float famicom_phase_cycles(", 1)[0]
+        definitions = definitions.split("uvec2 famicom_float64(float value)", 1)[0]
         raster_pattern = (
             r"    vec2 raster = raster_pixel_position\([\s\S]*?"
             r"if \(!famicom_raster_active\([\s\S]*?\)\) \{"
@@ -48,7 +48,7 @@ def waveform_source(candidate, physical_source=False):
             body)
         if count != 1:
             raise ValueError(f"Unexpected Famicom raster block count: {count}")
-        first = "    double CarrierPerClock = double(CarrierPerClockOperands.x) / double(CarrierPerClockOperands.y);"
+        first = "    if (CarrierPerClockOperands.x == 0u) {"
         last = "    int phase_index = int(mod(floor(12.0 * phase_cycles + 1e-4), 12.0));"
         if body.count(first) != 1 or body.count(last) != 1:
             raise ValueError("Unexpected Famicom carrier or phase-index expression")

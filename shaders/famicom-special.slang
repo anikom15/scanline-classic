@@ -410,7 +410,7 @@ uvec2 famicom_scale_limb(uvec2 carrier, uint sample_index)
 float famicom_phase_cycles(float sample_index, uvec2 carrier_operands,
     float initial_phase, float line, float pal_mode)
 {
-    uvec2 carrier = carrier_operands.y == 12u
+    uvec2 carrier = carrier_operands.y == 24u
         ? uvec2(0xaaaaaaabu, 0x3fcaaaaau)
         : uvec2(0x55555555u, 0x3fc55555u);
     uvec2 value = famicom_scale_limb(carrier, uint(sample_index));

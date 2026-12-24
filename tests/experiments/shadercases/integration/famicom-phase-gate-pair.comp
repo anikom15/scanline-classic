@@ -2,6 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 #include "timing-profiles.inc"
 #include "timing-profile-data.inc"
+#include "fp32x-scaling.inc"
 #include "famicom-phase-test.inc"
 
 layout(local_size_x = 1) in;
@@ -17,7 +18,7 @@ void main()
     float reference_initial = uintBitsToFloat(results.words[base + 4u]);
     float candidate_initial = uintBitsToFloat(results.words[base + 5u]);
     uvec4 ratio = timing_profile_pixel_ratio_components(mode);
-    double carrier = double(float(ratio.z)) / double(float(ratio.y));
+    uvec2 carrier = uvec2(ratio.z, ratio.y);
     float reference = famicom_phase_cycles(sample_index, carrier, reference_initial, line, pal);
     float candidate = famicom_phase_cycles(sample_index, carrier, candidate_initial, line, pal);
     results.words[base + 6u] = floatBitsToUint(reference);

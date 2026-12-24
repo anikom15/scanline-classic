@@ -1,5 +1,12 @@
 # Pseudo-FP64 Evaluation Plan
 
+This document preserves the evaluation's historical questions and evidence
+requirements. Stage 4 is frozen. The
+[current implementation handoff](FP32X_API_IMPLEMENTATION_PLAN.md) prohibits
+bounded and general FP64 emulation in production and records the accepted
+integer Famicom phase/gate contract. Historical binary64-equivalence
+proposals below do not override those decisions.
+
 ## Objective
 
 Determine whether shader-side 32-bit arithmetic can replace the FP64 operations
@@ -81,8 +88,9 @@ device, required capabilities or reference result is unavailable.
 4. **Other consumers.** Inventory remaining reachable FP64 operations and
    their ranges. Cover division, rounding, comparisons, sampling and
    precomputation with independent oracles and adversarial boundary cases.
-   Decide per operation whether float expansions, integer limbs, or another
-   bounded representation provides acceptable behavior.
+   The historical investigation considered float expansions, integer limbs
+   and other bounded representations. Production now follows the frozen
+   selected contracts without FP64 emulation.
 5. **Compatibility and numerical assumptions (post-migration).** For each candidate, verify
    SPIR-V has no FP64, then compile a single-shader RetroArch probe on nightly
    and stable Vulkan and Windows D3D12 as relevant. Inspect logs for the
@@ -104,10 +112,10 @@ See [evaluation acceptance](PSEUDO64_ACCEPTANCE.md) for the conditional handoff 
 
 ## Stage 2: double-free width production
 
-Prototype and test working/output widths and three-component width transport
-against the real FP64 production sequence. The candidate must use profile
-data and sample-rate inputs on the GPU; host-provided result widths or packed
-widths are not valid case inputs. Real Vulkan execution is required.
+This historical evaluation prototyped working/output widths and
+three-component transport against the former FP64 sequence using profile
+data and sample-rate inputs on the GPU. Scalar rate-adjusted widths now
+supersede that transport; see the [current contract](PSEUDO64_API_IMPLEMENTATION_PLAN.md#width-and-rate-contract).
 
 Detailed implementation, arithmetic bounds, live GPU findings, failures and
 remaining stage 2 work are recorded in
@@ -127,10 +135,10 @@ work are recorded in
 ## Stage 4 implementation: other consumers
 
 The [stage 4 report](PSEUDO64_STAGE4_REPORT.md) records the conditional
-handoff, remaining decisions and supporting evidence. Preserve separate
-operation rounding and discrete decisions, and do not infer full production-pass
-coverage from sampled or synthetic inputs. Discrete gate semantics and
-compatibility remain acceptance obligations after migration.
+handoff, remaining decisions and supporting evidence. Preserve the accepted
+operation-specific rounding and discrete decisions, and do not infer full
+production-pass coverage from sampled or synthetic inputs. Famicom follows
+its accepted rational gate rather than legacy FP64 gate equivalence.
 
 Retain the actual status of provisional priorities, deferred methods and
 unassessed domains; do not relabel them merely to lower a count. Follow up

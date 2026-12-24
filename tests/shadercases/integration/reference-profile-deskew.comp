@@ -31,5 +31,5 @@ void main()
     results.words[base + 6u] = uint(clocks.x);
     results.words[base + 7u] = uint(samples.x);
     results.words[base + 8u] = floatBitsToUint(contract_hsync_sample_offset(
-        clocks.x, nominal, output_width, samples.x));
+        clocks.x, nominal, float(output_width), samples.x));
 }
