@@ -106,9 +106,9 @@ vec4 agc_sample(sampler2D source, vec2 source_size, vec2 pixel,
     vec4 porch;
     if (isnan(setup) || isinf(setup)
         || !clamp_reference(source, source_size, index, state, mode, original_size.x,
-            frame, horizontal_count, true, sync)
+            frame, horizontal_count, false, true, sync)
         || !clamp_reference(source, source_size, index, state, mode, original_size.x,
-            frame, horizontal_count, false, porch))
+            frame, horizontal_count, false, false, porch))
         return vec4(1.0, 0.0, 1.0, 1.0);
     float measured = sync.r - porch.r;
     if (!(measured < -EPS) || isinf(measured))

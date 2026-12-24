@@ -19,7 +19,6 @@
 #include "contract.inc"
 #include "timing-profiles.inc"
 #include "raster-mapping.inc"
-#include "p64-raster.inc"
 
 #ifndef FAMICOM_RASTER_INC
 #define FAMICOM_RASTER_INC
@@ -47,7 +46,7 @@ FamicomRaster famicom_raster_state(int mode, vec2 original_size, vec2 source_siz
         : 0.0;
     state.clock_factor = timing_profile_clock_factor(mode, original_size.x);
     state.data_length = contract_profile_storage_length(mode, original_size.y, frame_count, field_odd,
-        state.frame_width, contract_data_length(state.frame_width, frame_height));
+        state.frame_width);
     state.storage_width = contract_pixel_packed_width(state.data_length);
     state.texture_fits = contract_pixel_texture_fits(output_size, state.data_length, state.storage_width)
         && contract_pixel_texture_fits(source_size, state.data_length, state.storage_width) ? 1.0 : 0.0;
@@ -71,8 +70,7 @@ bool famicom_raster_active(vec2 raster, float source_width, float frame_width, f
 {
     float left = active_placement.x;
     if (active_placement.w > 0.5) {
-        float line_width = p64_raster_line_range(
-            p64_width_from_f32(frame_width), pattern, exceptions, raster.y).y;
+        float line_width = raster_pixel_line_range(frame_width, pattern, exceptions, raster.y).y;
         left = timing_profile_active_left(mode, line_width, source_width, clock_factor, left);
     }
     int factor = max(int(floor(clock_factor + 0.5)), 1);

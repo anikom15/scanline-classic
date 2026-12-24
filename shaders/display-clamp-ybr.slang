@@ -79,5 +79,5 @@ void main()
     horizontal_count = clamp(floor(config.CLAMP_YBR_HORIZONTAL_SAMPLES + 0.5), 1.0, 32.0);
 #endif
     FragColor = clamp_chroma_sample(Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
-        state, mode, vec2(0.0), config.FrameCount, bypass, horizontal_count);
+        state, mode, vec2(0.0), config.FrameCount, bypass, horizontal_count, false);
 }

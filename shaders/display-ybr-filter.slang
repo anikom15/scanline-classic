@@ -96,16 +96,18 @@ void main()
         TIMING_RASTER_EXCEPTIONS[0] = timing_send_raster_exception(Timing);
         timing.exceptions.x = 0;
     }
-    P64Width input_width_p64 = timing_send_working_width_p64(Timing);
+    float input_width = timing_send_working_width(Timing);
+    float output_width_f32 = timing_send_output_width(Timing);
     vec3 geometry = timing_send_working_geometry(Timing);
     float pixel_rate = timing_send_yc_signal(Timing).y;
-    if (!p64_width_positive_finite(input_width_p64)
+    if (!(input_width > 0.0) || isinf(input_width)
         || !(timing.width > 0.0) || isinf(timing.width)
         || !(timing.height > 0.0 && timing.height < 2147483648.0)
         || !(geometry.x >= 1.0 && geometry.x < 2147483648.0)
         || !(geometry.y > 0.0) || isinf(geometry.y)
         || !(geometry.z > 0.0) || isinf(geometry.z)
-        || !(timing_send_output_width(Timing) > 0.0) || isinf(timing_send_output_width(Timing))
+        || !(output_width_f32 >= 1.0) || isinf(output_width_f32)
+        || output_width_f32 != input_width * 0.5
         || !(timing_send_output_sample_rate(Timing) > 0.0) || isinf(timing_send_output_sample_rate(Timing))
         || !(pixel_rate > 0.0) || isinf(pixel_rate)
         || timing.exceptions.x < -1 || timing.exceptions.y < 0 || timing.exceptions.y > 1
@@ -114,10 +116,6 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    P64Width output_width_p64 = p64_width_from_f32(timing_send_output_width(Timing));
-    float output_width_f32 = p64_width_to_f32(output_width_p64);
-    double input_width = frame_width_to_double(input_width_p64);
-    double output_width = frame_width_to_double(output_width_p64);
     float output_length = display_ybr_output_length(timing.height,
         timing.width, output_width_f32, timing.pattern, timing.exceptions);
     if (!(output_length >= 1.0 && output_length < 2147483648.0)) {
@@ -138,7 +136,7 @@ void main()
     }
     KaiserFilter kfilty = KaiserFilter(y_design.x, y_design.y, y_design.z, y_design.w, 1.0);
     KaiserFilter kfiltc = KaiserFilter(c_design.x, c_design.y, c_design.z, c_design.w, 1.0);
-    kfilty.Delta = float(output_width / max(input_width, 1.0lf));
+    kfilty.Delta = 0.5;
     kfiltc.Delta = kfilty.Delta;
     float ycc_bypass = 0.0;
     float filter_bypass = 0.0;
@@ -150,7 +148,7 @@ void main()
 #endif
     FragColor = display_ycc_sample(
         Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
-        kfilty, kfiltc, timing.height, geometry.x, output_length, input_width, output_width,
+        kfilty, kfiltc, timing.height, geometry.x, output_length, input_width, output_width_f32,
         vec3(1.0), vec3(0.0), timing_send_output_sample_rate(Timing) / max(pixel_rate, EPS), 0.0, timing.factor,
         geometry.y, fits, timing.width, timing.pattern, timing.exceptions, RGB_TO_Y_601, false, true,
         config.USER_MONOCHROME, ycc_bypass, filter_bypass, deskew_bypass

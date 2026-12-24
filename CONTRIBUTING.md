@@ -103,18 +103,12 @@ the build system, or tools. Tests that also check production behavior remain in
 the main test tree, even when they use experimental support. Shared harnesses
 remain in `tests/harness/`. Normal discovery includes both test trees.
 
-For the SFC PAL frame-width precision reference and CPU packing experiment, run
-`python tools/frame_width_precision_reference.py` with `g++` available. It
-reports profile-derived numerical boundaries; it does not validate GPU behavior.
-
 ### Vulkan shader execution tests
 
-The initial GPU tests execute the production frame-width transport and raster
-mapping functions in compute shaders. They compare readback with profile-derived
-expectations and demonstrate the effect of narrowing a width to binary32. The
-narrowed control is not a pseudo-FP64 implementation. These tests do not yet
-provide general Slang function extraction, texture-backed procedure coverage, or
-D3D execution.
+GPU tests execute production geometry and raster calculations, comparing
+readback with profile-derived expectations and independent references.
+Texture-backed tests exercise selected timing producers and consumers; they
+do not establish D3D numerical behavior.
 
 Install the Vulkan SDK and a C11 `gcc`, and put `gcc`, `glslangValidator`, and
 `spirv-val` on `PATH`. On Windows, set `VULKAN_SDK` to the SDK root if the
@@ -126,7 +120,7 @@ example, in PowerShell:
 ```powershell
 $env:VULKAN_SDK = 'C:\VulkanSDK\1.4.370.0' # Replace with the installed SDK.
 $env:SCANLINE_VULKAN_TESTS = '1'
-python -m unittest discover -s tests -p "test_vulkan_frame_width.py" -v
+python -m unittest discover -s tests -p "test_vulkan_pseudo64_width.py" -v
 ```
 
 The runner selects a GPU automatically only when exactly one discrete or

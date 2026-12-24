@@ -1,0 +1,30 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "timing-profile-data.inc"
+#include "timing-profiles.inc"
+#include "raster-mapping.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 10u;
+    float width = uintBitsToFloat(results.words[base]);
+    vec4 pattern = vec4(1364.0, 1368.0, 1364.0, 262.0);
+    ivec2 span = ivec2(int(results.words[base + 1u]), int(results.words[base + 2u]));
+    float line = uintBitsToFloat(results.words[base + 3u]);
+    float sample_index = uintBitsToFloat(results.words[base + 4u]);
+    vec2 range;
+    vec2 position;
+    bool range_ok = raster_working_line_range(width, pattern, span, line, range);
+    bool position_ok = raster_working_position(width, pattern, span, sample_index, position);
+    results.words[base + 5u] = uint(range_ok);
+    results.words[base + 6u] = uint(position_ok);
+    results.words[base + 7u] = range_ok ? floatBitsToUint(range.x) : 0xffffffffu;
+    results.words[base + 8u] = position_ok ? floatBitsToUint(position.x) : 0xffffffffu;
+    results.words[base + 9u] = position_ok ? floatBitsToUint(position.y) : 0xffffffffu;
+}

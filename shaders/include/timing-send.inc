@@ -16,7 +16,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #include "frameh-state.inc"
-#include "p64-width.inc"
 #include "timing-send-read.inc"
 
 #ifndef TIMING_SEND_INC
@@ -38,17 +37,6 @@ vec4 timing_send_frameh_record(FrameHState state, vec2 sync_dimensions, ivec2 ex
     if (record == 5)
         return vec4(vec2(state.exceptions), sync_dimensions);
     return vec4(vec2(exception), 0.0, 0.0);
-}
-
-// Reads the working width from timing texture record 8.
-//
-// Parameters:
-//   - `timing`: version 1015 timing texture
-//
-// Returns: the scalar working width promoted exactly to P64Width
-P64Width timing_send_working_width_p64(sampler2D timing)
-{
-    return p64_width_from_f32(timing_send_working_width(timing));
 }
 
 // The caller must first check timing_send_valid.

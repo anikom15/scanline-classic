@@ -1,0 +1,27 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profiles.inc"
+#include "timing-profile-data.inc"
+#include "famicom-phase-test.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results { uint words[]; } results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 10u;
+    int mode = int(results.words[base]);
+    float sample_index = float(results.words[base + 1u]);
+    float line = float(results.words[base + 2u]);
+    float pal = float(results.words[base + 3u]);
+    float reference_initial = uintBitsToFloat(results.words[base + 4u]);
+    float candidate_initial = uintBitsToFloat(results.words[base + 5u]);
+    uvec4 ratio = timing_profile_pixel_ratio_components(mode);
+    double carrier = double(float(ratio.z)) / double(float(ratio.y));
+    float reference = famicom_phase_cycles(sample_index, carrier, reference_initial, line, pal);
+    float candidate = famicom_phase_cycles(sample_index, carrier, candidate_initial, line, pal);
+    results.words[base + 6u] = floatBitsToUint(reference);
+    results.words[base + 7u] = floatBitsToUint(candidate);
+    results.words[base + 8u] = uint(experiment_famicom_phase_index(reference));
+    results.words[base + 9u] = uint(experiment_famicom_phase_index(candidate));
+}

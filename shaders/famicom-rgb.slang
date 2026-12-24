@@ -145,8 +145,8 @@ void main()
         FragColor = vec4(0.0);
         return;
     }
-    vec2 raster = p64_raster_position(
-        p64_width_from_f32(FrameWidth), RasterPattern, RasterExceptions, sample_index);
+    vec2 raster = raster_pixel_position(
+        FrameWidth, RasterPattern, RasterExceptions, sample_index);
     if (!famicom_raster_active(raster, config.OriginalSize.x, FrameWidth, ClockFactor, ActivePlacement,
         TimingProfileMode, RasterPattern, RasterExceptions)) {
         FragColor = texelFetch(Source, ivec2(output_pos), 0);

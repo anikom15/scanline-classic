@@ -30,7 +30,6 @@
 #define FRAMEH_STATE_DATA_ONLY
 
 #include "include/beam-render.inc"
-#include "include/display-output-width.inc"
 #include "include/timing-send.inc"
 
 #pragma parameter DEBUG_BEAM_HEADER " —— Debug Beam —— " 0.0 0.0 0.0 0.0

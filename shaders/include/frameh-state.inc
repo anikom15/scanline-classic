@@ -68,7 +68,7 @@ FrameHState frameh_legacy_state(int mode, vec2 original_size,
     state.interlaced = contract_is_interlaced(mode, original_size.y);
     state.field = contract_field_parity(mode, frame_count, field_odd);
     state.data_length = contract_profile_storage_length(mode, original_size.y, frame_count,
-        field_odd, state.width, ceil(contract_data_length(state.width, state.height)));
+        field_odd, state.width);
     state.packed_width = contract_pixel_packed_width(state.data_length);
     state.texture_fits = 1.0;
 

@@ -19,6 +19,5 @@ void main()
     results.words[base + 3u] = floatBitsToUint(round_trip);
     results.words[base + 4u] = (p64_real_is_nan(value) ? 1u : 0u)
         | (p64_real_is_inf(value) ? 2u : 0u)
-        | (p64_real_is_finite(value) ? 4u : 0u)
         | (p64_real_is_zero(value) ? 8u : 0u);
 }

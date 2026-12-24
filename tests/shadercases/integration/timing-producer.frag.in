@@ -1,0 +1,59 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profile-data.inc"
+#include "timing-profiles.inc"
+@PREFIX@
+struct Push
+@PUSH@
+};
+#include "pseudo64-profile-width.inc"
+#include "pseudo64-profile-phase.inc"
+layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
+layout(location = 0) out vec4 FragColor;
+void main()
+{
+    Push config;
+    config.OriginalSize = vec4(input_data.words[16] != 0u ? uintBitsToFloat(input_data.words[16]) : 256.0,
+        uintBitsToFloat(input_data.words[1]), 0.0, 0.0);
+    config.OutputSize = vec4(11.0, 1.0, 0.0, 0.0);
+    config.OriginalFPS = input_data.words[17] != 0u ? uintBitsToFloat(input_data.words[17]) : 59.94;
+    config.FrameCount = input_data.words[2];
+    config.TotalSubFrames = 1u;
+    config.FIELD_ODD = uintBitsToFloat(input_data.words[3]);
+    config.PHASE_ZERO = uintBitsToFloat(input_data.words[4]);
+    FrameHState vFrameH = frameh_legacy_state(int(input_data.words[0]), config.OriginalSize.xy,
+        config.FrameCount, config.FIELD_ODD);
+    ivec2 exception = vFrameH.exceptions.y > 0 ? TIMING_RASTER_EXCEPTIONS[vFrameH.exceptions.x] : ivec2(0);
+    vec4 vRasterSync = vec4(timing_profile_horizontal_sync_cycles(vFrameH.mode, 0.0),
+        timing_profile_vertical_sync_lines(vFrameH.mode, 0.0), vec2(exception));
+    vec2 vTexCoord = vec2(gl_FragCoord.x / 11.0, 0.0);
+@BODY@
+    if (record == 0 && input_data.words[9] != 0u)
+        FragColor.x = uintBitsToFloat(input_data.words[9]);
+    if (record == 7 && input_data.words[11] != 0u)
+        FragColor.x = experiment_profile_phase(vFrameH.mode, config.OriginalSize.y, config.FrameCount,
+            config.FIELD_ODD, config.PHASE_ZERO + timing_profile_initial_phase(vFrameH.mode, 0.0), vec3(-1.0));
+    if (record == 7 && input_data.words[5] != 0u)
+        FragColor = vec4(uintBitsToFloat(input_data.words[6]), uintBitsToFloat(input_data.words[7]),
+            uintBitsToFloat(input_data.words[8]), 0.0);
+    if (record == 8 && input_data.words[11] != 0u) {
+        uvec2 clock; vec3 parts;
+        experiment_profile_width(vFrameH.mode, DSP_SD_WORKING_FS / 1.0e6, 0.0, false, clock, parts);
+        FragColor.x = float(double(parts.x) + double(parts.y) + double(parts.z));
+    }
+    if (record == 8 && input_data.words[15] != 0u) {
+        float rate = uintBitsToFloat(input_data.words[15]);
+        vec3 parts;
+        if (input_data.words[11] != 0u) {
+            uvec2 clock;
+            experiment_profile_width(vFrameH.mode, rate, 0.0, false, clock, parts);
+        } else {
+            parts = vec3(contract_working_frame_width_f32(vFrameH.mode, rate), 0.0, 0.0);
+        }
+        FragColor = vec4(float(double(parts.x) + double(parts.y) + double(parts.z)),
+            max(1.0, float(double(parts.x) + double(parts.y) + double(parts.z)) * 0.5),
+            rate * 0.5e6, 0.0);
+    }
+    if (record == 9 && input_data.words[18] != 0u)
+        FragColor.z = uintBitsToFloat(input_data.words[18]);
+}

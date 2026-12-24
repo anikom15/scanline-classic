@@ -85,7 +85,7 @@ void main()
         SysYCFrame yc = sys_yc_frame(vFrameH.mode, config.OriginalSize.xy,
             config.FrameCount, config.FIELD_ODD, config.PHASE_ZERO, true);
         float pal = signal_pal(vFrameH.mode, config.OriginalSize.y, config.FrameCount,
-            config.FIELD_ODD, config.OriginalFPS, 0.0);
+            config.FIELD_ODD, 0.0);
         FragColor = vec4(yc.phase, yc.fs, yc.fsc, pal);
     } else if (record == 8 || record == 9) {
         float width = contract_working_frame_width_f32(
@@ -98,17 +98,16 @@ void main()
                     DSP_SD_WORKING_FS / 1.0e6, DSP_SD_OUTPUT_FS / 1.0e6), 0.0);
         } else {
             float length = max(contract_profile_storage_length(vFrameH.mode, config.OriginalSize.y,
-                config.FrameCount, config.FIELD_ODD, width,
-                contract_data_length(width, vFrameH.height)), 1.0);
+                config.FrameCount, config.FIELD_ODD, width), 1.0);
             FragColor = vec4(length, contract_pixel_packed_width(length),
                 contract_working_sample_rate(vFrameH.mode, DSP_SD_WORKING_FS / 1.0e6),
                 contract_h_frequency(vFrameH.mode));
         }
     } else if (record == 10) {
         float field_rate = contract_subframe_field_rate(vFrameH.mode, config.OriginalSize.y,
-            config.FrameCount, config.FIELD_ODD, 1u, config.OriginalFPS);
+            config.FrameCount, config.FIELD_ODD, 1u);
         float subframe_rate = contract_subframe_field_rate(vFrameH.mode, config.OriginalSize.y,
-            config.FrameCount, config.FIELD_ODD, config.TotalSubFrames, config.OriginalFPS);
+            config.FrameCount, config.FIELD_ODD, config.TotalSubFrames);
         bool field_valid = field_rate > 0.0 && !isinf(field_rate);
         bool subframe_valid = subframe_rate > 0.0 && !isinf(subframe_rate);
         FragColor = vec4(field_valid ? field_rate : 0.0, subframe_valid ? subframe_rate : 0.0,

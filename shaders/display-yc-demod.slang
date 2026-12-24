@@ -43,7 +43,6 @@
 #include "include/timing-send.inc"
 #include "include/timing-send-raster.inc"
 #include "include/raster-mapping.inc"
-#include "include/p64-raster.inc"
 #include "include/display-yc-demod.inc"
 
 #pragma parameter DEBUG_DISPLAY_SVIDEO_DEMOD_HEADER " —— Debug Display S-Video Demodulator —— " 0.0 0.0 0.0 0.0
@@ -121,10 +120,10 @@ void main()
 #endif
     vec4 decoder = texelFetch(DisplaySetupYC, ivec2(5, 0), 0);
     vec4 receiver = texelFetch(DisplaySetupYC, ivec2(2, 0), 0);
-    P64Width FrameWidthP64 = timing_send_working_width_p64(Timing);
+    float FrameWidth = timing_send_working_width(Timing);
     if (any(isnan(decoder)) || any(isinf(decoder))
         || isnan(receiver.y) || isinf(receiver.y) || isnan(receiver.z) || isinf(receiver.z)
-        || !p64_width_positive_finite(FrameWidthP64) || !(Fs > 0.0) || isinf(Fs)) {
+        || !(FrameWidth > 0.0) || isinf(FrameWidth) || !(Fs > 0.0) || isinf(Fs)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
@@ -167,11 +166,15 @@ void main()
 
     // Demodulate chroma from real subcarrier.
     vec2 raster;
+    if (!raster_working_position(FrameWidth, timing.pattern, exceptions, sample_index, raster)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
     float phase, phase_with_hue, pal_v_sign;
     vec2 simple_components = display_yc_demod_simple(
-        FrameWidthP64, timing.pattern, exceptions, sample_index, Fsc, Fs,
+        raster, sample_index, Fsc, Fs,
         InitialSubcarrierPhaseFrac, DecoderPal, config.USER_TINT, yc.g,
-        raster, phase, phase_with_hue, pal_v_sign);
+        phase, phase_with_hue, pal_v_sign);
     float c_gain = 0.01 * (2.0 * config.USER_COLOR);
     vec2 chroma_components = simple_components;
 
@@ -179,8 +182,12 @@ void main()
         && Fsc > 0.0 && Fs > 0.0 && HorizontalFrequency > 0.0) {
         float phase_inc_per_sample = 2.0 * PI * Fsc / Fs;
         float previous_y = max(raster.y - 1.0, 0.0);
-        vec2 previous_range = p64_raster_line_range(
-            FrameWidthP64, timing.pattern, exceptions, previous_y);
+        vec2 previous_range;
+        if (!raster_working_line_range(
+                FrameWidth, timing.pattern, exceptions, previous_y, previous_range)) {
+            FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+            return;
+        }
         float system_phase_shift = comb_system_phase_shift(Fsc, HorizontalFrequency);
         if (exceptions.x >= 0)
             system_phase_shift = comb_system_phase_shift(Fsc, Fs / previous_range.y);

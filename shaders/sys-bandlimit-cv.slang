@@ -79,8 +79,8 @@ void main()
         vec4(0.0), 0, vec4(0.0), ivec2(0));
     FrameHState timing = timing_send_read_frameh(Timing, config.TimingSize.xy, empty);
     vec3 geometry = timing_send_working_geometry(Timing);
-    P64Width output_width = timing_send_working_width_p64(Timing);
-    if (!p64_width_positive_finite(output_width)) {
+    float output_width = timing_send_working_width(Timing);
+    if (!(output_width > 0.0) || isinf(output_width)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
@@ -99,6 +99,6 @@ void main()
     FragColor = sys_bandlimit_sample(
         Sum, config.SumSize.xy, vTexCoord * config.OutputSize.xy,
         timing.packed_width, geometry.y, input_length, geometry.x,
-        p64_width_from_f32(timing.width), output_width, fits, gfilt, config.SYS_FILTER_TYPE, true, bypass
+        timing.width, output_width, fits, gfilt, config.SYS_FILTER_TYPE, true, bypass
     );
 }

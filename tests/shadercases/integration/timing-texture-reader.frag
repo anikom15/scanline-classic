@@ -1,11 +1,10 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 
-#include "p64-profile-data.inc"
+#include "timing-profile-data.inc"
 #include "timing-profiles.inc"
 #include "common.inc"
 #include "contract.inc"
-#include "display-output-width.inc"
 #include "frameh-state.inc"
 #include "timing-send.inc"
 #include "sys-yc-modulate.inc"
@@ -30,14 +29,12 @@ void main()
     FrameHState state = timing_send_read_frameh(timing, vec2(textureSize(timing, 0)), fallback);
     if (input_data.words[12] == 4u) {
         float line = float(input_data.words[13]);
-        P64Width working_width = timing_send_working_width_p64(timing);
-        P64Width display_width = p64_display_output_width(working_width);
-        double width = frame_width_to_double(display_width);
+        float width = timing_send_output_width(timing);
         vec2 clocks = p64_raster_line_range(
             p64_width_from_f32(state.clocks), state.pattern, state.exceptions, line);
         vec2 samples = p64_raster_line_range(
-            frame_width_from_double(width), state.pattern, state.exceptions, line);
-        result = vec4(contract_hsync_sample_offset(clocks.x, state.clocks, width, samples.x),
+            p64_width_from_f32(width), state.pattern, state.exceptions, line);
+        result = vec4(contract_hsync_sample_offset(clocks.x, state.clocks, double(width), samples.x),
                       clocks.x, samples.x, 1.0);
         return;
     }
@@ -79,11 +76,15 @@ void main()
             vec2 yc = modulate_sys_component_yc(vec3(0.5, 0.25, -0.125), sample_index, 1.0,
                 signal.z, signal.y, signal.x, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
             vec2 raster;
+            if (!raster_working_position(timing_send_working_width(timing), state.pattern,
+                    state.exceptions, sample_index, raster)) {
+                result = vec4(1.0, 0.0, 1.0, 1.0);
+                return;
+            }
             float phase, phase_with_hue, pal_v_sign;
-            vec2 chroma = display_yc_demod_simple(timing_send_working_width_p64(timing),
-                state.pattern, state.exceptions, sample_index, signal.z, signal.y,
+            vec2 chroma = display_yc_demod_simple(raster, sample_index, signal.z, signal.y,
                 signal.x, float(input_data.words[12] == 5u), 0.0, yc.g,
-                raster, phase, phase_with_hue, pal_v_sign);
+                phase, phase_with_hue, pal_v_sign);
             result = vec4(chroma, 0.0, 0.0);
         } else {
             result = vec4(state.packed_width, state.data_length, state.full_height, 0.0);
@@ -112,6 +113,10 @@ void main()
     else if (record == 8)
         result = vec4(texelFetch(timing, ivec2(8, 0), 0).xyz, float(timing_send_working_width(timing)));
     else if (record == 9) {
+        if (input_data.words[12] == 6u) {
+            result = texelFetch(timing, ivec2(9, 0), 0);
+            return;
+        }
         vec4 signal = timing_send_yc_signal(timing);
         float sample_index = uintBitsToFloat(input_data.words[10]);
         vec2 yc = modulate_sys_component_yc(vec3(0.5, 0.25, -0.125), sample_index, 1.0,

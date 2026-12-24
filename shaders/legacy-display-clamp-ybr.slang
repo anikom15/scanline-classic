@@ -90,5 +90,5 @@ void main()
 #endif  // OPTION_DEBUG
     FragColor = clamp_chroma_sample(Source, config.SourceSize.xy,
         vTexCoord * config.OutputSize.xy, vClampState, vTimingMode, config.OriginalSize.xy, config.FrameCount,
-        bypass, horizontal_count);
+        bypass, horizontal_count, false);
 }

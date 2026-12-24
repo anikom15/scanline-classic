@@ -16,7 +16,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #include "raster-mapping.inc"
-#include "p64-raster.inc"
 
 #ifndef SYS_SYNC_RENDER_INC
 #define SYS_SYNC_RENDER_INC
@@ -67,8 +66,8 @@ vec4 sys_sync_render(sampler2D source, vec2 tex_coord, SyncRenderParameters p)
     float sample_index = output_y * p.packed_width + output_x;
     if (output_x >= p.packed_width || sample_index >= p.data_length)
         return vec4(0.0);
-    vec2 raster = p64_raster_position(
-        p64_width_from_f32(p.base_frame_width), p.raster_pattern, p.raster_exceptions, sample_index);
+    vec2 raster = raster_pixel_position(
+        p.base_frame_width, p.raster_pattern, p.raster_exceptions, sample_index);
     output_x = raster.x;
     output_y = raster.y;
     output_y_i = int(output_y);

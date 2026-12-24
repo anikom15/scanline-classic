@@ -199,58 +199,6 @@ def cases():
     return selected, omitted
 
 
-def compare(selected):
-    """Compare production and double-free profile geometry to JSON-derived values."""
-    generated = vulkan_compute.generate_timing_include()
-    include = raster.ROOT / "shaders" / "include"
-    reference_shader = vulkan_compute.compile_shader(
-        Path("integration") / "reference-profile-geometry.comp", [generated, include]
-    )
-    candidate_shader = vulkan_compute.compile_shader(
-        raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-profile-geometry.comp",
-        [width.generated_width_include(), generated_geometry_include()],
-    )
-    raster.require_no_fp64(candidate_shader)
-    words = []
-    for case in selected:
-        words.extend((case.mode, case.rate, raster.float_bits(case.height), case.frame,
-                      raster.float_bits(case.field_odd), raster.float_bits(case.line),
-                      raster.float_bits(case.sample), *([0xdeadbeef] * 13)))
-    output, device = raster.dispatch_words(reference_shader, words, 20)
-    candidate, candidate_device = raster.dispatch_words(candidate_shader, words, 20)
-    if candidate_device != device:
-        raise RuntimeError("Reference and candidate ran on different Vulkan devices")
-    counts = {"width": 0, "descriptor": 0, "clock": 0, "bounds": 0, "position": 0, "physical": 0}
-    candidate_counts = {"width": 0, "descriptor": 0, "clock": 0, "bounds": 0, "position": 0}
-    examples = {}
-    for index, case in enumerate(selected):
-        actual = output[index * 20:index * 20 + 20]
-        checks = {
-            "width": (width.decode_double(actual, 7), case.width),
-            "descriptor": ((tuple(raster.float_from_bits(word) for word in actual[9:13]), actual[13]),
-                           (case.pattern, case.exceptions)),
-            "clock": (tuple(raster.float_from_bits(word) for word in actual[14:16]), case.clocks),
-            "bounds": (tuple(raster.float_from_bits(word) for word in actual[16:18]), case.bounds),
-            "position": (tuple(raster.float_from_bits(word) for word in actual[18:20]), case.position),
-        }
-        for name, (gpu, expected) in checks.items():
-            if gpu != expected:
-                counts[name] += 1
-                examples.setdefault(name, {"case": repr(case), "gpu": repr(gpu), "oracle": repr(expected)})
-        got = candidate[index * 20:index * 20 + 20]
-        for name, start, end in (("width", 7, 9), ("descriptor", 9, 14), ("clock", 14, 16),
-                                 ("bounds", 16, 18), ("position", 18, 20)):
-            if got[start:end] != actual[start:end]:
-                candidate_counts[name] += 1
-                examples.setdefault("candidate_" + name, {
-                    "case": repr(case), "gpu": repr(got[start:end]), "reference": repr(actual[start:end]),
-                })
-        if case.bounds != case.physical_bounds:
-            counts["physical"] += 1
-            examples.setdefault("physical", {"case": repr(case), "rounded": repr(case.bounds),
-                                             "physical": repr(case.physical_bounds)})
-    return {"device": device, "cases": len(selected), "mismatches": counts,
-            "candidate_mismatches": candidate_counts, "examples": examples}
 
 
 def run_candidate_words(words):
@@ -386,10 +334,7 @@ def main():
     if args.boundary_study:
         print(json.dumps(compare_boundaries(boundary_cases()), indent=2))
         return
-    selected, omitted = cases()
-    result = compare(selected)
-    result["omitted_scans"] = omitted
-    print(json.dumps(result, indent=2))
+    parser.error("select a boundary study or a RetroArch probe")
 
 
 if __name__ == "__main__":

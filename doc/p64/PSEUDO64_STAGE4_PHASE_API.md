@@ -2,12 +2,21 @@
 
 Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md) and [PSEUDO64_STAGE4_API.md](PSEUDO64_STAGE4_API.md).
 
-### Implemented bounded profile path
+### Current initial-phase path
+
+The production contract now uses the unsigned-32 modular and FP32 method in
+[`phase.inc`](../../shaders/include/phase.inc). Its supported receiver domain,
+numerical and discrete-gate evidence, and remaining acceptance are recorded
+in the [production disposition](PSEUDO64_STAGE4_FIELD_PHASE.md#production-initial-phase-disposition).
+The P64 implementation below remains as a test/reference API and is no longer
+the production initial-phase path.
+
+### Historical bounded P64 profile path
 
 `shaders/include/p64-phase.inc` routes catalog modes through the integer-limb
-and FP32-expansion implementation in `p64-phase-fast.inc`. The production
-`contract_initial_subcarrier_phase_frac` adapter and Famicom carrier setup use
-the typed phase/profile APIs. Generated field-clock numerators and
+and FP32-expansion implementation in `p64-phase-fast.inc`. The former production
+`contract_initial_subcarrier_phase_frac` adapter used this phase API.
+Generated field-clock numerators and
 denominators are now `uvec4` integer records; carrier ticks and pixel ratios
 remain tagged integer lookups. The unused generated FP64 raster-position
 function and duplicate FP64 profile clock/ratio adapters are removed.
@@ -76,7 +85,7 @@ consequence of changing representation.
 | `p64_gcd` / `p64_multiply_mod` | Retain the 80- and 53-iteration bounds, branch order and `p64_remainder`/`p64_add_mod` calls; use the tested integer implementations only on domains where they reproduce the required decisions. |
 | `p64_rational_clock_phase` | Preserve the 53-step quotient/remainder loop and each binary64 division, addition and final conversion via the general fallback. Fractional field-clock inputs are not covered by the stage 1 optimized candidate. |
 | `p64_initial_subcarrier_phase_frac` | Preserve the source validation and each ratio, modular, fractional-phase and final offset operation; translate generated profile values through the tagged contract above. Use exact fallback intermediates for the general supported path. |
-| `p64_subframe_field_rate` | Preserve subframe and mode validation, the mode-zero binary32 fallback, and the binary32 result of the original separately rounded field and clock divisions and subframe multiplication. For catalog modes and supported subframe counts 1-16, the [precomputed candidate](PSEUDO64_STAGE4_PRIORITY_CONSUMERS.md#subframe-field-rate-resolution) supplies the same result; wider domains require a separately supported method. |
+| `contract_subframe_field_rate` | Uses the generated lookup for catalog modes and supported subframe counts 1-16. The former P64 fallback and profile-0 legacy-rate input are removed; unsupported generated-mode counts return NaN. |
 
 The [stage 1 evaluation](PSEUDO64_STAGE1_REPORT.md#findings-and-follow-up)
 tested bounded integer field and receiver computations with a three-float

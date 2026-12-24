@@ -99,7 +99,7 @@ layout(set = 0, binding = 2) uniform sampler2D Timing;
 layout(set = 0, binding = 3) uniform sampler2D SystemSetup;
 
 NoiseFrame noise_txrx_frame_from_timing(
-    P64Width width, vec3 geometry, float max_lod, vec2 source_size, vec2 output_size)
+    float width, vec3 geometry, float max_lod, vec2 source_size, vec2 output_size)
 {
     NoiseFrame frame;
     frame.frame_width = width;
@@ -122,10 +122,10 @@ void main()
         vec4(0.0), 0, vec4(0.0), ivec2(0));
     FrameHState timing = timing_send_read_frameh(Timing, config.TimingSize.xy, empty);
     vec3 geometry = timing_send_working_geometry(Timing);
-    P64Width width = timing_send_working_width_p64(Timing);
+    float width = timing_send_working_width(Timing);
     float max_lod = system_setup_noise_max_lod(SystemSetup);
     if (timing.mode < 0 || timing.exceptions.y < 0 || timing.exceptions.y > 1
-        || !p64_width_positive_finite(width)
+        || !(width > 0.0) || isinf(width)
         || !(geometry.x >= 1.0) || geometry.x >= 2147483648.0 || isnan(geometry.x)
         || !(geometry.y > 0.0) || isinf(geometry.y)
         || !(max_lod >= 0.0) || max_lod > float(OPTION_XTALK_SAMPLE_COUNT - 1) || floor(max_lod) != max_lod) {
@@ -157,6 +157,7 @@ void main()
     p.total_subframes = config.TotalSubFrames;
     p.stream = NOISE_STREAM_DSP;
     p.sample_count = OPTION_XTALK_SAMPLE_COUNT;
+    p.pixel_domain = false;
     p.trace = false;
     p.iq = false;
     p.check_carrier = true;

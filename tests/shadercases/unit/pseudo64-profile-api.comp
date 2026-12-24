@@ -1,7 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 
-#include "p64-profile-data.inc"
+#include "timing-profile-data.inc"
 #include "p64-profile.inc"
 
 layout(local_size_x = 1) in;
@@ -11,19 +11,17 @@ layout(set = 0, binding = 0, std430) buffer Results {
 
 void main()
 {
-    uint base = gl_GlobalInvocationID.x * 11u;
+    uint base = gl_GlobalInvocationID.x * 9u;
     int mode = int(results.words[base]);
     P64ProfileCarrierTicks ticks = p64_profile_carrier_ticks(mode);
-    P64ProfilePixelRatio ratio = p64_profile_pixel_ratio(mode);
-    P64Real clock = p64_profile_pixel_clock_exact_hz(mode);
+    uvec4 ratio = timing_profile_pixel_ratio_components(mode);
+    uvec2 clock = timing_profile_pixel_clock_exact_bits(mode);
     results.words[base + 1u] = ticks.valid;
     results.words[base + 2u] = ticks.value.x;
     results.words[base + 3u] = ticks.value.y;
-    results.words[base + 4u] = ratio.tag;
-    results.words[base + 5u] = ratio.numerator.x;
-    results.words[base + 6u] = ratio.numerator.y;
-    results.words[base + 7u] = ratio.denominator.x;
-    results.words[base + 8u] = ratio.denominator.y;
-    results.words[base + 9u] = clock.lo;
-    results.words[base + 10u] = clock.hi;
+    results.words[base + 4u] = ratio.x;
+    results.words[base + 5u] = ratio.y;
+    results.words[base + 6u] = ratio.z;
+    results.words[base + 7u] = clock.x;
+    results.words[base + 8u] = clock.y;
 }

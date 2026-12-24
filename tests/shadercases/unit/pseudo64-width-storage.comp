@@ -1,7 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 
-#include "p64-profile-data.inc"
+#include "timing-profile-data.inc"
 #include "p64-width.inc"
 
 layout(local_size_x = 1) in;
@@ -17,8 +17,7 @@ void main()
     uint frame_count = results.words[base + 2u];
     float field_odd = uintBitsToFloat(results.words[base + 3u]);
     P64Width width = P64Width(results.words[base + 4u], results.words[base + 5u]);
-    float legacy = uintBitsToFloat(results.words[base + 6u]);
     float length = p64_profile_storage_length(
-        mode, height, frame_count, field_odd, width, legacy);
+        mode, height, frame_count, field_odd, width);
     results.words[base + 7u] = floatBitsToUint(length);
 }

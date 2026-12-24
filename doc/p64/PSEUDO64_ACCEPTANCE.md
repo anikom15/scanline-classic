@@ -35,9 +35,19 @@ operations and evidence gaps, and do not relabel untested work as acceptable.
    phase tolerance does not authorize a changed discrete gate. Resolve gate
    semantics explicitly before accepting such a path. Record maximum errors,
    case counts, seeds and counterexamples.
+   The SD bandlimit and VGA display filtering fractions are exceptions: for
+   their shipped unequal-width domains, an absolute error of at most `2^-24`
+   input samples is permitted. Tap origins, nearest selections, field bounds,
+   bypass sampling and validity remain exact. This exception does not apply
+   to other binary32 operations, and rendered filter output still requires
+   separate acceptance.
 3. **Transport and domains.** Cover profile and legacy inputs, supported scans
    and fields, RGBA32F send/read, and each required consumer; document exact
    bounds, unsupported inputs, subnormal policy, and zero/fallback semantics.
+   Timing profile 0 is outside scope. Cover actual preset values and supported
+   UI parameter ranges and steps; manually specified values finer than a UI
+   step may have undefined behavior. This is an evaluation boundary, not a
+   requirement to quantize parameters at runtime.
    Invalid inputs, malformed descriptors and transport, and hypothetical inputs
    outside concrete application domains are out of scope; tests may assume
    valid generated descriptors. A positive full-evaluation recommendation must address

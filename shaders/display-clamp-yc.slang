@@ -82,6 +82,6 @@ void main()
 #endif
     FragColor = clamp_sample(
         Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
-        state, mode, vec2(0.0), config.FrameCount, bypass, true, horizontal_count
+        state, mode, vec2(0.0), config.FrameCount, bypass, true, horizontal_count, false
     );
 }

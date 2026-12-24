@@ -45,7 +45,6 @@
 #include "include/color.inc"
 #include "include/display-ycc-frame.inc"
 #include "include/contract.inc"
-#include "include/frame-width-transport.inc"
 
 #pragma parameter DEBUG_DISPLAY_YPBPR_HEADER " —— Debug Display YPbPr —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_YPBPR_BYPASS "Bypass display YPbPr stage" 0.0 0.0 1.0 1.0
@@ -118,8 +117,8 @@ layout(location = 7) flat out KaiserFilter cfilt;
 layout(location = 12) flat out float OutputFrameHeight;
 layout(location = 13) flat out float InputDataLength;
 layout(location = 14) flat out float OutputDataLength;
-layout(location = 15) flat out vec3 InputFrameWidthParts;
-layout(location = 16) flat out vec3 OutputFrameWidthParts;
+layout(location = 15) flat out float InputFrameWidth;
+layout(location = 16) flat out float OutputFrameWidth;
 layout(location = 17) flat out vec3 ybrGain;
 layout(location = 18) flat out vec3 ybrBias;
 layout(location = 19) flat out float DeskewSampleRatio;
@@ -136,8 +135,6 @@ void main()
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
     int timingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-    double InputFrameWidth;
-    double OutputFrameWidth;
     display_ycc_frame(timingProfileMode, config.OriginalSize, config.SourceSize, config.OutputSize,
         config.FrameCount, config.FIELD_ODD, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625,
         DISPLAY_CUTOFF_Y, DISPLAY_STOPBAND_Y, DISPLAY_CUTOFF_BR, DISPLAY_STOPBAND_BR,
@@ -146,8 +143,6 @@ void main()
         InputFrameWidth, OutputFrameWidth, ybrGain, ybrBias, DeskewSampleRatio,
         LineCarryClocksOut, ClockFactorOut, InputPackedWidth, InputTextureFits,
         BaseFrameWidthOut, vRasterPattern, vRasterExceptions);
-    InputFrameWidthParts = frame_width_pack(InputFrameWidth);
-    OutputFrameWidthParts = frame_width_pack(OutputFrameWidth);
 }
 
 #pragma stage fragment
@@ -157,8 +152,8 @@ layout(location = 7) flat in KaiserFilter cfilt;
 layout(location = 12) flat in float OutputFrameHeight;
 layout(location = 13) flat in float InputDataLength;
 layout(location = 14) flat in float OutputDataLength;
-layout(location = 15) flat in vec3 InputFrameWidthParts;
-layout(location = 16) flat in vec3 OutputFrameWidthParts;
+layout(location = 15) flat in float InputFrameWidth;
+layout(location = 16) flat in float OutputFrameWidth;
 layout(location = 17) flat in vec3 ybrGain;
 layout(location = 18) flat in vec3 ybrBias;
 layout(location = 19) flat in float DeskewSampleRatio;
@@ -185,7 +180,7 @@ void main()
     FragColor = display_ycc_sample(
         Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         yfilt, cfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
-        frame_width_unpack(InputFrameWidthParts), frame_width_unpack(OutputFrameWidthParts),
+        InputFrameWidth, OutputFrameWidth,
         ybrGain, ybrBias, DeskewSampleRatio,
         LineCarryClocksOut, ClockFactorOut, InputPackedWidth, InputTextureFits, BaseFrameWidthOut,
         vRasterPattern, vRasterExceptions, display_ypbpr_luma_weights(config.YPBPR_INPUT_MODE), true, false,

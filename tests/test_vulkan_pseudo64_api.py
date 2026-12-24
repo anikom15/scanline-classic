@@ -370,167 +370,6 @@ class VulkanPseudo64ApiTests(unittest.TestCase):
                         (index, operation, cases[index], hex(actual_bits), hex(expected_bits)),
                     )
 
-    def test_width_transport_matches_binary64_oracle(self):
-        """Check canonical three-float packing, reconstruction and classifications."""
-        rng = random.Random(0x6405)
-        values = [0.0, -0.0, 1.0, 1.0 + math.ldexp(1.0, -30),
-                  2.0 ** 23, 2.0 ** 31, math.inf, -math.inf, math.nan]
-        values.extend(rng.uniform(1.0, 2.0 ** 31) for _ in range(128))
-        words = []
-        reference_words = []
-        expected = []
-        for value in values:
-            input_bits = struct.unpack("<Q", struct.pack("<d", value))[0]
-            words.extend((
-                input_bits & 0xFFFFFFFF, input_bits >> 32,
-                0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            ))
-            reference_words.extend((input_bits & 0xFFFFFFFF, input_bits >> 32, 0, 0))
-            if math.isnan(value):
-                packed = (None, 0, 0)
-                decoded_bits = None
-            else:
-                high = struct.unpack("<f", struct.pack("<f", value))[0]
-                if math.isinf(high):
-                    packed = (struct.unpack("<I", struct.pack("<f", high))[0], 0, 0)
-                else:
-                    remainder = value - high
-                    middle = struct.unpack("<f", struct.pack("<f", remainder))[0]
-                    low = struct.unpack("<f", struct.pack("<f", remainder - middle))[0]
-                    packed = tuple(
-                        struct.unpack("<I", struct.pack("<f", part))[0]
-                        for part in (high, middle, low)
-                    )
-                if packed[0] is None:
-                    decoded_bits = None
-                else:
-                    components = tuple(
-                        struct.unpack("<f", struct.pack("<I", part))[0] for part in packed
-                    )
-                    decoded = (components[0] + components[1]) + components[2]
-                    decoded_bits = struct.unpack("<Q", struct.pack("<d", decoded))[0]
-            flags = (
-                (1 if value > 0.0 else 0)
-                | (2 if value > 0.0 and math.isfinite(value) else 0)
-                | (4 if math.isfinite(value) else 0)
-                | (8 if value == 0.0 else 0)
-                | (16 if math.isnan(value) else 0)
-                | (32 if math.isinf(value) else 0)
-            )
-            half = value * 0.5
-            half_bits = (
-                None if math.isnan(half) else struct.unpack("<Q", struct.pack("<d", half))[0]
-            )
-            expected.append((packed, decoded_bits, flags, half_bits))
-
-        shader = vulkan_compute.compile_shader(
-            Path("unit") / "pseudo64-width-api.comp",
-            [vulkan_compute.generate_timing_include(), ROOT / "shaders" / "include"],
-        )
-        self.assert_shader_uses_only_32_bit_integers(shader)
-        raw, _ = vulkan_compute.execute(
-            shader,
-            struct.pack(f"<{len(words)}I", *words),
-            len(values),
-        )
-        reference_shader = vulkan_compute.compile_shader(
-            Path("unit") / "pseudo64-width-half-reference.comp",
-            [],
-        )
-        reference_raw, _ = vulkan_compute.execute(
-            reference_shader,
-            struct.pack(f"<{len(reference_words)}I", *reference_words),
-            len(values),
-        )
-        reference_output = struct.unpack(f"<{len(reference_words)}I", reference_raw)
-        output = struct.unpack(f"<{len(words)}I", raw)
-        for index, (packed, decoded_bits, flags, half_bits) in enumerate(expected):
-            base = index * 12
-            if packed[0] is None:
-                self.assertTrue(math.isnan(struct.unpack("<f", struct.pack("<I", output[base + 2]))[0]))
-                self.assertEqual(output[base + 3:base + 5], (0, 0))
-            else:
-                self.assertEqual(output[base + 2:base + 5], packed, (index, values[index]))
-            actual_decoded = output[base + 5] | (output[base + 6] << 32)
-            if decoded_bits is None:
-                self.assertEqual(actual_decoded & 0x7FF0000000000000, 0x7FF0000000000000)
-                self.assertNotEqual(actual_decoded & 0x000FFFFFFFFFFFFF, 0)
-            else:
-                self.assertEqual(actual_decoded, decoded_bits, (index, values[index]))
-            self.assertEqual(output[base + 7], flags, (index, values[index]))
-            actual_half = output[base + 8] | (output[base + 9] << 32)
-            if half_bits is None:
-                self.assertEqual(actual_half & 0x7FF0000000000000, 0x7FF0000000000000)
-                self.assertNotEqual(actual_half & 0x000FFFFFFFFFFFFF, 0)
-            else:
-                self.assertEqual(actual_half, half_bits, (index, values[index]))
-            actual_clamped = output[base + 10] | (output[base + 11] << 32)
-            reference_base = index * 4 + 2
-            reference_clamped = (
-                reference_output[reference_base]
-                | (reference_output[reference_base + 1] << 32)
-            )
-            if reference_clamped & 0x7FF0000000000000 == 0x7FF0000000000000 and (
-                reference_clamped & 0x000FFFFFFFFFFFFF
-            ):
-                self.assertEqual(actual_clamped & 0x7FF0000000000000, 0x7FF0000000000000)
-                self.assertNotEqual(actual_clamped & 0x000FFFFFFFFFFFFF, 0)
-            else:
-                self.assertEqual(actual_clamped, reference_clamped, (index, values[index]))
-
-    def test_uniform_length_matches_binary64_oracle(self):
-        """Preserve the binary64 product and ceiling before binary32 conversion."""
-        rng = random.Random(0x6406)
-        cases = [
-            (1.0, 224.0),
-            (19284.5, 224.5),
-            (2.0 ** 31, 0.5),
-            (1.0, -0.5),
-            (1.0, math.inf),
-            (1.0, math.nan),
-        ]
-        for _ in range(128):
-            width = rng.uniform(1.0, 19285.0)
-            height = struct.unpack("<f", struct.pack("<f", rng.uniform(0.0, 1200.0)))[0]
-            cases.append((width, height))
-
-        words = []
-        expected = []
-        for width, height in cases:
-            width_bits = struct.unpack("<Q", struct.pack("<d", width))[0]
-            height_bits = struct.unpack("<I", struct.pack("<f", height))[0]
-            words.extend((width_bits & 0xFFFFFFFF, width_bits >> 32, height_bits, 0))
-            product = width * height
-            if math.isnan(product):
-                expected.append(None)
-                continue
-            rounded = product if math.isinf(product) else float(math.ceil(product))
-            if product < 0.0 and rounded == 0.0:
-                rounded = -0.0
-            try:
-                expected.append(struct.unpack("<I", struct.pack("<f", rounded))[0])
-            except OverflowError:
-                expected.append(0xFF800000 if rounded < 0.0 else 0x7F800000)
-
-        shader = vulkan_compute.compile_shader(
-            Path("unit") / "pseudo64-width-length.comp",
-            [vulkan_compute.generate_timing_include(), ROOT / "shaders" / "include"],
-        )
-        self.assert_shader_uses_only_32_bit_integers(shader)
-        raw, _ = vulkan_compute.execute(
-            shader,
-            struct.pack(f"<{len(words)}I", *words),
-            len(cases),
-        )
-        output = struct.unpack(f"<{len(words)}I", raw)
-        for index, expected_bits in enumerate(expected):
-            actual = output[index * 4 + 3]
-            if expected_bits is None:
-                self.assertEqual(actual & 0x7F800000, 0x7F800000)
-                self.assertNotEqual(actual & 0x007FFFFF, 0)
-            else:
-                self.assertEqual(actual, expected_bits, (index, cases[index]))
-
     def test_profile_metadata_matches_timing_catalog(self):
         """Check tagged carrier, ratio and exact pixel-clock lookups."""
         catalog = json.loads((ROOT / "presetdata" / "timing-profiles.json").read_text(
@@ -560,7 +399,7 @@ class VulkanPseudo64ApiTests(unittest.TestCase):
 
         invalid_modes = (len(modes) + 1, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF)
         mode_ids = (*range(len(expected)), *invalid_modes)
-        words = [word for mode in mode_ids for word in (mode, *([0] * 10))]
+        words = [word for mode in mode_ids for word in (mode, *([0] * 8))]
         shader = vulkan_compute.compile_shader(
             Path("unit") / "pseudo64-profile-api.comp",
             [vulkan_compute.generate_timing_include(), ROOT / "shaders" / "include"],
@@ -573,12 +412,12 @@ class VulkanPseudo64ApiTests(unittest.TestCase):
         )
         output = struct.unpack(f"<{len(words)}I", raw)
         for index, mode in enumerate(mode_ids):
-            base = index * 11
+            base = index * 9
             if index >= len(expected):
                 self.assertEqual(output[base + 1], 0, mode)
                 self.assertEqual(output[base + 2:base + 4], (0, 0), mode)
-                self.assertEqual(output[base + 5:base + 9], (0, 0, 0, 0), mode)
-                invalid_clock = output[base + 9] | (output[base + 10] << 32)
+                self.assertEqual(output[base + 5:base + 7], (0, 0), mode)
+                invalid_clock = output[base + 7] | (output[base + 8] << 32)
                 self.assertEqual(invalid_clock & 0x7FF0000000000000, 0x7FF0000000000000)
                 self.assertNotEqual(invalid_clock & 0x000FFFFFFFFFFFFF, 0)
                 self.assertEqual(output[base + 4], 3, mode)
@@ -588,97 +427,13 @@ class VulkanPseudo64ApiTests(unittest.TestCase):
             self.assertEqual(output[base + 1], 1, mode)
             self.assertEqual(output[base + 2] | (output[base + 3] << 32), ticks, mode)
             self.assertEqual(output[base + 4], ratio_tag, mode)
-            self.assertEqual(output[base + 5:base + 9], (numerator, 0, denominator, 0), mode)
-            actual_clock = output[base + 9] | (output[base + 10] << 32)
+            self.assertEqual(output[base + 5:base + 7], (numerator, denominator), mode)
+            actual_clock = output[base + 7] | (output[base + 8] << 32)
             self.assertEqual(actual_clock, clock_bits, mode)
 
-    def test_profile_width_producers_match_reference(self):
-        """Preserve the profile width producer's operation order and fallbacks."""
-        catalog = json.loads((ROOT / "presetdata" / "timing-profiles.json").read_text(
-            encoding="utf-8"))
-        modes = [mode for profile in catalog["profiles"] for mode in profile["modes"]]
-        cases = []
-        rates = (32.0, 0.0, -1.0, math.nan, math.inf)
-        for mode in range(1, len(modes) + 1):
-            for rate in rates:
-                cases.append((mode, rate, 0.0, False))
-            cases.extend((
-                (mode, 32.0, 13.5, True),
-                (mode, 32.0, math.nan, True),
-            ))
-        cases.extend((
-            (0, 32.0, 0.0, False),
-            (-1, 32.0, 0.0, False),
-            (len(modes) + 1, 32.0, 0.0, False),
-        ))
-
-        candidate_words = []
-        reference_words = []
-        for mode, working, output_rate, use_output in cases:
-            working_bits = struct.unpack("<I", struct.pack("<f", working))[0]
-            output_bits = struct.unpack("<I", struct.pack("<f", output_rate))[0]
-            mode_bits = mode & 0xFFFFFFFF
-            candidate_words.extend((mode_bits, working_bits, output_bits, int(use_output), 0, 0))
-            reference_words.extend((
-                mode_bits, working_bits, output_bits, int(use_output), 0, *([0] * 9),
-            ))
-
-        generated = vulkan_compute.generate_timing_include()
-        candidate = vulkan_compute.compile_shader(
-            Path("integration") / "pseudo64-width-producer.comp",
-            [generated, ROOT / "shaders" / "include"],
-        )
-        self.assert_shader_uses_only_32_bit_integers(candidate)
-        reference = vulkan_compute.compile_shader(
-            Path("integration") / "reference-profile-width.comp",
-            [generated, ROOT / "shaders" / "include"],
-        )
-        contract = vulkan_compute.compile_shader(
-            Path("integration") / "pseudo64-contract-width.comp",
-            [generated, ROOT / "shaders" / "include"],
-        )
-        candidate_raw, _ = vulkan_compute.execute(
-            candidate,
-            struct.pack(f"<{len(candidate_words)}I", *candidate_words),
-            len(cases),
-        )
-        reference_raw, _ = vulkan_compute.execute(
-            reference,
-            struct.pack(f"<{len(reference_words)}I", *reference_words),
-            len(cases),
-        )
-        contract_raw, _ = vulkan_compute.execute(
-            contract,
-            struct.pack(f"<{len(candidate_words)}I", *candidate_words),
-            len(cases),
-        )
-        candidate_output = struct.unpack(f"<{len(candidate_words)}I", candidate_raw)
-        reference_output = struct.unpack(f"<{len(reference_words)}I", reference_raw)
-        contract_output = struct.unpack(f"<{len(candidate_words)}I", contract_raw)
-        for index, case in enumerate(cases):
-            candidate_base = index * 6 + 4
-            reference_base = index * 14 + 5
-            actual = candidate_output[candidate_base] | (candidate_output[candidate_base + 1] << 32)
-            contract_width = contract_output[candidate_base] | (
-                contract_output[candidate_base + 1] << 32
-            )
-            expected = reference_output[reference_base] | (
-                reference_output[reference_base + 1] << 32
-            )
-            if expected & 0x7FF0000000000000 == 0x7FF0000000000000 and (
-                expected & 0x000FFFFFFFFFFFFF
-            ):
-                self.assertEqual(actual & 0x7FF0000000000000, 0x7FF0000000000000, case)
-                self.assertNotEqual(actual & 0x000FFFFFFFFFFFFF, 0, case)
-                self.assertEqual(
-                    contract_width & 0x7FF0000000000000, 0x7FF0000000000000, case)
-                self.assertNotEqual(contract_width & 0x000FFFFFFFFFFFFF, 0, case)
-            else:
-                self.assertEqual(actual, expected, case)
-                self.assertEqual(contract_width, expected, case)
 
     def test_profile_storage_length_matches_binary64_oracle(self):
-        """Preserve generated field selection, storage arithmetic and legacy fallback."""
+        """Preserve generated field selection and storage arithmetic."""
         catalog = json.loads((ROOT / "presetdata" / "timing-profiles.json").read_text(
             encoding="utf-8"))
         modes = [mode for profile in catalog["profiles"] for mode in profile["modes"]]
@@ -696,7 +451,6 @@ class VulkanPseudo64ApiTests(unittest.TestCase):
                                 mode,
                             ))
         cases.extend((
-            (0, 224.0, 0, 0.0, 858.0, 4.2, None),
             (-1, 224.0, 0, 0.0, 858.0, 4.2, None),
             (len(modes) + 1, 224.0, 0, 0.0, 858.0, 4.2, None),
             (1, math.nan, 0, math.nan, 1.0, 59.94, modes[0]),
@@ -721,9 +475,7 @@ class VulkanPseudo64ApiTests(unittest.TestCase):
                 0,
             ))
 
-            if mode == 0:
-                result = math.ceil(struct.unpack("<f", struct.pack("<I", legacy_bits))[0])
-            elif profile_mode is None:
+            if profile_mode is None:
                 expected.append(None)
                 continue
             else:
@@ -779,12 +531,12 @@ class VulkanPseudo64ApiTests(unittest.TestCase):
                 self.assertEqual(actual, expected_bits, cases[index][:-1])
 
     def test_subframe_field_rate_matches_production_reference(self):
-        """Preserve field selection, rounded divisions and mode-zero multiplication."""
+        """Preserve field selection and separately rounded field rates."""
         catalog = json.loads((ROOT / "presetdata" / "timing-profiles.json").read_text(
             encoding="utf-8"))
         modes = [mode for profile in catalog["profiles"] for mode in profile["modes"]]
         cases = []
-        subframe_counts = (1, 2, 3, 16, 17, 16777217, 0xFFFFFFFF)
+        subframe_counts = (1, 2, 3, 16)
         for mode_index, mode in enumerate(modes, 1):
             threshold = mode["raster"].get("interlace_height_threshold", 2147483647)
             for height in (float(threshold), float(threshold) + 1.0):
@@ -792,34 +544,29 @@ class VulkanPseudo64ApiTests(unittest.TestCase):
                     for field_odd in (0.0, 1.0):
                         for subframes in subframe_counts:
                             cases.append((
-                                mode_index, height, frame_count, field_odd, subframes, 59.94,
+                                mode_index, height, frame_count, field_odd, subframes,
                             ))
         cases.extend((
-            (0, 240.0, 0, 0.0, 1, 59.94),
-            (0, 240.0, 0, 0.0, 16, 50.0),
-            (0, 240.0, 0, 0.0, 3, math.inf),
-            (0, 240.0, 0, 0.0, 3, math.nan),
-            (0, 240.0, 0, 0.0, 0, 59.94),
-            (-1, 240.0, 0, 0.0, 1, 59.94),
-            (len(modes) + 1, 240.0, 0, 0.0, 1, 59.94),
-            (1, math.inf, 0, 0.0, 1, 59.94),
-            (1, math.nan, 0, 0.0, 1, 59.94),
+            (-1, 240.0, 0, 0.0, 1),
+            (len(modes) + 1, 240.0, 0, 0.0, 1),
+            (1, math.inf, 0, 0.0, 1),
+            (1, math.nan, 0, 0.0, 1),
         ))
         words = []
-        for mode, height, frame, field_odd, subframes, legacy in cases:
+        for mode, height, frame, field_odd, subframes in cases:
             words.extend((
                 mode & 0xFFFFFFFF,
                 struct.unpack("<I", struct.pack("<f", height))[0],
                 frame,
                 struct.unpack("<I", struct.pack("<f", field_odd))[0],
                 subframes,
-                struct.unpack("<I", struct.pack("<f", legacy))[0],
+                0,
                 0,
             ))
 
         generated = vulkan_compute.generate_timing_include()
         candidate = vulkan_compute.compile_shader(
-            Path("unit") / "pseudo64-profile-field-rate.comp",
+            Path("unit") / "profile-field-rate.comp",
             [generated, ROOT / "shaders" / "include"],
         )
         reference = vulkan_compute.compile_shader(
@@ -845,6 +592,21 @@ class VulkanPseudo64ApiTests(unittest.TestCase):
             else:
                 self.assertEqual(actual, expected, case)
                 self.assertEqual(contract_result, expected, case)
+
+        invalid_cases = [(1, 240.0, 0, 0.0, count)
+                         for count in (0, 17, 16777217, 0xFFFFFFFF)]
+        words = []
+        for mode, height, frame, field_odd, subframes in invalid_cases:
+            words.extend((mode, struct.unpack("<I", struct.pack("<f", height))[0], frame,
+                          struct.unpack("<I", struct.pack("<f", field_odd))[0], subframes,
+                          0, 0))
+        raw, _ = vulkan_compute.execute(
+            candidate, struct.pack(f"<{len(words)}I", *words), len(invalid_cases))
+        invalid_output = struct.unpack(f"<{len(words)}I", raw)
+        for index, case in enumerate(invalid_cases):
+            bits = invalid_output[index * 7 + 6]
+            self.assertEqual(bits & 0x7F800000, 0x7F800000, case)
+            self.assertNotEqual(bits & 0x007FFFFF, 0, case)
 
     def test_binary64_to_binary32_rounding_boundaries(self):
         """Round normal and subnormal halfway cases using ties-to-even."""
@@ -923,7 +685,6 @@ class VulkanPseudo64ApiTests(unittest.TestCase):
             expected_flags = (
                 (1 if input_bits & 0x7F800000 == 0x7F800000 and input_bits & 0x007FFFFF else 0)
                 | (2 if input_bits & 0x7FFFFFFF == 0x7F800000 else 0)
-                | (4 if input_bits & 0x7F800000 != 0x7F800000 else 0)
                 | (8 if input_bits & 0x7FFFFFFF == 0 else 0)
             )
             self.assertEqual(output[base + 4], expected_flags)

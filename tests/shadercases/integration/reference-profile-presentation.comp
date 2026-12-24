@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-#include "p64-profile-data.inc"
+#include "timing-profile-data.inc"
 #include "timing-profiles.inc"
 #include "timing-presentation.inc"
 #include "contract.inc"
@@ -21,8 +21,8 @@ void main()
     float texture_height = uintBitsToFloat(results.words[base + 5u]);
     float output_rate = uintBitsToFloat(results.words[base + 6u]);
     bool vga = results.words[base + 7u] != 0u;
-    double width = vga ? contract_working_frame_width(mode, output_rate)
-                       : contract_output_frame_width(mode, 32.0, output_rate);
+    double width = double(vga ? contract_working_frame_width_f32(mode, output_rate)
+                       : contract_output_frame_width_f32(mode, 32.0, output_rate));
     results.words[base + 7u] = floatBitsToUint(float(width));
     float base_width = contract_frame_width(mode);
     float field_height = timing_profile_v_freq(mode, height, frame_count, field_odd, 59.94);

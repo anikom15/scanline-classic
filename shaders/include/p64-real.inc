@@ -8,18 +8,6 @@ struct P64Real {
     uint hi;
 };
 
-// Constructs a value from its binary64 encoding.
-//
-// Parameters:
-//   - `lo`: bits 0-31 of the encoding
-//   - `hi`: bits 32-63 of the encoding
-//
-// Returns: the encoded `P64Real` value
-P64Real p64_real_from_bits(uint lo, uint hi)
-{
-    return P64Real(lo, hi);
-}
-
 // Converts an unsigned 32-bit integer exactly to binary64.
 //
 // Parameters:
@@ -70,17 +58,6 @@ bool p64_real_is_nan(P64Real value)
 bool p64_real_is_inf(P64Real value)
 {
     return (value.hi & 0x7fffffffu) == 0x7ff00000u && value.lo == 0u;
-}
-
-// Tests whether a value is finite.
-//
-// Parameters:
-//   - `value`: value to classify
-//
-// Returns: true for finite values, including signed zero and subnormals
-bool p64_real_is_finite(P64Real value)
-{
-    return (value.hi & 0x7ff00000u) != 0x7ff00000u;
 }
 
 // Tests whether a value is either signed zero.

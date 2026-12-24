@@ -21,20 +21,6 @@ PROBES = {
          "1364u + uint(abs(value.z) * 5.0)"],
         (3,),
     ),
-    "modezero-length": (
-        raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-modezero-length.comp",
-        "geometry",
-        ["floatBitsToUint(value.x * 300.0)"],
-        (1, 2),
-    ),
-    "uniform-length": (
-        raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-consumer-length.comp",
-        "geometry",
-        ["1u + uint(value.x * 3.0)", "floatBitsToUint(32.0 + value.y)",
-         "floatBitsToUint(240.0 + value.z)", "uint(value.z * 3.0)",
-         "floatBitsToUint(value.w)"],
-        (3, 4),
-    ),
     "storage": (
         raster.ROOT / "tests" / "shadercases" / "integration" / "pseudo64-profile-storage.comp",
         "geometry",
@@ -59,12 +45,6 @@ PROBES = {
          "floatBitsToUint(1024.0)", "floatBitsToUint(1024.0)", "floatBitsToUint(1024.0)",
          "11u", "floatBitsToUint(value.y * 180.0)"] + ["0u"] * 10,
         (12, 14, 15, 16),
-    ),
-    "vga-uniform-length": (
-        raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-vga-uniform-length.comp",
-        "geometry",
-        ["floatBitsToUint(0.001 + abs(value.x) * 299.0)"] + ["0u"] * 7,
-        (2, 4, 5),
     ),
     "pixel-raster": (
         raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-pixel-raster.comp",
@@ -276,12 +256,12 @@ def generated_frame_caller_fp32_include():
     """Extract unchanged FP32 helpers needed by the frame-caller experiment."""
     root = raster.ROOT / "shaders" / "include"
     sources = (
-        (vulkan_compute.generate_timing_include() / "p64-profile-data.inc",
+        (vulkan_compute.generate_timing_include() / "timing-profile-data.inc",
          ("vec4 timing_profile_sd_sample_geometry(",)),
         (vulkan_compute.generate_timing_include() / "timing-profiles.inc",
          ("float timing_profile_pixel_clock_hz(", "float timing_profile_subcarrier_hz(",
           "float timing_profile_initial_phase(", "float timing_profile_clocks_per_line(")),
-        (root / "p64-width.inc", ("vec2 p64_sample_geometry(",)),
+        (root / "sample-geometry.inc", ("vec2 sample_geometry(",)),
         (root / "contract.inc", ("float contract_pixel_packed_width(", "float contract_fs_original(",
                                  "float contract_subcarrier_freq_hz(", "float contract_working_sample_rate(")),
         (root / "contract-storage.inc", ("bool contract_pixel_texture_fits(",)),
@@ -428,9 +408,6 @@ def prepare_retroarch(name):
     if name == "field-rate-lookup":
         relative = Path("integration") / "pseudo64-profile-field-rate-lookup.inc"
         dependencies[relative] = (field_rate.generated_lookup_include() / relative.name).read_bytes()
-    if name == "modezero-length":
-        relative = Path("integration") / "pseudo64-modezero-length.inc"
-        dependencies[relative] = (raster.EXPERIMENT_SHADERCASES / relative).read_bytes()
     if name in ("presentation", "send-presentation", "send-half-width"):
         relative = Path("integration") / ("pseudo64-profile-presentation.inc" if name == "presentation"
                                           else "pseudo64-send-presentation.inc")
@@ -455,7 +432,7 @@ def prepare_retroarch(name):
     if name in ("pixel-raster", "pixel-position", "pixel-descriptor"):
         relative = Path("integration") / "pseudo64-pixel-raster.inc"
         dependencies[relative] = (raster.EXPERIMENT_SHADERCASES / relative).read_bytes()
-    if name in ("real-storage", "frame-callers", "vga-uniform-length"):
+    if name in ("real-storage", "frame-callers"):
         relative = Path("integration") / "pseudo64-profile-storage.inc"
         dependencies[relative] = (raster.EXPERIMENT_SHADERCASES / relative).read_bytes()
     if name == "frame-callers":

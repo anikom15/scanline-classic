@@ -106,6 +106,10 @@ For best results with Scanline Classic presets in RetroArch:
 
 These settings help ensure the presets display as designed and make it easy to recall your preferred look.
 
+The VGA output sample-rate control ranges from 0 to 250 MHz in 0.1 MHz
+steps; 0 selects the pixel clock. The shipped VGA presets' intermediate
+texture dimensions limit the usable rate well below 250 MHz.
+
 D3D12 compatibility has not been verified for all presets. Its HLSL compiler
 can narrow double-precision rounding operations to float, so successful
 compilation does not guarantee accurate timing. Use Vulkan when timing

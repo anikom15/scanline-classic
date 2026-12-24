@@ -1,6 +1,7 @@
 """Compile production Famicom waveform fragments with test-provided resources."""
 
 import hashlib
+import re
 
 from experiments.harness import pseudo64_field_phase_experiment as phase
 from experiments.harness import pseudo64_profile_geometry_experiment as geometry
@@ -16,6 +17,12 @@ def replace_once(text, old, new):
     return text.replace(old, new, 1)
 
 
+def read_shadercase(name):
+    """Read a maintained Famicom test shader or template."""
+    path = vulkan_compute.ROOT / "tests" / "shadercases" / "integration" / name
+    return path.read_text(encoding="utf-8")
+
+
 def waveform_source(candidate, physical_source=False):
     """Adapt the real fragment body for compact or physical source images."""
     root = vulkan_compute.ROOT
@@ -27,115 +34,50 @@ def waveform_source(candidate, physical_source=False):
     if body.count(fetch) != 2:
         raise ValueError("Unexpected Famicom source fetches")
     if not physical_source:
-        body = body.replace(fetch, "texelFetch(Source, ivec2(int(gl_FragCoord.x), 0), 0)")
+        body = body.replace(fetch, read_shadercase("famicom-waveform-compact-fetch.inc").strip())
 
-    header = """#version 450
-#extension GL_GOOGLE_include_directive : require
-"""
+    carrier = ""
     if candidate:
         definitions = definitions.split("float famicom_phase_cycles(", 1)[0]
-        header += '#include "pseudo64-famicom-phase.inc"\n'
-        old_raster = """    vec2 raster = p64_raster_position(
-        p64_width_from_f32(FrameWidth), vRasterPattern, vRasterExceptions, sample_index);
-    if (!famicom_raster_active(raster, config.OriginalSize.x, FrameWidth, ClockFactor, ActivePlacement,
-        TIMING_PROFILE_MODE, vRasterPattern, vRasterExceptions)) {"""
-        new_raster = """    uvec2 raster_value = experiment_geometry_position(width, geometry, uint(sample_index));
-    vec2 raster = vec2(raster_value);
-    if (!(raster.x >= ActivePlacement.x && raster.x < ActivePlacement.x + config.OriginalSize.x * ClockFactor
-        && raster.y >= ActivePlacement.y && raster.y < ActivePlacement.y + ActivePlacement.z)) {"""
-        body = replace_once(body, old_raster, new_raster)
+        raster_pattern = (
+            r"    vec2 raster = raster_pixel_position\([\s\S]*?"
+            r"if \(!famicom_raster_active\([\s\S]*?\)\) \{"
+        )
+        body, count = re.subn(
+            raster_pattern, read_shadercase("famicom-waveform-candidate-raster.inc").rstrip(),
+            body)
+        if count != 1:
+            raise ValueError(f"Unexpected Famicom raster block count: {count}")
         first = "    double CarrierPerClock = double(CarrierPerClockOperands.x) / double(CarrierPerClockOperands.y);"
         last = "    int phase_index = int(mod(floor(12.0 * phase_cycles + 1e-4), 12.0));"
         if body.count(first) != 1 or body.count(last) != 1:
             raise ValueError("Unexpected Famicom carrier or phase-index expression")
         before, tail = body.split(first, 1)
         _, after = tail.split(last, 1)
-        body = before + """    float phase_cycles;
-    float phase_initial;
-    if (!experiment_famicom_phase(vTimingProfileMode, config.OriginalSize.y, frame, field,
-        offset, uint(sample_index), uint(raster.y), PalMode > 0.5, phase_initial, phase_cycles)) {
-        FragColor = vec4(-2.0);
-        return;
-    }
-""" + "    int phase_index = int(mod(floor(fma(12.0, phase_cycles, 1e-4)), 12.0));" + after
-        setup = """    ExperimentGeometry geometry;
-    if (!experiment_geometry_profile(vTimingProfileMode, height, frame, field, geometry)) {
-        FragColor = vec4(-3.0);
-        return;
-    }
-    uvec2 clock;
-    vec3 parts;
-    uvec2 width = experiment_profile_width(vTimingProfileMode, 0.0, 0.0, false, clock, parts);
-    float DataLength = float(experiment_geometry_clock_start(uint(ceil(geometry.lines)), geometry));
-    float StorageWidth = exp2(ceil(log2(sqrt(DataLength))));
-    float FrameWidth = float(geometry.nominal);
-    float TextureFits = float(fits != 0u);
-    float ClockFactor = source_width > 256.0 ? 2.0 : 4.0;
-    float active_height = height > (vTimingProfileMode == 1 || vTimingProfileMode == 3 ? 262.0 : 312.0)
-        ? floor(height * 0.5) : height;
-    vec4 ActivePlacement = vec4(252.0, 18.0, active_height, 0.0);
-    float InitialPhase = experiment_profile_phase(vTimingProfileMode, height, frame, field, offset, vec3(-1.0));
-    float PalMode = float(vTimingProfileMode != 1 || debug_pal != 0u);
-"""
+        body = before + read_shadercase("famicom-waveform-candidate-phase.inc").rstrip() + after
         includes = [raster.EXPERIMENT_SHADERCASES / "integration", phase.generated_profile_include(),
                     width.generated_width_include(), geometry.generated_geometry_include()]
     else:
-        header += '#include "p64-profile-data.inc"\n#include "timing-profiles.inc"\n'
-        header += '#include "famicom-raster.inc"\n#include "signal-standard.inc"\n'
-        setup = """            FamicomRaster state = famicom_raster_state(vTimingProfileMode, config.OriginalSize.xy,
-            fits != 0u ? vec2(1024.0) : vec2(1.0), config.OutputSize.xy, frame, field);
-    float FrameWidth = state.frame_width;
-    float DataLength = state.data_length;
-    float StorageWidth = state.storage_width;
-    float TextureFits = state.texture_fits;
-    float ClockFactor = state.clock_factor;
-    vec4 ActivePlacement = state.active_placement;
-    vec4 vRasterPattern = state.pattern;
-    ivec2 vRasterExceptions = state.exceptions;
-    P64ProfilePixelRatio ratio = p64_profile_pixel_ratio(vTimingProfileMode);
-    vec2 CarrierPerClockOperands = fsc == 0.0 ? vec2(0.0, 1.0)
-        : ratio.tag == P64_RATIO_RELATIVE
-            ? vec2(float(ratio.denominator.x), float(ratio.numerator.x))
-            : vec2(fsc, max(fs, EPS));
-    float InitialPhase = contract_initial_subcarrier_phase_frac(vTimingProfileMode, height, frame, field,
-        offset + timing_profile_initial_phase(vTimingProfileMode, 0.0), vec3(-1.0));
-    float PalMode = signal_pal(vTimingProfileMode, height, frame, field, 59.94, float(debug_pal));
-"""
+        first = "    float fsc = contract_subcarrier_freq_hz(TIMING_PROFILE_MODE);"
+        last = "    InitialPhase = contract_initial_subcarrier_phase_frac("
+        if source.count(first) != 1 or source.count(last) != 1:
+            raise ValueError("Unexpected Famicom carrier operand setup")
+        carrier = first + source.split(first, 1)[1].split(last, 1)[0]
         includes = [vulkan_compute.generate_timing_include(), root / "shaders" / "include"]
-    if physical_source:
-        if candidate:
-            setup = replace_once(setup, "float TextureFits = float(fits != 0u);",
-                                 "float TextureFits = float(fits != 0u"
-                                 " && textureSize(Source, 0).x >= int(StorageWidth)"
-                                 " && textureSize(Source, 0).y >= int(ceil(DataLength / StorageWidth)));")
-        else:
-            setup = replace_once(setup, "fits != 0u ? vec2(1024.0) : vec2(1.0)",
-                                 "fits != 0u ? vec2(textureSize(Source, 0)) : vec2(1.0)")
-    generated = header + definitions + """
-#define TIMING_PROFILE_MODE vTimingProfileMode
-layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
-layout(set = 0, binding = 1) uniform sampler2D Source;
-layout(location = 0) out vec4 FragColor;
-struct ExperimentConfig { vec4 OriginalSize; vec4 OutputSize; };
-void main()
-{
-    uint record = uint(gl_FragCoord.y) * 11u + uint(gl_FragCoord.x);
-    uint base = 44u + record * 9u;
-    int vTimingProfileMode = int(input_data.words[base]);
-    float height = uintBitsToFloat(input_data.words[base + 1u]);
-    uint frame = input_data.words[base + 2u];
-    float field = uintBitsToFloat(input_data.words[base + 3u]);
-    float offset = uintBitsToFloat(input_data.words[base + 4u]);
-    uint requested_sample = input_data.words[base + 5u];
-    uint debug_pal = input_data.words[base + 6u];
-    uint fits = input_data.words[base + 7u];
-    float source_width = uintBitsToFloat(input_data.words[base + 8u]);
-    ExperimentConfig config = ExperimentConfig(vec4(source_width, height, 0.0, 0.0), vec4(1024.0));
-""" + setup + """
-    vec2 position = vec2(float(requested_sample % uint(StorageWidth)),
-                         float(requested_sample / uint(StorageWidth)));
-    vec2 vTexCoord = (position + vec2(0.5)) / config.OutputSize.xy;
-""" + body + "\n}\n"
+    generated = read_shadercase("famicom-waveform-wrapper.frag.in")
+    for key, value in {
+        "CANDIDATE": str(int(candidate)),
+        "PHYSICAL_SOURCE": str(int(physical_source)),
+        "DEFINITIONS": definitions,
+        "CARRIER_SETUP": carrier,
+        "BODY": body,
+    }.items():
+        marker = f"@{key}@"
+        if marker not in generated:
+            raise ValueError(f"Missing Famicom template slot: {marker}")
+        generated = generated.replace(marker, value)
+    if re.search(r"@[A-Z_]+@", generated):
+        raise ValueError("Unresolved Famicom waveform template slot")
     return generated, includes
 
 

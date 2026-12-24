@@ -1,8 +1,9 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-#include "p64-profile-data.inc"
+#include "timing-profile-data.inc"
 #include "timing-profiles.inc"
 #include "timing-presentation.inc"
+#include "p64-raster.inc"
 #include "generated-filter-taps.inc"
 @CANDIDATE_INCLUDES@
 #include "presentation-frame.inc"
@@ -25,7 +26,7 @@ void main()
     vec2 pixel = vec2(word_float(base + 12u), word_float(base + 13u));
     float frame_height, input_length, output_length, packed_width, fits, base_width;
     float deskew, carry, factor;
-    double input_width, output_width;
+    float input_width, output_width;
     vec4 pattern;
     ivec2 exceptions;
 @FILTER_CALLS@

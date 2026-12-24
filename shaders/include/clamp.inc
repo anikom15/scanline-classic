@@ -27,11 +27,11 @@ ClampState clamp_state(int mode, vec2 original_size, vec2 source_size, vec2 outp
 {
     ClampState state;
     state.base_width = contract_frame_width(mode);
-    P64Width width = contract_working_frame_width_p64(mode, working_fs);
+    float width = contract_working_frame_width_f32(mode, working_fs);
     state.width = width;
     float height = contract_frame_height(mode, original_size.y, frame, field_odd);
     state.data_length = contract_profile_storage_length(mode, original_size.y, frame, field_odd,
-        width, contract_data_length(width, height));
+        width);
     state.packed_width = contract_pixel_packed_width(state.data_length);
     timing_profile_raster_descriptor(mode, original_size.y, frame, field_odd, state.pattern, state.exceptions);
 
@@ -56,7 +56,7 @@ ClampState clamp_state(int mode, vec2 original_size, vec2 source_size, vec2 outp
     state.guard_clocks = working_fs > 0.0 ? contract_fs_original(mode) * 0.1e-6 : 8.0;
     state.texture_fits = contract_pixel_texture_fits(source_size, state.data_length, state.packed_width)
         && contract_pixel_texture_fits(output_size, state.data_length, state.packed_width) ? 1.0 : 0.0;
-    state.valid = state.texture_fits > 0.5 && p64_width_positive(width)
+    state.valid = state.texture_fits > 0.5 && width > 0.0
         && state.exceptions.x >= -1 ? 1.0 : 0.0;
     return state;
 }

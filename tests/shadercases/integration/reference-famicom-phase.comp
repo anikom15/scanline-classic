@@ -1,7 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "timing-profiles.inc"
-#include "p64-profile-data.inc"
+#include "timing-profile-data.inc"
 #include "reference-profile-api.inc"
 #include "reference-phase.inc"
 #include "contract.inc"
@@ -27,7 +27,7 @@ void main()
     dvec2 ratio = reference_profile_pixel_ratio(mode);
     vec2 operands = vec2(float(ratio.y), float(ratio.x));
     double carrier = double(operands.x) / double(operands.y);
-    float pal = signal_pal(mode, height, frame, field, 59.94, debug_pal);
+    float pal = signal_pal(mode, height, frame, field, debug_pal);
     float phase = famicom_phase_cycles(sample_index, carrier, initial, line, pal);
     results.words[base + 8u] = floatBitsToUint(initial);
     results.words[base + 9u] = floatBitsToUint(phase);

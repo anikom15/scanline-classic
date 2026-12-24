@@ -1,10 +1,11 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #define FRAMEH_STATE_DATA_ONLY
-#include "p64-profile-data.inc"
+#include "timing-profile-data.inc"
 #include "generated-filter-taps.inc"
 #include "timing-send.inc"
 #include "display-ybr-timing.inc"
+@SAMPLING_REFERENCE@
 #include "display-ybr-filter.inc"
 @EXPERIMENT_INCLUDES@
 layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;

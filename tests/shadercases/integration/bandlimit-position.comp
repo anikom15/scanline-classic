@@ -1,0 +1,37 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "timing-profile-data.inc"
+#include "generated-filter-taps.inc"
+#include "timing-profiles.inc"
+#include "sys-bandlimit-filter.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 8u;
+    float output_index = uintBitsToFloat(results.words[base]);
+    float input_width = uintBitsToFloat(results.words[base + 1u]);
+    float output_width = uintBitsToFloat(results.words[base + 2u]);
+    int index;
+    float fraction;
+    float nearest;
+    if (!sys_bandlimit_sample_position(output_index, input_width, output_width,
+            index, fraction, nearest)) {
+        results.words[base + 3u] = 0xffffffffu;
+        results.words[base + 4u] = 0xffffffffu;
+        results.words[base + 5u] = 0xffffffffu;
+        return;
+    }
+    results.words[base + 3u] = uint(index);
+    results.words[base + 4u] = floatBitsToUint(fraction);
+    results.words[base + 5u] = floatBitsToUint(nearest);
+    precise float product = output_index * input_width;
+    precise float direct = product / output_width;
+    results.words[base + 6u] = floatBitsToUint(floor(direct));
+    results.words[base + 7u] = floatBitsToUint(direct - floor(direct));
+}

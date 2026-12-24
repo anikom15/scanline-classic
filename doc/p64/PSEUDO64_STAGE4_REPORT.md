@@ -56,7 +56,11 @@ when exposed as parameters. Numerical results use the
 NVIDIA RTX 4060 Ti reference GPU; other GPUs are out of scope. RetroArch
 compiler probes do not demonstrate D3D12 numerical equivalence.
 
-## Progress and decisions
+## Historical progress and decisions
+
+These are the conditional-handoff snapshot, not current implementation
+metrics. Consult the [implementation plan](PSEUDO64_API_IMPLEMENTATION_PLAN.md#migration-progress)
+and current map for progress since that snapshot.
 
 | Track | Current status | Post-migration follow-up |
 | --- | --- | --- |
@@ -103,7 +107,8 @@ API 1.4.357. A focused rerun passed:
   FrameV/phosphor callers; its isolated probe compiled in all four configurations.
 - The [mode-zero uniform-length candidate](PSEUDO64_STAGE4_LENGTH_DESKEW.md#mode-zero-fixed-point-uniform-length)
   has an all-domain rounding bound, focused GPU comparisons and a passing
-  four-configuration isolated compiler matrix.
+  four-configuration isolated compiler matrix; it is now historical and
+  outside the implementation scope.
 
 The run validates the sampled live-GPU procedures and transport
 resources used by these suites. It does not certify complete caller domains

@@ -6,4 +6,4 @@
         fits, base_width, deskew, carry, factor, pattern, exceptions);
     result = display_rgb_sample(Source, source_size.xy, pixel, filt, frame_height, input_length,
         output_length, input_width, output_width, packed_width, fits, base_width, deskew, carry,
-        factor, pattern, exceptions, 0.0, 0.0);
+        factor, pattern, exceptions, vga, 0.0, 0.0);

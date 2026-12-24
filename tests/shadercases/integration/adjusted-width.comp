@@ -2,8 +2,8 @@
 #extension GL_GOOGLE_include_directive : require
 
 #include "timing-profiles.inc"
-#include "p64-profile-data.inc"
-#include "p64-width.inc"
+#include "timing-profile-data.inc"
+#include "sample-geometry.inc"
 
 layout(local_size_x = 1) in;
 layout(set = 0, binding = 0, std430) buffer Results {
@@ -15,7 +15,7 @@ void main()
     uint base = gl_GlobalInvocationID.x * 4u;
     int mode = int(results.words[base]);
     float requested = uintBitsToFloat(results.words[base + 1u]);
-    vec2 geometry = p64_sample_geometry(mode, requested);
+    vec2 geometry = sample_geometry(mode, requested);
     results.words[base + 2u] = floatBitsToUint(geometry.x);
     results.words[base + 3u] = floatBitsToUint(geometry.y);
 }

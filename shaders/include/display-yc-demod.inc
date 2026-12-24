@@ -17,7 +17,6 @@
 
 #include "common.inc"
 #include "dsp.inc"
-#include "p64-raster.inc"
 
 #ifndef DISPLAY_YC_DEMOD_INC
 #define DISPLAY_YC_DEMOD_INC
@@ -25,22 +24,20 @@
 // Demodulates the current chroma sample before optional PAL delay-line mixing.
 //
 // Parameters:
-//   - `width`, `pattern`, `exceptions`: raster geometry for the sample
+//   - `raster`: sample offset and zero-based raster line
 //   - `sample_index`: index of the input sample
 //   - `fsc`, `fs`, `initial_phase`: subcarrier frequency, sample rate and initial phase
 //   - `decoder_pal`: PAL alternation selector
 //   - `tint`: user tint in degrees
 //   - `chroma`: input chroma voltage
-//   - `raster`, `phase`, `phase_with_hue`, `pal_v_sign`: intermediate values for delay-line mixing
+//   - `phase`, `phase_with_hue`, `pal_v_sign`: intermediate values for delay-line mixing
 //
 // Returns: the two demodulated chroma components
-vec2 display_yc_demod_simple(P64Width width, vec4 pattern, ivec2 exceptions,
-    float sample_index, float fsc, float fs, float initial_phase, float decoder_pal,
-    float tint, float chroma, out vec2 raster, out float phase,
+vec2 display_yc_demod_simple(vec2 raster, float sample_index, float fsc, float fs,
+    float initial_phase, float decoder_pal, float tint, float chroma, out float phase,
     out float phase_with_hue, out float pal_v_sign)
 {
     phase = 2.0 * PI * carrier_phase(sample_index, fsc, fs, initial_phase);
-    raster = p64_raster_position(width, pattern, exceptions, sample_index);
     // PAL V-axis alternation is applied after delay-line component separation.
     pal_v_sign = 1.0 - 2.0 * floor(mod(raster.y, 2.0)) * decoder_pal;
     float c_phase = PI * tint / 180.0;

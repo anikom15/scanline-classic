@@ -171,7 +171,7 @@ void main()
     float subframeFieldRate = contract_subframe_field_rate(
         timingProfileMode,
         config.OriginalSize.y, config.FrameCount, config.FIELD_ODD,
-        TOTAL_SUBFRAMES, config.OriginalFPS
+        TOTAL_SUBFRAMES
     );
     vtau = vtau * subframeFieldRate;
 }

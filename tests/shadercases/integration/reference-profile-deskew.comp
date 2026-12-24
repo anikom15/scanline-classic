@@ -1,9 +1,8 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-#include "p64-profile-data.inc"
+#include "timing-profile-data.inc"
 #include "timing-profiles.inc"
 #include "contract.inc"
-#include "reference-display-output-width.inc"
 #include "raster-mapping.inc"
 #include "reference-raster-line-range.inc"
 
@@ -22,7 +21,7 @@ void main()
     float field = uintBitsToFloat(results.words[base + 4u]);
     float line = float(results.words[base + 5u]);
     float nominal = timing_profile_clocks_per_line(mode);
-    double output_width = display_output_width(contract_working_frame_width(mode, rate));
+    double output_width = double(contract_working_frame_width_f32(mode, rate));
     results.words[base + 9u] = floatBitsToUint(float(output_width));
     vec4 pattern;
     ivec2 span;

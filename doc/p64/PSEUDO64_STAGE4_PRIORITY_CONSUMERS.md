@@ -89,8 +89,8 @@ The new FP32 contract intentionally does not promise binary64 equivalence for
 arbitrary widths. For example, with height 262, nominal width 1,365 and width
 `1 + 2^-30`, the old extended-precision length is 263 while narrowing the
 width to binary32 gives 262. This synthetic control is not a real-preset
-no-go. The generated-profile storage and mode-zero uniform-length operations
-retain their separately documented counterexamples and priorities.
+no-go. Generated-profile storage has separately documented counterexamples
+and priorities; the mode-zero uniform-length operation has been removed.
 
 ## Famicom carrier-per-clock resolution
 
@@ -125,15 +125,14 @@ and integral field-clock counts. RetroArch's supported shader-subframe
 setting is 1-16. Source height selects the generated scan branch; frame
 parity and `FIELD_ODD` select the field. Thus the current catalog has 46
 distinct `(mode, field clocks)` pairs and 736 corresponding output values.
-Mode zero retains its existing binary32 `legacy_field_rate * subframes`
-branch; a legacy field rate is not reduced to a catalog constant.
+Profile 0 is out of scope; its legacy-rate branch and input are removed.
 
 | Priority and selected representative | Disposition |
 |---|---|
 | 0: directly demote the division and multiply to binary32 | **Rejected empirically:** the [GPU control](PSEUDO64_STAGE4_FIELD_PHASE.md#field-rate-and-famicom-carrier-probes) disagrees in 306 of 976 documented cases. |
 | 1: multiply the binary32 pixel clock by subframes before division | **Rejected empirically:** this rearrangement disagrees in 292 of those cases. This does not exclude every algebraic method. |
 | 2: return only the field rate's untagged modulo-one residue | **Excluded analytically:** canonical PAL mode 8 at height 288 produces exactly 50 Hz for one subframe and 100 Hz for two; both residues are zero. The [GPU lookup regression](PSEUDO64_STAGE4_FIELD_LOOKUPS.md#precomputed-subframe-field-rate) checks both results. A tagged or mode-aware reconstruction is a different method. |
-| 3: precompute each separately rounded binary32 result and select by generated field state | **Implemented in production:** `generate_timing_profiles.py` emits the table lookup in `p64-profile-data.inc`, and `p64_subframe_field_rate` selects it for integral catalog field clocks and subframes 1-16. The original binary32 mode-zero operation and general P64 fallback outside the table domain remain. The JSON-derived [lookup experiment](../../tests/experiments/shadercases/integration/pseudo64-field-rate-lookup.comp) and GPU comparisons cover every current catalog combination; evidence is documented in [field-rate results](PSEUDO64_STAGE4_FIELD_LOOKUPS.md#precomputed-subframe-field-rate). |
+| 3: precompute each separately rounded binary32 result and select by generated field state | **Implemented in production:** `contract_subframe_field_rate` selects the generated lookup for integral catalog field clocks and subframes 1-16. The out-of-range P64 fallback is removed; generated-mode invalid counts and missing table entries return NaN. The JSON-derived [lookup experiment](../../tests/experiments/shadercases/integration/pseudo64-field-rate-lookup.comp) and GPU comparisons cover every current catalog combination; evidence is documented in [field-rate results](PSEUDO64_STAGE4_FIELD_LOOKUPS.md#precomputed-subframe-field-rate). |
 
 The table generator rounds the pixel clock to binary64, then separately
 rounds the division and multiplication before converting to binary32, as
@@ -144,35 +143,19 @@ parities, every distinct field-clock count and all supported subframe
 counts covers their runtime combinations; frame count affects only parity.
 Changing the catalog or supported subframe range requires regenerating and
 revalidating the table. GPU tests compare production with the independent
-oracle over all catalog field states and subframe counts, including counts
-outside 1-16 through the P64 fallback. The table does not alter the sampled
-mode-zero binary32 branch. Texture transport, complete passes and D3D12
+oracle over all catalog field states and supported subframe counts. Counts
+outside 1-16 return NaN for generated modes. Texture transport, complete passes and D3D12
 numerical execution remain separate from this operation.
 
 ## Mode-zero uniform-length resolution
 
-Every current `contract_data_length` caller passes its result, sometimes
-through an additional `ceil`, only as the legacy argument to
-`contract_profile_storage_length`. Generated modes ignore that argument;
-mode zero returns its binary32 ceiling. Mode-zero callers use the nominal
-858-clock width, a `contract_working_frame_width` result, or the latter's
-clamped half-width, with field height `59.94f`. The packaged VGA rate range
-is 0-300 MHz; zero selects the nominal width. Fixed SD rates lie within that
-range. This is a caller-specific replacement, not a general
-`contract_data_length(width, height)` implementation.
+**Historical and out of scope:** timing profile 0 is not an in-scope caller,
+and manually entered values finer than the UI step need not be supported.
+This investigation does not justify retaining or replacing this operation.
 
-| Priority and selected representative | Disposition |
-|---|---|
-| 0: narrow the width and multiply directly in binary32 | **Rejected empirically:** the packaged VGA mode-zero control at rate bits `0x4171e85c` returns 57,597 rather than 57,598. |
-| 1: take `ceil(width)` before multiplying by height | **Excluded analytically:** for that same input, width is approximately `960.9109351111111`; `ceil(ceil(width) * 59.94f)` is 57,603 rather than 57,598. This does not exclude other algebraic transformations. |
-| 2: retain only the fractional width | **Excluded analytically:** rates 13.5 and 27 MHz produce widths 858 and 1716, both with zero fractional part, but require 51,429 and 102,858 samples. Tagged or otherwise reconstructed offsets are different methods. |
-| 3: precompute one length per mode | **Inapplicable:** the packaged mode-zero VGA rate is variable, and the two valid rates above yield different lengths. Rate-indexed tables and split representations are not excluded. |
-| 4: recover the binary32 product's FMA residual, then collapse the sum back to one binary32 before ceiling | **Excluded analytically:** rounding the exact high-plus-residual product back to one binary32 reproduces its original rounded high product, so it retains the priority-0 counterexample. An expansion retained through the final decision is a different method. |
-| 5: evaluate the bounded exact fixed-point ratio, then apply ceiling and the one-sample clamp | **Viable candidate:** the [integer experiment](../../tests/experiments/shadercases/integration/pseudo64-modezero-length.inc) and [rounding proof](PSEUDO64_STAGE4_LENGTH_DESKEW.md#mode-zero-fixed-point-uniform-length) cover the stated rate and width domain. It takes the originating rate and half-width flag; the production fallback must forward those inputs. |
-
-This replaces a computation whose generated-mode result is unused, rather
-than asserting that arbitrary widths and heights are supported. The selected
-priority-0 through priority-4 representatives are disposed only as stated;
-other compensation or precomputation methods remain optional alternatives.
-Generated storage, rate transport and full-pass acceptance are separate.
+The former uniform-length result was used only by the profile-0 storage
+fallback. Generated profiles ignored it. The interface, fallback, candidate
+fixtures and tests are removed; generated storage remains a separate open
+operation. The historical proposal is summarized in
+[width notes](PSEUDO64_STAGE4_HISTORICAL_WIDTH_NOTES.md).
 

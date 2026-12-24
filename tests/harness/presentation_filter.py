@@ -61,17 +61,28 @@ def _filter_taps():
     return output.parent
 
 
-def compile_filter(ycc, candidate, presentation_include, fixed_delta=False):
+def compile_filter(ycc, candidate, presentation_include, fixed_delta=False, reference_vga_raster=False,
+                   reference_sampling=False):
     """Compile the real filter with selected experimental substitutions."""
     root = vulkan_compute.ROOT
     filename = "display-ycc-frame.inc" if ycc else "display-rgb-filter.inc"
     frame = (root / "shaders" / "include" / filename).read_text(encoding="utf-8")
+    if reference_vga_raster:
+        if ycc:
+            raise ValueError("The VGA raster reference requires the RGB filter")
+        frame = _replace_pattern_once(
+            frame,
+            r"vec2 line_range;\s*if\s*\(vga\)\s*"
+            r"line_range\s*=\s*raster_uniform_split_line_range\(OutputFrameWidth,\s*output_y\);"
+            r"\s*else\s+if\s*\(!raster_working_line_range\("
+            r"\s*OutputFrameWidth,\s*vRasterPattern,\s*vRasterExceptions,\s*output_y,\s*line_range\)\)"
+            r"\s*return\s+vec4\(1\.0,\s*0\.0,\s*1\.0,\s*1\.0\);",
+            _read_shadercase("presentation-filter-p64-range.inc").strip())
     if fixed_delta:
         frame = _replace_pattern_once(
             frame,
-            r"float Delta\s*=\s*(?:(?:!vga\s*&&\s*)?contract_fs_original\(mode\)\s*>\s*0\.0\s*\?\s*0\.5\s*:\s*)?p64_filter_delta\(\s*"
-            r"frame_width_from_double\(OutputFrameWidth\),\s*"
-            r"frame_width_from_double\(InputFrameWidth\)\s*\);",
+            r"float Delta\s*=\s*!vga\s*&&\s*contract_fs_original\(mode\)\s*>\s*0\.0\s*"
+            r"\?\s*0\.5\s*:\s*display_rgb_delta\(OutputFrameWidth,\s*InputFrameWidth\);",
             _read_shadercase("presentation-filter-fixed-delta-statement.inc").strip())
         frame = _read_shadercase("presentation-filter-fixed-delta-include.inc") + frame
     if candidate:
@@ -97,6 +108,8 @@ def compile_filter(ycc, candidate, presentation_include, fixed_delta=False):
                 width.generated_width_include(), geometry.generated_geometry_include(),
                 root / "shaders" / "include"]
     candidate_includes = _read_shadercase("presentation-filter-candidate-include.inc") if candidate else ""
+    if reference_sampling:
+        candidate_includes += _read_shadercase("display-sampling-reference.inc")
     filter_calls = _read_shadercase(
         "presentation-filter-ycc-body.inc" if ycc else "presentation-filter-rgb-body.inc")
     source = _render_template(
@@ -109,7 +122,7 @@ def compile_filter(ycc, candidate, presentation_include, fixed_delta=False):
     return vulkan_compute.compile_shader(path, includes)
 
 
-def compile_send_filter(candidate, fixed_delta=False, uniform_fp32=False, uniform_length_fp32=False):
+def compile_send_filter(candidate, uniform_fp32=False, uniform_length_fp32=False, reference_sampling=False):
     """Run the timing-send filter with selected experimental substitutions."""
     if candidate and uniform_fp32:
         raise ValueError("Choose only one timing-send fit candidate")
@@ -130,10 +143,6 @@ def compile_send_filter(candidate, fixed_delta=False, uniform_fp32=False, unifor
     body = _replace_pattern_once(
         body, r"vTexCoord\s*\*\s*config\.OutputSize\.xy",
         _read_shadercase("presentation-send-pixel-coordinate.inc").strip())
-    if fixed_delta:
-        body = _replace_pattern_once(
-            body, r"kfilty\.Delta\s*=\s*float\([^;]+\);",
-            _read_shadercase("presentation-send-fixed-delta-statement.inc").strip())
     experiment_includes = ""
     if uniform_length_fp32:
         body = _replace_pattern_once(
@@ -151,10 +160,9 @@ def compile_send_filter(candidate, fixed_delta=False, uniform_fp32=False, unifor
             _read_shadercase(replacement).strip())
     if candidate or uniform_fp32 or uniform_length_fp32:
         experiment_includes += _read_shadercase("presentation-send-candidate-includes.inc")
-    if fixed_delta:
-        experiment_includes += _read_shadercase("presentation-send-fixed-delta-include.inc")
     source = _render_template(
         "presentation-send-filter-wrapper.frag.in",
+        SAMPLING_REFERENCE=_read_shadercase("display-sampling-reference.inc") if reference_sampling else "",
         EXPERIMENT_INCLUDES=experiment_includes,
         PRODUCTION_FRAGMENT_BODY=body)
     digest = hashlib.sha256(source.encode("utf-8")).hexdigest()

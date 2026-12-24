@@ -32,11 +32,9 @@
 #include "include/color.inc"
 #include "include/dsp.inc"
 #include "include/contract.inc"
-#include "include/frame-width-transport.inc"
 #include "include/region-select.inc"
 #include "include/timing-profiles.inc"
 #include "include/raster-mapping.inc"
-#include "include/p64-raster.inc"
 #include "include/signal-standard.inc"
 #include "include/sys-yc-frame.inc"
 #include "include/sys-yc-modulate.inc"
@@ -107,7 +105,7 @@ layout(std140, set = 0, binding = 0) uniform UBO
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) flat out P64Width FrameWidth;
+layout(location = 1) flat out float FrameWidth;
 layout(location = 3) flat out float DataLength;
 layout(location = 4) flat out float InitialSubcarrierPhaseFrac;
 layout(location = 5) flat out float Fs;
@@ -130,7 +128,7 @@ void main()
     timing_profile_raster_descriptor(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount,
         FIELD_ODD, vRasterPattern, vRasterExceptions);
     PalMode = signal_pal(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount,
-        FIELD_ODD, config.OriginalFPS, DEBUG_PAL_VALUE);
+        FIELD_ODD, DEBUG_PAL_VALUE);
     SysYCFrame frame = sys_yc_frame(timingProfileMode, config.OriginalSize.xy,
         config.FrameCount, FIELD_ODD, config.PHASE_ZERO, false);
     FrameWidth = frame.width;
@@ -147,7 +145,7 @@ void main()
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) flat in P64Width FrameWidth;
+layout(location = 1) flat in float FrameWidth;
 layout(location = 3) flat in float DataLength;
 layout(location = 4) flat in float InitialSubcarrierPhaseFrac;
 layout(location = 5) flat in float Fs;
@@ -199,8 +197,11 @@ void main()
 
     vec3 component = fetch_input_sample(Source, config.OutputSize.xy, sample_index, storage_width, ceil(DataLength) - 1.0).rgb;
 
-    vec2 raster = p64_raster_position(
-        FrameWidth, vRasterPattern, vRasterExceptions, sample_index);
+    vec2 raster;
+    if (!raster_working_position(FrameWidth, vRasterPattern, vRasterExceptions, sample_index, raster)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
     vec2 yc = modulate_sys_component_yc(
         component, sample_index, raster.y, Fsc, Fs, InitialSubcarrierPhaseFrac,
         c_leakage, g_iq, p_iq, config.CV_DIFFERENTIAL_GAIN / 100.0,

@@ -209,16 +209,6 @@ class VulkanTimingTextureTests(unittest.TestCase):
                     gate_index = int(texels[6][1])
                     self.assertEqual(texels[6][2], float((5 + gate_index) % 12 < 6))
 
-    def test_legacy_mode_send_matches_candidate(self):
-        """Exercise mode-zero legacy timing through the texture boundary."""
-        for offset in (-180.0, 0.0, 45.0, 180.0):
-            with self.subTest(offset=offset):
-                reference = self.render(mode=0, frame=3, offset=offset)
-                candidate = self.render(mode=0, frame=3, offset=offset, candidate=True)
-                self.assertEqual(reference[10], (1.0, 0.0, 0.0, 1.0))
-                self.assertEqual(candidate[8], reference[8])
-                self.assertEqual(candidate[9][:3], reference[9][:3])
-
     def test_texture_width_and_descriptor_feed_raster(self):
         """Feed transported width and descriptor directly into candidate raster geometry."""
         cases, _ = geometry.cases()
@@ -226,7 +216,7 @@ class VulkanTimingTextureTests(unittest.TestCase):
             next(case for case in cases if case.label == label and case.rate == raster.float_bits(32)
                  and case.line == line and case.frame == frame and case.field_odd == field)
             for label, line, frame, field in (
-                ("legacy/uniform", 237, 0, 0), ("sfc/ntsc/progressive/odd", 258, 0, 1),
+                ("sfc/ntsc/progressive/odd", 258, 0, 1),
                 ("sfc/pal/interlaced/odd", 17, 0, 0), ("psx/ntsc/progressive/even", 2, 0, 0),
                 ("pcengine/line263/progressive/even", 1, 0, 0),
             )
@@ -252,7 +242,7 @@ class VulkanTimingTextureTests(unittest.TestCase):
             next(case for case in cases if case.label == label and case.rate == raster.float_bits(32)
                  and case.line == line and case.frame == frame and case.field_odd == field)
             for label, line, frame, field in (
-                ("legacy/uniform", 237, 0, 0), ("sfc/ntsc/progressive/even", 0, 0, 0),
+                ("sfc/ntsc/progressive/even", 0, 0, 0),
                 ("sfc/ntsc/progressive/odd", 258, 0, 1),
                 ("sfc/pal/interlaced/odd", 17, 0, 0), ("psx/ntsc/progressive/even", 2, 0, 0),
             )
@@ -260,7 +250,7 @@ class VulkanTimingTextureTests(unittest.TestCase):
         for case in selected:
             with self.subTest(case=case.label, line=case.line):
                 nominal = int(raster.float_from_bits(width.profiles()[case.mode][1]))
-                clocks = case.line * nominal if case.mode == 0 else case.clocks[0]
+                clocks = case.clocks[0]
                 adjusted_width = raster.float_from_bits(raster.float_bits(case.width))
                 output_width = max(1.0, adjusted_width * 0.5)
                 product = float(Fraction.from_float(output_width) * clocks)

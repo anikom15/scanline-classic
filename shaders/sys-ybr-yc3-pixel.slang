@@ -98,8 +98,7 @@ void main()
     vec4 signal = timing_send_yc_signal(Timing);
     SysYC3PixelRenderParameters p;
     p.output_size = config.OutputSize.xy;
-    p.frame_width = double(timing.width);
-    p.frame_width_p64 = p64_width_from_f32(timing.width);
+    p.frame_width = timing.width;
     p.data_length = max(timing.data_length, 1.0);
     p.storage_width = timing.packed_width;
     p.texture_fits = contract_pixel_texture_fits(p.output_size, p.data_length, p.storage_width) ? 1.0 : 0.0;

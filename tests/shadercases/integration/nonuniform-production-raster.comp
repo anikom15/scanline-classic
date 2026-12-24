@@ -1,0 +1,41 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "timing-profile-data.inc"
+#include "timing-profiles.inc"
+#include "contract.inc"
+#include "p64-raster.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 14u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame = results.words[base + 2u];
+    float field = uintBitsToFloat(results.words[base + 3u]);
+    float rate = uintBitsToFloat(results.words[base + 4u]);
+    float line = uintBitsToFloat(results.words[base + 5u]);
+    float sample_index = uintBitsToFloat(results.words[base + 6u]);
+    float width = contract_working_frame_width_f32(mode, rate);
+    vec4 pattern;
+    ivec2 span;
+    timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
+    vec2 range = p64_raster_line_range(p64_width_from_f32(width), pattern, span, line);
+    vec2 position = p64_raster_position(p64_width_from_f32(width), pattern, span, sample_index);
+    vec2 scaled_range;
+    vec2 scaled_position;
+    bool range_supported = raster_working_line_range(width, pattern, span, line, scaled_range);
+    bool position_supported = raster_working_position(width, pattern, span, sample_index, scaled_position);
+    results.words[base + 7u] = floatBitsToUint(width);
+    results.words[base + 8u] = floatBitsToUint(range.x);
+    results.words[base + 9u] = floatBitsToUint(range.y);
+    results.words[base + 10u] = floatBitsToUint(position.x);
+    results.words[base + 11u] = floatBitsToUint(position.y);
+    results.words[base + 12u] = range_supported && scaled_range == range ? 1u : 0u;
+    results.words[base + 13u] = position_supported && scaled_position == position ? 1u : 0u;
+}

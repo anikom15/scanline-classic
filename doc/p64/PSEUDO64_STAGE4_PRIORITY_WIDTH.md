@@ -9,7 +9,7 @@ evidence is historical; adjusted-width implementation status is in the
 The required input is the uncorrupted three-component output of
 `frame_width_pack`, including its vertex/fragment and timing-send uses.
 The [width API audit](PSEUDO64_STAGE4_API.md#width-contract-api)
-bounds generated catalog widths at rates through the 300 MHz menu limit to
+bounds generated catalog widths at rates through the former 300 MHz menu limit to
 `[1, 19285]`; the width calculation is monotone between positive endpoints.
 SD consumers use fixed 32/16 MHz, and VGA uses the zero fallback or the
 bounded output rate. IQ noise halves the fixed 32 MHz width without a clamp;
@@ -73,7 +73,7 @@ its IQ noise width. The
 [PC-KD863G preset](../../presetdata/input/computer/pckd863g.json) uses the VGA
 display, which calls the same working-width producer for the selectable
 output rate; its [default](../../presetdata/params/disp/necpc98.json) is
-25 MHz. The VGA parameter range extends to 300 MHz, not merely its menu
+25 MHz. The VGA parameter range now extends to 250 MHz in 0.1 MHz menu
 steps. Mode 23 has nominal width 1,365 and rounded pixel clock 21,477,270 Hz.
 
 The [focused Vulkan controls](../../tests/test_vulkan_pseudo64_width.py)
@@ -91,11 +91,11 @@ tests, not complete preset renders.
 | Priority and selected representative | Disposition |
 |---|---|
 | 0: demote the positive-rate multiplication and division to binary32 in the same order | **Rejected empirically:** the mode-23 PC Engine control above returns a different binary32 value. The nonpositive-rate branch itself is exact binary32, but does not implement the positive-rate contract. |
-| 1: precompute `nominal / clock` rounded to binary64, then multiply by the rounded binary32 rate in Hz | **Rejected empirically:** the [GPU control](../../tests/experiments/shadercases/integration/control-working-width-priorities.comp) returns `0x409fc71cb57a7b00` instead of `0x409fc71cb57a7aff` for that same input. It deliberately retains FP64 to isolate the proposed reassociation; it is not an FP64-free candidate. |
+| 1: precompute `nominal / clock` rounded to binary64, then multiply by the rounded binary32 rate in Hz | **Rejected empirically:** the historical GPU control returned `0x409fc71cb57a7b00` instead of `0x409fc71cb57a7aff` for that same input. The obsolete exact-width fixture has been removed. |
 | 2: normalize the absolute width by a power of two and retain it in one binary32 value | **Excluded analytically:** exact power-of-two scaling does not change the required significand precision; the mode-23 width is not representable in one binary32 value. Other range reductions or tagged residuals are not excluded. |
-| 3: precompute one width per mode or per VGA menu step | **Inapplicable:** the same mode 23 yields different widths at the reachable 25 and 32 MHz rates, and the [adjacent-rate GPU control](../../tests/test_vulkan_pseudo64_width.py) produces different widths for 25 MHz and its next binary32 value, even though both fall within one menu step. A table covering other representable rates or a split representation with a suitable rate-dependent producer is a different method and remains **Deferred**. |
+| 3: precompute width values | One value per mode is **Inapplicable** because mode 23 yields different widths at 25 and 32 MHz. A table indexed by supported UI steps is **Deferred**; adjacent manually entered binary32 rates between steps are outside the current scope and do not rule it out. |
 | 4: compute a compensated quotient that returns a two-float expansion formed by rounding the exact width to a high component and rounding its residual to a low component | **Excluded analytically:** for the same width, the residual from the rounded high component is `-176522497 / 2^42`; its odd numerator requires 28 bits, exceeding binary32's 24. The GPU control reconstructs `0x409fc71cb57a7b00`, not the original, regardless of how that expansion was computed. |
-| 4: split the clock into two floats and use FMA product residuals and three FP32 quotient terms | **Rejected empirically:** the [GPU control](../../tests/experiments/shadercases/integration/control-working-width-compensated.comp) matches mode 23 at 32 MHz but, for PlayStation mode 5 at 32 MHz, exact summation of its three output floats followed by binary64 rounding yields `0x409fc84dd9a05866`, rather than the contract's `0x409fc84dd9a0585c`. This is a profile used by the shipped [PlayStation S-Video preset](../../presetdata/input/professional/psx-svideo.json); the control tests the producer, not a full preset render. Other compensated methods remain **Deferred**. |
+| 4: split the clock into two floats and use FMA product residuals and three FP32 quotient terms | **Rejected empirically:** the historical GPU control matched mode 23 at 32 MHz but, for PlayStation mode 5 at 32 MHz, exact summation of its three output floats followed by binary64 rounding yielded `0x409fc84dd9a05866`, rather than the former contract's `0x409fc84dd9a0585c`. The obsolete exact-width fixture has been removed. Other compensated methods remain **Deferred**. |
 | 5: calculate the unscaled nominal-width-times-Hz numerator in one unsigned 32-bit integer | **Excluded analytically:** the PC Engine input requires `1365 * 32000000 = 43680000000`, exceeding `2^32 - 1`. |
 | 5: store the rounded width as one 32-bit fixed-point integer with a power-of-two scale | **Excluded analytically:** the PC Engine result is `8944650395745023 / 2^42` in lowest terms; its odd numerator requires 53 bits, so no change of binary scale fits it in one 32-bit integer. This does not exclude multiword or other representations. |
 | 5: retain the exact numerator/clock rational without rounding it to binary64 | **Excluded analytically:** the same input produces the reduced rational `1456000000 / 715909`, which is not a finite binary value. The contract requires the rounded binary64 width `0x409fc71cb57a7aff`, not that unrounded rational; later transport and consumers must receive the rounded value. Explicit multiword binary64 rounding is a priority-6 method. Other bounded integer representations remain **Deferred**. |
@@ -166,8 +166,8 @@ independent rational rate oracle:
   the independently evaluated line-261 boundary changes from 530,816 to
   530,817 samples. This is a discrete consequence of the changed rate,
   not evidence of a visible artifact.
-- **Selectable:** 31,044 GPU records cover the ten modes reached by shipped
-  VGA presets, all 0.1 MHz menu steps from 0.1 to 300 MHz, both adjacent
+- **Selectable:** 31,044 historical GPU records cover the ten modes reached by shipped
+  VGA presets, all former 0.1 MHz menu steps from 0.1 to 300 MHz, both adjacent
   representable values around 25 MHz, and 1,024 seeded values (seed 42055)
   between 0.016 and 300 MHz. The largest implied-rate adjustment is
   **0.1448 ppm**, or **37.60 Hz** in absolute terms. The probe's FP32

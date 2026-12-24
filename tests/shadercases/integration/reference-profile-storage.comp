@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-#include "p64-profile-data.inc"
+#include "timing-profile-data.inc"
 #include "timing-profiles.inc"
 #include "contract.inc"
 #include "reference-profile-storage.inc"
@@ -18,10 +18,8 @@ void main()
     float height = uintBitsToFloat(results.words[base + 2u]);
     uint frame_count = results.words[base + 3u];
     float field_odd = uintBitsToFloat(results.words[base + 4u]);
-    float legacy = uintBitsToFloat(results.words[base + 5u]);
-    double width = contract_working_frame_width(mode, working);
-    float uniform_length = contract_data_length(width, height);
+    float width = contract_working_frame_width_f32(mode, working);
     float length = reference_profile_storage_length(
-        mode, height, frame_count, field_odd, width, uniform_length);
+        mode, height, frame_count, field_odd, double(width));
     results.words[base + 8u] = floatBitsToUint(max(length, 1.0));
 }

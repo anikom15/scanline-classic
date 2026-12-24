@@ -24,8 +24,7 @@
 #include "timing-profiles.inc"
 #include "timing-presentation.inc"
 #include "raster-mapping.inc"
-#include "p64-raster.inc"
-#include "p64-sampling.inc"
+#include "display-sampling.inc"
 
 #ifndef DISPLAY_RGB_FILTER_INC
 #define DISPLAY_RGB_FILTER_INC
@@ -33,11 +32,27 @@
 const int MAX_TAPS = DISPLAY_RGB_FILTER_MAX_TAPS;
 const float KAISER_ATTEN_DB = 40.0;
 
+// Computes the VGA output-to-input width ratio with a corrected quotient.
+//
+// Parameters:
+//   - `output_width`: binary32 output width
+//   - `input_width`: binary32 input width, clamped to at least one
+//
+// Returns: the binary32 filter-design ratio
+float display_rgb_delta(float output_width, float input_width)
+{
+    float denominator = max(input_width, 1.0);
+    precise float quotient = output_width / denominator;
+    precise float residual = fma(-quotient, denominator, output_width);
+    precise float correction = residual / denominator;
+    return quotient + correction;
+}
+
 void display_rgb_frame(int mode, vec4 original_size, vec4 source_size, vec4 output_size,
     uint frame_count, float field_odd, float working_fs, float output_fs, bool vga,
     float cutoff_mhz, float stopband_mhz, out KaiserFilter kfilt,
     out float OutputFrameHeight, out float InputDataLength, out float OutputDataLength,
-    out double InputFrameWidth, out double OutputFrameWidth, out float InputPackedWidth,
+    out float InputFrameWidth, out float OutputFrameWidth, out float InputPackedWidth,
     out float InputTextureFits, out float BaseFrameWidthOut, out float DeskewSampleRatio,
     out float LineCarryClocksOut, out float ClockFactorOut, out vec4 vRasterPattern,
     out ivec2 vRasterExceptions)
@@ -59,28 +74,25 @@ void display_rgb_frame(int mode, vec4 original_size, vec4 source_size, vec4 outp
     float fs_out = OutputSampleRate;
 
     OutputFrameHeight = InputFrameHeight;
-    InputFrameWidth = contract_working_frame_width(mode, working_fs);
-    OutputFrameWidth = contract_output_frame_width(mode, working_fs, output_fs);
+    InputFrameWidth = contract_working_frame_width_f32(mode, working_fs);
+    OutputFrameWidth = contract_output_frame_width_f32(mode, working_fs, output_fs);
     if (vga)
-        OutputFrameWidth = contract_working_frame_width(mode, output_fs);
+        OutputFrameWidth = contract_working_frame_width_f32(mode, output_fs);
     InputDataLength = max(contract_profile_storage_length(mode, original_size.y,
-        frame_count, field_odd, InputFrameWidth,
-        contract_data_length(InputFrameWidth, OutputFrameHeight)), 1.0);
+        frame_count, field_odd, InputFrameWidth), 1.0);
     InputPackedWidth = contract_pixel_packed_width(InputDataLength);
     InputTextureFits = contract_pixel_texture_fits(source_size.xy, InputDataLength, InputPackedWidth) &&
         timing_profile_presentation_fits(mode, original_size.y, frame_count,
             field_odd, OutputFrameWidth, BaseFrameWidth, OutputFrameHeight, output_size.xy) ? 1.0 : 0.0;
     OutputDataLength = max(contract_profile_storage_length(mode, original_size.y,
-        frame_count, field_odd, OutputFrameWidth,
-        contract_data_length(OutputFrameWidth, OutputFrameHeight)), 1.0);
+        frame_count, field_odd, OutputFrameWidth), 1.0);
 
     DeskewSampleRatio = fs_out / max(fs_original, EPS);
     LineCarryClocksOut = LineCarryClocks;
     ClockFactorOut = ClockFactor;
 
-    float Delta = !vga && contract_fs_original(mode) > 0.0 ? 0.5 : p64_filter_delta(
-        frame_width_from_double(OutputFrameWidth),
-        frame_width_from_double(InputFrameWidth));
+    float Delta = !vga && contract_fs_original(mode) > 0.0 ? 0.5
+        : display_rgb_delta(OutputFrameWidth, InputFrameWidth);
     kfilt.Delta = Delta;
 
     // Kaiser window design from cutoff and stopband
@@ -99,10 +111,10 @@ void display_rgb_frame(int mode, vec4 original_size, vec4 source_size, vec4 outp
 vec4 display_rgb_sample(
     sampler2D source, vec2 source_size, vec2 pixel,
     KaiserFilter kfilt, float OutputFrameHeight, float InputDataLength,
-    float OutputDataLength, double InputFrameWidth, double OutputFrameWidth, float InputPackedWidth,
+    float OutputDataLength, float InputFrameWidth, float OutputFrameWidth, float InputPackedWidth,
     float InputTextureFits, float BaseFrameWidthOut, float DeskewSampleRatio,
     float LineCarryClocksOut, float ClockFactorOut, vec4 vRasterPattern,
-    ivec2 vRasterExceptions, float filter_bypass, float deskew_bypass
+    ivec2 vRasterExceptions, bool vga, float filter_bypass, float deskew_bypass
 )
 {
     vec2 UV = pixel;
@@ -114,18 +126,21 @@ vec4 display_rgb_sample(
     int output_y_i = int(floor(UV.y));
     float output_x = float(output_x_i);
     float output_y = float(output_y_i);
+    if (output_y >= OutputFrameHeight)
+        return vec4(0.0);
 
-    vec2 line_range = p64_raster_line_range(
-        frame_width_from_double(OutputFrameWidth), vRasterPattern, vRasterExceptions, output_y);
-    vec2 clock_range = p64_raster_line_range(
-        p64_width_from_f32(BaseFrameWidthOut), vRasterPattern, vRasterExceptions, output_y);
-    P64Real line_width = p64_real_div(
-        p64_real_mul(
-            p64_real_from_f32(clock_range.y),
-            p64_width_to_real(frame_width_from_double(OutputFrameWidth))),
-        p64_real_from_f32(BaseFrameWidthOut));
-    if (p64_real_ge(p64_real_from_f32(output_x), p64_real_ceil(line_width))
-        || output_y >= OutputFrameHeight) {
+    vec2 line_range;
+    if (vga)
+        line_range = raster_uniform_split_line_range(OutputFrameWidth, output_y);
+    else if (!raster_working_line_range(
+            OutputFrameWidth, vRasterPattern, vRasterExceptions, output_y, line_range))
+        return vec4(1.0, 0.0, 1.0, 1.0);
+    vec2 clock_range = raster_pixel_line_range(
+        BaseFrameWidthOut, vRasterPattern, vRasterExceptions, output_y);
+    float line_width;
+    if (!raster_scaled_line_width(clock_range.y, OutputFrameWidth, BaseFrameWidthOut, line_width))
+        return vec4(1.0, 0.0, 1.0, 1.0);
+    if (output_x >= line_width) {
         return vec4(0.0);
     }
 
@@ -147,20 +162,20 @@ vec4 display_rgb_sample(
         row_shift_output += sync_shift;
     }
 
-    P64Real field_output_index = p64_real_add(
-        p64_real_add(
-            p64_real_from_f32(line_range.x),
-            p64_real_from_f32(output_x)),
-        p64_real_from_f32(row_shift_output));
-    if (p64_real_lt(field_output_index, P64Real(0u, 0u))
-        || p64_real_ge(field_output_index, p64_real_from_f32(OutputDataLength))) {
-        return vec4(0.0);
+    DisplaySamplePosition input_position;
+    bool in_field;
+    if (vga && !(InputFrameWidth == OutputFrameWidth && row_shift_output == 0.0)) {
+        if (!display_vga_sample_position(
+            line_range.x, output_x, row_shift_output,
+            OutputDataLength, InputFrameWidth, OutputFrameWidth, in_field, input_position))
+            return vec4(1.0, 0.0, 1.0, 1.0);
+    } else {
+        if (!display_fixed_sample_position(line_range.x, output_x, row_shift_output,
+                OutputDataLength, InputFrameWidth, OutputFrameWidth, in_field, input_position))
+            return vec4(1.0, 0.0, 1.0, 1.0);
     }
-
-    P64SamplePosition input_position = p64_display_sample_position(
-        line_range.x, output_x, row_shift_output,
-        frame_width_from_double(InputFrameWidth),
-        frame_width_from_double(OutputFrameWidth));
+    if (!in_field)
+        return vec4(0.0);
     int input_index_int = input_position.floor_index;
     float frac_offset = input_position.fraction;
     float input_data_limit = max(ceil(InputDataLength) - 1.0, 0.0);

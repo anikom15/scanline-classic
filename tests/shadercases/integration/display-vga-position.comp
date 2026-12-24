@@ -1,0 +1,30 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "display-sampling.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 11u;
+    bool in_field;
+    DisplaySamplePosition position;
+    bool supported = display_vga_sample_position(
+        uintBitsToFloat(results.words[base]), uintBitsToFloat(results.words[base + 1u]),
+        uintBitsToFloat(results.words[base + 2u]), uintBitsToFloat(results.words[base + 3u]),
+        uintBitsToFloat(results.words[base + 4u]), uintBitsToFloat(results.words[base + 5u]),
+        in_field, position);
+    results.words[base + 6u] = uint(supported);
+    if (supported) {
+        results.words[base + 7u] = uint(in_field);
+        if (in_field) {
+            results.words[base + 8u] = uint(position.floor_index);
+            results.words[base + 9u] = floatBitsToUint(position.fraction);
+            results.words[base + 10u] = floatBitsToUint(position.nearest_index);
+        }
+    }
+}

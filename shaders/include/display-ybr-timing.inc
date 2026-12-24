@@ -17,8 +17,6 @@
 
 #include "timing-send-raster.inc"
 #include "raster-mapping.inc"
-#include "p64-raster.inc"
-#include "display-output-width.inc"
 
 #ifndef DISPLAY_YBR_TIMING_INC
 #define DISPLAY_YBR_TIMING_INC
@@ -91,8 +89,7 @@ bool display_ybr_presentation_fits(float height, float base_width, float width,
         return ceil(samples) <= texture_size.x;
     }
     for (int line = 0; line < int(ceil(height)); ++line) {
-        vec2 range = p64_raster_line_range(
-            p64_width_from_f32(base_width), pattern, exceptions, float(line));
+        vec2 range = raster_pixel_line_range(base_width, pattern, exceptions, float(line));
         precise float product = range.y * width;
         precise float samples = product / base_width;
         if (!(ceil(samples) <= texture_size.x))

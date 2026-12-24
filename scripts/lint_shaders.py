@@ -72,10 +72,10 @@ PSEUDO64_IMPLEMENTATION_PATHS = frozenset({
     "include/p64-real.inc",
     "include/p64-width.inc",
     "include/p64-profile.inc",
-    "include/p64-profile-data.inc",
     "include/p64-raster.inc",
     "include/p64-sampling.inc",
     "include/p64-phase.inc",
+    "include/p64-phase-fast.inc",
 })
 
 CONTROL_PATTERN = re.compile(r"^\s*(if|for|while|switch)\b")

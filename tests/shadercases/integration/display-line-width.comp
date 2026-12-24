@@ -1,0 +1,33 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profile-data.inc"
+#include "timing-profiles.inc"
+#include "contract.inc"
+#include "raster-mapping.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 10u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame = results.words[base + 2u];
+    float field = uintBitsToFloat(results.words[base + 3u]);
+    float line = float(results.words[base + 4u]);
+    float rate = uintBitsToFloat(results.words[base + 5u]);
+    float width = contract_working_frame_width_f32(mode, rate);
+    vec4 pattern;
+    ivec2 span;
+    timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
+    vec2 clocks = raster_pixel_line_range(pattern.z, pattern, span, line);
+    float boundary;
+    bool valid = raster_scaled_line_width(clocks.y, width, pattern.z, boundary);
+    results.words[base + 6u] = floatBitsToUint(width);
+    results.words[base + 7u] = floatBitsToUint(clocks.y);
+    results.words[base + 8u] = valid ? floatBitsToUint(boundary) : 0xffffffffu;
+    results.words[base + 9u] = uint(valid);
+}

@@ -17,7 +17,6 @@
 
 #include "dsp.inc"
 #include "raster-mapping.inc"
-#include "p64-raster.inc"
 #include "sys-yc-modulate.inc"
 
 #ifndef SYS_YC3_PIXEL_RENDER_INC
@@ -25,8 +24,7 @@
 
 struct SysYC3PixelRenderParameters {
     vec2 output_size;
-    double frame_width;
-    P64Width frame_width_p64;
+    float frame_width;
     float data_length;
     float storage_width;
     float texture_fits;
@@ -61,8 +59,8 @@ vec4 sys_yc3_pixel_render(sampler2D source, vec2 tex_coord, SysYC3PixelRenderPar
 
     vec4 ybrs = fetch_input_sample(source, p.output_size, sample_index,
         p.storage_width, ceil(p.data_length) - 1.0);
-    vec2 raster = p64_raster_position(
-        p.frame_width_p64, p.raster_pattern, p.raster_exceptions, sample_index);
+    vec2 raster = raster_pixel_position(
+        p.frame_width, p.raster_pattern, p.raster_exceptions, sample_index);
     vec3 yc3 = modulate_sys_component_yc3(
         ybrs.rgb, sample_index, raster.y, p.fsc, p.fs, p.phase,
         p.pal, p.encoder_setup, p.carrier_shape);

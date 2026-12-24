@@ -1,21 +1,5 @@
 #include "pseudo64-profile-raster.inc"
 
-bool experiment_uniform_data_length(uvec2 width, float height, out float length)
-{
-    uint bits = floatBitsToUint(height);
-    uint exponent = (bits >> 23u) & 255u;
-    if (!(height >= 1.0 && height < 16777216.0) || exponent == 255u)
-        return false;
-    uint mantissa = (bits & 0x7fffffu) | 0x800000u;
-    uvec2 product = experiment_geometry_scaled_width_power(width, mantissa, 1u,
-                                                           int(exponent) - 150, false);
-    uint exact = experiment_geometry_ceil_scaled(product);
-    if (exact == 0xffffffffu)
-        return false;
-    length = max(float(exact), 1.0);
-    return true;
-}
-
 bool experiment_profile_storage_length(ExperimentGeometry geometry, uvec2 width,
                                        out float length)
 {

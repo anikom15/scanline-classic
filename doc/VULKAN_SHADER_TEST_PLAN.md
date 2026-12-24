@@ -72,13 +72,10 @@ parity, migration, and timing coverage in that order where applicable.
   [`presetdata/timing-profiles.json`](../presetdata/timing-profiles.json).
   The similarly named file under `shaders/include/` contains IDE declarations,
   not the runtime implementation.
-- [`shaders/include/frame-width-transport.inc`](../shaders/include/frame-width-transport.inc)
-  and [`shaders/include/contract.inc`](../shaders/include/contract.inc) contain
+- [`shaders/include/contract.inc`](../shaders/include/contract.inc) contains
   precision-sensitive functions. Procedures such as
   [`display_ycc_sample`](../shaders/include/display-ybr-filter.inc)
   compose several helpers and read actual textures.
-- The existing [frame-width precision tool](../tools/frame_width_precision_reference.py)
-  is a CPU reference and experiment, not a GPU execution test.
 - Opt-in Vulkan compute tests execute production include code and check
   profile-derived raster boundaries. A focused offscreen fragment harness
   also exercises an actual RGBA32F timing send and selected consumers; see

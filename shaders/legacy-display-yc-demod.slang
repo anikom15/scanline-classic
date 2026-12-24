@@ -41,11 +41,9 @@
 #include "include/dsp.inc"
 #include "include/comb.inc"
 #include "include/contract.inc"
-#include "include/frame-width-transport.inc"
 #include "include/region-select.inc"
 #include "include/timing-profiles.inc"
 #include "include/raster-mapping.inc"
-#include "include/p64-raster.inc"
 #include "include/signal-standard.inc"
 
 #pragma parameter DEBUG_DISPLAY_SVIDEO_DEMOD_HEADER " —— Debug Display S-Video Demodulator —— " 0.0 0.0 0.0 0.0
@@ -133,7 +131,7 @@ void main()
     debug_pal = config.DEBUG_PAL;
 #endif
     DecoderPal = region_display_pal(signal_pal(TIMING_PROFILE_MODE, config.OriginalSize.y,
-        config.FrameCount, FIELD_ODD, config.OriginalFPS, debug_pal),
+        config.FrameCount, FIELD_ODD, debug_pal),
         config.OriginalFPS, config.REGION_SELECT_525);
     float display_carrier_mode = region_display_carrier_mode(
         config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625);
@@ -147,10 +145,9 @@ void main()
 
     FrameWidth = contract_working_frame_width_f32(TIMING_PROFILE_MODE, DSP_WORKING_FS);
 
-    float FrameHeight = V_FREQ;
 
     DataLength = max(contract_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
-        config.FrameCount, FIELD_ODD, FrameWidth, contract_data_length(FrameWidth, FrameHeight)), 1.0);
+        config.FrameCount, FIELD_ODD, FrameWidth), 1.0);
     StorageWidth = contract_pixel_packed_width(DataLength);
     TextureFits = contract_pixel_texture_fits(config.OutputSize.xy, DataLength, StorageWidth) ? 1.0 : 0.0;
 
@@ -240,8 +237,11 @@ void main()
     );
 
     // PAL V-axis alternation is applied after delay-line component separation.
-    P64Width FrameWidthP64 = p64_width_from_f32(FrameWidth);
-    vec2 raster = p64_raster_position(FrameWidthP64, vRasterPattern, vRasterExceptions, sample_index);
+    vec2 raster;
+    if (!raster_working_position(FrameWidth, vRasterPattern, vRasterExceptions, sample_index, raster)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
     float decoder_pal = DecoderPal;
     float pal_v_sign = 1.0 - 2.0 * floor(mod(raster.y, 2.0)) * decoder_pal;
 
@@ -257,8 +257,12 @@ void main()
         Fsc > 0.0 && Fs > 0.0 && HorizontalFrequency > 0.0) {
         float phase_inc_per_sample = 2.0 * PI * Fsc / Fs;
         float previous_y = max(raster.y - 1.0, 0.0);
-        vec2 previous_range = p64_raster_line_range(
-            FrameWidthP64, vRasterPattern, vRasterExceptions, previous_y);
+        vec2 previous_range;
+        if (!raster_working_line_range(
+                FrameWidth, vRasterPattern, vRasterExceptions, previous_y, previous_range)) {
+            FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+            return;
+        }
         float system_phase_shift = comb_system_phase_shift(Fsc, HorizontalFrequency);
         if (vRasterExceptions.x >= 0)
             system_phase_shift = comb_system_phase_shift(Fsc, Fs / previous_range.y);

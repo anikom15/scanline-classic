@@ -1,7 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 
-#include "p64-profile-data.inc"
+#include "timing-profile-data.inc"
 #include "timing-profiles.inc"
 #include "contract.inc"
 #include "raster-mapping.inc"
@@ -23,7 +23,7 @@ void main()
     float field_odd = uintBitsToFloat(results.words[base + 4u]);
     float line = uintBitsToFloat(results.words[base + 5u]);
     float sample_index = uintBitsToFloat(results.words[base + 6u]);
-    double width = contract_working_frame_width(mode, rate);
+    double width = double(contract_working_frame_width_f32(mode, rate));
     vec4 pattern;
     ivec2 span;
     timing_profile_raster_descriptor(mode, height, frame, field_odd, pattern, span);

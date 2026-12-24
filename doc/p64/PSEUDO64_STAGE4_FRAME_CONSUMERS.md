@@ -32,8 +32,8 @@ These are compiler smoke tests, not D3D numerical execution. The profile
 width producer's bounded work remains; the final demotion adds only an FP32
 multiply and maximum per beam setup.
 
-The [canonical transport regression](../../tests/test_vulkan_pseudo64_consumers.py)
-also executes the actual timing-send encode/decode, finite-width predicate and
+The historical canonical transport regression (now removed) also executed
+the then-current timing-send encode/decode, finite-width predicate and
 `beam_frame_from_timing`. Its [FP64-free candidate](../../tests/experiments/shadercases/integration/pseudo64-beam-transport.inc)
 checks the canonical high component and passes the original components to
 the beam-width method, without decoding a binary64 value. All **4,116** GPU
@@ -61,8 +61,8 @@ calls the actual `beam_frame` procedure. The
 [FP64-free candidate](../../tests/experiments/shadercases/integration/pseudo64-profile-beam-width.comp)
 returns the high component of the GPU-generated output width. All **1,772**
 records from 39 shipped presets matched the actual binary32 output and the
-independently rounded oracle, including default, zero-fallback and 300 MHz
-VGA rates. Three additional packaged mode-zero SD/VGA cases also matched.
+independently rounded oracle, including default, zero-fallback and the former
+300 MHz VGA limit. Three additional packaged mode-zero SD/VGA cases also matched.
 The test passes selected mode IDs directly, uses synthetic remaining beam
 state, and checks only `OutputFrameWidth`, not rendering or the other
 outputs. Retain the output-width producer's selection, clamping and invalid

@@ -30,6 +30,20 @@ def cache_text(path, content):
         raise RuntimeError(f"Cached timing shader differs: {path}")
 
 
+def render_shader_template(name, **values):
+    """Fill the checked-in timing shader template."""
+    path = vulkan_compute.ROOT / "tests" / "shadercases" / "integration" / name
+    content = path.read_text(encoding="utf-8")
+    for key, value in values.items():
+        marker = f"@{key}@"
+        if content.count(marker) != 1:
+            raise ValueError(f"{name}: expected one {marker} template slot")
+        content = content.replace(marker, value)
+    if re.search(r"@[A-Z_]+@", content):
+        raise ValueError(f"{name}: unresolved shader template slot")
+    return content
+
+
 def famicom_phase_source():
     """Extract the actual Famicom phase and gate functions."""
     source = (vulkan_compute.ROOT / "shaders" / "famicom-special.slang").read_text(encoding="utf-8")
@@ -37,10 +51,8 @@ def famicom_phase_source():
     gate = "const float FAMICOM_PHASE_OFFSET_CYCLES_NTSC" + gate.split("float famicom_monochrome_voltage", 1)[0]
     cycles = source.split("float famicom_phase_cycles(", 1)[1].split("\nlayout(location = 0)", 1)[0]
     phase_index = source.split("    int phase_index = ", 1)[1].split("\n", 1)[0]
-    return (gate + "float famicom_phase_cycles(" + cycles
-            + "\nint experiment_famicom_phase_index(float phase_cycles) {\n"
-            + "    int phase_index = " + phase_index + "\n"
-            + "    return phase_index;\n}\n")
+    return render_shader_template(
+        "timing-famicom-phase.inc.in", GATE=gate, CYCLES=cycles, PHASE_INDEX=phase_index)
 
 
 def compile_reader():
@@ -68,61 +80,10 @@ def compile_producer():
     push, remainder = remainder.split("} config;", 1)
     fragment = remainder.split("#pragma stage fragment\n", 1)[1]
     body = fragment.split("void main()\n{\n", 1)[1].rsplit("\n}", 1)[0]
-    prefix = "\n".join(line for line in prefix.splitlines() if not line.startswith("#pragma "))
-    prefix = prefix.replace("#version 450", '#version 450\n#extension GL_GOOGLE_include_directive : require\n'
-                            '#include "p64-profile-data.inc"\n#include "timing-profiles.inc"', 1)
-    generated = (
-        prefix + "\nstruct Push\n" + push + "};\n"
-        '#include "pseudo64-profile-width.inc"\n#include "pseudo64-profile-phase.inc"\n'
-        "layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;\n"
-        "layout(location = 0) out vec4 FragColor;\n"
-        "void main()\n{\n"
-        "    Push config;\n"
-        "    config.OriginalSize = vec4(input_data.words[16] != 0u ? uintBitsToFloat(input_data.words[16]) : 256.0,\n"
-        "        uintBitsToFloat(input_data.words[1]), 0.0, 0.0);\n"
-        "    config.OutputSize = vec4(11.0, 1.0, 0.0, 0.0);\n"
-        "    config.OriginalFPS = input_data.words[17] != 0u ? uintBitsToFloat(input_data.words[17]) : 59.94;\n"
-        "    config.FrameCount = input_data.words[2];\n"
-        "    config.TotalSubFrames = 1u;\n"
-        "    config.FIELD_ODD = uintBitsToFloat(input_data.words[3]);\n"
-        "    config.PHASE_ZERO = uintBitsToFloat(input_data.words[4]);\n"
-        "    FrameHState vFrameH = frameh_legacy_state(int(input_data.words[0]), config.OriginalSize.xy,\n"
-        "        config.FrameCount, config.FIELD_ODD);\n"
-        "    ivec2 exception = vFrameH.exceptions.y > 0 ? TIMING_RASTER_EXCEPTIONS[vFrameH.exceptions.x] : ivec2(0);\n"
-        "    vec4 vRasterSync = vec4(timing_profile_horizontal_sync_cycles(vFrameH.mode, 0.0),\n"
-        "        timing_profile_vertical_sync_lines(vFrameH.mode, 0.0), vec2(exception));\n"
-        "    vec2 vTexCoord = vec2(gl_FragCoord.x / 11.0, 0.0);\n"
-        + body + "\n"
-        "    if (record == 0 && input_data.words[9] != 0u)\n"
-        "        FragColor.x = uintBitsToFloat(input_data.words[9]);\n"
-        "    if (record == 7 && input_data.words[11] != 0u)\n"
-        "        FragColor.x = experiment_profile_phase(vFrameH.mode, config.OriginalSize.y, config.FrameCount,\n"
-        "            config.FIELD_ODD, config.PHASE_ZERO + timing_profile_initial_phase(vFrameH.mode, 0.0), vec3(-1.0));\n"
-        "    if (record == 7 && input_data.words[5] != 0u)\n"
-        "        FragColor = vec4(uintBitsToFloat(input_data.words[6]), uintBitsToFloat(input_data.words[7]),\n"
-        "            uintBitsToFloat(input_data.words[8]), 0.0);\n"
-        "    if (record == 8 && input_data.words[11] != 0u) {\n"
-        "        uvec2 clock; vec3 parts;\n"
-        "        experiment_profile_width(vFrameH.mode, DSP_SD_WORKING_FS / 1.0e6, 0.0, false, clock, parts);\n"
-        "        FragColor.x = float(double(parts.x) + double(parts.y) + double(parts.z));\n"
-        "    }\n"
-        "    if (record == 8 && input_data.words[15] != 0u) {\n"
-        "        float rate = uintBitsToFloat(input_data.words[15]);\n"
-        "        vec3 parts;\n"
-        "        if (input_data.words[11] != 0u) {\n"
-        "            uvec2 clock;\n"
-        "            experiment_profile_width(vFrameH.mode, rate, 0.0, false, clock, parts);\n"
-        "        } else {\n"
-        "            parts = frame_width_pack(contract_working_frame_width(vFrameH.mode, rate));\n"
-        "        }\n"
-        "        FragColor = vec4(float(double(parts.x) + double(parts.y) + double(parts.z)),\n"
-        "            max(1.0, float(double(parts.x) + double(parts.y) + double(parts.z)) * 0.5),\n"
-        "            rate * 0.5e6, 0.0);\n"
-        "    }\n"
-        "    if (record == 9 && input_data.words[18] != 0u)\n"
-        "        FragColor.z = uintBitsToFloat(input_data.words[18]);\n"
-        "}\n"
-    )
+    prefix = "\n".join(line for line in prefix.splitlines()
+                       if not line.startswith(("#pragma ", "#version ")))
+    generated = render_shader_template(
+        "timing-producer.frag.in", PREFIX=prefix, PUSH=push, BODY=body)
     digest = hashlib.sha256(generated.encode("utf-8")).hexdigest()
     directory = vulkan_compute.CACHE / f"timing-fragment-v2-{digest}"
     path = directory / "timing-producer.frag"

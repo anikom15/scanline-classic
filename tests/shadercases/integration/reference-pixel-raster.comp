@@ -23,6 +23,7 @@ void main()
     ivec2 span;
     timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
     vec2 range = reference_raster_line_range(pattern, span, line, width);
+    vec2 pixel_range = raster_pixel_line_range(float(width), pattern, span, line);
     float start_clock = raster_clock_start(line, pattern, span);
     float end_clock = raster_clock_start(line + 1.0, pattern, span);
     precise float start_product = start_clock * float(width);
@@ -33,6 +34,6 @@ void main()
     results.words[base + 6u] = floatBitsToUint(range.x + range.y);
     results.words[base + 7u] = floatBitsToUint(ceil(start_ratio));
     results.words[base + 8u] = floatBitsToUint(ceil(end_ratio));
-    results.words[base + 9u] = floatBitsToUint(start_clock);
-    results.words[base + 10u] = floatBitsToUint(end_clock);
+    results.words[base + 9u] = floatBitsToUint(pixel_range.x);
+    results.words[base + 10u] = floatBitsToUint(pixel_range.x + pixel_range.y);
 }

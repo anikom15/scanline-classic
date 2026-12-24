@@ -4,18 +4,20 @@ Part of the [field and phase study](PSEUDO64_STAGE4_FIELD_PHASE.md).
 
 ### Precomputed subframe field rate
 
-Production `p64_subframe_field_rate` now uses the generated
+Production `contract_subframe_field_rate` now uses the generated
 `timing_profile_subframe_field_rate_bits` lookup for catalog modes with
 integral field-clock counts and subframes 1-16. The generated table selects
 JSON-derived, separately rounded binary32 rates by mode, selected field clock
-and subframe count. Mode zero retains its binary32 legacy rate validation and
-multiplication; counts outside 1-16 and non-integral field clocks retain the
-general P64 arithmetic fallback.
+and subframe count. The profile-0 legacy-rate branch and its input are removed.
+Generated-mode counts outside 1-16 and missing lookup data
+return NaN; the former general P64 fallback is removed. RetroArch's
+`settings/settings_def_video_sync.h` declares the shader-subframe UI range as
+1-16, and the actual callers use that setting or the constant 1.
 
 The RTX 4060 Ti [GPU regression](../../tests/test_vulkan_pseudo64_consumers.py)
 compares the production lookup, contract and an independently rounded oracle
-for 3,904 documented profile/height/frame/field/subframe records and 48
-mode-zero cases. Its coverage assertion verifies all 736 distinct catalog
+for 3,904 documented profile/height/frame/field/subframe records.
+Its coverage assertion verifies all 736 distinct catalog
 `(mode, field clocks, subframes)` combinations, including both scan and
 field choices where their clocks differ. All matched bit-for-bit. The
 [priority audit](PSEUDO64_STAGE4_PRIORITY_CONSUMERS.md#subframe-field-rate-resolution)
@@ -23,7 +25,7 @@ explains why this finite enumeration covers the selected domain.
 
 The existing 9,516-record FrameV/phosphor caller regression also passed with
 the precomputed rates substituted; it remains a sampled compute comparison,
-not a full-pass or feedback-texture test. The production P64 compute shader
+not a full-pass or feedback-texture test. The production contract compute shader
 and generated lookup compile and execute on the Vulkan test device with no
 FP64 operations in the candidate shader. The previously documented isolated
 RetroArch matrix applies to the experimental probe, not to the current

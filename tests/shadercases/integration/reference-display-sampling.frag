@@ -1,9 +1,11 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #define OPTION_DEBUG
-#include "p64-profile-data.inc"
+#include "timing-profile-data.inc"
 #include "timing-profiles.inc"
+#include "display-sampling-reference.inc"
 #include "display-rgb-filter.inc"
+#include "contract.inc"
 
 layout(set = 0, binding = 0, std430) readonly buffer Input {
     uint words[];
@@ -18,7 +20,7 @@ void main()
     int mode = int(input_data.words[base]);
     float working_fs = uintBitsToFloat(input_data.words[base + 1u]);
     float output_x = float(input_data.words[base + 2u]);
-    double input_width = contract_working_frame_width(mode, working_fs);
+    double input_width = double(contract_working_frame_width_f32(mode, working_fs));
     float nominal = timing_profile_clocks_per_line(mode);
     double output_width = double(nominal);
     vec4 pattern = vec4(nominal, nominal, nominal, 1.0);
@@ -30,8 +32,8 @@ void main()
     kfilt.gain = 1.0;
     vec4 color = display_rgb_sample(
         Source, vec2(textureSize(Source, 0)), vec2(output_x, 0.0), kfilt,
-        1.0, 11.0, nominal, input_width, output_width, 11.0, 1.0,
-        nominal, 0.0, 0.0, 0.0, pattern, ivec2(-1, 0), 1.0, 0.0);
+        1.0, 11.0, nominal, float(input_width), float(output_width), 11.0, 1.0,
+        nominal, 0.0, 0.0, 0.0, pattern, ivec2(-1, 0), true, 1.0, 0.0);
     double field_output_index = 0.0 + double(output_x) + 0.0;
     double input_sample_pos = field_output_index * input_width / output_width;
     float nearest = clamp(float(floor(input_sample_pos + 0.5)), 0.0, 10.0);

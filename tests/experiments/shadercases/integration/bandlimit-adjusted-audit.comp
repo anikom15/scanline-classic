@@ -1,0 +1,40 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profile-data.inc"
+#include "generated-filter-taps.inc"
+#include "timing-profiles.inc"
+#include "contract.inc"
+#include "p64-sampling.inc"
+#include "sys-bandlimit-filter.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 10u;
+    int mode = int(results.words[base]);
+    float index = uintBitsToFloat(results.words[base + 1u]);
+    float input_width = contract_frame_width(mode);
+    float output_width = contract_working_frame_width_f32(mode, 32.0);
+    P64SamplePosition reference = p64_bandlimit_sample_position(
+        index, p64_width_from_f32(input_width), p64_width_from_f32(output_width));
+    int whole;
+    float fraction;
+    float nearest;
+    bool valid = sys_bandlimit_sample_position(index, input_width, output_width,
+        whole, fraction, nearest);
+    if (!valid) {
+        results.words[base + 9u] = 0xffffffffu;
+        return;
+    }
+    results.words[base + 2u] = floatBitsToUint(output_width);
+    results.words[base + 3u] = uint(reference.floor_index);
+    results.words[base + 4u] = floatBitsToUint(reference.fraction);
+    results.words[base + 5u] = floatBitsToUint(reference.nearest_index);
+    results.words[base + 6u] = uint(whole);
+    results.words[base + 7u] = floatBitsToUint(fraction);
+    results.words[base + 8u] = floatBitsToUint(nearest);
+}

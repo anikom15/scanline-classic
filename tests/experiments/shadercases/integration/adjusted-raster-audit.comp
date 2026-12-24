@@ -1,9 +1,10 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-#include "p64-profile-data.inc"
+#include "timing-profile-data.inc"
 #include "timing-profiles.inc"
 #include "contract.inc"
 #include "p64-raster.inc"
+#include "noise-render.inc"
 
 layout(local_size_x = 1) in;
 layout(set = 0, binding = 0, std430) buffer Results {
@@ -23,7 +24,11 @@ void main()
     vec4 pattern;
     ivec2 span;
     timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
-    vec2 range = p64_raster_line_range(p64_width_from_f32(width), pattern, span, line);
+    vec2 range;
+    if (!raster_working_line_range(width, pattern, span, line, range)) {
+        results.words[base + 7u] = 0xffffffffu;
+        return;
+    }
     float clock_end = raster_clock_start(line + 1.0, pattern, span);
     precise float product = clock_end * width;
     precise float ratio = product / pattern.z;
@@ -39,4 +44,13 @@ void main()
     } else {
         results.words[base + 10u] = 0xffffffffu;
     }
+    NoiseRenderParameters parameters;
+    parameters.frame.frame_width = width;
+    parameters.raster_pattern = pattern;
+    parameters.raster_exceptions = span;
+    parameters.pixel_domain = false;
+    parameters.trace = false;
+    int noise_line_start;
+    bool valid = noise_render_line_start(int(range.x + range.y - 1.0), parameters, noise_line_start);
+    results.words[base + 11u] = valid ? uint(noise_line_start) : 0xffffffffu;
 }

@@ -44,6 +44,26 @@ P64Real p64_raster_from_i32(int value)
     return value < 0 ? p64_real_sub(P64Real(0u, 0u), result) : result;
 }
 
+// Checks whether uniform geometry has an exactly represented split-width input.
+//
+// Parameters:
+//   - `width`: encoded frame width
+//   - `pattern`: odd/even/nominal clocks and field line count
+//   - `exception_span`: exception range; x == -1 selects uniform geometry
+//   - `scalar`: receives the binary32 width when supported
+//
+// Returns: true for a binary32 width and a supported uniform descriptor
+bool p64_raster_uniform_split_width(
+    P64Width width, vec4 pattern, ivec2 exception_span, out float scalar)
+{
+    if (!raster_uniform_descriptor(pattern, exception_span))
+        return false;
+    P64Real value = p64_width_to_real(width);
+    scalar = p64_real_to_f32(value);
+    return raster_uniform_split_supported(scalar, 0.0)
+        && p64_real_eq(value, p64_real_from_f32(scalar));
+}
+
 // Computes ceil-rounded sample boundaries for one raster line.
 //
 // Parameters:
@@ -57,7 +77,17 @@ P64Real p64_raster_from_i32(int value)
 vec2 p64_raster_line_range(
     P64Width width, vec4 pattern, ivec2 exception_span, float line)
 {
+    float scalar;
+    if (p64_raster_uniform_split_width(width, pattern, exception_span, scalar)
+            && raster_uniform_split_supported(scalar, line)
+            && raster_uniform_split_supported(scalar, line + 1.0))
+        return raster_uniform_split_line_range(scalar, line);
     P64Real width_value = p64_width_to_real(width);
+    scalar = p64_real_to_f32(width_value);
+    vec2 scaled_range;
+    if (p64_real_eq(width_value, p64_real_from_f32(scalar))
+            && raster_scaled_line_range(scalar, pattern, exception_span, line, scaled_range))
+        return scaled_range;
     if (exception_span.x == -1) {
         float next_line = line + 1.0;
         P64Real start_value = p64_real_ceil(p64_real_mul(
@@ -96,7 +126,17 @@ vec2 p64_raster_line_range(
 vec2 p64_raster_position(
     P64Width width, vec4 pattern, ivec2 exception_span, float sample_index)
 {
+    float scalar;
+    vec2 split_position;
+    if (p64_raster_uniform_split_width(width, pattern, exception_span, scalar)
+            && raster_uniform_split_position(scalar, sample_index, split_position))
+        return split_position;
     P64Real width_value = p64_width_to_real(width);
+    scalar = p64_real_to_f32(width_value);
+    vec2 scaled_position;
+    if (p64_real_eq(width_value, p64_real_from_f32(scalar))
+            && raster_scaled_position(scalar, pattern, exception_span, sample_index, scaled_position))
+        return scaled_position;
     P64Real sample_value = p64_real_from_f32(sample_index);
     P64Real nominal_value = p64_real_from_f32(pattern.z);
     P64Real zero = P64Real(0u, 0u);

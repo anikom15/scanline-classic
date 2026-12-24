@@ -26,12 +26,12 @@ source modes from JSON. It runs the actual GPU `timing_profile_select` and
 checks 1,676 automatic, regional-remap and documented manual mode selections
 against the JSON rules. The mode-specific fit comparison covers 8,816
 frame/field records: 7,040 fit and 1,776 do not. Defaults for the shipped
-presets fit; the non-fit cases use valid `VGA_OUTPUT_FS` settings on the two
+presets fit; the historical non-fit cases used then-valid `VGA_OUTPUT_FS` settings on the two
 shipped VGA presets, including zero/pixel-clock fallback, the 300 MHz limit,
 and neighboring 0.1 MHz UI steps around each sampled transition. The FP64
 reference, candidate and independent separately rounded oracle agree in every
-record. These are valid settings of real pipelines, not hypothetical pipeline
-combinations.
+record. The current menu maximum is 250 MHz; the former limit is now outside
+scope.
 
 The [filter integration harness](../../tests/harness/presentation_filter.py)
 executes the real RGB and legacy YBR frame and full FIR sample procedures with
@@ -134,7 +134,7 @@ previously found each sampled real VGA preset's binary32-rate fit transition
 with the independently rounded oracle, then tested four adjacent binary32
 rates on each side. It derived dimensions, modes, source heights and frame/field parity
 from the shipped presets. These rates are within the configured
-`0..300 MHz` range; they include fractional values between menu steps.
+former `0..300 MHz` range; they include fractional values between menu steps.
 
 On the RTX 4060 Ti, the FP64 production decision and oracle matched all
 **936** distinct records. The FP64-free

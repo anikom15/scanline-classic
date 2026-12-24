@@ -7,9 +7,9 @@ This reference preserves stage 2 findings from the [evaluation plan](PSEUDO64_EV
 The test-only [width procedure](../../tests/experiments/shadercases/integration/pseudo64-profile-width.inc)
 now derives working and output widths from a JSON-derived GPU catalog and
 passes the resulting components directly to the uniform raster candidate.
-The [experiment](../../tests/experiments/harness/pseudo64_width_experiment.py) compares it
-with the actual generated profile, FP64 contract, transport pack/unpack, and
-uniform raster procedures. Its independent model uses the physical JSON clock,
+The historical experiment compared it with the then-current generated profile,
+FP64 contract, transport pack/unpack, and uniform raster procedures. Those
+historical-operation tests have been removed. Its independent model used the physical JSON clock,
 the separately rounded production clock, and the binary32 rate conversion.
 Generated catalog and staged probe files are kept under `var/`. Candidate
 SPIR-V contains no FP64 types or capability; per-case clock and width output

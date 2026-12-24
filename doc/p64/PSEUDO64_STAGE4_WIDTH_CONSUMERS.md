@@ -57,16 +57,13 @@ the bounds and neighboring values around 1, 2 and `2^31`, plus 4,096
 seeded values (seed 42032). All result bits match. This supplements, but
 does not replace, the 24 GPU-generated profile-width comparisons.
 
-Production `p64_width_half` now uses that exponent adjustment for canonical
-`[1, 2^31]` widths and retains the general P64 multiply fallback outside the
-domain. `display_output_width` applies its existing minimum-one
-clamp through this method; `noise_frame` uses it without the display clamp.
-Focused Vulkan tests cover production width bits and shipped noise-IQ caller
-states.
+These half-width results describe the former exact-width contract. The
+unused P64 half-width methods and their historical-operation tests have since
+been removed; current scalar-width and noise-IQ callers have separate tests.
 
-The same probe covers **30,010 VGA records**: ten modes reached by the two
+The historical probe covers **30,010 VGA records**: ten modes reached by the two
 shipped VGA presets, each at zero fallback and every 0.1 MHz menu step through
-300 MHz. Direct binary32 division differs in **8,752** records. For mode 11,
+the former 300 MHz limit. Direct binary32 division differs in **8,752** records. For mode 11,
 height 192 and 1.3 MHz, production returns `0x3cc6577f` versus control
 `0x3cc6577e`. A priority-1 control cancels the nominal line width and
 computes `max(1 / input_width, rate_hz / pixel_clock)` in binary32, with
@@ -79,11 +76,23 @@ probe.
 
 ### VGA bounded Delta
 
+Production now divides the binary32 output width by the nominal width with
+an FP32 quotient, an `fma` residual and a correction division. The maintained
+Vulkan regression checks every 0.1 MHz UI rate through 250 MHz for
+preset-derived VGA modes against an independent binary64/rational oracle.
+The corrected result matches; a direct FP32 quotient has counterexamples even
+when the output fits 2048 pixels. Full-filter and cross-backend acceptance
+remain open. The following candidate and results are historical: they used
+the former exact binary64 width input, not the current adjusted binary32
+width.
+
 The VGA RGB caller passes a zero working rate, so its input width is the
 integer nominal profile width. The two shipped VGA presets reach modes 11-18
 and 22-23, with nominal widths 3420 and 1365 respectively. The packaged VGA
-shader also supports mode zero, with nominal width 858. Its output rate is
-selectable from zero through 300 MHz, including values between menu steps.
+shader also implements mode zero, with nominal width 858, but mode zero is
+outside the current scope. Its output rate is selectable from zero through
+250 MHz in 0.1 MHz UI steps; manually entered values between steps are outside
+scope.
 The existing catalog width bound is `[1, 19285]`; zero selects the nominal
 width. Width production and transport remain separate obligations.
 
@@ -104,11 +113,11 @@ in `[1, 2^24)`, a superset of this caller domain:
   so the candidate preserves the production's two successive roundings,
   including double-rounding cases.
 
-The focused GPU regression feeds the actual production output-width bits to
+The historical GPU regression fed the actual production output-width bits to
 the candidate for all **33,011** VGA records, including mode zero, and matches
 production Delta bit-for-bit on the RTX 4060 Ti. Independent rational-oracle checks also cover
 width endpoints and binary64 neighbors around selected binary32 midpoint
-ratios for all three actual denominators. These cases check the arithmetic proof;
+ratios for three tested denominators, including out-of-scope mode zero. These cases check the arithmetic proof;
 they are not an exhaustive GPU enumeration or a full-filter comparison.
 The compute SPIR-V has no FP64. The isolated candidate also compiled in
 stable/nightly RetroArch Vulkan and Windows D3D12, with logs in

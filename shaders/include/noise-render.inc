@@ -19,7 +19,6 @@
 #include "noise-frame-data.inc"
 #include "noise-trace.inc"
 #include "raster-mapping.inc"
-#include "p64-raster.inc"
 
 #ifndef NOISE_RENDER_INC
 #define NOISE_RENDER_INC
@@ -40,6 +39,7 @@ struct NoiseRenderParameters
     uint total_subframes;
     uint stream;
     int sample_count;
+    bool pixel_domain;
     bool trace;
     bool iq;
     bool check_carrier;
@@ -96,8 +96,13 @@ bool noise_render_line_start(int sample_index_i, NoiseRenderParameters p, out in
         (isnan(p.trace_state.initial_subcarrier_phase_frac) || isinf(p.trace_state.initial_subcarrier_phase_frac)))
         return false;
 
-    vec2 raster = p64_raster_position(
-        p.frame.frame_width, p.raster_pattern, p.raster_exceptions, float(sample_index_i));
+    vec2 raster;
+    if (p.pixel_domain)
+        raster = raster_pixel_position(
+            p.frame.frame_width, p.raster_pattern, p.raster_exceptions, float(sample_index_i));
+    else if (!raster_working_position(
+            p.frame.frame_width, p.raster_pattern, p.raster_exceptions, float(sample_index_i), raster))
+        return false;
     if (isnan(raster.x) || isinf(raster.x))
         return false;
     line_start = sample_index_i - int(raster.x);

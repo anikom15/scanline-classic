@@ -15,6 +15,11 @@ remains meaningful where it selects a documented fallback or disables a carrier.
 Treat other below-minimum values as unsupported explicitly rather than silently
 clamping them to a successful-looking signal.
 
+The precision of generated profile constants is distinct from user parameter
+steps. Manually entered parameter values finer than the UI's declared step
+have undefined behavior and are outside evaluation scope; no runtime
+quantization is implied.
+
 Avoid or gate subnormal arithmetic where practical without changing valid
 semantics; do not assume every GPU, compiler, or texture path flushes or
 preserves subnormals. In particular, test texture-backed phase consumers at
@@ -40,7 +45,8 @@ conceivable shader inputs and outputs. Include supported parameter ranges
 and runtime states represented by those presets, not just sampled defaults.
 Debug parameters are unreachable for this evaluation. Timing profile and mode
 parameters outside their intended use are also unreachable, even where they
-must be exposed as parameters.
+must be exposed as parameters. Timing profile 0 is outside scope and is not
+a reason to retain or replace an operation.
 For a packaged shader without an associated preset, explicitly define and
 justify its domain instead; for example, Famicom uses SFC timing modes.
 Invalid or malformed inputs and hypothetical inputs outside concrete preset

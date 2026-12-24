@@ -66,8 +66,8 @@ results are evidence for, not exhaustive coverage of, that domain.
 | Generated-profile fit | Viable candidate at priority 6; alternatives **Deferred** |
 | Timing-send YBR fit | Priority 0 implemented; profile-derived boundary controls pass, general descriptor equivalence **Not certified** |
 | Famicom carrier | Viable candidate at priority 3 for the four SFC modes |
-| Subframe field rate | Viable candidate at priority 3 for catalog modes and supported subframe counts; mode zero retains its binary32 fallback |
-| Uniform length | Viable candidate at priority 5 for the mode-zero caller domain |
+| Subframe field rate | Implemented at priority 3 for catalog modes and supported subframe counts; the profile-0 fallback and input are removed |
+| Uniform length | The profile-0-only operation, fallback and obsolete candidate tests are removed; generated storage remains open |
 | Catalog initial phase | Composite bounded integer/modular and compensated-float candidate at priority 5; lower-priority alternatives **Deferred**, full acceptance **Not certified** |
 | Famicom carrier product and fractional phase | Bounded binary64-rounding limb candidate at priority 6; lower-priority alternatives **Deferred** or **Not certified** as specified in the map |
 | RF storage/allocation; Sys-YC width/storage | Sampled caller evidence; shared storage and width obligations remain open |
@@ -87,7 +87,7 @@ not an exhaustive catalog of every mathematically conceivable alternative.
 |---|---|
 | Exact clock, carrier and ratio lookups | The pixel-clock and carrier/ratio lookups' selected priority 0-2 representatives are resolved above. Downstream width, field-rate, phase and waveform arithmetic retain separate obligations. |
 | Working width | For the historical exact-rate contract, the [working-width resolution](PSEUDO64_STAGE4_PRIORITY_WIDTH.md#working-width-priority-resolution) selected a bounded priority-6 candidate. The [adjusted-width contract](PSEUDO64_STAGE4_PRIORITY_WIDTH.md#rate-adjusted-fp32-width-alternative) uses priority 3 for fixed generated values and priority 0 for selectable rates. Producer implementation is in progress; full caller integration and acceptance are **Not certified**. |
-| Output width and profile storage length | Direct-FP32 controls are **Rejected empirically**. Viable bounded limb candidates match sampled cases, but wider domains and their general fallback are **Not certified**; applicable priority 1-5 representatives are **Deferred**. The mode-zero uniform length is resolved separately above. |
+| Output width and profile storage length | Direct-FP32 controls are **Rejected empirically**. Viable bounded limb candidates match sampled cases, but the remaining in-scope domains are **Not certified**; applicable priority 1-5 representatives are **Deferred**. Mode-zero uniform length is outside scope. |
 | Non-pixel raster | Direct-FP32 working-rate control is **Rejected empirically** on the documented SD cases. The viable bounded candidate and general fallback are **Not certified** for all required domains; applicable lower-priority representatives are **Deferred**. |
 | Field rate | The selected lower-priority representatives and finite precomputed candidate are resolved above; full downstream pass acceptance is separate. |
 | Display Delta and generated-profile presentation fit | Historical direct-FP32 and VGA algebraic rejections used exact-rate widths. Under the adjusted-width contract, direct FP32 is provisional for presentation fit; see [adjusted VGA controls](PSEUDO64_STAGE4_PRESENTATION_COMPILATION.md#adjusted-width-contract). The bounded VGA Delta method covers its caller domain conditional on exact width input. Full caller acceptance remains **Not certified**. Timing-send YBR fit is tracked separately above. |

@@ -2,6 +2,60 @@
 
 Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md).
 
+## Production initial-phase disposition
+
+The [initial-phase contract](../../shaders/include/contract.inc) now calls
+[`phase.inc`](../../shaders/include/phase.inc), not the P64 phase API. It
+reduces the field clock/carrier ratio with unsigned 32-bit modular arithmetic
+before composing the bounded phase and degree offset in FP32. Multiplication
+uses modular doubling and addition without overflowing 32 bits; no generated
+phase table is required. The former scalar sample-geometry helper was also
+separated from the P64 width API.
+
+The path covers the generated integral field clocks and profile carrier ratios
+for all 23 catalog modes, the full `uint` frame counter, both field selections,
+and `PHASE_ZERO` from -180 to 180 degrees in the UI's one-degree steps. Profile
+carrier ticks are converted exactly to quarter-Hz units when needed. Receiver
+overrides must be positive quarter-Hz values below 11 MHz, encoded as integral
+decimal limbs, whose reduced carrier/pixel ratio fits unsigned 32-bit numerator
+and denominator; unsupported values return NaN.
+The PAL-M and PAL-N overrides handled by the legacy receiver branch are
+covered. Arbitrary finer decimal receiver limbs and fractional field clocks
+are not covered; the current region selector follows the profile carrier.
+Timing profile 0 remains outside acceptance scope.
+
+On the RTX 4060 Ti, **130,592** Vulkan records covered every integer UI offset
+for each generated mode/scan/field at frames 0, 1, 3 and `2^32-1`, plus both
+PAL receiver overrides at ten representative offsets and frames 1 and
+`2^32-1`. The two PC Engine interlaced scans are not defined by the timing
+JSON and were omitted. There were no invalid results in this corpus. The
+largest circular error was **0.000064095°** against the exact rational oracle
+and **0.000064373°** against the test-only FP64 shader. Binary32 output bits
+differed from FP64 in 37,071 cases; the one-degree phase acceptance does not
+require bit identity.
+
+The real Famicom carrier and gate expressions were then exercised on
+**2,079,360** records using **34,656** initial-phase states: all four SFC
+standards, both supported heights and field selections, frames 0, 1, 2, 3, 7
+and `2^32-1`, and every integer UI offset. The cases covered the first two
+active lines, a full 24-clock residue period, and forced PAL for NTSC.
+No gate decisions differed from the independent former-FP64 initial-phase
+reference. These are sampled Vulkan results, not full-field or cross-backend
+numerical acceptance.
+
+For comparison, a CPU binary32 simulation of direct elapsed-clock multiplication
+reaches **180°** circular error at PSX NTSC progressive frame 75: the exact
+phase is zero while separately rounded FP32 produces one half-cycle. That
+rejects this direct control, not every possible lower-priority alternative.
+The maintained tests cover profile and receiver cases, overflow-safe modular
+multiplication, invalid inputs, the PSX example and production Famicom gates.
+
+Isolated Famicom-special and Sys-YBR/YC presets passed stable Vulkan, stable
+D3D12 and Nightly Vulkan. Both failed Nightly D3D12 with `No HLSL with tables`;
+RSLC reported that only its SPIR-V destination accepts `double`. Logs are in
+`var/retroarch-test-logs/run-2xr5vp14` and `run-mks7aho6`. This separate
+native-FP64 barrier and full-preset/render acceptance remain open.
+
 ## Generated carrier and ratio components
 
 The [lookup regression](../../tests/test_vulkan_pseudo64_consumers.py) compares

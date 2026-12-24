@@ -98,8 +98,7 @@ FrameVState compute_framev_state(int timingProfileMode)
     float field = timingProfileMode == 0 ? contract_field(config.FrameCount)
         : contract_field_parity(timingProfileMode, config.FrameCount, config.FIELD_ODD);
     float field_rate = contract_subframe_field_rate(timingProfileMode,
-        config.OriginalSize.y, config.FrameCount, config.FIELD_ODD, 1u,
-        config.OriginalFPS);
+        config.OriginalSize.y, config.FrameCount, config.FIELD_ODD, 1u);
     return framev_state(frame_height, full_frame_height, interlaced, field, field_rate,
         config.OutputSize.y, DOUBLE_REFRESH, CURRENT_SUBFRAME, TOTAL_SUBFRAMES);
 }

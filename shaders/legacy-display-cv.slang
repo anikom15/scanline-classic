@@ -39,11 +39,9 @@
 #include "include/dsp.inc"
 #include "include/comb.inc"
 #include "include/contract.inc"
-#include "include/frame-width-transport.inc"
 #include "include/region-select.inc"
 #include "include/timing-profiles.inc"
 #include "include/raster-mapping.inc"
-#include "include/p64-raster.inc"
 
 #define TIMING_PROFILE_MODE timingProfileMode
 
@@ -114,9 +112,8 @@ void main()
 
     float fs = contract_working_sample_rate(TIMING_PROFILE_MODE, (DSP_SD_WORKING_FS / 1.0e6));
     FrameWidth = contract_working_frame_width_f32(TIMING_PROFILE_MODE, (DSP_SD_WORKING_FS / 1.0e6));
-    float FrameHeight = timing_profile_v_freq(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD, 59.94);
     DataLength = max(contract_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
-        config.FrameCount, config.FIELD_ODD, FrameWidth, contract_data_length(FrameWidth, FrameHeight)), 1.0);
+        config.FrameCount, config.FIELD_ODD, FrameWidth), 1.0);
     StorageWidth = contract_pixel_packed_width(DataLength);
     TextureFits = contract_pixel_texture_fits(config.SourceSize.xy, DataLength, StorageWidth) &&
         contract_pixel_texture_fits(config.OutputSize.xy, DataLength, StorageWidth) ? 1.0 : 0.0;
@@ -237,11 +234,18 @@ void main()
     bool adaptive_comb = config.COLOR_FILTER_MODE >= 1.5;
 
     if (use_comb && ColorLock > 0.5 && ChromaFrequency > 0.0 && HorizontalFrequency > 0.0) {
-        P64Width FrameWidthP64 = p64_width_from_f32(FrameWidth);
-        vec2 raster = p64_raster_position(FrameWidthP64, vRasterPattern, vRasterExceptions, index);
+        vec2 raster;
+        if (!raster_working_position(FrameWidth, vRasterPattern, vRasterExceptions, index, raster)) {
+            FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+            return;
+        }
         float previous_y = max(raster.y - 1.0, 0.0);
-        vec2 previous_range = p64_raster_line_range(
-            FrameWidthP64, vRasterPattern, vRasterExceptions, previous_y);
+        vec2 previous_range;
+        if (!raster_working_line_range(
+                FrameWidth, vRasterPattern, vRasterExceptions, previous_y, previous_range)) {
+            FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+            return;
+        }
         float subcarrier_frequency = ChromaFrequency / (2.0 * PI);
         float system_phase_shift = comb_system_phase_shift(
             subcarrier_frequency, HorizontalFrequency);

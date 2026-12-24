@@ -164,6 +164,12 @@ def _storage_clock_sum(mode, scan, parity):
     return result
 
 
+def _sd_sample_width(nominal, clock, requested_hz):
+    """Return the generated binary32 width for a fixed SD sample rate."""
+    width = max(1.0, float(nominal) * requested_hz / float(clock))
+    return struct.unpack('<f', struct.pack('<f', width))[0]
+
+
 def _max_field_line_clocks(mode, scan, parity):
     """Find the largest clocks-per-line value for one scan/field configuration.
 
@@ -706,10 +712,10 @@ def generate_source_parts(data):
             ]
             if any(fraction.denominator != 1 for fraction in fractions):
                 raise ValueError(
-                    'Fractional field clocks are unsupported by the generated P64 phase API')
+                    'Fractional field clocks are unsupported by the generated phase contract')
             if mode['initial_phase_degrees'] != 0:
                 raise ValueError(
-                    'Nonzero profile phase offsets are unsupported by the generated P64 phase API')
+                    'Nonzero profile phase offsets are unsupported by the generated phase contract')
             values = [fraction.numerator if part == 'numerators' else fraction.denominator
                       for fraction in fractions]
             if any(value >= 2**32 for value in values):
@@ -771,7 +777,7 @@ def generate_source_parts(data):
               '    }',
               '    return true;', '}', '']
     presentation_end = len(lines)
-    p64_profile_start = len(lines)
+    profile_data_start = len(lines)
     lines += [
         '// Fixed SD working/output widths and effective sample rates.',
         'vec4 timing_profile_sd_sample_geometry(int mode)', '{',
@@ -781,9 +787,8 @@ def generate_source_parts(data):
             + [(profile_pixel_clock(mode), mode['clocks_per_line']) for mode in modes]):
         values = []
         for requested_hz in (32000000, 16000000):
-            width = max(1.0, float(nominal) * requested_hz / float(clock))
-            width_bits = struct.unpack('<I', struct.pack('<f', width))[0]
-            rounded_width = struct.unpack('<f', struct.pack('<I', width_bits))[0]
+            rounded_width = _sd_sample_width(nominal, clock, requested_hz)
+            width_bits = struct.unpack('<I', struct.pack('<f', rounded_width))[0]
             effective = rounded_width * float(clock) / float(nominal)
             rate_bits = struct.unpack('<I', struct.pack('<f', effective))[0]
             values.extend((width_bits, rate_bits))
@@ -802,43 +807,6 @@ def generate_source_parts(data):
             f'    if (mode == {index}) return uvec2({clock_lo}u, {clock_hi}u);'
         ]
     lines += ['    return uvec2(0u, 0x7ff80000u);', '}', '',
-              '// Returns exact binary64 nominal line-width bits; invalid modes return NaN.',
-              'uvec2 timing_profile_nominal_width_bits(int mode)', '{']
-    legacy_width_lo, legacy_width_hi = _binary64_words(858.0)
-    lines += [f'    if (mode == 0) return uvec2({legacy_width_lo}u, {legacy_width_hi}u);']
-    for index, mode in enumerate(modes, 1):
-        width_lo, width_hi = _binary64_words(float(mode['clocks_per_line']))
-        lines += [
-            f'    if (mode == {index}) return uvec2({width_lo}u, {width_hi}u);'
-        ]
-    lines += ['    return uvec2(0u, 0x7ff80000u);', '}', '',
-              '// Selects exact field-clock numerator and denominator bits by profile field.',
-              'bool timing_profile_field_clock_bits(int mode, float height, uint frame_count,',
-              '    float field_odd, out uvec2 numerator, out uvec2 denominator)', '{']
-    for index, mode in enumerate(modes, 1):
-        threshold = _glsl(mode['raster']['interlace_height_threshold'])
-        first = 1 if mode['first_field'] == 'odd' else 0
-        lines += [
-            f'    if (mode == {index}) {{',
-            f'        bool interlaced = height > {threshold};',
-            f'        bool odd = ((frame_count % 2u + {first}u + (field_odd > 0.5 ? 1u : 0u)) % 2u) != 0u;',
-        ]
-        for scan in ('interlaced', 'progressive'):
-            for parity in ('odd', 'even'):
-                condition = f'interlaced && {"odd" if parity == "odd" else "!odd"}' \
-                    if scan == 'interlaced' else f'!interlaced && {"odd" if parity == "odd" else "!odd"}'
-                clocks = _field_clocks(mode['field_clocks'][scan][parity], 'field clocks')
-                numerator_bits = _binary64_words(float(clocks.numerator))
-                denominator_bits = _binary64_words(float(clocks.denominator))
-                lines += [
-                    f'        if ({condition}) {{',
-                    f'            numerator = uvec2({numerator_bits[0]}u, {numerator_bits[1]}u);',
-                    f'            denominator = uvec2({denominator_bits[0]}u, {denominator_bits[1]}u);',
-                    '            return true;',
-                    '        }',
-                ]
-        lines += ['    }']
-    lines += ['    numerator = uvec2(0u);', '    denominator = uvec2(0u);', '    return false;', '}', '',
               '// Returns the exact factors selected by the storage-length profile branch.',
               'bool timing_profile_storage_factors_bits(int mode, float height, uint frame_count,',
               '    float field_odd, out uvec2 clocks, out uvec2 scale)', '{']
@@ -867,6 +835,52 @@ def generate_source_parts(data):
                 ]
         lines += ['    }']
     lines += ['    clocks = uvec2(0u);', '    scale = uvec2(0u);', '    return false;', '}', '',
+              '// Selects precomputed storage geometry for the generated profile field.',
+              '//',
+              '// Parameters:',
+              '//   - `mode`: generated timing mode',
+              '//   - `height`: source height selecting progressive or interlaced timing',
+              '//   - `frame_count`: frame index used for field parity',
+              '//   - `field_odd`: values greater than one half toggle parity',
+              '//',
+              '// Returns: field clocks, twice the nominal-line equivalent (zero unless integral),',
+              '//   and fixed 32/16 MHz lengths; invalid modes or heights return NaNs',
+              'vec4 timing_profile_storage_geometry(int mode, float height, uint frame_count,',
+              '    float field_odd)', '{']
+    for index, mode in enumerate(modes, 1):
+        threshold = _glsl(mode['raster']['interlace_height_threshold'])
+        first = 1 if mode['first_field'] == 'odd' else 0
+        nominal = mode['clocks_per_line']
+        lines += [
+            f'    if (mode == {index}) {{',
+            f'        bool odd = ((frame_count % 2u + {first}u + (field_odd > 0.5 ? 1u : 0u)) % 2u) != 0u;',
+        ]
+        for scan, height_condition in (
+            ('interlaced', f'height > {threshold}'),
+            ('progressive', f'height <= {threshold}'),
+        ):
+            for parity in ('odd', 'even'):
+                clocks = _storage_clock_sum(mode, scan, parity)
+                if not (0 < clocks < 2**24 and clocks == int(clocks)
+                        and 0 < nominal < 2**24 and nominal == int(nominal)):
+                    raise ValueError(f'Unsupported storage geometry in mode {index}: {scan} {parity}')
+                twice_lines = Fraction(int(clocks) * 2, int(nominal))
+                half_lines = twice_lines.numerator if twice_lines.denominator == 1 else 0
+                lengths = [
+                    math.ceil((clocks * _sd_sample_width(
+                        nominal, profile_pixel_clock(mode), rate)) / nominal)
+                    for rate in (32000000, 16000000)
+                ]
+                if any(not 0 < length < 2**24 for length in lengths):
+                    raise ValueError(f'Unsupported fixed storage length in mode {index}: {scan} {parity}')
+                parity_condition = 'odd' if parity == 'odd' else '!odd'
+                values = ', '.join(_glsl(value) for value in (clocks, half_lines, *lengths))
+                lines += [
+                    f'        if ({height_condition} && {parity_condition})',
+                    f'            return vec4({values});',
+                ]
+        lines += ['    }']
+    lines += ['    return vec4(uintBitsToFloat(0x7fc00000u));', '}', '',
               '// Returns carrier ticks as two integer limbs; false means mode is invalid.',
               'bool timing_profile_subcarrier_ticks_parts(int mode, out uvec2 ticks)', '{']
     legacy_ticks = 357954500000
@@ -881,22 +895,36 @@ def generate_source_parts(data):
             f'    if (mode == {index}) {{ ticks = uvec2({ticks.numerator & 0xffffffff}u, {ticks.numerator >> 32}u); return true; }}'
         ]
     lines += ['    ticks = uvec2(0u);', '    return false;', '}', '',
-              '// Encodes relative, fixed, legacy and invalid pixel-ratio records.',
+              '// Relative ratio between pixel clock and carrier frequency.',
+              'const uint TIMING_PIXEL_RATIO_RELATIVE = 0u;',
+              '// Fixed pixel clock in Hz.',
+              'const uint TIMING_PIXEL_RATIO_FIXED = 1u;',
+              '// Legacy pixel-clock sentinel.',
+              'const uint TIMING_PIXEL_RATIO_LEGACY = 2u;',
+              '// Invalid profile identifier.',
+              'const uint TIMING_PIXEL_RATIO_INVALID = 3u;',
+              '',
+              '// Looks up the pixel-clock ratio record for a timing profile.',
+              '//',
+              '// Parameters:',
+              '//   - `mode`: generated timing mode; zero selects the legacy sentinel',
+              '//',
+              '// Returns: ratio tag, numerator, denominator and a reserved zero word',
               'uvec4 timing_profile_pixel_ratio_components(int mode)', '{',
-              '    if (mode == 0) return uvec4(2u, 0u, 1u, 0u);']
+              '    if (mode == 0) return uvec4(TIMING_PIXEL_RATIO_LEGACY, 0u, 1u, 0u);']
     for index, mode in enumerate(modes, 1):
         if 'pixel_clock_hz' in mode:
             lines += [
-                f"    if (mode == {index}) return uvec4(1u, 0u, {mode['pixel_clock_hz']}u, 0u);"
+                f"    if (mode == {index}) return uvec4(TIMING_PIXEL_RATIO_FIXED, 0u, {mode['pixel_clock_hz']}u, 0u);"
             ]
         else:
             ratio = Fraction(*mode['pixel_clock_multiplier'])
             if ratio.numerator >= 2**32 or ratio.denominator >= 2**32:
                 raise ValueError('Pixel ratio components exceed the generated 32-bit representation')
             lines += [
-                f'    if (mode == {index}) return uvec4(0u, {ratio.numerator}u, {ratio.denominator}u, 0u);'
+                f'    if (mode == {index}) return uvec4(TIMING_PIXEL_RATIO_RELATIVE, {ratio.numerator}u, {ratio.denominator}u, 0u);'
             ]
-    lines += ['    return uvec4(3u, 0u, 0u, 0u);', '}', '',
+    lines += ['    return uvec4(TIMING_PIXEL_RATIO_INVALID, 0u, 0u, 0u);', '}', '',
               '// Returns precomputed binary32 field rates for catalog clocks and 1-16 subframes.',
               'uint timing_profile_subframe_field_rate_bits(int mode, uint field_clocks,',
               '    uint subframes)', '{',
@@ -932,12 +960,12 @@ def generate_source_parts(data):
         '    return 0x7fc00000u;',
         '}',
     ]
-    p64_profile_end = len(lines)
+    profile_data_end = len(lines)
     lines += ['', '#endif  // TIMING_PROFILES_INC', '']
     complete = '\n'.join(lines)
     core = '\n'.join(
         lines[:raster_start]
-        + lines[presentation_end:p64_profile_start]
+        + lines[presentation_end:profile_data_start]
         + ['#endif  // TIMING_PROFILES_INC', '']
     )
 
@@ -955,8 +983,8 @@ def generate_source_parts(data):
             lines[raster_start:presentation_start], 'TIMING_RASTER_POSITION_INC'),
         'timing-presentation.inc': standalone(
             lines[presentation_start:presentation_end], 'TIMING_PRESENTATION_INC'),
-        'p64-profile-data.inc': standalone(
-            lines[p64_profile_start:p64_profile_end], 'P64_PROFILE_DATA_INC'),
+        'timing-profile-data.inc': standalone(
+            lines[profile_data_start:profile_data_end], 'TIMING_PROFILE_DATA_INC'),
     }
 
 

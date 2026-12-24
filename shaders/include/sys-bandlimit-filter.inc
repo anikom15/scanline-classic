@@ -21,7 +21,7 @@
 #include "lowpass.inc"
 #include "filter-taps.inc"
 #include "dsp.inc"
-#include "p64-sampling.inc"
+#include "sampling-split.inc"
 
 #ifndef SYS_BANDLIMIT_FILTER_INC
 #define SYS_BANDLIMIT_FILTER_INC
@@ -71,9 +71,34 @@ vec4 sys_bandlimit_output(vec4 sample_value, bool cv)
     return cv ? vec4(sample_value.r, 0.0, 0.0, 1.0) : sample_value;
 }
 
+// Maps an output sample to the input sample domain.
+//
+// Parameters:
+//   - `field_output_index`: binary32 output-domain sample index
+//   - `input_frame_width`, `output_frame_width`: input and output line widths
+//   - `index`, `fraction`, `nearest`: tap origin, fractional offset and nearest index
+//
+// Returns: true for a supported mapping; false for unsupported unequal-width inputs
+bool sys_bandlimit_sample_position(float field_output_index, float input_frame_width,
+    float output_frame_width, out int index, out float fraction, out float nearest)
+{
+    if (input_frame_width == output_frame_width && input_frame_width > 0.0
+        && !isinf(input_frame_width) && field_output_index >= 0.0
+        && field_output_index < 2147483648.0 && field_output_index == floor(field_output_index)) {
+        index = int(field_output_index);
+        fraction = 0.0;
+        nearest = field_output_index;
+        return true;
+    }
+    if (!(field_output_index >= 0.0 && field_output_index < 1048576.0))
+        return false;
+    return sampling_split_position(field_output_index, 0.0, input_frame_width,
+        output_frame_width, index, fraction, nearest);
+}
+
 vec4 sys_bandlimit_sample(sampler2D source, vec2 source_size, vec2 pixel,
     float input_width, float output_width, float input_length, float output_length,
-    P64Width input_frame_width, P64Width output_frame_width, float texture_fits,
+    float input_frame_width, float output_frame_width, float texture_fits,
     GaussianFilter gfilt, float filter_type, bool cv, bool bypass)
 {
     if (texture_fits < 0.5)
@@ -88,14 +113,16 @@ vec4 sys_bandlimit_sample(sampler2D source, vec2 source_size, vec2 pixel,
 
     int n_taps = int(gfilt.taps);
     int center = (n_taps - 1) / 2;
-    P64SamplePosition input_position = p64_bandlimit_sample_position(
-        field_output_index, input_frame_width, output_frame_width);
-    int input_index_int = input_position.floor_index;
-    float frac_offset = input_position.fraction;
+    int input_index_int;
+    float frac_offset;
+    float nearest_sample_index;
+    if (!sys_bandlimit_sample_position(field_output_index, input_frame_width, output_frame_width,
+            input_index_int, frac_offset, nearest_sample_index))
+        return vec4(1.0, 0.0, 1.0, 1.0);
     float input_data_limit = max(ceil(input_length) - 1.0, 0.0);
 
     if (bypass) {
-        float sample_index = clamp(input_position.nearest_index, 0.0, input_data_limit);
+        float sample_index = clamp(nearest_sample_index, 0.0, input_data_limit);
         return sys_bandlimit_output(fetch_input_sample(source, source_size, sample_index,
             input_width, input_data_limit), cv);
     }

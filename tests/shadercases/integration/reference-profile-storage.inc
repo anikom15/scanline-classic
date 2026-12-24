@@ -1,11 +1,8 @@
 // Test-only binary64 oracle for profile storage arithmetic.
 float reference_profile_storage_length(
     int mode, float height, uint frame_count, float field_odd,
-    double width, float legacy)
+    double width)
 {
-    if (mode == 0)
-        return ceil(legacy);
-
     uvec2 clock_bits;
     uvec2 scale_bits;
     if (!timing_profile_storage_factors_bits(

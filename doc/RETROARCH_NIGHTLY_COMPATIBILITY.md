@@ -96,11 +96,9 @@ glslang/SPIRV-Cross fallback are not being considered.
 A high/low pair of binary32 values can carry roughly 48 significant bits, but
 is not a general binary64 replacement. For example, splitting the valid width
 `0x1.0000008000008p+0` into a nearest binary32 high part and a binary32
-residual loses `2^-49`. The current
-[`frame-width-transport.inc`](../shaders/include/frame-width-transport.inc)
-uses three floats to retain binary64 width bits over its documented range.
-Keeping those three components without reconstructing a `double` is a possible
-starting point, but preserving their storage bits alone does not implement
+residual loses `2^-49`. Historical transport used three floats to retain
+binary64 width bits; it is no longer used by production. Preserving component
+bits alone does not implement
 addition, multiplication, division, comparison, `floor`, or `ceil`.
 
 Exact boundaries matter: the profile-derived SFC PAL CPU reference gives
@@ -222,8 +220,7 @@ also accounts for binary64 product rounding before `ceil`. It is not production
 shader code, a general binary64 implementation, or an implementation of the
 full profile raster procedure.
 
-On an NVIDIA RTX 4060 Ti, the
-[experiment](../tests/experiments/harness/pseudo64_raster_experiment.py) compared GPU
+On an NVIDIA RTX 4060 Ti, a historical experiment compared GPU
 results with the current FP64 `raster_line_range` uniform branch and an
 independent rational oracle. Its 23,916 cases comprise 19,683 profile-derived
 width/line combinations, 137 adversarial boundary cases, and 4,096 seeded
@@ -458,7 +455,6 @@ Run the GPU measurement using the Vulkan SDK prerequisites in
 [`CONTRIBUTING.md`](../CONTRIBUTING.md#vulkan-shader-execution-tests):
 
 ```text
-python tests/experiments/harness/pseudo64_raster_experiment.py
 python tests/experiments/harness/pseudo64_phase_experiment.py
 python tests/experiments/harness/pseudo64_field_phase_experiment.py --generated-profiles
 python tests/experiments/harness/pseudo64_field_phase_experiment.py --benchmark
@@ -487,20 +483,15 @@ above. It has not been revalidated on the new RSLC D3D path, which currently
 cannot emit HLSL for the double-using shader.
 
 Frame-width and boundary calculations can be sensitive to binary32 rounding.
-[`frame_width_precision_reference.py`](../tools/frame_width_precision_reference.py)
-provides a profile-derived SFC PAL reference and CPU experiment; it does not
-validate shader translation or GPU results. Investigate range-checked exact
+Investigate range-checked exact
 rounding or another precision-preserving implementation, and compare actual
 GPU results against independent profile-derived boundary cases before relying
 on it. Do not replace doubles with floats merely to make compilation pass.
 
 ## Already addressed during investigation
 
-- RSLC Vulkan rejected `isinf(double)`. The positive finite width check now uses
-  a comparison with the binary64 maximum in
-  [`frame-width-transport.inc`](../shaders/include/frame-width-transport.inc).
-  The `display-ybr-filter` harness subsequently passed nightly Vulkan and
-  stable Vulkan and D3D12 compilation checks.
+- RSLC Vulkan rejected `isinf(double)` in the historical width transport;
+  that transport has since been removed.
 - The float-only timing reader split avoids importing double declarations into
   consumers that do not need them, without narrowing the transported width.
   The full timing interface remains available to double-using consumers.

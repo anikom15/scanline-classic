@@ -1,10 +1,11 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 
-#include "p64-profile-data.inc"
+#include "timing-profile-data.inc"
 #include "timing-profiles.inc"
 #include "contract.inc"
 #include "p64-raster.inc"
+#include "noise-render.inc"
 
 layout(local_size_x = 1) in;
 layout(set = 0, binding = 0, std430) buffer Results {
@@ -19,13 +20,23 @@ void main()
     uint frame = results.words[base + 2u];
     float field = uintBitsToFloat(results.words[base + 3u]);
     float sample_index = uintBitsToFloat(results.words[base + 4u]);
-    P64Width width = p64_width_from_f32(contract_frame_width(mode));
+    float width = contract_frame_width(mode);
     vec4 pattern;
     ivec2 span;
     timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
-    vec2 position = p64_raster_position(width, pattern, span, sample_index);
+    vec2 position = raster_pixel_position(width, pattern, span, sample_index);
     results.words[base + 5u] = floatBitsToUint(position.x);
     results.words[base + 6u] = floatBitsToUint(position.y);
-    results.words[base + 7u] = uint(span.x);
-    results.words[base + 8u] = uint(span.y);
+    NoiseRenderParameters parameters;
+    parameters.frame.frame_width = width;
+    parameters.raster_pattern = pattern;
+    parameters.raster_exceptions = span;
+    parameters.pixel_domain = true;
+    parameters.trace = false;
+    int noise_line_start;
+    bool valid = noise_render_line_start(int(sample_index), parameters, noise_line_start);
+    results.words[base + 7u] = valid ? uint(noise_line_start) : 0xffffffffu;
+    parameters.pixel_domain = false;
+    valid = noise_render_line_start(int(sample_index), parameters, noise_line_start);
+    results.words[base + 8u] = valid ? uint(noise_line_start) : 0xffffffffu;
 }

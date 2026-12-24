@@ -1,0 +1,45 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "timing-profile-data.inc"
+#include "timing-profiles.inc"
+#include "timing-presentation.inc"
+#include "contract.inc"
+#include "p64-raster.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 9u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame = results.words[base + 2u];
+    float rate = uintBitsToFloat(results.words[base + 3u]);
+    float width = contract_working_frame_width_f32(mode, rate);
+    float field_height = contract_frame_height(mode, height, frame, 0.0);
+    float input_width = contract_frame_width(mode);
+    float input_length = contract_profile_storage_length(mode, height, frame, 0.0, input_width);
+    float packed_width = contract_pixel_packed_width(input_length);
+    bool input_fits = contract_pixel_texture_fits(vec2(2048.0), input_length, packed_width);
+    bool output_fits = timing_profile_presentation_fits(
+        mode, height, frame, 0.0, width, input_width, field_height, vec2(2048.0, 512.0));
+    bool output_fits_4096 = timing_profile_presentation_fits(
+        mode, height, frame, 0.0, width, input_width, field_height, vec2(4096.0));
+    vec4 pattern;
+    ivec2 span;
+    timing_profile_raster_descriptor(mode, height, frame, 0.0, pattern, span);
+    float scalar;
+    bool raster_supported = p64_raster_uniform_split_width(
+        p64_width_from_f32(width), pattern, span, scalar)
+        && raster_uniform_split_supported(scalar, 511.0)
+        && raster_uniform_split_supported(scalar, 512.0);
+    results.words[base + 4u] = floatBitsToUint(width);
+    results.words[base + 5u] = input_fits ? 1u : 0u;
+    results.words[base + 6u] = output_fits ? 1u : 0u;
+    results.words[base + 7u] = raster_supported ? 1u : 0u;
+    results.words[base + 8u] = output_fits_4096 ? 1u : 0u;
+}

@@ -167,6 +167,8 @@ class TimingGeneratorTests(unittest.TestCase):
         self.assertTrue(source)
         self.assertTrue(parts)
         self.assertTrue(all(name.endswith(".inc") and text for name, text in parts.items()))
+        self.assertIn("timing-profile-data.inc", parts)
+        self.assertNotIn("p64-profile-data.inc", parts)
         self.assertNotIn(
             "timing_profile_storage_length(", source,
             "the combined generated timing source must not reintroduce FP64 storage arithmetic",
@@ -179,9 +181,9 @@ class TimingGeneratorTests(unittest.TestCase):
         self.assertIn("uvec4 timing_profile_field_clock_denominators(int mode)", parts["timing-profiles.inc"])
         self.assertIn(
             "uint timing_profile_subframe_field_rate_bits(int mode, uint field_clocks,",
-            parts["p64-profile-data.inc"],
+            parts["timing-profile-data.inc"],
         )
-        self.assertIn("const uint timing_profile_field_rate_values[", parts["p64-profile-data.inc"])
+        self.assertIn("const uint timing_profile_field_rate_values[", parts["timing-profile-data.inc"])
         self.assertNotIn("dvec", parts["timing-profiles.inc"])
         self.assertNotIn("timing_profile_raster_position(", source)
         self.assertNotIn("double", parts["timing-raster-position.inc"])

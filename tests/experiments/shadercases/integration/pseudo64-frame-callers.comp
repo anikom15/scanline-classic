@@ -30,16 +30,12 @@ void main()
         width = experiment_geometry_unpack_width(vec3(parts.x, 0.0, 0.0));
     ExperimentGeometry geometry;
     float length;
-    bool valid = mode >= 0 && kind <= 7u
+    bool valid = mode > 0 && kind <= 7u
         && width.y >= 0x3ff00000u && width.y <= 0x41e00000u
         && (width.y != 0x41e00000u || width.x == 0u);
-    if (valid) {
-        if (mode == 0)
-            valid = experiment_uniform_data_length(width, 59.94, length);
-        else
-            valid = experiment_geometry_profile(mode, height, frame, field, geometry)
-                && experiment_profile_storage_length(geometry, width, length);
-    }
+    if (valid)
+        valid = experiment_geometry_profile(mode, height, frame, field, geometry)
+            && experiment_profile_storage_length(geometry, width, length);
     for (uint i = 12u; i < 22u; ++i)
         results.words[base + i] = valid ? 0u : 0xffffffffu;
     if (!valid)

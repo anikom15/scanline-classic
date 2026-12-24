@@ -80,6 +80,41 @@ profile-derived state, timing-texture transport, and the full preset have not
 been validated by these results. Malformed descriptors and numerical
 behavior on other GPUs are out of scope, not open validation tasks.
 
+## Production storage disposition
+
+The shared storage contract no longer invokes P64. Nominal width cancels the
+ratio and returns the generated field-clock sum. Integral and half-integral
+nominal-line fields split half the binary32 width and use the generated exact
+doubled line count; the result is bounded to `2^24` samples. Other fields use
+generated storage lengths for the fixed 32/16 MHz SD widths. The generator
+validates that catalog clocks and fixed lengths fit the exact integer domain.
+Invalid modes, heights or widths, over-bound lengths and unknown widths on
+other field totals return NaN; arbitrary other widths are not certified.
+Profile 0 and manual values finer than the UI step are outside scope.
+
+The production Vulkan regression checks **260,104** records: 104 shipped VGA
+mode/height/frame/field states, including 32 half-line states, at all 2,501
+rates from 0 to 250 MHz. JSON-derived field clocks and separately rounded
+binary64 arithmetic provide the independent length oracle; every length,
+packed width and 2048/4096 square texture-fit decision matched. The storage
+test shader contains no FP64. The 4096 checks cover those shipped fields, not
+a new UXGA timing profile or full multi-scan pipeline.
+
+Direct FP32 multiplication/division is not sufficient even when presentation
+width fits on the tested GPU: mode 11, height 192, frame 0, field toggle 0 and 6.5 MHz produce
+width 414.019104, a correct length of **108,474**, and direct FP32 **108,473**.
+Across 130,052 distinct frame-parity/rate controls, direct FP32 differed
+15,334 times, including 284 with width at most 2048; VGA fields in this set
+have uniform nominal line clocks. This is a storage arithmetic and texture
+width result, not a full rendered-preset certification.
+
+The existing fixed-SD, exceptional-field, FrameH, noise/RF/YC and IQ tests
+pass with the shared path. A fragment test also reads the real timing-send
+record 9 and compares storage length and packed width with the JSON oracle
+for progressive, interlaced and exceptional fields. Full render and
+cross-backend acceptance remain open; the split method is not certified for
+arbitrary binary32 widths or future nonuniform selectable-rate fields.
+
 ## Generated exceptional-field storage length candidate
 
 The test-only [candidate](../../tests/shadercases/integration/pseudo64-profile-storage.comp)
@@ -98,8 +133,8 @@ heights, odd/even field parity and frame parity. The realized working-rate
 domain for this regression is the 32 MHz SD working rate.
 The candidate SPIR-V contains no FP64. It is bounded to the existing
 `[1, 2^31]` width and below-`2^24` raster-result domain; invalid modes,
-invalid heights and unrepresentable results return a sentinel. Legacy mode zero
-retains its existing `ceil(legacy)` fallback. This covers the generated
+invalid heights and unrepresentable results return a sentinel. The former
+profile-0 fallback has since been removed as out of scope. This covers the generated
 storage-length arithmetic, but not field-rate arithmetic, presentation fitting,
 texture transport or full preset allocation behavior.
 
@@ -108,7 +143,8 @@ texture transport or full preset allocation behavior.
 The updated [real-preset storage regression](../../tests/test_vulkan_pseudo64_consumers.py)
 compares the production scalar-width storage interface and a binary64
 reference against an independent JSON field-clock oracle using the
-authoritative GPU-produced adjusted width. All 1,252 sampled cases match,
+authoritative GPU-produced adjusted width. In the earlier 0-300 MHz menu
+range, all 1,252 sampled cases matched,
 covering fixed 16/32 MHz, zero rate, sampled VGA defaults and 50, 100, 200
 and 300 MHz, with frame and field parity.
 
@@ -120,6 +156,12 @@ control matches all results, including 28 cases where direct FP32 differs.
 It is a priority-1 candidate for that subset, not a proof over all supported
 rates or fields. A generated fixed-rate storage lookup is a separate
 priority-3 candidate; neither candidate is integrated or certified.
+
+The regression now samples 250 MHz instead of the former 300 MHz limit.
+Production and the independent reference still agree, and direct FP32 still
+differs at 200 MHz for fields selected by shipped VGA presets. The shipped
+presentation texture rejects that rate; this arithmetic control alone does
+not demonstrate a reachable production storage failure.
 
 The counts below refer to the former exact-rate width. They are historical
 evidence and the old 300 MHz counterexample does not establish a requirement

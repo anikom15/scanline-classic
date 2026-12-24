@@ -1,0 +1,31 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profile-data.inc"
+#include "timing-profiles.inc"
+#include "contract.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 11u;
+    int mode = int(results.words[base]);
+    float input_value = uintBitsToFloat(results.words[base + 1u]);
+    float height = uintBitsToFloat(results.words[base + 2u]);
+    uint frame = results.words[base + 3u];
+    float field = uintBitsToFloat(results.words[base + 4u]);
+    float width = results.words[base + 5u] == 0u
+        ? contract_working_frame_width_f32(mode, input_value) : input_value;
+    float length = contract_profile_storage_length(mode, height, frame, field, width);
+    results.words[base + 6u] = floatBitsToUint(width);
+    results.words[base + 7u] = floatBitsToUint(length);
+    if (!isnan(length)) {
+        float packed = contract_pixel_packed_width(length);
+        results.words[base + 8u] = floatBitsToUint(packed);
+        results.words[base + 9u] = uint(contract_pixel_texture_fits(vec2(2048.0), length, packed));
+        results.words[base + 10u] = uint(contract_pixel_texture_fits(vec2(4096.0), length, packed));
+    }
+}

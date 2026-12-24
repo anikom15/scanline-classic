@@ -4,22 +4,15 @@ Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md) and [code-change map](PS
 
 ### Width contract API
 
-The following stable shader-facing contracts guide the migration. Their
-implementation is in progress; implementation and focused tests do not by
-themselves constitute migration acceptance.
+The following shader-facing contracts describe current code. Implementation
+and focused tests do not by themselves constitute migration acceptance.
 
 | Method or type | Contract |
 | --- | --- |
 | `P64Width` | Exact working value with two `uint` binary64 bits, low word first. Preserve finite values, signed zero, infinity and NaN classification; NaN payloads need not survive. This is the general exact-width fallback, not a required representation for unrelated methods. |
 | `p64_width_from_f32(x)` | Convert a normal binary32 input exactly to `P64Width`, preserving zero, infinity and NaN classification. Use for binary32 pixel widths when the receiving method needs an exact width; pixel-only methods may instead accept binary32 directly. Subnormal conversion policy is an unresolved target-GPU obligation. |
-| `p64_width_working(mode, working_mhz)` | Use the generated nominal width and binary64-rounded pixel clock. If the clock is invalid return NaN; otherwise choose the nominal fallback for a nonpositive or NaN rate. For a positive rate, perform the binary32 MHz-to-Hz multiplication, then the original separately rounded binary64 product and division and clamp to one. Preserve infinity and zero/fallback behavior. |
-| `p64_width_output(mode, working_mhz, output_mhz)` | Use the output rate if it compares greater than zero, otherwise the working rate, and apply the same producer contract. |
-| `p64_width_pack(width)` / `p64_width_unpack(parts)` | Preserve the existing three-binary32-component transport and its rounding order. Canonical finite widths in `[1, 2^31]` round-trip exactly; canonical NaN/infinity preserve classification. Keep the existing fourth timing texel component and validity checks. |
-| `p64_width_positive(width)` / `p64_width_positive_finite(width)` | Match the original comparison and finite predicate, respectively; positive infinity is positive but not positive-finite. A consumer with validated canonical components may use the tested high-component path without reconstructing the bits. |
-| `p64_width_half(width)` / `p64_width_half_min_one(width)` | Reproduce the original binary64 half operation, without or with the display clamp. For positive normal widths in `[1, 2^31]`, exponent adjustment is exact; use the general fallback and preserve original exceptional-value decisions elsewhere. |
-| `p64_width_to_f32(width)` | Round the exact width to binary32 as the original cast does. A validated canonical transport can expose its high component directly when only that result is required. |
-| `p64_uniform_length(width, height)` | Reproduce binary64 multiplication of the exact width and promoted binary32 height, binary64 ceiling, then binary32 conversion. Do not introduce the caller's separate minimum clamp into this method. |
-| `p64_profile_storage_length(mode, height, frame, field, width, legacy)` | For generated modes retain the selected field-clock calculation, separately rounded binary64 multiplication and division, ceiling and binary32 result. Preserve the existing binary32 `ceil(legacy)` mode-zero fallback and invalid-mode result. |
+| `sample_geometry(mode, working_mhz)` | Return the authoritative binary32 width and effective rate; fixed SD rates use generated geometry, and other rates use the separately rounded scalar contract. Invalid modes and finite intermediate overflow return NaNs. |
+| `p64_profile_storage_length(mode, height, frame, field, width)` | For generated modes retain the selected field-clock calculation, separately rounded binary64 multiplication and division, ceiling and binary32 result. Invalid modes return NaN; profile 0 is out of scope. |
 
 Generated exact pixel-clock lookup returns its rounded binary64 bits rather
 than a shader `double`; its mode-zero and invalid-mode behavior remains
@@ -33,24 +26,21 @@ products and sums. Division uses bounded significand long division with the
 same rounding and exponent/subnormal/overflow handling.
 Ceiling clears fractional bits and adjusts according to sign before the
 specified conversion; zero, infinity and NaN retain the original
-classification. Optimized uniform and generated storage methods use the
-existing bounded product/ratio and ceiling candidates, falling back to these
-general operations when their bounds do not apply.
-Packing follows the original high conversion and separately rounded residual
-subtractions; unpacking performs the original two rounded additions. The
-general arithmetic fallback and current width, uniform-length and generated
-storage methods are implemented and GPU-tested; full caller-domain,
-cross-device and migration acceptance remain open.
+classification. The retained P64 storage helper uses these general operations;
+production storage instead uses the
+[scalar-width contract](PSEUDO64_STAGE4_STORAGE_CLAMP.md#production-storage-disposition).
+The general arithmetic and P64 storage helper are implemented and GPU-tested;
+full caller-domain and cross-device acceptance remain open.
 
-Current catalog widths at 0, 0.001, 16, 32 and 300 MHz are in
+The earlier audit bounded catalog widths at 0, 0.001, 16, 32 and 300 MHz in
 `[1, 19285]`; rate selection is monotone between positive endpoints for each
-valid profile. The 300 MHz value is the VGA menu maximum, not a frequency
-quantization. Other supported caller bounds and the fallback's exceptional
+valid profile. That remains a conservative superset of the current VGA menu
+maximum of 250 MHz. Other supported caller bounds and the fallback's exceptional
 behavior remain acceptance obligations; do not silently clamp wider inputs.
 Preserve the device-observed subnormal rate selection or explicitly resolve
 its supported semantics rather than assuming flush-to-zero.
 
-The [stage 2 width study](PSEUDO64_STAGE2_REPORT.md#implementation-feedback)
+The historical [stage 2 width study](PSEUDO64_STAGE2_REPORT.md#implementation-feedback)
 matches 5,914 sampled producer cases and tests generated clock bits; the
 [packing study](PSEUDO64_STAGE2_REPORT.md#additional-arithmetic-and-subnormal-investigation)
 and [stage 3 decoder](PSEUDO64_STAGE3_REPORT.md#texture-and-consumer-evaluation)
@@ -58,40 +48,29 @@ provide bounded transport evidence. The 17,928-record
 [frame-state comparison](PSEUDO64_STAGE4_FRAME_CONSUMERS.md#shipped-frame-state-callers)
 tests composed width forwarding for noise, RF and Sys-YC. These justify a
 viable width strategy and interface mapping, not full acceptance of every
-consumer. The shared working-width producer's bounded limb candidate is
+consumer for the former exact-width contract. The former working-width producer's bounded limb candidate was
 priority **6, provisional**, including its existing nominal fallback. The
 [working-width resolution](PSEUDO64_STAGE4_PRIORITY_WIDTH.md#working-width-priority-resolution)
 disposes named priority-0 through priority-5 controls, including a rejected
 three-term compensated quotient and an unrounded rational that cannot meet
 the binary64 output contract. Other split, compensated and integer
 alternatives remain **Deferred**, and full acceptance is **Not certified**.
-Production currently uses the general P64 arithmetic rather than the
-bounded candidate.
-An alternative [rate-adjusted width contract](PSEUDO64_STAGE4_PRIORITY_WIDTH.md#rate-adjusted-fp32-width-alternative)
-would instead make an FP32 width authoritative and adjust the effective
-sample rate. Generated fixed-rate and runtime adjustable-rate candidates
-have focused evidence, but are not implemented or interchangeable with
-the exact-rate contract above. Coordinated producer, transport and consumer
-changes are required before adopting it. The proposed changes for both
-working and output geometry, including the versioned timing-send transport
-and removal of redundant width packing, are specified in the
+The [rate-adjusted width contract](PSEUDO64_STAGE4_PRIORITY_WIDTH.md#rate-adjusted-fp32-width-alternative)
+now makes an FP32 width authoritative and adjusts the effective sample rate.
+The current working and output geometry and versioned timing-send transport
+are specified in the
 [implementation plan](PSEUDO64_API_IMPLEMENTATION_PLAN.md#rate-adjusted-width-implementation).
-The exact transport and general fallback priorities remain unresolved.
-The caller-specific [mode-zero uniform-length candidate](PSEUDO64_STAGE4_LENGTH_DESKEW.md#mode-zero-fixed-point-uniform-length)
-uses priority-5 integer arithmetic with the originating rate and width scale.
-It does not implement the general width/height signature above. The
+The old three-component transport and its P64 helpers are removed.
 [generated-storage](PSEUDO64_STAGE4_STORAGE_CLAMP.md#real-preset-storage-priorities-and-production-rounding-fix)
 candidate remains provisional at priority 6, with selected lower-numbered
-methods deferred. Keep the general API's original clamp and fallback
-semantics when integrating either path.
+methods deferred. Preserve in-scope clamp and invalid-mode semantics when
+integrating a replacement.
 
 ### Width and length occurrence audit
 
-The following explicit source lines are mapped as width or length changes,
-not as claims that downstream raster, filter, phase or fitting arithmetic is
-complete. Line numbers refer to the current source; a later audit must update
-them if source changes. The previously counted 38 lines remain mapped under
-the revised rule. The additional 83 are:
+The following is a historical occurrence inventory, not current line
+locations or evidence of downstream acceptance. Former transport adapters
+have since been removed; consult the implemented map for current status.
 
 | Change | Source lines | Count |
 | --- | --- | ---: |
@@ -115,14 +94,14 @@ still need implementation and acceptance evidence.
 `p64_profile_carrier_ticks(mode)` returns a validity tag and an unsigned
 two-limb exact integer tick count. Mode zero returns `357954500000`; a
 disabled carrier returns zero; invalid modes return the invalid tag rather
-than a fabricated valid value. `p64_profile_pixel_ratio(mode)` returns a tag
-and unsigned integer components: **relative** for the reduced numerator and
+than a fabricated valid value. The generated `timing_profile_pixel_ratio_components(mode)`
+returns a tag and unsigned 32-bit integer components: **relative** for the reduced numerator and
 denominator, **fixed** for the integer pixel clock in Hz, **legacy** for the
 original `(-1, 1)` sentinel, and **invalid** for the original NaN result.
-Relative components are bounded by `2^24` and fixed clocks by 500,000,000 Hz
-under current generator validation. Future generated values outside a
-representation's bound must use a wider exact fallback or fail generation,
-not truncate.
+The generator validates relative components as unsigned 32-bit values; the
+Famicom SFC components are all at most 24 and convert exactly to binary32.
+Future generated values outside the integer representation must use a wider
+exact fallback or fail generation, not truncate.
 
 Consumers must preserve the original decisions for all four tags. In
 particular, the Famicom operand setup uses the fallback `fsc/fs` branch for
@@ -136,7 +115,9 @@ The [lookup study](PSEUDO64_STAGE4_FIELD_PHASE.md#generated-carrier-and-ratio-co
 matches production and JSON for all catalog modes, mode zero and invalid
 controls on the reference GPU. It uses the existing generated-profile
 candidate with a test-only tagged adapter. The representation is a
-concrete priority-3 provisional proposal for precomputed lookups. The
+concrete priority-3 implementation for precomputed lookups. The former P64
+ratio wrapper was removed because it only padded the 32-bit components with
+zero words. The
 [priority re-audit](PSEUDO64_STAGE4_PRIORITY_LOOKUPS.md#analytical-screens)
 excludes specific single-component methods; other representatives remain
 deferred or not certified, and consumer integration is not accepted.

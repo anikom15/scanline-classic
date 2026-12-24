@@ -170,8 +170,59 @@ class VulkanFieldPhaseTests(unittest.TestCase):
             selected, generated_profiles=True, production_api=True)
         for item in results:
             with self.subTest(case=item["case"]):
-                self.assertEqual(item["limbs"], item["expected"])
-                self.assertEqual(item["fp64"], item["expected"])
+                actual = Fraction.from_float(raster.float_from_bits(item["limbs"])) % 1
+                reference = Fraction.from_float(raster.float_from_bits(item["fp64"])) % 1
+                for expected in (item["oracle"], reference):
+                    delta = abs(actual - expected)
+                    self.assertLessEqual(min(delta, 1 - delta), Fraction(1, 360))
+
+    def test_production_profile_and_receiver_domain(self):
+        """Check 32-bit modular phase across catalog fields and receiver overrides."""
+        cases, _ = experiment.profile_cases()
+        overrides, omitted = experiment.receiver_profile_cases(cases)
+        self.assertFalse(omitted)
+        selected = [
+            replace(case, phase_zero=float(offset))
+            for case in cases + overrides
+            if case.frame in (0, 1, 3, 0xFFFFFFFF)
+            for offset in (-180, -91, -1, 0, 1, 90, 179, 180)
+        ]
+        psx = next(case for case in cases
+                   if case.label == "psx/ntsc/progressive"
+                   and case.frame == 1 and case.field_odd == 0)
+        selected.append(replace(psx, frame=75))
+        results, _ = experiment.compare(
+            selected, generated_profiles=True, production_api=True)
+        for item in results:
+            with self.subTest(case=item["case"]):
+                actual = Fraction.from_float(raster.float_from_bits(item["limbs"])) % 1
+                reference = Fraction.from_float(raster.float_from_bits(item["fp64"])) % 1
+                for expected in (item["oracle"], reference):
+                    delta = abs(actual - expected)
+                    self.assertLessEqual(min(delta, 1 - delta), Fraction(1, 360))
+        self.assertEqual(results[-1]["oracle"], 0)
+        self.assertEqual(raster.float_from_bits(results[-1]["limbs"]), 0.0)
+
+    def test_modular_multiply_overflow_boundaries(self):
+        """Reduce 32-bit products correctly without overflowing intermediate sums."""
+        include = raster.ROOT / "shaders" / "include"
+        shader = vulkan_compute.compile_shader(
+            Path("unit") / "phase-mod.comp",
+            [vulkan_compute.generate_timing_include(), include],
+        )
+        cases = (
+            (0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF),
+            (0xFFFFFFFE, 0xFFFFFFFD, 0xFFFFFFFF),
+            (0xFFFFFFFF, 0xFFFFFFFF, 0x80000001),
+            (0xF1234567, 0xFEDCBA98, 0xFFFFFFFB),
+            (0xFFFFFFFF, 0xFFFFFFFF, 1),
+            (0, 0xFFFFFFFF, 17),
+        )
+        words = [value for case in cases for value in (*case, 0)]
+        actual, _ = raster.dispatch_words(shader, words, 4)
+        for index, (a, b, modulus) in enumerate(cases):
+            with self.subTest(a=a, b=b, modulus=modulus):
+                self.assertEqual(actual[index * 4 + 3], (a * b) % modulus)
 
     def test_production_phase_offset_boundaries(self):
         """Match the FP64 phase and rational oracle at supported offset endpoints."""
@@ -232,6 +283,14 @@ class VulkanFieldPhaseTests(unittest.TestCase):
                         self.assertTrue(math.isnan(actual))
                     else:
                         self.assertEqual(actual, expected)
+
+        unsupported = [
+            1, raster.float_bits(240.0), 1, 0, *([0] * 9),
+            *(raster.float_bits(value) for value in (3.0, 0.0, 1.0)),
+            raster.float_bits(0.0), 0,
+        ]
+        result, _ = raster.dispatch_words(candidate, unsupported, 18)
+        self.assertTrue(math.isnan(raster.float_from_bits(result[17])))
 
     def test_synthetic_gcd_and_overflow(self):
         """Check a long GCD and an overflow against the real FP64 procedure."""

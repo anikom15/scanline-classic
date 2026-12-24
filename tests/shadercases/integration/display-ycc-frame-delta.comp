@@ -1,0 +1,30 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-profile-data.inc"
+#include "timing-profiles.inc"
+#include "timing-presentation.inc"
+#include "generated-filter-taps.inc"
+#include "display-ycc-frame.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results { uint words[]; } results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 4u;
+    int mode = int(results.words[base]);
+    KaiserFilter yfilter, cfilter;
+    float height, input_length, output_length, input_width, output_width;
+    float deskew, carry, factor, packed_width, fits, base_width;
+    vec3 gain, bias;
+    vec4 pattern;
+    ivec2 exceptions;
+    display_ycc_frame(mode, vec4(256.0, 240.0, 0.0, 0.0), vec4(1024.0),
+        vec4(2048.0), 0u, 0.0, 59.94, 1.0, 0.0,
+        4.0, 5.0, 1.5, 2.0, 0.0, 0.0, 0.0, 0.0, false,
+        yfilter, cfilter, height, input_length, output_length, input_width, output_width,
+        gain, bias, deskew, carry, factor, packed_width, fits, base_width, pattern, exceptions);
+    results.words[base + 1u] = floatBitsToUint(yfilter.Delta);
+    results.words[base + 2u] = floatBitsToUint(cfilter.Delta);
+    results.words[base + 3u] = floatBitsToUint(input_width);
+}

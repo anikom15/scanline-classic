@@ -15,7 +15,7 @@ void main()
     uint base = 44u + record * 4u;
     uint mask_mode = input_data.words[base + 3u];
     ClampState state;
-    state.width = p64_width_from_f32(4.0);
+    state.width = 4.0;
     state.base_width = 1.0;
     state.data_length = 8.0;
     state.packed_width = 8.0;
@@ -33,10 +33,14 @@ void main()
     state.legacy_phase = ivec2(1, 0);
     state.pattern = vec4(1.0, 1.0, 1.0, 4.0);
     state.exceptions = ivec2(-1, 0);
+    if (mask_mode == 5u) {
+        state.pattern = vec4(1.0, 2.0, 1.0, 4.0);
+        state.exceptions = ivec2(0, 0);
+    }
     vec4 offset_mask = mask_mode == 1u ? vec4(1.0, 0.0, 0.0, 0.0)
         : mask_mode == 2u ? vec4(0.0, 1.0, 1.0, 0.0) : vec4(1.0);
     result = clamp_sample_components(Source, vec2(textureSize(Source, 0)),
         vec2(uintBitsToFloat(input_data.words[base + 1u]), 0.0), state, 1, vec2(256.0, 4.0),
         input_data.words[base], mask_mode == 4u, offset_mask,
-        uintBitsToFloat(input_data.words[base + 2u]));
+        uintBitsToFloat(input_data.words[base + 2u]), false);
 }

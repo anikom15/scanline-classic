@@ -30,7 +30,6 @@
 #include "include/common.inc"
 #include "include/dsp.inc"
 #include "include/contract.inc"
-#include "include/frame-width-transport.inc"
 #include "include/timing-profiles.inc"
 #include "include/sys-bandlimit-filter.inc"
 
@@ -68,7 +67,7 @@ layout(location = 2) flat out float InputPackedWidth;
 layout(location = 3) flat out GaussianFilter gfilt;
 layout(location = 9) flat out float InputDataLength;
 layout(location = 10) flat out float OutputDataLength;
-layout(location = 11) flat out P64Width OutputFrameWidth;
+layout(location = 11) flat out float OutputFrameWidth;
 layout(location = 13) flat out float InputTextureFits;
 layout(location = 14) flat out float OutputPackedWidth;
 layout(location = 15) flat out float InputFrameWidth;
@@ -85,19 +84,14 @@ void main()
     float BaseFrameWidth = contract_frame_width(timingProfileMode);
     InputFrameWidth = BaseFrameWidth;
 
-    float InputFrameHeight = timing_profile_v_freq(timingProfileMode, config.OriginalSize.y,
-        config.FrameCount, config.FIELD_ODD, 59.94);
-
     float WorkingSampleRate = contract_working_sample_rate(timingProfileMode, (DSP_SD_WORKING_FS / 1.0e6));
 
 
-    OutputFrameWidth = contract_working_frame_width_p64(timingProfileMode, (DSP_SD_WORKING_FS / 1.0e6));
+    OutputFrameWidth = contract_working_frame_width_f32(timingProfileMode, (DSP_SD_WORKING_FS / 1.0e6));
     InputDataLength = max(contract_profile_storage_length(timingProfileMode, config.OriginalSize.y,
-        config.FrameCount, config.FIELD_ODD, p64_width_from_f32(BaseFrameWidth),
-        contract_data_length(p64_width_from_f32(BaseFrameWidth), InputFrameHeight)), 1.0);
+        config.FrameCount, config.FIELD_ODD, BaseFrameWidth), 1.0);
     OutputDataLength = max(contract_profile_storage_length(timingProfileMode, config.OriginalSize.y,
-        config.FrameCount, config.FIELD_ODD, OutputFrameWidth,
-        contract_data_length(OutputFrameWidth, InputFrameHeight)), 1.0);
+        config.FrameCount, config.FIELD_ODD, OutputFrameWidth), 1.0);
     InputPackedWidth = contract_pixel_packed_width(InputDataLength);
     OutputPackedWidth = contract_pixel_packed_width(OutputDataLength);
     InputTextureFits = contract_pixel_texture_fits(config.SourceSize.xy, InputDataLength, InputPackedWidth) &&
@@ -114,7 +108,7 @@ layout(location = 2) flat in float InputPackedWidth;
 layout(location = 3) flat in GaussianFilter gfilt;
 layout(location = 9) flat in float InputDataLength;
 layout(location = 10) flat in float OutputDataLength;
-layout(location = 11) flat in P64Width OutputFrameWidth;
+layout(location = 11) flat in float OutputFrameWidth;
 layout(location = 13) flat in float InputTextureFits;
 layout(location = 14) flat in float OutputPackedWidth;
 layout(location = 15) flat in float InputFrameWidth;
@@ -132,7 +126,7 @@ void main()
     FragColor = sys_bandlimit_sample(
         Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         InputPackedWidth, OutputPackedWidth, InputDataLength, OutputDataLength,
-        p64_width_from_f32(InputFrameWidth), OutputFrameWidth, InputTextureFits, gfilt, config.SYS_FILTER_TYPE,
+        InputFrameWidth, OutputFrameWidth, InputTextureFits, gfilt, config.SYS_FILTER_TYPE,
         false, bypass
     );
 }

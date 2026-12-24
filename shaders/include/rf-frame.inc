@@ -39,10 +39,9 @@ RfFrame rf_frame(
 )
 {
     RfFrame frame;
-    P64Width frame_width = contract_working_frame_width_p64(mode, DSP_SD_WORKING_FS / 1.0e6);
-    float height = contract_frame_height(mode, original_size.y, frame_count, field_odd);
+    float frame_width = contract_working_frame_width_f32(mode, DSP_SD_WORKING_FS / 1.0e6);
     frame.cv_length = max(contract_profile_storage_length(mode, original_size.y,
-        frame_count, field_odd, frame_width, contract_data_length(frame_width, height)), 1.0);
+        frame_count, field_odd, frame_width), 1.0);
     frame.iq_length = ceil(frame.cv_length * (DSP_SD_IQ_WORKING_FS / DSP_SD_WORKING_FS));
     frame.cv_width = contract_pixel_packed_width(frame.cv_length);
     frame.iq_width = contract_pixel_packed_width(frame.iq_length);

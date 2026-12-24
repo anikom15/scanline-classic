@@ -113,7 +113,7 @@ void main()
     timing_profile_raster_descriptor(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount,
         FIELD_ODD, vRasterPattern, vRasterExceptions);
     PalMode = signal_pal(TIMING_PROFILE_MODE, config.OriginalSize.y, config.FrameCount,
-        FIELD_ODD, config.OriginalFPS, DEBUG_PAL_VALUE);
+        FIELD_ODD, DEBUG_PAL_VALUE);
     SysYCFrame frame = sys_yc_frame(timingProfileMode, config.OriginalSize.xy,
         config.FrameCount, FIELD_ODD, config.PHASE_ZERO, true);
     FrameWidth = contract_frame_width(timingProfileMode);
@@ -145,7 +145,6 @@ void main()
     SysYC3PixelRenderParameters p;
     p.output_size = config.OutputSize.xy;
     p.frame_width = FrameWidth;
-    p.frame_width_p64 = p64_width_from_f32(FrameWidth);
     p.data_length = DataLength;
     p.storage_width = StorageWidth;
     p.texture_fits = TextureFits;

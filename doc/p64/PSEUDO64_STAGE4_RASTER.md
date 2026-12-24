@@ -141,6 +141,13 @@ ranges, and the timing-send fit scan also use the nominal binary32 base width.
 Their clock-range calls can use the same method; their working-width raster,
 sampling, window and fit operations remain independently unresolved.
 
+Both pixel-domain noise passes now select this same pixel raster explicitly.
+The production noise line-start helper matched the JSON-derived start for all
+282,976 sampled pixel positions, including mode zero; the adjusted-width path
+matched 140,604 fixed-SD line-end cases. Trace noise uses the pixel path;
+DSP and IQ noise now use the checked FP32 working path. These are
+sample-position checks, not complete noise render comparisons.
+
 The compute and isolated fragment SPIR-V contain no FP64. Focused RetroArch
 stable/nightly Vulkan and Windows D3D12 compilation passed, respectively, in
 `run-anj4kxvj`, `run-127naij1`, `run-swbultsw` and `run-vst36pjt` under
@@ -165,12 +172,128 @@ record. For the Mega 6 PAL 256 case, `width = 2057 + 43/4096`; at boundary
 191, this gives 392890, whereas the direct binary32 control gives 392889.
 These are arithmetic and GPU comparisons, not rendered-image evidence.
 
-The split is a priority-1 candidate for the tested uniform fixed-width
-domain, not a proof for arbitrary FP32 widths, line counts, descriptors or
-compilers. Precomputed per-profile boundaries are an unimplemented
-priority-3 candidate for fixed nonuniform descriptors. Earlier comparisons
-against exact-rate widths remain historical and must not be used as
-adjusted-width acceptance evidence.
+Production uses a split with an FMA residual for uniform descriptors when
+the width is a finite binary32 value at least one, and the requested exact
+boundary does not exceed `2^24`. Non-sentinel descriptors also require a
+positive integer nominal clock count below 16384. An FMA residual checks the
+product against the boundary limit even when binary32 rounding lands exactly
+on `2^24`; another corrects the fractional product's ceiling. The resulting
+integer boundary is exactly representable. The inverse mapping accepts
+integer samples below `2^24`, then corrects its binary32 line estimate against
+the exact boundaries until it contains the sample. It does not require the
+following boundary to be representable when that boundary exceeds `2^24`.
+The P64 raster implementation remains available to tests as a reference, but
+production working-domain callers reject inputs outside the supported domain.
+
+A Vulkan boundary regression covers seeded widths and samples near `2^24`,
+including widths above 16384. On the RTX 4060 Ti, width
+`1.5163707733154297` at sample 16777214 produced an initial division estimate
+two lines above the rational result; correcting only once gave offset -1.
+Iterative correction matches the rational line and offset in this case.
+
+On the RTX 4060 Ti, **14,626** first/last/adjacent boundary positions across
+**563** widths matched independent rational expectations and both uniform
+descriptor forms. Widths include GPU-produced fixed and selectable values
+for all modes and 500 seeded synthetic values; **259** inverse estimates
+required correction. The existing fixed-SD audit also passes all 140,604
+line-end records, including the 127,216 uniform records. These are sampled
+arithmetic checks, not complete rendering or cross-device acceptance.
+
+Isolated `sys-yc` and `display-cv` compilation passed stable Vulkan/D3D12
+and Nightly Vulkan. Both Nightly D3D12 probes failed with `No HLSL with
+tables`; no run timed out. Logs under `var/retroarch-test-logs` are
+`run-qx24371m`, `run-oe6bpndk`, `run-45bgxin_`, `run-ne09u6tc`,
+`run-lv5xzauq`, `run-rj40u0hm`, `run-nnjhobzl`, and `run-kplfp9ta`,
+respectively. At the time of those probes the dispatch retained the P64
+fallback; the later caller migration removes that production dependency.
+
+The extended regression also covers the real VGA presets' 0.1-8.0 MHz UI
+steps and an FMA rounding counterexample at width `1.9025559425354004`,
+boundary 626. With the current 0-250 MHz menu, all **130,052** combinations
+of the two shipped VGA presets' selected modes, source heights, field parities
+and 0.1 MHz steps pass the production uniform-width descriptor and boundary
+guards through line 512, even for rates rejected by presentation fitting.
+Widths below 512 reach raster. The shipped 2048-by-512 presentation texture
+still rejects much of the menu range; this result does not certify full
+pipeline support or every raster sample caller.
+
+The VGA RGB filter rejects out-of-field rows before directly using the
+bounded split-width line range, without a P64 raster fallback. The SD RGB path
+now uses the checked working raster. The direct result matches rational line
+starts and lengths in the adjusted-width regression and the wider VGA audit.
+The full RGB filter also matches a test-only P64-range reference on sampled
+4096-sized presentation inputs, including padding rows. VGA and system
+pixel-clock clamp and pixel-clock trace noise use the existing pixel raster;
+working-domain clamp, DSP and IQ noise use checked working raster. Shipped
+sampling, storage and initial phase have since moved off P64. A GPU check of
+**3,056** automatically selected preset-field clamp windows matches the
+independent clock oracle.
+
+For a hypothetical 4096-by-4096 output, the same VGA field/rate audit finds
+**16,740** additional fitting combinations, with maximum fitting rates from
+63.7 to 64.4 MHz depending on mode. **100,194** boundary-adjacent positions in
+all fitting combinations match the rational oracle through the production
+uniform raster, including **50,220** in the additional combinations. A separate
+fragment test exercises **1,056** sampled records with an
+actual 4096-by-4096 input image and a 4096-by-4096 presentation size; its
+small output image collects selected fragments rather than rendering a full
+4096-by-4096 frame. It includes accepted 40 MHz and rejected 250 MHz settings.
+
+An earlier **156,052**-record run covered the former 0-300 MHz menu range.
+Its fit gates allowed widths as small as **6.3555565** and rejected widths
+at least 16384. Those high-width cases are outside the current menu range.
+The VGA audits do not cover manual changes to a preset's timing profile or mode.
+
+### Hypothetical UXGA/85
+
+For future multi-scan work, a synthetic progressive 1600x1200 at 85 Hz uses
+2,160 clocks per line, 1,250 total lines and a 229.5 MHz pixel clock. At
+229.5 and 250 MHz Fs its adjusted binary32 widths are 2,160 and
+2,352.941162109375 samples, respectively; both fit the dimensions of a
+4096-by-4096 texture. A Vulkan compute test compares **52** first, boundary
+and last-line cases with a rational oracle. Production range and inverse position results match. All 52 cases now use
+the uniform FP32 fast path, including lines past 1023. This observation does
+not certify future multi-scan support. No UXGA profile or complete UXGA
+filter/render pipeline was tested.
+
+## Nonuniform adjusted-width raster
+
+The only nonuniform catalog descriptors are SFC modes 1-4, with one
+exceptional line in affected fields, and PlayStation mode 5, with
+alternating line clocks. At the fixed 16/32 MHz SD rates, the shared raster
+now uses compensated binary32 products and corrects the candidate integer
+boundary by comparing exact FMA residuals. In the supported domain, width is
+in `[512, 16384)`, nominal and line clocks are positive integers below
+16384, cumulative clocks and resulting boundaries are below `2^24`, and
+fields have at most 1024 lines and one valid exception. Inverse mapping
+searches these monotonic boundaries. Production rejects unsupported inputs;
+the P64 reference remains test-only.
+
+The width has at most 14 fractional bits, so a noninteger exact ratio is at
+least `1 / (16383 * 2^14)` from an integer. In the stated boundary domain,
+binary64 division cannot round such a value across an integer. FMA residuals
+therefore reproduce the existing binary64 ceiling without a generated
+boundary table. The focused Vulkan regression checks **40,164** first,
+middle and last sample positions across **13,388** nonuniform line/rate
+records, using independently derived JSON clocks and exact rational
+binary32 widths. The direct-FP32 control differs in 60 line records.
+Full rendering, runtime cost and cross-backend numerical acceptance remain
+open.
+
+The checked working raster is now used by both composite and YC display
+families, Sys-YC modulation, DSP/IQ noise, working-domain clamp and SD
+RGB/YBR line ranges. RGB/YBR skip padding rows before requesting a range.
+Unsupported positions and ranges propagate a diagnostic, including
+nonuniform samples at or beyond the last field boundary; they do not
+silently select a line. Nonuniform sub-512 widths in historical synthetic
+clamp controls are rejected, not treated as preset-supported rates.
+An independent JSON/rational Vulkan audit checks the first and last stored
+samples, noise line starts and clamp previous-line bounds for **976** DSP/IQ
+records across **244** preset field states, including half-line storage and
+exceptional descriptors. The production working-range audit covers **140,604**
+fixed-SD line records; the nonuniform position audit covers **40,164**
+first/middle/last positions. These arithmetic checks do not certify rendered
+output, multi-scan nonuniform geometry or other GPUs and backends.
 
 ## Non-pixel working-rate raster controls
 

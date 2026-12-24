@@ -1,8 +1,9 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-#include "p64-profile-data.inc"
+#include "timing-profile-data.inc"
 #include "timing-profiles.inc"
 #include "noise-frame.inc"
+#include "contract.inc"
 
 layout(local_size_x = 1) in;
 layout(set = 0, binding = 0, std430) buffer Results {
@@ -17,10 +18,10 @@ void main()
     if (results.words[base] == 0u) {
         int mode = int(results.words[base + 1u]);
         float height = uintBitsToFloat(results.words[base + 2u]);
-        input_width = contract_working_frame_width(mode, DSP_SD_WORKING_FS / 1.0e6);
+        input_width = double(contract_working_frame_width_f32(mode, DSP_SD_WORKING_FS / 1.0e6));
         NoiseFrame frame = noise_frame(mode, vec2(256.0, height), vec2(1024.0),
             vec2(1024.0), 0u, 0.0, false, true, 8);
-        output_width = frame_width_to_double(frame.frame_width);
+        output_width = double(frame.frame_width);
     } else {
         input_width = packDouble2x32(uvec2(results.words[base + 1u], results.words[base + 2u]));
         output_width = input_width * double(DSP_SD_IQ_WORKING_FS / DSP_SD_WORKING_FS);

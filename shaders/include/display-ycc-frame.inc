@@ -32,7 +32,7 @@ void display_ycc_frame(
     float gain_y, float gain_c, float bias_y, float bias_c, bool svideo,
     out KaiserFilter yfilt, out KaiserFilter cfilt,
     out float OutputFrameHeight, out float InputDataLength, out float OutputDataLength,
-    out double InputFrameWidth, out double OutputFrameWidth, out vec3 ybrGain,
+    out float InputFrameWidth, out float OutputFrameWidth, out vec3 ybrGain,
     out vec3 ybrBias, out float DeskewSampleRatio, out float LineCarryClocksOut,
     out float ClockFactorOut, out float InputPackedWidth, out float InputTextureFits,
     out float BaseFrameWidthOut, out vec4 vRasterPattern, out ivec2 vRasterExceptions)
@@ -47,22 +47,18 @@ void display_ycc_frame(
 
     OutputFrameHeight = timing_profile_v_freq(mode, original_size.y, frame_count, field_odd, 59.94);
 
-    InputFrameWidth = contract_working_frame_width(mode, (DSP_SD_WORKING_FS / 1.0e6));
-    OutputFrameWidth = contract_output_frame_width(mode, (DSP_SD_WORKING_FS / 1.0e6), (DSP_SD_OUTPUT_FS / 1.0e6));
+    InputFrameWidth = contract_working_frame_width_f32(mode, (DSP_SD_WORKING_FS / 1.0e6));
+    OutputFrameWidth = contract_output_frame_width_f32(mode, (DSP_SD_WORKING_FS / 1.0e6), (DSP_SD_OUTPUT_FS / 1.0e6));
 
     InputDataLength = max(contract_profile_storage_length(mode, original_size.y,
-        frame_count, field_odd, InputFrameWidth,
-        contract_data_length(InputFrameWidth, OutputFrameHeight)), 1.0);
+        frame_count, field_odd, InputFrameWidth), 1.0);
     InputPackedWidth = contract_pixel_packed_width(InputDataLength);
     InputTextureFits = contract_pixel_texture_fits(source_size.xy, InputDataLength, InputPackedWidth) &&
         timing_profile_presentation_fits(mode, original_size.y, frame_count,
             field_odd, OutputFrameWidth, BaseFrameWidthOut, OutputFrameHeight, output_size.xy) ? 1.0 : 0.0;
     OutputDataLength = max(contract_profile_storage_length(mode, original_size.y,
-        frame_count, field_odd, OutputFrameWidth,
-        contract_data_length(OutputFrameWidth, OutputFrameHeight)), 1.0);
-    float Delta = contract_fs_original(mode) > 0.0 ? 0.5 : p64_filter_delta(
-        frame_width_from_double(OutputFrameWidth),
-        frame_width_from_double(InputFrameWidth));
+        frame_count, field_odd, OutputFrameWidth), 1.0);
+    float Delta = fs_original > 0.0 ? 0.5 : uintBitsToFloat(0x7fc00000u);
 
     float OutputSampleRate = contract_output_sample_rate(mode, (DSP_SD_WORKING_FS / 1.0e6), (DSP_SD_OUTPUT_FS / 1.0e6));
 

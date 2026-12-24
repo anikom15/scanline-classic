@@ -27,7 +27,6 @@
 #include "menus/parameters/maa-sys-timing.inc"
 
 #include "include/noise-frame.inc"
-#include "include/frame-width-transport.inc"
 #include "include/noise-render.inc"
 #include "include/noise-render-debug.inc"
 
@@ -84,7 +83,7 @@ layout(std140, set = 0, binding = 0) uniform UBO
 
 struct NoiseTxRxState
 {
-    P64Width frame_width;
+    float frame_width;
     float data_length;
     float storage_width;
     float texture_fits;
@@ -144,6 +143,7 @@ void main()
     p.total_subframes = config.TotalSubFrames;
     p.stream = NOISE_STREAM_IQ;
     p.sample_count = OPTION_XTALK_SAMPLE_COUNT;
+    p.pixel_domain = false;
     p.trace = false;
     p.iq = true;
     p.check_carrier = false;

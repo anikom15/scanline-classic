@@ -35,7 +35,6 @@
 #include "include/timing-send.inc"
 #include "include/timing-send-raster.inc"
 #include "include/raster-mapping.inc"
-#include "include/p64-raster.inc"
 #include "include/gaussian.inc"
 #include "include/bandpass.inc"
 #include "include/filter-taps.inc"
@@ -139,12 +138,12 @@ void main()
     }
     vec4 filter_design = texelFetch(DisplaySetupYC, ivec2(1, 0), 0);
     vec4 signal = texelFetch(DisplaySetupYC, ivec2(2, 0), 0);
-    P64Width frame_width_p64 = timing_send_working_width_p64(Timing);
+    float frame_width = timing_send_working_width(Timing);
     vec3 geometry = timing_send_working_geometry(Timing);
     float data_length = geometry.x;
     float storage_width = geometry.y;
     float taps = signal.w;
-    if (!p64_width_positive_finite(frame_width_p64) || !(data_length >= 1.0)
+    if (!(frame_width > 0.0) || isinf(frame_width) || !(data_length >= 1.0)
         || data_length >= 2147483648.0 || isnan(data_length)
         || !(storage_width > 0.0) || isinf(storage_width)
         || !(taps >= 1.0 && taps <= float(DISPLAY_COMPOSITE_MAX_TAPS)) || floor(taps) != taps
@@ -189,10 +188,17 @@ void main()
     bool use_comb = config.COLOR_FILTER_MODE >= 1.0;
     bool adaptive_comb = config.COLOR_FILTER_MODE >= 1.5;
     if (use_comb && signal.z > 0.5 && signal.x > 0.0 && signal.y > 0.0) {
-        vec2 raster = p64_raster_position(frame_width_p64, timing.pattern, exceptions, index);
+        vec2 raster;
+        if (!raster_working_position(frame_width, timing.pattern, exceptions, index, raster)) {
+            FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+            return;
+        }
         float previous_y = max(raster.y - 1.0, 0.0);
-        vec2 previous_range = p64_raster_line_range(
-            frame_width_p64, timing.pattern, exceptions, previous_y);
+        vec2 previous_range;
+        if (!raster_working_line_range(frame_width, timing.pattern, exceptions, previous_y, previous_range)) {
+            FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+            return;
+        }
         float subcarrier_frequency = signal.x / (2.0 * PI);
         float system_phase_shift = comb_system_phase_shift(subcarrier_frequency, signal.y);
         if (exceptions.x >= 0)

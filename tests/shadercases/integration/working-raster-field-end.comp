@@ -1,0 +1,50 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "timing-profile-data.inc"
+#include "timing-profiles.inc"
+#include "noise-frame.inc"
+#include "noise-render.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 14u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame = results.words[base + 2u];
+    float field = uintBitsToFloat(results.words[base + 3u]);
+    bool iq = results.words[base + 4u] != 0u;
+    bool last = results.words[base + 5u] != 0u;
+    NoiseFrame state = noise_frame(mode, vec2(256.0, height), vec2(4096.0),
+        vec2(4096.0), frame, field, false, iq, 8);
+    vec4 pattern;
+    ivec2 span;
+    timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
+    float sample_index = last ? state.data_length - 1.0 : 0.0;
+    vec2 position;
+    bool valid = raster_working_position(state.frame_width, pattern, span, sample_index, position);
+    vec2 previous;
+    bool previous_valid = valid && raster_working_line_range(state.frame_width, pattern, span,
+        position.y > 0.0 ? position.y - 1.0 : 1.0, previous);
+    NoiseRenderParameters parameters;
+    parameters.frame = state;
+    parameters.raster_pattern = pattern;
+    parameters.raster_exceptions = span;
+    parameters.pixel_domain = false;
+    parameters.trace = false;
+    int line_start;
+    bool noise_valid = noise_render_line_start(int(sample_index), parameters, line_start);
+    results.words[base + 6u] = floatBitsToUint(state.frame_width);
+    results.words[base + 7u] = floatBitsToUint(state.data_length);
+    results.words[base + 8u] = valid ? floatBitsToUint(position.x) : 0xffffffffu;
+    results.words[base + 9u] = valid ? floatBitsToUint(position.y) : 0xffffffffu;
+    results.words[base + 10u] = previous_valid ? floatBitsToUint(previous.x) : 0xffffffffu;
+    results.words[base + 11u] = previous_valid ? floatBitsToUint(previous.y) : 0xffffffffu;
+    results.words[base + 12u] = noise_valid ? uint(line_start) : 0xffffffffu;
+    results.words[base + 13u] = uint(valid && previous_valid && noise_valid);
+}

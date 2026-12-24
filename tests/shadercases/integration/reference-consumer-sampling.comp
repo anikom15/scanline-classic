@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-#include "p64-profile-data.inc"
+#include "timing-profile-data.inc"
 #include "timing-profiles.inc"
 #include "contract.inc"
 #include "p64-sampling.inc"
@@ -13,25 +13,23 @@ layout(set = 0, binding = 0, std430) buffer Results {
 void main()
 {
     uint base = gl_GlobalInvocationID.x * 19u;
-    double InputFrameWidth = packDouble2x32(
-        uvec2(results.words[base + 1u], results.words[base + 2u]));
     double OutputFrameWidth = packDouble2x32(
         uvec2(results.words[base + 3u], results.words[base + 4u]));
+    P64Width input_width = P64Width(results.words[base + 1u], results.words[base + 2u]);
+    P64Width output_width_p64 = P64Width(results.words[base + 3u], results.words[base + 4u]);
     float start = uintBitsToFloat(results.words[base + 7u]);
     float output_x = uintBitsToFloat(results.words[base + 8u]);
     float row_shift_output = uintBitsToFloat(results.words[base + 9u]);
     float base_width = uintBitsToFloat(results.words[base + 10u]);
     float clocks = uintBitsToFloat(results.words[base + 11u]);
     float stored = uintBitsToFloat(results.words[base + 12u]);
-    float height = uintBitsToFloat(results.words[base + 13u]);
     float floor_value;
     float fraction;
     float nearest;
     if (results.words[base] == 0u) {
         P64SamplePosition input_position = p64_display_sample_position(
             start, output_x, row_shift_output,
-            frame_width_from_double(InputFrameWidth),
-            frame_width_from_double(OutputFrameWidth));
+            input_width, output_width_p64);
         floor_value = float(input_position.floor_index);
         fraction = input_position.fraction;
         nearest = input_position.nearest_index;
@@ -41,8 +39,7 @@ void main()
         float field_output_index = output_y * output_width + output_x;
         P64SamplePosition input_position = p64_bandlimit_sample_position(
             field_output_index,
-            frame_width_from_double(InputFrameWidth),
-            frame_width_from_double(OutputFrameWidth));
+            input_width, output_width_p64);
         floor_value = float(input_position.floor_index);
         fraction = input_position.fraction;
         nearest = input_position.nearest_index;
@@ -52,5 +49,4 @@ void main()
     results.words[base + 16u] = floatBitsToUint(nearest);
     results.words[base + 17u] = floatBitsToUint(
         contract_hsync_sample_offset(clocks, base_width, OutputFrameWidth, stored));
-    results.words[base + 18u] = floatBitsToUint(contract_data_length(OutputFrameWidth, height));
 }

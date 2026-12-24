@@ -1,0 +1,41 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "timing-profile-data.inc"
+#include "timing-profiles.inc"
+#include "p64-raster.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 8u;
+    float width = uintBitsToFloat(results.words[base]);
+    float line = uintBitsToFloat(results.words[base + 1u]);
+    float sample_index = uintBitsToFloat(results.words[base + 2u]);
+    vec4 pattern = vec4(858.0, 858.0, 858.0, 313.0);
+    P64Width value = p64_width_from_f32(width);
+    vec2 range = p64_raster_line_range(value, pattern, ivec2(0, 0), line);
+    vec2 position = p64_raster_position(value, pattern, ivec2(0, 0), sample_index);
+    vec2 uniform_range = p64_raster_line_range(value, pattern, ivec2(-1, 0), line);
+    vec2 uniform_position = p64_raster_position(value, pattern, ivec2(-1, 0), sample_index);
+    vec2 split_range = raster_uniform_split_line_range(width, line);
+    vec2 working_range;
+    vec2 working_position;
+    vec2 sentinel_range;
+    vec2 sentinel_position;
+    bool supported = raster_working_line_range(width, pattern, ivec2(0, 0), line, working_range)
+        && raster_working_position(width, pattern, ivec2(0, 0), sample_index, working_position)
+        && raster_working_line_range(width, pattern, ivec2(-1, 0), line, sentinel_range)
+        && raster_working_position(width, pattern, ivec2(-1, 0), sample_index, sentinel_position);
+    results.words[base + 3u] = floatBitsToUint(split_range.x);
+    results.words[base + 4u] = floatBitsToUint(position.x);
+    results.words[base + 5u] = floatBitsToUint(position.y);
+    results.words[base + 6u] = supported && range == uniform_range && range == split_range
+        && range == working_range && range == sentinel_range && position == uniform_position
+        && position == working_position && position == sentinel_position ? 1u : 0u;
+    results.words[base + 7u] = floatBitsToUint(split_range.y);
+}

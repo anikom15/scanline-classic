@@ -11,7 +11,7 @@ layout(set = 0, binding = 0, std430) buffer Results {
 void main()
 {
     uint base = gl_GlobalInvocationID.x * 10u;
-    P64Real value = p64_real_from_bits(results.words[base], results.words[base + 1u]);
+    P64Real value = P64Real(results.words[base], results.words[base + 1u]);
     P64Real floor_value = p64_real_floor(value);
     P64Real ceil_value = p64_real_ceil(value);
     P64Real fractional = p64_real_fract(value);

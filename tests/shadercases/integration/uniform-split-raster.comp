@@ -1,0 +1,25 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+const ivec2 TIMING_RASTER_EXCEPTIONS[1] = ivec2[](ivec2(0));
+#include "raster-mapping.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 7u;
+    float width = uintBitsToFloat(results.words[base]);
+    float line = uintBitsToFloat(results.words[base + 1u]);
+    float sample_index = uintBitsToFloat(results.words[base + 2u]);
+    results.words[base + 3u] = raster_uniform_split_supported(width, line)
+        ? floatBitsToUint(raster_uniform_split_boundary(width, line)) : 0xffffffffu;
+    vec2 position;
+    bool supported = raster_uniform_split_position(width, sample_index, position);
+    results.words[base + 4u] = supported ? floatBitsToUint(position.x) : 0xffffffffu;
+    results.words[base + 5u] = supported ? floatBitsToUint(position.y) : 0xffffffffu;
+    results.words[base + 6u] = floatBitsToUint(floor(sample_index / width));
+}

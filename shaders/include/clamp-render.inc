@@ -18,15 +18,13 @@
 #include "common.inc"
 #include "dsp.inc"
 #include "raster-mapping.inc"
-#include "p64-raster.inc"
 #include "random.inc"
-#include "frame-width-transport.inc"
 
 #ifndef CLAMP_RENDER_INC
 #define CLAMP_RENDER_INC
 
 struct ClampState {
-    P64Width width;
+    float width;
     float base_width;
     float data_length;
     float packed_width;
@@ -66,8 +64,8 @@ float clamp_active_left(ClampState state, int mode, float source_width, float li
 {
     float left = state.active_left;
     if (state.active_left_tracks_line > 0.5) {
-        float line_width = p64_raster_line_range(
-            p64_width_from_f32(state.base_width), state.pattern, state.exceptions, line).y;
+        float line_width = raster_pixel_line_range(
+            state.base_width, state.pattern, state.exceptions, line).y;
         left += line_width - state.base_width;
     }
     if (mode == 0) {
@@ -93,14 +91,16 @@ vec2 clamp_horizontal_window(float sync, float active_left, float maximum_porch,
 }
 
 // Intersect a physical clock interval with the samples stored for this line.
-vec2 clamp_sample_window(vec4 pattern, ivec2 exceptions, float line, P64Width width_p64,
-    float base_width, float first_clock, float end_clock)
+vec2 clamp_sample_window(vec4 pattern, ivec2 exceptions, float line, float width_scalar,
+    float base_width, float first_clock, float end_clock, bool pixel_domain)
 {
-    double width = frame_width_to_double(width_p64);
-    vec2 range = p64_raster_line_range(
-        width_p64, pattern, exceptions, line);
-    vec2 clocks = p64_raster_line_range(
-        p64_width_from_f32(base_width), pattern, exceptions, line);
+    double width = double(width_scalar);
+    vec2 range;
+    if (pixel_domain)
+        range = raster_pixel_line_range(base_width, pattern, exceptions, line);
+    else if (!raster_working_line_range(width_scalar, pattern, exceptions, line, range))
+        return vec2(uintBitsToFloat(0x7fc00000u));
+    vec2 clocks = raster_pixel_line_range(base_width, pattern, exceptions, line);
     double start = double(clocks.x) * width / double(base_width);
     float first = max(range.x, float(ceil(start + double(first_clock) * width / double(base_width))));
     float end = min(range.x + range.y, float(ceil(start + double(end_clock) * width / double(base_width))));
@@ -129,10 +129,13 @@ vec4 clamp_read_samples(sampler2D source, vec2 source_size, float packed_width,
 
 bool clamp_reference(sampler2D source, vec2 source_size, float index,
     ClampState state, int mode, float source_width, uint frame, float horizontal_count,
-    bool sync_measurement, out vec4 reference)
+    bool pixel_domain, bool sync_measurement, out vec4 reference)
 {
-    P64Width width_p64 = state.width;
-    vec2 raster = p64_raster_position(width_p64, state.pattern, state.exceptions, index);
+    vec2 raster;
+    if (pixel_domain)
+        raster = raster_pixel_position(state.base_width, state.pattern, state.exceptions, index);
+    else if (!raster_working_position(state.width, state.pattern, state.exceptions, index, raster))
+        return false;
     float line = raster.y;
     float previous_line = line > 0.0 ? line - 1.0 : 1.0;
     float left = clamp_active_left(state, mode, source_width, line);
@@ -143,14 +146,16 @@ bool clamp_reference(sampler2D source, vec2 source_size, float index,
         state.maximum_porch_clocks, state.guard_clocks, v_sync, mode == 0, sync_measurement);
     vec2 hp = clamp_horizontal_window(state.horizontal_sync, min(previous_left, state.horizontal_porch_end),
         state.maximum_porch_clocks, state.guard_clocks, previous_v_sync, mode == 0, sync_measurement);
-    vec2 h_clocks = p64_raster_line_range(
-        p64_width_from_f32(state.base_width), state.pattern, state.exceptions, line);
-    vec2 hp_clocks = p64_raster_line_range(
-        p64_width_from_f32(state.base_width), state.pattern, state.exceptions, previous_line);
-    vec2 h_window = clamp_sample_window(state.pattern, state.exceptions, line, width_p64,
-        state.base_width, h.x, h.y);
-    vec2 hp_window = clamp_sample_window(state.pattern, state.exceptions, previous_line, width_p64,
-        state.base_width, hp.x, hp.y);
+    vec2 h_clocks = raster_pixel_line_range(
+        state.base_width, state.pattern, state.exceptions, line);
+    vec2 hp_clocks = raster_pixel_line_range(
+        state.base_width, state.pattern, state.exceptions, previous_line);
+    vec2 h_window = clamp_sample_window(state.pattern, state.exceptions, line, state.width,
+        state.base_width, h.x, h.y, pixel_domain);
+    vec2 hp_window = clamp_sample_window(state.pattern, state.exceptions, previous_line, state.width,
+        state.base_width, hp.x, hp.y, pixel_domain);
+    if (any(isnan(h_window)) || any(isnan(hp_window)))
+        return false;
     h_window.y = min(h_window.y, state.data_length);
     hp_window.y = min(hp_window.y, state.data_length);
     if (h.y <= h.x || hp.y <= hp.x || h.y > h_clocks.y || hp.y > hp_clocks.y
@@ -168,7 +173,7 @@ bool clamp_reference(sampler2D source, vec2 source_size, float index,
 
 vec4 clamp_sample_components(sampler2D source, vec2 source_size, vec2 pixel,
     ClampState state, int mode, vec2 original_size, uint frame, bool bypass, vec4 offset_mask,
-    float horizontal_count)
+    float horizontal_count, bool pixel_domain)
 {
     if ((bypass ? state.texture_fits : state.valid) < 0.5)
         return vec4(1.0, 0.0, 1.0, 1.0);
@@ -180,7 +185,7 @@ vec4 clamp_sample_components(sampler2D source, vec2 source_size, vec2 pixel,
         return fetch_input_sample(source, source_size, index, state.packed_width, state.data_length - 1.0);
     vec4 offset;
     if (!clamp_reference(source, source_size, index,
-        state, mode, original_size.x, frame, horizontal_count, false, offset))
+        state, mode, original_size.x, frame, horizontal_count, pixel_domain, false, offset))
         return vec4(1.0, 0.0, 1.0, 1.0);
     vec4 input_value = fetch_input_sample(source, source_size, index, state.packed_width, state.data_length - 1.0);
     return input_value - offset * offset_mask;
@@ -188,19 +193,19 @@ vec4 clamp_sample_components(sampler2D source, vec2 source_size, vec2 pixel,
 
 vec4 clamp_sample(sampler2D source, vec2 source_size, vec2 pixel,
     ClampState state, int mode, vec2 original_size, uint frame, bool bypass, bool luma_only,
-    float horizontal_count)
+    float horizontal_count, bool pixel_domain)
 {
     vec4 offset_mask = luma_only ? vec4(1.0, 0.0, 0.0, 0.0) : vec4(1.0);
     return clamp_sample_components(source, source_size, pixel, state, mode, original_size,
-        frame, bypass, offset_mask, horizontal_count);
+        frame, bypass, offset_mask, horizontal_count, pixel_domain);
 }
 
 vec4 clamp_chroma_sample(sampler2D source, vec2 source_size, vec2 pixel,
     ClampState state, int mode, vec2 original_size, uint frame, bool bypass,
-    float horizontal_count)
+    float horizontal_count, bool pixel_domain)
 {
     return clamp_sample_components(source, source_size, pixel, state, mode, original_size,
-        frame, bypass, vec4(0.0, 1.0, 1.0, 0.0), horizontal_count);
+        frame, bypass, vec4(0.0, 1.0, 1.0, 0.0), horizontal_count, pixel_domain);
 }
 
 #endif  // CLAMP_RENDER_INC

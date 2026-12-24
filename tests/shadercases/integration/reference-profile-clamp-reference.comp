@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-#include "p64-profile-data.inc"
+#include "timing-profile-data.inc"
 #include "timing-profiles.inc"
 #include "contract.inc"
 #include "clamp-render.inc"
@@ -63,11 +63,11 @@ void main()
     vec2 clocks = reference_raster_line_range(pattern, span, line, double(state.base_width));
     vec2 previous_clocks = reference_raster_line_range(
         pattern, span, previous_line, double(state.base_width));
-    P64Width width = contract_working_frame_width_p64(mode, rate);
+    float width = contract_working_frame_width_f32(mode, rate);
     vec2 window = clamp_sample_window(pattern, span, line, width, state.base_width,
-        horizontal.x, horizontal.y);
+        horizontal.x, horizontal.y, rate == 0.0);
     vec2 previous_window = clamp_sample_window(pattern, span, previous_line, width, state.base_width,
-        horizontal_previous.x, horizontal_previous.y);
+        horizontal_previous.x, horizontal_previous.y, rate == 0.0);
     window.y = min(window.y, data_length);
     previous_window.y = min(previous_window.y, data_length);
     bool valid = horizontal.y > horizontal.x && horizontal_previous.y > horizontal_previous.x

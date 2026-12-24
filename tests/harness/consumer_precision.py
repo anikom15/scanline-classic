@@ -28,7 +28,6 @@ class Case:
     base_width: float
     clocks: float
     stored: float
-    height: float
 
 
 @dataclass(frozen=True)
@@ -68,8 +67,7 @@ def oracle(case):
     sync_product = f64(a(case.clocks) * a(case.output_width))
     sync_quotient = f64(a(sync_product) / a(case.base_width))
     sync = f64(a(sync_quotient) - a(case.stored))
-    length = math.ceil(f64(a(case.output_width) * a(case.height)))
-    return tuple(raster.float_bits(value) for value in (integer, fraction, nearest, sync, length))
+    return tuple(raster.float_bits(value) for value in (integer, fraction, nearest, sync))
 
 
 def cases():
@@ -77,13 +75,24 @@ def cases():
     selected = []
     offsets = (0.0, 0.5, -0.5, 2**-20, -2**-20,
                raster.float_from_bits(0x3effffff))
+    rates = (0.001, 13.5, 16.0, 32.0, 54.0)
+    geometry_cases = [(mode, rate) for mode in range(len(width.profiles())) for rate in rates]
+    words = [word for mode, rate in geometry_cases for word in (mode, raster.float_bits(rate), 0, 0)]
+    shader = vulkan_compute.compile_shader(
+        Path("integration") / "adjusted-width.comp",
+        [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
+    actual, _ = raster.dispatch_words(shader, words, 4)
+    widths = {case: raster.float_from_bits(actual[index * 4 + 2])
+              for index, case in enumerate(geometry_cases)}
     for mode, (_, base_bits) in enumerate(width.profiles()):
         base_width = raster.float_from_bits(base_bits)
         for rate in (0.001, 13.5, 32.0, 54.0):
-            working = width.oracle(width.Case(mode, raster.float_bits(rate), 0, False, 0))
+            working = widths[(mode, rate)]
             for family in (0, 1):
+                if family == 0 and rate != 32.0:
+                    continue
                 input_width = working if family == 0 else base_width
-                output_width = max(1.0, working * 0.5) if family == 0 else working
+                output_width = widths[(mode, 16.0)] if family == 0 else working
                 for line in (0, 1, 17, 119, 234):
                     clocks = line * base_width
                     stored = math.ceil(float(Fraction.from_float(float(clocks))
@@ -97,13 +106,7 @@ def cases():
                                 continue
                             selected.append(Case(f"mode={mode},rate={rate},line={line}", family,
                                                  input_width, output_width, float(stored), float(x),
-                                                 shift, base_width, float(clocks), float(stored), 240.0))
-    mode = 5
-    rate = 0x4290480f
-    base_width = raster.float_from_bits(width.profiles()[mode][1])
-    working = width.oracle(width.Case(mode, rate, 0, False, 0))
-    selected.append(Case("seed=42031,length-boundary", 0, working, working * 0.5,
-                         0.0, 0.0, 0.0, base_width, 0.0, 0.0, 313.0))
+                                                 shift, base_width, float(clocks), float(stored)))
     return selected
 
 
@@ -118,7 +121,7 @@ def compare(selected):
                       raster.float_bits(case.input_width), raster.float_bits(case.output_width),
                       *(raster.float_bits(item) for item in (case.start, case.x, case.shift,
                                                             case.base_width, case.clocks,
-                                                            case.stored, case.height)),
+                                                            case.stored, 0.0)),
                       *([0xdeadbeef] * 5)))
     reference = compile_reference()
     candidate = vulkan_compute.compile_shader(
@@ -128,8 +131,8 @@ def compare(selected):
     control, other = raster.dispatch_words(candidate, words, 19)
     if device != other:
         raise RuntimeError(f"Vulkan devices differ: {device}; {other}")
-    return [(case, tuple(actual[i * 19 + 14:i * 19 + 19]),
-             tuple(control[i * 19 + 14:i * 19 + 19]), oracle(case))
+    return [(case, tuple(actual[i * 19 + 14:i * 19 + 18]),
+             tuple(control[i * 19 + 14:i * 19 + 18]), oracle(case))
             for i, case in enumerate(selected)], device
 
 

@@ -16,7 +16,6 @@ void main()
     float base_width = uintBitsToFloat(results.words[base + 10u]);
     float clocks = uintBitsToFloat(results.words[base + 11u]);
     float stored = uintBitsToFloat(results.words[base + 12u]);
-    float height = uintBitsToFloat(results.words[base + 13u]);
     precise float field = start + x;
     if (results.words[base] == 0u)
         field += shift;
@@ -28,10 +27,8 @@ void main()
     precise float sync_product = clocks * output_width;
     precise float sync_quotient = sync_product / base_width;
     precise float sync = sync_quotient - stored;
-    precise float length = output_width * height;
     results.words[base + 14u] = floatBitsToUint(sample_floor);
     results.words[base + 15u] = floatBitsToUint(remainder);
     results.words[base + 16u] = floatBitsToUint(floor(nearest));
     results.words[base + 17u] = floatBitsToUint(sync);
-    results.words[base + 18u] = floatBitsToUint(ceil(length));
 }

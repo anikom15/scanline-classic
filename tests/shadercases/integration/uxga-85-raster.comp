@@ -1,0 +1,41 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "timing-profile-data.inc"
+#include "timing-profiles.inc"
+#include "p64-raster.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 12u;
+    float width = uintBitsToFloat(results.words[base]);
+    float line = uintBitsToFloat(results.words[base + 1u]);
+    float sample_index = uintBitsToFloat(results.words[base + 2u]);
+    vec4 pattern = vec4(2160.0, 2160.0, 2160.0, 1250.0);
+    ivec2 span = ivec2(0, 0);
+    P64Width value = p64_width_from_f32(width);
+    float scalar;
+    bool uniform_width = p64_raster_uniform_split_width(value, pattern, span, scalar);
+    bool fast_range = uniform_width && raster_uniform_split_supported(scalar, line)
+        && raster_uniform_split_supported(scalar, line + 1.0);
+    vec2 fast_position_value;
+    bool fast_position = uniform_width
+        && raster_uniform_split_position(scalar, sample_index, fast_position_value);
+    vec2 range = p64_raster_line_range(value, pattern, span, line);
+    vec2 position = p64_raster_position(value, pattern, span, sample_index);
+    vec2 direct_range = raster_uniform_split_line_range(width, line);
+    results.words[base + 3u] = floatBitsToUint(range.x);
+    results.words[base + 4u] = floatBitsToUint(range.y);
+    results.words[base + 5u] = floatBitsToUint(position.x);
+    results.words[base + 6u] = floatBitsToUint(position.y);
+    results.words[base + 7u] = fast_range ? 1u : 0u;
+    results.words[base + 8u] = fast_position ? 1u : 0u;
+    results.words[base + 9u] = uniform_width ? 1u : 0u;
+    results.words[base + 10u] = floatBitsToUint(direct_range.x);
+    results.words[base + 11u] = floatBitsToUint(direct_range.y);
+}

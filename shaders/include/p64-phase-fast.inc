@@ -233,17 +233,17 @@ bool p64_phase_profile(int mode, float height, out P64PhaseProfile profile)
         return false;
 
     P64ProfileCarrierTicks carrier = p64_profile_carrier_ticks(mode);
-    P64ProfilePixelRatio ratio = p64_profile_pixel_ratio(mode);
+    uvec4 ratio = timing_profile_pixel_ratio_components(mode);
     if (carrier.valid != P64_PROFILE_VALID
-        || !(ratio.tag == P64_RATIO_RELATIVE || ratio.tag == P64_RATIO_FIXED))
+        || !(ratio.x == TIMING_PIXEL_RATIO_RELATIVE || ratio.x == TIMING_PIXEL_RATIO_FIXED))
         return false;
 
     profile.even_clocks = uvec2(numerators[even_index], 0u);
     profile.odd_clocks = uvec2(numerators[odd_index], 0u);
     profile.carrier_ticks = carrier.value;
-    profile.pixel_numerator = ratio.numerator;
-    profile.pixel_denominator = ratio.denominator;
-    profile.fixed_clock = ratio.tag == P64_RATIO_FIXED;
+    profile.pixel_numerator = uvec2(ratio.y, 0u);
+    profile.pixel_denominator = uvec2(ratio.z, 0u);
+    profile.fixed_clock = ratio.x == TIMING_PIXEL_RATIO_FIXED;
     profile.first_odd = first_odd > 0.5;
     return true;
 }

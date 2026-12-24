@@ -1,21 +1,18 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "timing-profiles.inc"
-#include "p64-profile-data.inc"
+#include "timing-profile-data.inc"
 #include "reference-profile-api.inc"
 #include "contract.inc"
 
 float reference_subframe_field_rate(
     int mode, float source_height, uint frame_count, float field_odd,
-    uint total_subframes, float legacy_field_rate)
+    uint total_subframes)
 {
     float invalid = uintBitsToFloat(0x7fc00000u);
     if (total_subframes == 0u)
         return invalid;
-    if (mode == 0)
-        return legacy_field_rate > 0.0 && !isinf(legacy_field_rate)
-            ? legacy_field_rate * float(total_subframes) : invalid;
-    if (mode < 0)
+    if (mode <= 0)
         return invalid;
 
     float scan_mode = timing_profile_v_mode(mode, source_height, 5.0);
@@ -51,12 +48,10 @@ void main()
     uint frame_count = results.words[base + 2u];
     float field_odd = uintBitsToFloat(results.words[base + 3u]);
     uint subframes = results.words[base + 4u];
-    float legacy = uintBitsToFloat(results.words[base + 5u]);
-
     float reference_rate = reference_subframe_field_rate(
-        mode, height, frame_count, field_odd, subframes, legacy);
+        mode, height, frame_count, field_odd, subframes);
     float contract_rate = contract_subframe_field_rate(
-        mode, height, frame_count, field_odd, subframes, legacy);
+        mode, height, frame_count, field_odd, subframes);
     results.words[base + 5u] = floatBitsToUint(reference_rate);
     results.words[base + 6u] = floatBitsToUint(contract_rate);
 }
