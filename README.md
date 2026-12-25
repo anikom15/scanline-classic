@@ -245,12 +245,13 @@ For development, generate just the shader under investigation and select its
 test preset:
 
 ```bash
-python tests/harness/build-shader-presets.py --shader display-ybr-filter.slang --release stable --release nightly
-python tests/harness/compile-retroarch.py --portable-config .vscode/retroarch.shaders-stable.json --system sfc --release stable --driver vulkan --preset shaders/aaa-generic-display-ybr-filter.slangp --dry-run
-python tests/harness/compile-retroarch.py --portable-config .vscode/retroarch.shaders-nightly.json --system sfc --release nightly --driver vulkan --preset shaders/aaa-generic-display-ybr-filter.slangp --dry-run
+python tests/harness/build-shader-presets.py --shader display-ybr-filter.slang
+python tests/harness/compile-retroarch.py --portable-config .vscode/retroarch.shaders-stable-vulkan.json --system sfc --release stable --driver vulkan --preset shaders/aaa-generic-display-ybr-filter.slangp --dry-run
+python tests/harness/compile-retroarch.py --portable-config .vscode/retroarch.shaders-nightly-vulkan.json --system sfc --release nightly --driver vulkan --preset shaders/aaa-generic-display-ybr-filter.slangp --dry-run
 ```
 
-Remove `--dry-run` to compile. Repeat for nightly and, on Windows, D3D12.
+Remove `--dry-run` to compile. On Windows, repeat for D3D12 using the matching
+release-and-driver portable configurations.
 These harnesses use structural stubs, not real signal chains, and are not
 rendering tests. Preset compilation remains the integration test. See
 [CONTRIBUTING.md](CONTRIBUTING.md#single-shader-compilation) for details.

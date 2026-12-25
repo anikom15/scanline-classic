@@ -24,13 +24,12 @@ The `#ifndef OPTION_STABLE_HDR` sanity probes also passed:
 - the runtime `EnableHDR` branch passed nightly;
 - the runtime branch failed stable with `Unknown semantic found`.
 
-The standalone shader harness now separates stable and nightly variants:
-stable output uses `config/options.cfg` with `#define OPTION_STABLE_HDR 0`,
-while nightly output omits `options.cfg`. Stable/nightly portable configs point
-to separate `var/shader-compilation/stable/presets` and
-`var/shader-compilation/nightly/presets` directories. Isolated stable and
-nightly bezel presets passed their matching actual RetroArch binaries with the
-matching configuration.
+For these probes, the standalone shader harness separated stable and nightly
+variants: stable used `config/options.cfg` with `#define OPTION_STABLE_HDR 0`,
+while nightly omitted `options.cfg`. Isolated stable and nightly bezel presets
+passed their matching actual RetroArch binaries with the matching configuration.
+For the current per-release and per-driver harness, see
+[`CONTRIBUTING.md`](../../CONTRIBUTING.md#single-shader-compilation).
 
 ## Candidate compiler matrix
 

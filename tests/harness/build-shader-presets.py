@@ -21,6 +21,7 @@ from scripts.generate_timing_profiles import generate_timing_profiles
 
 
 CATALOG = ROOT / "tests" / "presetdata" / "shaders.json"
+OPTIONS = ROOT / "tests" / "presetdata" / "shader-config"
 OUTPUT = ROOT / "var" / "shader-compilation"
 MENU_BASE = "menus/menu-base.slang"
 
@@ -94,18 +95,13 @@ def write_inputs(output, shader, dependencies):
     return path
 
 
-def build_presets(catalog, shaders, output, release=None):
+def build_presets(catalog, shaders, output, options_file=None):
     """Generate requested PresetGen inputs and presets without changing the distribution."""
     output.mkdir(parents=True, exist_ok=True)
     shutil.copytree(ROOT / "config", output / "config", dirs_exist_ok=True)
     options_cfg = output / "config" / "options.cfg"
-    if release == "stable":
-        options_cfg.write_text("#define OPTION_STABLE_HDR 0\n", encoding="utf-8")
-    elif release == "nightly":
-        if options_cfg.is_file():
-            options_cfg.unlink()
-    elif release is not None:
-        raise ValueError(f"unsupported release: {release}")
+    if options_file is not None:
+        shutil.copyfile(options_file, options_cfg)
     with tempfile.TemporaryDirectory(prefix="shader-sources-", dir=output) as temporary:
         staged_shaders = Path(temporary) / "shaders"
         shutil.copytree(ROOT / "shaders", staged_shaders)
@@ -123,7 +119,7 @@ def build_presets(catalog, shaders, output, release=None):
                 build.get_python_executable(), str(ROOT / "external" / "presetgen" / "presetgen.py"),
                 "--input", str(input_path), "--output", str(output), "--config", str(config_path),
             ], check=True)
-            print(f"Built shaders/{preset_name(shader)}.slangp", flush=True)
+            print(f"Built {output / 'presets' / 'shaders' / (preset_name(shader) + '.slangp')}", flush=True)
 
 
 def main(argv=None):
@@ -131,7 +127,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--shader", action="append", help="shader path relative to shaders/, including .slang")
     parser.add_argument("--release", action="append", choices=("stable", "nightly"),
-                        help="generate separate stable-fallback or nightly-runtime options")
+                        help="generate presets for the selected release (repeatable)")
+    parser.add_argument("--driver", action="append", choices=("vulkan", "d3d12"),
+                        help="generate presets for the selected driver (repeatable)")
     args = parser.parse_args(argv)
     try:
         catalog = load_catalog()
@@ -139,9 +137,12 @@ def main(argv=None):
         if unknown:
             raise ValueError("unknown shader: " + ", ".join(sorted(unknown)))
         releases = args.release or ["stable", "nightly"]
+        drivers = args.driver or ["vulkan", "d3d12"]
         for release in releases:
-            build_presets(catalog, args.shader or sorted(catalog),
-                          OUTPUT / release, release)
+            for driver in drivers:
+                target = f"{release}-{driver}"
+                build_presets(catalog, args.shader or sorted(catalog),
+                              OUTPUT / target, OPTIONS / f"{target}.cfg")
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1

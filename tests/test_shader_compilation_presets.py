@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import tempfile
 import unittest
+from unittest import mock
 
 from jsonschema import validate
 
@@ -21,18 +22,39 @@ SPEC.loader.exec_module(harness)
 class ShaderCompilationPresetTests(unittest.TestCase):
     """Verify coverage and the generated standalone preset structure."""
 
-    def test_release_options_keep_runtime_and_stable_fallback_separate(self):
-        """Stable presets define the fallback; nightly presets omit it."""
+    def test_release_and_driver_options_are_isolated(self):
+        """Each generated target uses its explicit shader options."""
         catalog = harness.load_catalog()
         selected = ["bezel.slang"]
+        expected = {
+            "stable-vulkan": "#define OPTION_STABLE_HDR 0\n#define ENABLE_MIPMAPPING\n",
+            "stable-d3d12": "#define OPTION_STABLE_HDR 0\n",
+            "nightly-vulkan": "#define ENABLE_MIPMAPPING\n",
+            "nightly-d3d12": "#define ENABLE_MIPMAPPING\n",
+        }
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
-            harness.build_presets(catalog, selected, output / "stable", "stable")
-            harness.build_presets(catalog, selected, output / "nightly", "nightly")
-            stable_options = (output / "stable" / "config" / "options.cfg").read_text(encoding="utf-8")
-            nightly_options = output / "nightly" / "config" / "options.cfg"
-            self.assertEqual(stable_options, "#define OPTION_STABLE_HDR 0\n")
-            self.assertFalse(nightly_options.exists())
+            for target, options in expected.items():
+                with self.subTest(target=target):
+                    target_output = output / target
+                    (target_output / "config").mkdir(parents=True)
+                    (target_output / "config" / "options.cfg").write_text("stale\n", encoding="utf-8")
+                    harness.build_presets(catalog, selected, target_output, harness.OPTIONS / f"{target}.cfg")
+                    self.assertEqual((target_output / "config" / "options.cfg").read_text(encoding="utf-8"), options)
+                    self.assertTrue((target_output / "presets" / "shaders" /
+                                     "aaa-generic-bezel.slangp").is_file())
+                    portable = json.loads((ROOT / ".vscode" /
+                                           f"retroarch.shaders-{target}.json").read_text(encoding="utf-8"))
+                    self.assertEqual((ROOT / ".vscode" / portable["preset_dir"]).resolve(),
+                                     (ROOT / "var" / "shader-compilation" / target / "presets").resolve())
+
+    def test_cli_selects_only_requested_release_driver_pairs(self):
+        """Repeatable selectors choose the corresponding independent config."""
+        with mock.patch.object(harness, "build_presets") as generate:
+            result = harness.main(["--shader", "bezel.slang", "--release", "stable", "--driver", "vulkan"])
+        self.assertEqual(result, 0)
+        generate.assert_called_once_with(mock.ANY, ["bezel.slang"], harness.OUTPUT / "stable-vulkan",
+                                         harness.OPTIONS / "stable-vulkan.cfg")
 
     def test_catalog_covers_each_shader_and_its_sampler_dependencies(self):
         """Every source shader has one harness and all named samplers are supplied."""

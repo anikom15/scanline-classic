@@ -251,9 +251,9 @@ For quick shader iteration, use the same local RetroArch configuration described
 above and generate one standalone harness:
 
 ```bash
-python tests/harness/build-shader-presets.py --shader display-ybr-filter.slang --release stable --release nightly
-python tests/harness/compile-retroarch.py --portable-config .vscode/retroarch.shaders-stable.json --system sfc --release stable --driver vulkan --preset shaders/aaa-generic-display-ybr-filter.slangp --dry-run
-python tests/harness/compile-retroarch.py --portable-config .vscode/retroarch.shaders-nightly.json --system sfc --release nightly --driver vulkan --preset shaders/aaa-generic-display-ybr-filter.slangp --dry-run
+python tests/harness/build-shader-presets.py --shader display-ybr-filter.slang
+python tests/harness/compile-retroarch.py --portable-config .vscode/retroarch.shaders-stable-vulkan.json --system sfc --release stable --driver vulkan --preset shaders/aaa-generic-display-ybr-filter.slangp --dry-run
+python tests/harness/compile-retroarch.py --portable-config .vscode/retroarch.shaders-nightly-vulkan.json --system sfc --release nightly --driver vulkan --preset shaders/aaa-generic-display-ybr-filter.slangp --dry-run
 ```
 
 Remove `--dry-run` to run the selected case. Use a configured local system,
@@ -261,21 +261,26 @@ and test both releases with Vulkan and, on Windows, D3D12. Each invocation can
 select one preset, release, driver, and system to keep iteration focused.
 The preset selector uses `/` separators even on Windows.
 
-Stable variants contain `#define OPTION_STABLE_HDR 0` in their isolated
-`config/options.cfg`; nightly variants omit that fallback and therefore exercise
-the runtime `EnableHDR` semantic. Use the matching `retroarch.shaders-stable.json`
-or `retroarch.shaders-nightly.json` portable configuration so the compiler does
-not mix the stable and nightly shader variants.
+The generator uses four explicit shader configuration files in
+`tests/presetdata/shader-config/`, one per release and driver. Stable variants
+define `OPTION_STABLE_HDR 0`; nightly variants use the runtime `EnableHDR`
+semantic. Stable Vulkan and both nightly variants define `ENABLE_MIPMAPPING`;
+stable D3D12 leaves it undefined. Each target has its own output tree and
+`retroarch.shaders-<release>-<driver>.json` portable configuration. Always
+match that file to both `--release` and `--driver`: the compilation harness
+does not check for mismatches.
 
 The shader path is relative to `shaders/` and includes `.slang`; for paths in
 subdirectories, replace `/` with `--` in the generated preset name. For
 example, `menus/menu-base.slang` becomes
 `shaders/aaa-generic-menus--menu-base.slangp`. Omit `--shader` to generate all
 harnesses, or repeat it to generate selected shaders. Generation writes inputs,
-generated includes, shaders, and presets under `var/shader-compilation/`, not
-the distribution in `out/`. It copies `config/` there, including a locally
-configured `options.cfg` when present; set compatibility options such as
-`OPTION_STABLE_HDR` as appropriate for the release under test.
+generated includes, shaders, and presets under `var/shader-compilation/<release>-<driver>/`, not
+the distribution in `out/`. Repeat `--release` and `--driver` to select
+targets; omitting either selects all of its values. Generation replaces each
+target's `config/options.cfg` with its explicit test config, independently of
+any local options file. For a one-off variant, edit the generated target's
+options file after generation; regenerating resets it.
 
 Maintain one entry per source `.slang` in `tests/presetdata/shaders.json`.
 List named samplers as stock placeholder pass aliases, self-feedback samplers
