@@ -1,6 +1,7 @@
 # Pseudo-FP64 Stage 4: Uniform Length and Deskew
 
 Part of the [sampling study](PSEUDO64_STAGE4_SAMPLING.md).
+Historical evidence; see [current status](FP32X_API_IMPLEMENTATION_PLAN.md).
 
 ## Bounded uniform field-length candidate
 

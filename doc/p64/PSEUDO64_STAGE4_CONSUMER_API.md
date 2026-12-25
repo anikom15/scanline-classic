@@ -1,6 +1,7 @@
 # Pseudo-FP64 Stage 4: Raster and Consumer API
 
 Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md) and [code-change map](PSEUDO64_STAGE4_MAPPING.md).
+Historical proposals; see [current status](FP32X_API_IMPLEMENTATION_PLAN.md).
 
 This is a historical audit, not a production implementation specification.
 FP64-emulating `P64Real` methods and fallbacks are prohibited in production;

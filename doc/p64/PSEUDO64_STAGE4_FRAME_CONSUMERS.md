@@ -1,6 +1,7 @@
 # Pseudo-FP64 Stage 4: Beam and Frame Consumers
 
 Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md) and [PSEUDO64_STAGE4_WIDTH_CONSUMERS.md](PSEUDO64_STAGE4_WIDTH_CONSUMERS.md).
+Historical evidence; see [current status](FP32X_API_IMPLEMENTATION_PLAN.md).
 
 ## Beam width conversions
 

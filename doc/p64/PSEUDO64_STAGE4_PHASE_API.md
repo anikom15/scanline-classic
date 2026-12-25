@@ -1,6 +1,7 @@
 # Pseudo-FP64 Stage 4: Phase API
 
 Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md) and [PSEUDO64_STAGE4_API.md](PSEUDO64_STAGE4_API.md).
+Historical proposals; see [current status](FP32X_API_IMPLEMENTATION_PLAN.md).
 
 ### Current initial-phase path
 

@@ -4,20 +4,16 @@ Part of the [evaluation plan](PSEUDO64_EVALUATION_PLAN.md).
 
 ## Evaluation exit criteria
 
-Stage 4 is **frozen as a conditional handoff** as of 2026-12-23, with its
-remaining mapping, priority and acceptance obligations planned for
-post-migration follow-up.
-Work on a gap may be pulled into migration when it prevents a
-behavior-preserving replacement. Subsequent documentation updates record
-actual implementation changes and certification, not a new Stage 4 evaluation.
-The [Pseudo64 API implementation plan](PSEUDO64_API_IMPLEMENTATION_PLAN.md)
-is being implemented; see its migration progress and remaining metrics for the
-current status. Stages 5 and 6 remain post-migration work. This sequencing does
-not certify a candidate or imply full evaluation acceptance.
+Stage 4 was frozen as a conditional handoff on 2026-12-23. The user has
+deemed the existing Stage 5 evidence sufficient, including Vulkan numerical
+evidence and visual spot checks, except for D3D12 visual verification.
+D3D12 numerical verification is outside the evaluation scope.
+These decisions accept the recorded evidence with its limitations, not
+universal equivalence or coverage of every configuration.
 
-A positive full-evaluation recommendation still requires the following
-criteria. Until then, retain the conditional decision, identify the affected
-operations and evidence gaps, and do not relabel untested work as acceptable.
+The [FP32X handoff](FP32X_API_IMPLEMENTATION_PLAN.md) tracks the separate
+open production/package semantic audit and Stage 6 performance decision.
+The following contracts and evidence boundaries remain authoritative.
 
 1. **Complete scope.** Inventory every reachable FP64 operation in the current
    shader and generated-profile paths, including legacy, timing transport,
@@ -44,8 +40,9 @@ operations and evidence gaps, and do not relabel untested work as acceptable.
    sampler with the candidate and binary64-reference deskew offsets, an
    additional fraction error of at most `2^-20` input samples is permitted.
    For these sampling exceptions, tap origins, nearest selections, field
-   bounds, bypass sampling and validity remain exact. Rendered filter output
-   still requires separate acceptance.
+   bounds, bypass sampling and validity remain exact. Existing sampled output
+   and visual spot checks are accepted subject to the remaining D3D12 visual
+   check, not as proof of every rendered configuration.
 
    Clamp porch averaging has a separate safety-based exception: its window
    endpoints and chosen samples need not match the binary64 reference exactly,
@@ -56,13 +53,15 @@ operations and evidence gaps, and do not relabel untested work as acceptable.
    there; see the [clamp disposition](PSEUDO64_STAGE4_STORAGE_CLAMP.md#frozen-clamp-disposition).
    The observed one-sample boundary difference is evidence, not an approved
    universal error bound. AGC is outside this clamp disposition. None of
-   these exceptions relaxes requirements for unrelated operations.
+   these exceptions relaxes requirements for unrelated operations. The user
+   deemed the existing clamp evidence sufficient; untested cases remain
+   documented limitations, not blockers to that decision.
 
    For `famicom-special`, the integer-degree candidate is accepted against
    exact rational phase and discrete waveform decisions for SFC modes 1-4
    and supported UI steps. Legacy FP64 bits or gate decisions are not its
-   acceptance target. Production integration, rendering and compatibility
-   are still open; see the [evidence](PSEUDO64_STAGE4_FIELD_PHASE.md#accepted-integer-famicom-gate).
+   acceptance target. The candidate is integrated; see the
+   [evidence](PSEUDO64_STAGE4_FIELD_PHASE.md#accepted-integer-famicom-gate).
 3. **Transport and domains.** Cover profile and legacy inputs, supported scans
    and fields, RGBA32F send/read, and each required consumer; document exact
    bounds, unsupported inputs, subnormal policy, and zero/fallback semantics.
@@ -76,12 +75,12 @@ operations and evidence gaps, and do not relabel untested work as acceptable.
    the preset-derived domains and explicitly defined domains for packaged
    shaders without presets; identify unassessed production behavior outside
    that evaluation scope. A sampled pass is not a universal proof.
-4. **Compatibility.** Verify every proposed candidate's transitive SPIR-V is
-   FP64-free and run focused single-shader probes on stable and nightly
-   Vulkan and Windows D3D12 as relevant, recording compiler paths. Record
-   contraction, rounding and subnormal assumptions on the evaluation reference
-   GPU, NVIDIA RTX 4060 Ti. Numerical behavior on other GPUs is out of scope.
-   D3D compilation is not numerical execution.
+4. **Compatibility.** The nonvisual Stage 5 evidence is deemed sufficient;
+   the [compiler report](PSEUDO64_STAGE4_COMPILATION.md) records the relevant
+   stable/nightly Vulkan and Windows D3D12 checks. Visual D3D12 verification
+   remains open. Numerical behavior on D3D12 and other GPUs is out of scope;
+   Vulkan rounding, contraction and subnormal observations must not be
+   presented as D3D12 numerical evidence. Compilation is not execution.
 5. **Performance generalization.** State per-invocation bounded work and
    whether it runs per frame, line, sample, fragment or tap. Use representative
    isolated comparisons where useful, and explain plausible scaling and known
@@ -92,7 +91,6 @@ operations and evidence gaps, and do not relabel untested work as acceptable.
    post-migration verification milestones. Do not claim a validated migration
    where required candidate or compatibility evidence remains missing.
 
-Unresolved representatives and acceptance gaps are not Stage 4 handoff
-blockers; they remain open post-migration obligations. Their counts are
-separate from occurrence coverage and from numerical acceptance.
+Historical `Not certified` and `Deferred` labels describe the evidence at
+the time of the Stage 4 handoff, not the current Stage 5 disposition.
 

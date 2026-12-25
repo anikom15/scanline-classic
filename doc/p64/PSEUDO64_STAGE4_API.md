@@ -1,6 +1,7 @@
 # Pseudo-FP64 Stage 4: Width and Profile API
 
 Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md) and [code-change map](PSEUDO64_STAGE4_MAPPING.md).
+Historical proposals; see [current status](FP32X_API_IMPLEMENTATION_PLAN.md).
 
 ### Width contract API
 

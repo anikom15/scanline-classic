@@ -2,14 +2,17 @@
 
 Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md).
 
-Stage 4 is frozen as a conditional handoff. Update this map only for actual
-implementation changes and certification; report a real-preset-backed
-blocker rather than silently selecting a different candidate.
+Stage 4 is frozen as a conditional handoff. This map preserves the historical
+implementation snapshot, candidate priorities and occurrence crosswalk; its
+row-level acceptance labels are not current status. See the
+[FP32X handoff](FP32X_API_IMPLEMENTATION_PLAN.md) for current implementation
+and decisions. Report a real-preset-backed blocker rather than silently
+selecting a different candidate.
 
 ## Implemented production map
 
-This table describes current implementation, not acceptance or an intended
-replacement. Width transport priority 0 does not establish a priority for
+This table describes the historical implementation snapshot, not current
+acceptance. Width transport priority 0 does not establish a priority for
 downstream arithmetic. Historical exact-rate proposals are in
 [separate notes](PSEUDO64_STAGE4_HISTORICAL_WIDTH_NOTES.md).
 
@@ -165,7 +168,7 @@ callers.
 
 | Real shader operation/change | Priority | Proposal, tested lower-priority methods and residual uncertainty |
 | --- | --- | --- |
-| Generated exact pixel-clock lookup and declaration | 3, implemented; acceptance in progress | **Viable candidate:** generated binary64-rounded clock words. In the [lookup resolution](PSEUDO64_STAGE4_PRIORITY_LOOKUPS.md#exact-pixel-clock-lookup-resolution), priority 0 direct demotion is **Excluded analytically**; priority 1 lookup cancellation is **Inapplicable** and single-float power-of-two scaling is **Excluded analytically**; priority 2 legacy-clock offset and untagged fractional residue are **Excluded analytically**. GPU comparisons cover all current modes; width and field-rate arithmetic are separate. |
+| Generated exact pixel-clock lookup and declaration | 3, historical reference | The former binary64-rounded clock words now exist only in the generated test reference include, not production output. The [lookup resolution](PSEUDO64_STAGE4_PRIORITY_LOOKUPS.md#exact-pixel-clock-lookup-resolution) records the historical candidate and its alternatives. |
 | Generated carrier ticks and pixel ratio; lookup callers | 3, implemented; acceptance in progress | **Viable candidate:** tagged precomputed integer profile values. The [lookup resolution](PSEUDO64_STAGE4_PRIORITY_LOOKUPS.md#carrier-and-ratio-lookup-resolution) marks priority 0 single-float ticks **Excluded analytically**; priority 1 lookup cancellation **Inapplicable** and single-float scaling **Excluded analytically**; priority 2 untagged residue and single-float normalization **Excluded analytically**. GPU checks cover all 23 catalog modes and legacy mode; phase and waveform arithmetic remain separate. |
 | [contract_output_frame_width](../../shaders/include/contract.inc), nominal fallback | 0, proposed | **Viable candidate:** [nominal-width fallback](PSEUDO64_STAGE4_RASTER.md#nominal-width-fallback) retains binary32 width after output/working rate selection; retain clock validation and fallback decisions. |
 | Width declarations, send and caller forwarding | 0, implemented interface | Forward authoritative binary32 widths, promoting exactly at separately mapped arithmetic boundaries. Complete consumer acceptance is **Not certified**. |
@@ -263,7 +266,7 @@ unverified fallbacks remain open.
 | [`clamp-render.inc`](../../shaders/include/clamp-render.inc), [`clamp.inc`](../../shaders/include/clamp.inc), [`clamp-timing.inc`](../../shaders/include/clamp-timing.inc) | Forward scalar widths into clamp state; integrate and validate the selected priority-0 window arithmetic against the separate porch-safety contract, including bounds, valid windows and diagnostics. |
 | Former display-output-width adapter | Removed; current callers use scalar contract or sent output widths. |
 | [`display-ybr-timing.inc`](../../shaders/include/display-ybr-timing.inc) | Length and fit scale the binary32 output width for uniform/nonuniform descriptors; preserve texture-size checks and the separate pixel-clock raster scan for large fields. General descriptor equivalence remains **Not certified**. |
-| [`display-ycc-frame.inc`](../../shaders/include/display-ycc-frame.inc), [`display-rgb-filter.inc`](../../shaders/include/display-rgb-filter.inc), [`display-ybr-filter.inc`](../../shaders/include/display-ybr-filter.inc), [`sys-bandlimit-filter.inc`](../../shaders/include/sys-bandlimit-filter.inc) | RGB/YCC frame and sampling interfaces forward scalar adjusted widths. SD display, bandlimit and VGA sampling use FP32. Line clipping uses checked FP32. Deskew still emulates FP64; presentation fit uses scalar-width helpers. Complete caller acceptance is **Not certified**. |
+| [`display-ycc-frame.inc`](../../shaders/include/display-ycc-frame.inc), [`display-rgb-filter.inc`](../../shaders/include/display-rgb-filter.inc), [`display-ybr-filter.inc`](../../shaders/include/display-ybr-filter.inc), [`sys-bandlimit-filter.inc`](../../shaders/include/sys-bandlimit-filter.inc) | RGB/YCC frame and sampling interfaces forward scalar adjusted widths. SD display, bandlimit and VGA sampling use FP32. Line clipping uses checked FP32. The former deskew emulation was replaced by the bounded-offset candidate; presentation fit uses scalar-width helpers. |
 | [`display-ybr-filter.slang`](../../shaders/display-ybr-filter.slang), [`display-rgb-filter.slang`](../../shaders/display-rgb-filter.slang), [`display-rgb-vga-filter.slang`](../../shaders/display-rgb-vga-filter.slang), [`display-ypbpr.slang`](../../shaders/display-ypbpr.slang), [`legacy-display-ybr-filter.slang`](../../shaders/legacy-display-ybr-filter.slang) | Legacy passes forward scalar widths as flat varyings; send YBR validates the 2:1 relationship and uses fixed Delta. Focused GPU filter comparisons cover the current sampler. Earlier isolated backend probes predate this sampling migration; complete current backend acceptance remains open. |
 | [`sys-bandlimit-cv.slang`](../../shaders/sys-bandlimit-cv.slang), [`sys-bandlimit.slang`](../../shaders/sys-bandlimit.slang), [`sys-bandlimit-vga.slang`](../../shaders/sys-bandlimit-vga.slang), [`legacy-sys-bandlimit-cv.slang`](../../shaders/legacy-sys-bandlimit-cv.slang) | Forward scalar widths to the shared sampler and validate floor/fraction/nearest decisions and full filter output independently of transport. |
 | [`beam.slang`](../../shaders/beam.slang), [`beam-frame.inc`](../../shaders/include/beam-frame.inc) | Timing-send beam fetches the scalar output width; profile beam uses the scalar output contract directly. Focused GPU width checks pass; cross-backend selectable-rate reproducibility remains **Not certified**. |

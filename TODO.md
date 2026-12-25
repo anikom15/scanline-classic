@@ -2,11 +2,16 @@
 
 This document is not for the discussion of implementation details, nor is it a ChangeLog.  It is simply a place to state work that needs to be done.  New entries should provide enough context to get started, but nothing further.
 
+## D3D compatibility work
+
+  * Stable D3D: bypass operations needing mipmapping
+  * Modify default behavior to bypass EnableHDR (not present in stable)
+  * Implement 'EnableHDR' preprocessor marker in RetroArch Nightly
+  * Reduce compilation time of presets: 1st target <30 s, 2nd target <10 s
+
 ## Pseudo64 Migration
 
-  * Complete the FP64 migration, using the registered P64 API where appropriate, per
-    [doc/p64/PSEUDO64_API_IMPLEMENTATION_PLAN.md](doc/p64/PSEUDO64_API_IMPLEMENTATION_PLAN.md)
-  * See doc/p64 for the evaluation, operation mapping and acceptance evidence
+  * Deferred pending D3D compatibility updates
 
 ## Embedded Source Refactoring
 

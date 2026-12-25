@@ -1,6 +1,7 @@
 # Pseudo-FP64 Stage 4: Field and Carrier Lookups
 
 Part of the [field and phase study](PSEUDO64_STAGE4_FIELD_PHASE.md).
+Historical evidence; see [current status](FP32X_API_IMPLEMENTATION_PLAN.md).
 
 ### Precomputed subframe field rate
 

@@ -4,7 +4,7 @@ Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md).
 
 ## Frozen clamp disposition
 
-The selected **priority-0 viable candidate, integrated but not yet certified**,
+The selected **priority-0 candidate, integrated and deemed accepted**,
 uses direct FP32 arithmetic for the physical line start and each window
 endpoint. For clock start `C`, positive nominal width `N`, binary32 sample
 width `W` and clock endpoint `E`, the exploratory probe separately evaluated
@@ -65,10 +65,10 @@ observed 132,134 invalid production working windows out of 133,062 valid
 reference windows. This identifies a real arithmetic defect, not a count of
 full rendered-preset failures; other defects may also exist.
 
-The probe alone does not establish D3D numerics, other backend results,
-full-domain safety or final acceptance. The retained regression below adds
-timing-send evidence, but broader preset and UI coverage, filtered texture
-taps and rendered behavior remain to be validated.
+The probe alone does not establish D3D numerics or full-domain safety.
+The retained regression below adds timing-send evidence. The user deemed the
+combined clamp evidence sufficient; broader preset and UI coverage, filtered
+textures and full renders remain limitations rather than acceptance blockers.
 
 ### Retained timing-send clamp safety check
 
@@ -89,8 +89,9 @@ The focused Vulkan tests passed on the NVIDIA RTX 4060 Ti, API 1.4.357, with
 validation layers enabled. This observed margin is not a universal bound.
 The signal is synthetic, and this wrapper is not the unmodified clamp pass
 or an uninterrupted production render. Alternating/exceptional rasters,
-other presets and UI states, actual filtered textures, full rendering and
-D3D numerical behavior remain open; the candidate is not yet certified.
+other presets and UI states, actual filtered textures and full rendering are
+not exhaustively covered. D3D numerical verification is out of scope; D3D12
+visual verification remains open.
 
 ## Bounded profile clamp-window candidate
 

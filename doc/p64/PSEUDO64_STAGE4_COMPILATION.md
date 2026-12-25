@@ -89,3 +89,84 @@ The isolated SD Delta candidate also passed those four compiler paths in
 respectively. Its compute and isolated fragment SPIR-V are FP64-free; nightly
 again used RSLC with compiler-table reflection on Vulkan and direct
 HLSL/tables on D3D12.
+
+## Post-migration compilation and investigations
+
+These are compilation observations on the RTX 4060 Ti, not D3D12 numerical
+or visual verification. Stable package probes used `OPTION_STABLE_HDR 0`.
+Times include RetroArch startup and are not isolated compiler measurements.
+
+The original SFC preset passed both Vulkan releases, but stable D3D12 timed out
+at 300 s in legacy YBR and nightly D3D12 overflowed its stack in noise
+(`run-vcwabb6o`). Isolated nightly D3D12 reproduced the noise overflow and RGB
+and legacy-YBR timeouts. Reducing the filters to constant fragments still
+timed out; bypassing generated presentation fitting compiled. Hoisting both
+sets of checked scaled-ceiling calls out of the 92-branch generated dispatch,
+while retaining the fallback loop, compiled. Hoisting either set alone did
+not. Logs: `timed-d3d-fuvs32ux`, `filter-candidate-y5aofm4s`.
+
+The integrated shared dispatch matched the original and a rational oracle in
+3,264 fast/fallback/unsupported-denominator records plus 24 invalid records.
+Three isolated filters passed all four targets. A direct-FP32 control compiled
+but changed 304 line values and 156 fit decisions in 52 synthetic fallback
+states; it was rejected, not used to relax the exact fit contract. The
+supported-domain cases were sampled, not exhaustively proven.
+
+For noise, bypassing uniform raster work or the checked product compiled;
+the precise compiler cause was not established. The integrated bounded
+product uses a rounded multiplication, `fma` residual and correction, with
+support checks and correction loops retained. It matched the previous search
+in 12,060 GPU records; a CPU binary32 model matched 1,186,995 sampled
+boundaries. Disabling residual correction exposed four position errors.
+The same bounded boundary in the timing-send filter's uniform range passed
+1,514 rational-oracle GPU cases. The RSLC emitter lowers `fma` to `mad`;
+D3D12 compilation does not establish fused numerical behavior. Logs:
+`noise-investigation-vpjbx5rw`, `fp32x-noise-beam`,
+`send-filter-integrated`, `full-integrated-raster`.
+
+Nightly D3D12 also rejected beam's `textureQueryLevels`: RSLC emitted a
+texture and sampler for a helper that accepts only the texture. A local
+emitter correction passed `rslc_test` and a minimal D3DCompile reproduction;
+the installed nightly was not changed. The temporary beam workaround derives
+mip count from dimensions and is valid only for a complete mip chain. All
+five shipped beam pipelines request mipmaps, enforced by a build regression;
+source markers and a local RetroArch TODO identify the restoration work.
+All three isolated beam variants passed all four targets. Logs:
+`beam-mip-workaround`.
+
+After the uniform-range fix, isolated timing-send YBR, legacy YBR, RGB, VGA
+RGB, noise and Famicom harnesses passed all four targets. Complete-preset
+startup times were:
+
+| Preset | Stable Vulkan | Stable D3D12 | Nightly Vulkan | Nightly D3D12 |
+| --- | ---: | ---: | ---: | ---: |
+| `consumer/pceav-send.slangp` | 10.55 s | 39.10 s | 2.90 s | 32.92 s |
+| `consumer/sfc_snes.slangp` | 8.82 s | 72.22 s | 2.29 s | 65.89 s |
+| `computer/pckd863g.slangp` | 4.81 s | 40.97 s | 1.87 s | 37.95 s |
+
+The VGA case used the SFC core as a compilation fixture. These elapsed
+results preceded the all-preset matrix below and are not render evidence.
+
+### Full preset compilation matrix
+
+On 2026-12-24, before the later test-reference lookup separation, all **244**
+assigned preset/system/target cases from 41 presets passed with fresh shader
+caches. Generic presets used all five
+configured systems; other presets used their assigned core. The 20 initial
+nightly Neo Geo failures occurred before shader loading and passed on retry
+with temporary configurations pointing to the existing BIOS directory.
+Successful logs were checked against preset shader sequences, GPU driver and
+audio-start markers.
+
+| Target | Slowest preset | System | Startup |
+| --- | --- | --- | ---: |
+| Stable Vulkan | `professional/md-rf.slangp` | MD | 11.67 s |
+| Stable D3D12 | `professional/md2-rf.slangp` | MD | 79.22 s |
+| Nightly Vulkan | `consumer/pce.slangp` | PCE | 2.29 s |
+| Nightly D3D12 | `professional/md2-rf.slangp` | MD | 71.35 s |
+
+These are observed maxima, not guaranteed upper bounds. Logs and timing
+sidecars: `var/retroarch-test-logs/all-presets-20261224` and
+`var/retroarch-test-logs/all-presets-20261224-retry`. The separately packaged
+Famicom shader passed the four-target isolated matrix. Compilation alone does
+not establish rendered output or D3D12 numerical equivalence.

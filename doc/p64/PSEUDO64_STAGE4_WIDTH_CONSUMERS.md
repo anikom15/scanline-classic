@@ -1,6 +1,7 @@
 # Pseudo-FP64 Stage 4: Width and Noise Consumers
 
 Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md).
+Historical evidence; see [current status](FP32X_API_IMPLEMENTATION_PLAN.md).
 
 ## Display width and filter-ratio priority controls
 

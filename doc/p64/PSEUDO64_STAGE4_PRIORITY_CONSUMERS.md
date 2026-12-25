@@ -1,6 +1,7 @@
 # Pseudo-FP64 Stage 4: Consumer Priority Resolutions
 
 Part of the [priority audit](PSEUDO64_STAGE4_PRIORITY_AUDIT.md) and [Stage 4 report](PSEUDO64_STAGE4_REPORT.md).
+Historical evidence; see [current status](FP32X_API_IMPLEMENTATION_PLAN.md).
 
 ## PC Engine timing-send fit resolution
 

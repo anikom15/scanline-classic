@@ -22,14 +22,17 @@ period, so the tested SFC field residue repeats every two frames.
 
 The user accepted this candidate against the rational phase and discrete
 waveform decisions; legacy FP64 gate or bit equivalence is not required.
-It is not yet integrated or certified as a complete shader: raster and
-texture integration, vertex transport, full rendering and backend compilation
-remain open. No current preset uses `famicom-special`; SFC timing is its
-documented estimate.
+It is integrated in the packaged shader and passed the isolated four-target
+compiler matrix. The historical tests are sampled rather than complete
+renders; D3D12 visual verification remains open and D3D12 numerical
+verification is out of scope. No current preset uses `famicom-special`;
+SFC timing is its documented estimate.
 
 ### Migration checkpoint
 
-The current limb implementation's PAL carrier selector was corrected from
+This is a historical checkpoint, superseded by the integrated integer gate
+and subsequent four-target compilation. The former limb implementation's
+PAL carrier selector was corrected from
 denominator 12 to 24. Focused phase/gate and texture-backed waveform tests
 passed on Vulkan. A finer-than-UI-step offset test found 928 gate differences
 between production and an experimental path, all outside the supported UI
