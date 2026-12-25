@@ -1,3 +1,5 @@
+#include "timing-profile-reference.inc"
+
 // Test-only binary64 oracle for profile storage arithmetic.
 float reference_profile_storage_length(
     int mode, float height, uint frame_count, float field_odd,

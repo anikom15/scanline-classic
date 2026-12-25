@@ -4,14 +4,6 @@
 // Returns fixed SD working width/rate and output width/rate, or NaNs for invalid modes.
 vec4 timing_profile_sd_sample_geometry(int mode);
 
-// Returns exact binary64 clock bits; invalid modes return quiet NaN bits.
-uvec2 timing_profile_pixel_clock_exact_bits(int mode);
-
-// Selects exact storage-length clock factors; false means invalid mode or height.
-bool timing_profile_storage_factors_bits(
-    int mode, float height, uint frame_count, float field_odd,
-    out uvec2 clocks, out uvec2 scale);
-
 // Selects precomputed storage geometry for the generated profile field.
 //
 // Parameters:

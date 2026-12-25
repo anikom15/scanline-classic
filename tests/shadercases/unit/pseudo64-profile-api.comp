@@ -2,6 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 
 #include "timing-profile-data.inc"
+#include "timing-profile-reference.inc"
 #include "p64-profile.inc"
 
 layout(local_size_x = 1) in;

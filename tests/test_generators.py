@@ -169,6 +169,16 @@ class TimingGeneratorTests(unittest.TestCase):
         self.assertTrue(all(name.endswith(".inc") and text for name, text in parts.items()))
         self.assertIn("timing-profile-data.inc", parts)
         self.assertNotIn("p64-profile-data.inc", parts)
+        self.assertNotIn("timing-profile-reference.inc", parts)
+        for symbol in ("timing_profile_pixel_clock_exact_bits", "timing_profile_storage_factors_bits"):
+            self.assertNotIn(symbol, source)
+            self.assertTrue(all(symbol not in text for text in parts.values()))
+        reference_source, with_reference = timing.generate_source_parts(self.data, include_reference=True)
+        self.assertEqual(source, reference_source)
+        reference = with_reference.pop("timing-profile-reference.inc")
+        self.assertEqual(with_reference, parts)
+        self.assertIn("timing_profile_pixel_clock_exact_bits", reference)
+        self.assertIn("timing_profile_storage_factors_bits", reference)
         self.assertNotIn(
             "timing_profile_storage_length(", source,
             "the combined generated timing source must not reintroduce FP64 storage arithmetic",

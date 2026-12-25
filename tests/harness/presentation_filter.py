@@ -169,7 +169,8 @@ def compile_send_filter(candidate, uniform_fp32=False, uniform_length_fp32=False
     path = vulkan_compute.CACHE / ("presentation-send-filter-" + digest) / "presentation-send-filter.frag"
     timing_texture.cache_text(path, source)
     return vulkan_compute.compile_shader(
-        path, [_filter_taps(), raster.EXPERIMENT_SHADERCASES / "integration",
+        path, [vulkan_compute.generate_timing_include(), _filter_taps(),
+               raster.EXPERIMENT_SHADERCASES / "integration",
                width.generated_width_include(), geometry.generated_geometry_include(),
                root / "shaders" / "include"])
 

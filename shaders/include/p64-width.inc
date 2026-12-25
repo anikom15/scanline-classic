@@ -1,6 +1,7 @@
 #include "p64-real.inc"
 #include "p64-profile.inc"
 #include "timing-profiles.inc"
+#include "timing-profile-reference.inc"
 
 #ifndef P64_WIDTH_INC
 #define P64_WIDTH_INC

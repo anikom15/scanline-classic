@@ -1,3 +1,5 @@
+#include "timing-profile-reference.inc"
+
 // Test-only adapters from generated integer profile data to the FP64 oracle.
 double reference_profile_pixel_clock_exact_hz(int mode)
 {

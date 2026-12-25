@@ -199,14 +199,16 @@ def generate_source(data):
     return generate_source_parts(data)[0]
 
 
-def generate_source_parts(data):
+def generate_source_parts(data, include_reference=False):
     """Validate timing profile JSON and generate the timing shader includes.
 
     Args:
         data: Decoded timing-profile document containing ``profiles`` and modes.
+        include_reference: Also generate binary64 lookup data for test oracles.
 
     Returns:
-        A complete GLSL include and a mapping of focused runtime includes.
+        A complete GLSL include and focused runtime includes, plus the
+        test-only reference include when requested.
 
     Raises:
         ValueError: For missing profiles, duplicate or out-of-range IDs, invalid
@@ -815,46 +817,51 @@ def generate_source_parts(data):
         bits = ', '.join(f'0x{value:08x}u' for value in values)
         lines += [f'    if (mode == {index}) return uintBitsToFloat(uvec4({bits}));']
     lines += ['    return vec4(uintBitsToFloat(0x7fc00000u));', '}', '']
-    legacy_clock_lo, legacy_clock_hi = _binary64_words(13500000.0)
-    lines += [
-        '// Returns exact binary64 clock bits; invalid modes return a quiet NaN encoding.',
-        'uvec2 timing_profile_pixel_clock_exact_bits(int mode)', '{',
-        f'    if (mode == 0) return uvec2({legacy_clock_lo}u, {legacy_clock_hi}u);',
-    ]
-    for index, mode in enumerate(modes, 1):
-        clock_lo, clock_hi = _binary64_words(profile_pixel_clock(mode))
-        lines += [
-            f'    if (mode == {index}) return uvec2({clock_lo}u, {clock_hi}u);'
+    reference_lines = []
+    if include_reference:
+        legacy_clock_lo, legacy_clock_hi = _binary64_words(13500000.0)
+        reference_lines += [
+            '// Returns exact binary64 clock bits; invalid modes return a quiet NaN encoding.',
+            'uvec2 timing_profile_pixel_clock_exact_bits(int mode)', '{',
+            f'    if (mode == 0) return uvec2({legacy_clock_lo}u, {legacy_clock_hi}u);',
         ]
-    lines += ['    return uvec2(0u, 0x7ff80000u);', '}', '',
-              '// Returns the exact factors selected by the storage-length profile branch.',
-              'bool timing_profile_storage_factors_bits(int mode, float height, uint frame_count,',
-              '    float field_odd, out uvec2 clocks, out uvec2 scale)', '{']
-    for index, mode in enumerate(modes, 1):
-        threshold = _glsl(mode['raster']['interlace_height_threshold'])
-        first = 1 if mode['first_field'] == 'odd' else 0
-        lines += [
-            f'    if (mode == {index}) {{',
-            f'        bool odd = ((frame_count % 2u + {first}u + (field_odd > 0.5 ? 1u : 0u)) % 2u) != 0u;',
+        for index, mode in enumerate(modes, 1):
+            clock_lo, clock_hi = _binary64_words(profile_pixel_clock(mode))
+            reference_lines += [
+                f'    if (mode == {index}) return uvec2({clock_lo}u, {clock_hi}u);'
+            ]
+        reference_lines += [
+            '    return uvec2(0u, 0x7ff80000u);', '}', '',
+            '// Returns the exact factors selected by the storage-length profile branch.',
+            'bool timing_profile_storage_factors_bits(int mode, float height, uint frame_count,',
+            '    float field_odd, out uvec2 clocks, out uvec2 scale)', '{',
         ]
-        for scan, height_condition in (
-            ('interlaced', f'height > {threshold}'),
-            ('progressive', f'height <= {threshold}'),
-        ):
-            for parity in ('odd', 'even'):
-                parity_condition = 'odd' if parity == 'odd' else '!odd'
-                condition = f'{height_condition} && {parity_condition}'
-                clock_bits = _binary64_words(_storage_clock_sum(mode, scan, parity))
-                scale_bits = _binary64_words(float(mode['clocks_per_line']))
-                lines += [
-                    f'        if ({condition}) {{',
-                    f'            clocks = uvec2({clock_bits[0]}u, {clock_bits[1]}u);',
-                    f'            scale = uvec2({scale_bits[0]}u, {scale_bits[1]}u);',
-                    '            return true;',
-                    '        }',
-                ]
-        lines += ['    }']
-    lines += ['    clocks = uvec2(0u);', '    scale = uvec2(0u);', '    return false;', '}', '',
+        for index, mode in enumerate(modes, 1):
+            threshold = _glsl(mode['raster']['interlace_height_threshold'])
+            first = 1 if mode['first_field'] == 'odd' else 0
+            reference_lines += [
+                f'    if (mode == {index}) {{',
+                f'        bool odd = ((frame_count % 2u + {first}u + (field_odd > 0.5 ? 1u : 0u)) % 2u) != 0u;',
+            ]
+            for scan, height_condition in (
+                ('interlaced', f'height > {threshold}'),
+                ('progressive', f'height <= {threshold}'),
+            ):
+                for parity in ('odd', 'even'):
+                    parity_condition = 'odd' if parity == 'odd' else '!odd'
+                    condition = f'{height_condition} && {parity_condition}'
+                    clock_bits = _binary64_words(_storage_clock_sum(mode, scan, parity))
+                    scale_bits = _binary64_words(float(mode['clocks_per_line']))
+                    reference_lines += [
+                        f'        if ({condition}) {{',
+                        f'            clocks = uvec2({clock_bits[0]}u, {clock_bits[1]}u);',
+                        f'            scale = uvec2({scale_bits[0]}u, {scale_bits[1]}u);',
+                        '            return true;',
+                        '        }',
+                    ]
+            reference_lines += ['    }']
+        reference_lines += ['    clocks = uvec2(0u);', '    scale = uvec2(0u);', '    return false;', '}']
+    lines += ['',
               '// Selects precomputed storage geometry for the generated profile field.',
               '//',
               '// Parameters:',
@@ -997,7 +1004,7 @@ def generate_source_parts(data):
             *section, f'#endif  // {guard}', '',
         ])
 
-    return complete, {
+    sources = {
         'timing-profiles.inc': core,
         'timing-raster-position.inc': standalone(
             lines[raster_start:presentation_start], 'TIMING_RASTER_POSITION_INC'),
@@ -1006,6 +1013,10 @@ def generate_source_parts(data):
         'timing-profile-data.inc': standalone(
             lines[profile_data_start:profile_data_end], 'TIMING_PROFILE_DATA_INC'),
     }
+    if include_reference:
+        sources['timing-profile-reference.inc'] = standalone(
+            reference_lines, 'TIMING_PROFILE_REFERENCE_INC')
+    return complete, sources
 
 
 def generate_timing_profiles(root, output_dir=None):

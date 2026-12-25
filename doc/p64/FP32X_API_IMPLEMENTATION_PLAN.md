@@ -160,6 +160,11 @@ Update lint/tests to catch identifiable reintroductions and verify packaging;
 the existing P64-name/registration check cannot prove semantic absence. A
 manual semantic audit remains required; no naming convention is an exemption.
 
+The generated binary64 clock and storage-factor lookups are now emitted only
+when the Vulkan test harness requests its separate reference include. Runtime
+generation omits those lookups from newly built packages; the test oracles and
+historical P64 reference modules continue to use them in test scope.
+
 **Exit:** no production or packaged FP64 emulation or native FP64 remains;
 test/host references still work, legitimate integer and FP32 callers remain
 intact, and enforcement plus the semantic audit are documented.

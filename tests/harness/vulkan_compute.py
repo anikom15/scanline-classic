@@ -88,7 +88,7 @@ def build_runner(source=RUNNER_SOURCE):
 
 
 def generate_timing_include():
-    """Generate the runtime timing declarations in a content-addressed directory."""
+    """Generate runtime timing and test-only reference includes in a cached directory."""
     generator = ROOT / "scripts" / "generate_timing_profiles.py"
     profiles = ROOT / "presetdata" / "timing-profiles.json"
     hasher = hashlib.sha256(sys.version.encode())
@@ -99,7 +99,8 @@ def generate_timing_include():
         raise RuntimeError(f"Cannot load timing generator: {generator}")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    _, sources = module.generate_source_parts(json.loads(profiles.read_text(encoding="utf-8")))
+    _, sources = module.generate_source_parts(
+        json.loads(profiles.read_text(encoding="utf-8")), include_reference=True)
     CACHE.mkdir(parents=True, exist_ok=True)
     directory.mkdir(parents=True, exist_ok=True)
     for name, text in sources.items():
