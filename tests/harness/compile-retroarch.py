@@ -28,6 +28,9 @@ AUDIO_STARTED = re.compile(
     re.IGNORECASE,
 )
 AUDIO_SHUTDOWN = re.compile(r"\bis_shutdown\s*=\s*true\b", re.IGNORECASE)
+SHADER_START = re.compile(r'\[Slang\] Compiling shader: "([^"]+)"')
+RSLC_COMPLETE = re.compile(r'\[Slang\] Compiled "([^"]+)" with rslc\.')
+HLSL_START = "[Slang] Using the compiler's HLSL and its tables directly."
 
 
 def file_path(value, base, label):
@@ -152,7 +155,27 @@ def unexpected_video_errors(errors, allow_format_xfail):
     )]
 
 
-def run_case(executable, cfg, driver, system, preset, timeout, log_path, allow_format_xfail=False):
+def observe_timing(text, line_count, elapsed, observations, final=False):
+    """Record newly observed complete log markers and return the consumed line count."""
+    lines = text.splitlines()
+    if not final and text and not text.endswith(("\n", "\r")):
+        lines = lines[:-1]
+    for line in lines[line_count:]:
+        start = SHADER_START.search(line)
+        complete = RSLC_COMPLETE.search(line)
+        if start:
+            observations.append({"event": "shader_start", "shader": start.group(1), "seconds": elapsed})
+        elif complete:
+            observations.append({"event": "rslc_complete", "shader": complete.group(1), "seconds": elapsed})
+        elif HLSL_START in line:
+            observations.append({"event": "hlsl_start", "seconds": elapsed})
+        elif AUDIO_STARTED.search(line) and not AUDIO_SHUTDOWN.search(line):
+            observations.append({"event": "audio_start", "seconds": elapsed})
+    return len(lines)
+
+
+def run_case(executable, cfg, driver, system, preset, timeout, log_path, allow_format_xfail=False,
+             timing_path=None):
     """Run one isolated RetroArch process and return its result and diagnostics."""
     with tempfile.TemporaryDirectory(prefix="retroarch-compile-") as directory:
         override = Path(directory) / "override.cfg"
@@ -172,18 +195,25 @@ def run_case(executable, cfg, driver, system, preset, timeout, log_path, allow_f
             "--set-shader", str(preset), "-L", str(system["core"]), str(system["content"]),
         ]
         process = subprocess.Popen(command, cwd=executable.parent)
-        deadline = time.monotonic() + timeout
+        started = time.monotonic()
+        deadline = started + timeout
         result = "TIMEOUT"
+        observations = []
+        line_count = 0
+        exit_code = None
         try:
             while time.monotonic() < deadline:
                 text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
+                if timing_path is not None:
+                    line_count = observe_timing(text, line_count, time.monotonic() - started, observations)
                 if allow_format_xfail and text and not text.endswith(("\n", "\r")):
                     text = text.rpartition("\n")[0]
                 errors, ready = inspect_log(text)
                 if unexpected_video_errors(errors, allow_format_xfail):
                     result = "FAIL"
                     break
-                if process.poll() is not None:
+                exit_code = process.poll()
+                if exit_code is not None:
                     result = "ERROR"
                     break
                 if ready:
@@ -191,8 +221,12 @@ def run_case(executable, cfg, driver, system, preset, timeout, log_path, allow_f
                     break
                 time.sleep(0.1)
         finally:
-            if process.poll() is None:
+            stopped = time.monotonic()
+            polled = process.poll()
+            if polled is None:
                 process.terminate()
+            else:
+                exit_code = polled
             try:
                 process.wait(timeout=5)
             except subprocess.TimeoutExpired:
@@ -204,6 +238,14 @@ def run_case(executable, cfg, driver, system, preset, timeout, log_path, allow_f
             result = "FAIL"
         elif errors and result == "PASS":
             result = "XFAIL"
+        if timing_path is not None:
+            observe_timing(text, line_count, stopped - started, observations, final=True)
+            timing_path.write_text(json.dumps({
+                "result": result,
+                "elapsed_seconds": stopped - started,
+                "process_exit_code": exit_code,
+                "observations": observations,
+            }, indent=2) + "\n", encoding="utf-8")
         return result, errors
 
 
@@ -217,6 +259,7 @@ def main(argv=None):
     parser.add_argument("--driver", action="append", choices=("vulkan", "d3d12"))
     parser.add_argument("--system", action="append")
     parser.add_argument("--preset", action="append", help="exact path relative to preset_dir")
+    parser.add_argument("--timings", action="store_true", help="record observed shader compilation markers")
     parser.add_argument("--dry-run", action="store_true", help="list selected cases without launching RetroArch")
     args = parser.parse_args(argv)
     try:
@@ -262,14 +305,17 @@ def main(argv=None):
             log_path = log_dir / f"{index:04d}-{release}-{driver}.log"
             print(f"RUN: {release} / {driver} / {system_name} / {relative}", flush=True)
             try:
+                timing_options = {"timing_path": log_path.with_suffix(".timings.json")} if args.timings else {}
                 result, errors = run_case(
                     releases[release], drivers[driver], driver, systems[system_name], preset, timeout, log_path,
-                    allow_format_xfail=release == "nightly",
+                    allow_format_xfail=release == "nightly", **timing_options,
                 )
             except OSError as exc:
                 result, errors = "ERROR", [str(exc)]
             counts[result] += 1
             print(f"{result}: {relative} (log: {log_path})", flush=True)
+            if args.timings and log_path.with_suffix(".timings.json").is_file():
+                print(f"Timings: {log_path.with_suffix('.timings.json')}", flush=True)
             if result != "XFAIL" and release == "nightly" and any(
                 NIGHTLY_FORMAT_ERROR.fullmatch(error) for error in errors
             ):

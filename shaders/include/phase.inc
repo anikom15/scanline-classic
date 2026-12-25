@@ -93,10 +93,10 @@ void phase_cancel(inout uint a, inout uint b)
 // Returns: true when the ticks are exactly representable in 32-bit quarter-Hz units
 bool phase_carrier_quarters(uvec2 ticks, out uint quarters)
 {
+    quarters = 0u;
     if (ticks.y >= 25000u)
         return false;
     uint remainder = ticks.y;
-    quarters = 0u;
     for (int bit = 31; bit >= 0; --bit) {
         remainder = (remainder << 1u) | ((ticks.x >> uint(bit)) & 1u);
         if (remainder >= 25000u) {
@@ -117,6 +117,7 @@ bool phase_carrier_quarters(uvec2 ticks, out uint quarters)
 // Returns: true for a positive override exactly representable in quarter-Hz units
 bool phase_receiver_quarters(vec3 parts, out uint quarters)
 {
+    quarters = 0u;
     if (!(parts.x >= 0.0 && parts.x <= 10.0 && parts.x == floor(parts.x)
           && parts.y >= 0.0 && parts.y <= 999999.0 && parts.y == floor(parts.y)
           && parts.z >= 0.0 && parts.z <= 99999.0 && parts.z == floor(parts.z)))
@@ -138,6 +139,8 @@ bool phase_receiver_quarters(vec3 parts, out uint quarters)
 // Returns: true when the profile and carrier ratio are within the supported domain
 bool phase_carrier_ratio(int mode, vec3 receiver, out uint numerator, out uint denominator)
 {
+    numerator = 0u;
+    denominator = 1u;
     uvec2 ticks;
     uvec4 ratio = timing_profile_pixel_ratio_components(mode);
     if (!timing_profile_subcarrier_ticks_parts(mode, ticks))

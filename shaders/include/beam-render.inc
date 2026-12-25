@@ -178,6 +178,13 @@ void apply_geometry_pipeline_nodistort(
     input_tex = uv_full * 0.5 + 0.5;
 }
 
+// TODO: Remove this helper when textureQueryLevels can be restored.
+// Returns the number of levels in a complete mip chain.
+int beam_full_mip_count(ivec2 size)
+{
+    return findMSB(max(size.x, size.y)) + 1;
+}
+
 vec4 beam_render(sampler2D source, vec4 source_size, vec4 original_size,
     float original_aspect, vec2 uv, float maskAR, float OriginalFrameWidth,
     float OriginalFrameHeight, float OriginalFullFrameHeight, float IsInterlaced,
@@ -257,7 +264,9 @@ vec4 beam_render(sampler2D source, vec4 source_size, vec4 original_size,
     geometry_uv = 2.0 * geometry_uv - 1.0;
     float bloom = beam_bloom * 0.07;
     float integrated_bloom = 0.0;
-    int n_lod = textureQueryLevels(source);
+    // TODO: Restore textureQueryLevels(source) when RSLC HLSL lowering is fixed.
+    // Beam inputs require complete mip chains.
+    int n_lod = beam_full_mip_count(textureSize(source, 0));
     for (int i = 0; i < n_lod; ++i) {
         vec3 field_mean_rgb = textureLod(source, input_uv, i).rgb;
 

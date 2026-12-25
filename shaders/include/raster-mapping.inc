@@ -89,6 +89,18 @@ vec2 raster_uniform_split_line_range(float width, float line)
     return vec2(start, end - start);
 }
 
+// Returns ceil(line * width) for a supported uniform-raster boundary.
+// The residual detects a product rounded down onto an integer.
+float raster_uniform_supported_boundary(float width, float line)
+{
+    precise float product = line * width;
+    precise float residual = fma(line, width, -product);
+    float boundary = ceil(product);
+    if (product == boundary && residual > 0.0)
+        boundary += 1.0;
+    return boundary;
+}
+
 // Maps an integer sample into a bounded uniform raster.
 //
 // Parameters:
@@ -108,27 +120,23 @@ bool raster_uniform_split_position(float width, float sample_index, out vec2 pos
         return true;
     }
     float line = floor(sample_index / width);
-    if (line < 0.0)
+    if (!raster_uniform_split_supported(width, line))
         return false;
-    float start = raster_uniform_split_boundary(width, line);
-    if (!raster_uniform_split_supported(width, line) || isnan(start))
-        return false;
+    float start = raster_uniform_supported_boundary(width, line);
     for (int step = 0; step < 2 && sample_index < start; ++step) {
         line -= 1.0;
-        if (line < 0.0)
+        if (!raster_uniform_split_supported(width, line))
             return false;
-        start = raster_uniform_split_boundary(width, line);
-        if (!raster_uniform_split_supported(width, line) || isnan(start))
-            return false;
+        start = raster_uniform_supported_boundary(width, line);
     }
     for (int step = 0;
             step < 2 && raster_uniform_split_supported(width, line + 1.0);
             ++step) {
-        float next = raster_uniform_split_boundary(width, line + 1.0);
-        if (isnan(next) || sample_index < next)
+        float next = raster_uniform_supported_boundary(width, line + 1.0);
+        if (sample_index < next)
             break;
-            line += 1.0;
-            start = next;
+        line += 1.0;
+        start = next;
     }
     position = vec2(sample_index - start, line);
     return true;
@@ -145,6 +153,8 @@ bool raster_uniform_split_position(float width, float sample_index, out vec2 pos
 // Returns: true when the calculation is in its exact integer domain
 bool raster_scaled_boundary(float clock, float width, float nominal, out float boundary)
 {
+    if (!(width >= 512.0))
+        return false;
     return fp32x_ceil_scaled(clock, width, nominal, boundary);
 }
 
@@ -293,7 +303,9 @@ bool raster_working_line_range(
         if (!raster_uniform_split_supported(width, line)
             || !raster_uniform_split_supported(width, line + 1.0))
             return false;
-        range = raster_uniform_split_line_range(width, line);
+        float start = raster_uniform_supported_boundary(width, line);
+        float end = raster_uniform_supported_boundary(width, line + 1.0);
+        range = vec2(start, end - start);
         return true;
     }
     return raster_scaled_line_range(width, pattern, exception_span, line, range);

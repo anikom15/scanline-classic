@@ -20,6 +20,19 @@ SPEC.loader.exec_module(build_trim)
 class BuildTests(unittest.TestCase):
     """Test isolated build preparation, normalization, and orchestration."""
 
+    def test_beam_pipelines_require_mipmapped_input(self):
+        """The temporary beam mip-count workaround requires full mip chains."""
+        pipelines = ROOT / "presetdata" / "pipelines"
+        beam_shaders = {"beam", "legacy-beam", "beam-vga"}
+        found = set()
+        for path in pipelines.rglob("*.json"):
+            pipeline = json.loads(path.read_text(encoding="utf-8"))
+            for name, shader in pipeline.get("shaders", {}).items():
+                if shader in beam_shaders:
+                    found.add(shader)
+                    self.assertIs(pipeline.get("options", {}).get(name, {}).get("mipmap_input"), True, path)
+        self.assertEqual(found, beam_shaders)
+
     def test_prepare_out_copies_sources_without_ide_prototypes(self):
         """Only runtime shader sources and requested top-level files are copied."""
         with tempfile.TemporaryDirectory() as directory:
@@ -27,6 +40,10 @@ class BuildTests(unittest.TestCase):
             include = root / "shaders" / "include"
             include.mkdir(parents=True)
             (include / "filter-taps.inc").write_text("prototype", encoding="utf-8")
+            references = ("p64-real.inc", "p64-width.inc", "p64-profile.inc", "p64-raster.inc",
+                          "p64-sampling.inc", "p64-phase.inc", "p64-phase-fast.inc")
+            for name in references:
+                (include / name).write_text("reference", encoding="utf-8")
             (include / "runtime.inc").write_text("runtime", encoding="utf-8")
             (root / "README.md").write_text("readme", encoding="utf-8")
             out = root / "out"
@@ -39,6 +56,8 @@ class BuildTests(unittest.TestCase):
             self.assertTrue((out / "presets").is_dir())
             self.assertFalse((out / "stale").exists())
             self.assertFalse((out / "shaders" / "include" / "filter-taps.inc").exists())
+            for name in references:
+                self.assertFalse((out / "shaders" / "include" / name).exists(), name)
             self.assertEqual((out / "shaders" / "include" / "runtime.inc").read_text(), "runtime")
             self.assertEqual((out / "README.md").read_text(), "readme")
 

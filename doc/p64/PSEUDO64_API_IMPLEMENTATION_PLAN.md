@@ -1,6 +1,6 @@
 # Pseudo64 API Implementation Plan
 
-Status: **Step 1 finished; Step 2 in progress and not certified**. The goal
+Status: **Steps 1 and 2 finished; Step 3 in progress and not certified**. The goal
 is full RetroArch preset compilation without production native FP64 or FP64
 emulation. The frozen [Stage 4 map](PSEUDO64_STAGE4_MAPPING.md) tracks actual
 implementation and certification, not a reopened priority search.
@@ -18,17 +18,19 @@ and linked evidence.
    initial-phase callers have non-P64 production paths; no direct P64
    registrations remain. Focused evidence does not certify full rendering,
    all caller domains or all backends.
-2. **Step 2: resolve FP64 barriers.** Execute the
-   [FP32X milestones](FP32X_API_IMPLEMENTATION_PLAN.md): integrate deskew,
-   clamp and Famicom candidates; validate presentation and dependent
-   callers; remove production and packaged FP64 emulation; then run the
-   required build, GPU and four-target compilation gates. Stable and nightly
-   Vulkan and Windows D3D12 must each compile representative complete
-   presets; isolated shader compilation is additional, not a substitute.
-3. **Close numerical and integration acceptance.** Validate timing-send
-   producers/readers, full rendering, sampled filter outputs, real caller
-   bounds, diagnostics and the operation-specific criteria. Run GPU tests
-   against independent references and record device and coverage.
+2. **Step 2: implementation and compilation complete.** The selected
+   deskew, clamp, Famicom and presentation paths are integrated, and the
+   build, focused GPU regressions and four-target compilation checks passed.
+   The all-preset matrix and its conditions are recorded in the
+   [FP32X handoff](FP32X_API_IMPLEMENTATION_PLAN.md#full-preset-compilation-matrix).
+   This is not numerical, semantic-audit or rendering certification.
+3. **Step 3: close numerical and integration acceptance.** Carry forward every
+   unfinished FP32X milestone exit: real caller inventories and bounds;
+   deskew, clamp, Famicom and presentation production-path acceptance;
+   timing-send producers/readers, full rendering, sampled filter outputs,
+   diagnostics and operation-specific criteria; and the semantic audit of
+   production, generated and packaged shaders for native FP64 and emulation.
+   Run GPU tests against independent references and record device and coverage.
 4. **Close compatibility and performance.** Record representative backend
    behavior and performance; resolve failures or report concrete supported
    blockers. Update the frozen map only for actual changes and certification.
@@ -45,18 +47,17 @@ of scope; no runtime quantization is required.
 ## Migration progress
 
 Native FP64 declarations and operations were extracted from production source
-and generated runtime code, but this is not the final exit: deskew, clamp and
-Famicom still use software FP64 emulation. Deskew's priority-2 bounded-offset
-and clamp's priority-0 porch-safe candidates are provisional and test-only.
-The rational integer Famicom phase/gate candidate is accepted but test-only.
+and generated runtime code. Deskew's priority-2 bounded-offset candidate,
+clamp's priority-0 FP32 candidate and the rational integer Famicom phase/gate
+candidate are integrated; production-path and backend acceptance remain open.
 The [implementation map](PSEUDO64_STAGE4_MAPPING.md#implemented-production-map)
 separates current paths from selected replacements.
 
 Generated presentation fitting and scalar width transport are implemented;
-full caller acceptance is open. Current P64 registration checks do not detect
-renamed emulation or establish that reference-only modules are absent from
-the package. Earlier compiler probes include failures and timeouts and do
-not satisfy the final matrix; see the
+full caller acceptance is open. The build excludes the P64 reference modules,
+and lint checks identifiable emulation names; neither substitutes for the
+Step 3 semantic audit of the package. Earlier compiler probes include failures
+and timeouts, superseded by the recorded final matrix; see the
 [historical report](PSEUDO64_STAGE4_REPORT.md#historical-progress-and-decisions)
 and [Famicom checkpoint](PSEUDO64_STAGE4_FIELD_PHASE.md#migration-checkpoint).
 

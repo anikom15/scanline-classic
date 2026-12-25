@@ -17,9 +17,10 @@ This historical candidate is not required by the current contract.
 
 ### Post-handoff bounded-offset candidate
 
-The test-only [bounded-offset candidate](../../tests/experiments/shadercases/integration/pseudo64-deskew-offset.inc)
-reduces the clock start around the nearest nominal line before evaluating the
-residual. It computes `q = roundEven(clocks / nominal)`, then
+The [bounded-offset candidate](../../tests/experiments/shadercases/integration/pseudo64-deskew-offset.inc)
+is integrated in `fp32x_hsync_deskew`; it reduces the clock start around the
+nearest nominal line before evaluating the residual. It computes
+`q = roundEven(clocks / nominal)`, then
 `remainder = fma(-q, nominal, clocks)` and
 `fma(remainder, width / nominal, fma(q, width, -stored))`. Its inputs are
 the production binary32 width and integer-valued clock, nominal and stored

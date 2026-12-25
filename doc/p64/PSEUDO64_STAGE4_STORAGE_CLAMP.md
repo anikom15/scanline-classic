@@ -4,15 +4,15 @@ Part of the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md).
 
 ## Frozen clamp disposition
 
-The selected **priority-0 viable candidate, not yet integrated or certified**,
+The selected **priority-0 viable candidate, integrated but not yet certified**,
 uses direct FP32 arithmetic for the physical line start and each window
 endpoint. For clock start `C`, positive nominal width `N`, binary32 sample
 width `W` and clock endpoint `E`, the exploratory probe separately evaluated
 `C * W`, division by `N`, `E * W`, division by `N`, their sum, and `ceil`.
 It marked the intermediate calculations `precise`, then intersected the
 result with the production raster range and data length. It did not use limbs.
-Implement and validate this ordering rather than assuming backend contraction
-is harmless. The separately tested priority-1 alternative combined `C + E`
+Production uses this ordering; validate backend contraction rather than
+assuming it is harmless. The separately tested priority-1 alternative combined `C + E`
 before scaling; it is not the selected candidate.
 
 The [clamp acceptance](PSEUDO64_ACCEPTANCE.md) is porch safety, not exact
@@ -53,7 +53,7 @@ an idealized geometric check of all indices in each window, not a rendered
 texture, filtered-waveform or timing-send test. The exploratory shader and
 driver were temporary and are not retained as a regression fixture.
 
-The current production limb path is not a suitable reference. For the shipped
+The former production limb path is not a suitable reference. For the shipped
 [Mega 6](../../presetdata/input/arcade/m6.json) preset at 256x192, 50 Hz,
 automatic mode 13 and zero-based line 3, the probe found the expected window
 `[6331, 6469)` but production returned the empty `[6172, 1563)`. With width
@@ -65,11 +65,32 @@ observed 132,134 invalid production working windows out of 133,062 valid
 reference windows. This identifies a real arithmetic defect, not a count of
 full rendered-preset failures; other defects may also exist.
 
-Integration must add a retained real-preset regression, cover current and
-previous lines, intersections, supported UI states and bypass/diagnostics,
-and validate actual filtered texture taps, timing-send clamp inputs, shader
-compilation and rendered behavior. The probe does not establish D3D
-numerics, other backend results, full-domain safety or final acceptance.
+The probe alone does not establish D3D numerics, other backend results,
+full-domain safety or final acceptance. The retained regression below adds
+timing-send evidence, but broader preset and UI coverage, filtered texture
+taps and rendered behavior remain to be validated.
+
+### Retained timing-send clamp safety check
+
+The [PCE regression](../../tests/test_vulkan_pseudo64_consumers.py) now checks
+the production timing-send producer, timing reader and clamp routines for
+shipped `consumer/pce-cv-send.json` modes 22 and 23. It reads back the
+producer's 11 RGBA32F texels, repopulates them in a synthetic signal image,
+and copies them on the GPU into a separate 11x1 timing texture. For 282x242
+source, 1024x1024 textures, all 262/263 field lines, four frame/field
+settings and tap counts 1, 16 and 32, a JSON-derived rational clock oracle
+checked **12,600** current/previous-line windows and **205,800** selected
+taps. All stayed in the physical safe region and field; the minimum observed
+boundary margin was **2.130640 clocks**. The test also checks sampled chroma
+output and bypass, invalid version and undersized-output diagnostics, and
+verifies that a corrupted sync boundary is detected.
+
+The focused Vulkan tests passed on the NVIDIA RTX 4060 Ti, API 1.4.357, with
+validation layers enabled. This observed margin is not a universal bound.
+The signal is synthetic, and this wrapper is not the unmodified clamp pass
+or an uninterrupted production render. Alternating/exceptional rasters,
+other presets and UI states, actual filtered textures, full rendering and
+D3D numerical behavior remain open; the candidate is not yet certified.
 
 ## Bounded profile clamp-window candidate
 

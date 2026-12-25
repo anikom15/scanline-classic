@@ -188,6 +188,17 @@ mapping warnings, but do not launch RetroArch, compile shaders, or create logs.
 A successful dry run exits with code 0; configuration and selection errors
 return code 3.
 
+Add `--timings` to write a `.timings.json` sidecar for each case. It records
+monotonic observation times for shader-start, RSLC-complete, direct-HLSL, and
+audio-start log markers, plus the outcome and any natural process exit code.
+Times are measured from immediately after process launch and observed by polling
+the log; buffering and multiple markers in one poll limit their precision.
+Markers found only in the final log read are assigned the stopping time. Intervals
+include all work between markers, not just compiler time. The last interval is
+censored at the recorded stopping time, and an exit code of `null` means the
+process was still running when the harness stopped it. A timeout is not a
+successful compile.
+
 Before committing, consider running the full matrix from the repository root:
 
 ```bash
@@ -391,6 +402,9 @@ Pipelines define pass wiring and texture/pass options.
 - Keep pipelines modular and reusable.
 - Prefer adding a new focused pipeline JSON over duplicating large pipeline blocks in multiple input presets.
 - Preserve output-stage wiring patterns where applicable (for example post-stage bezel integration in `misc/post.json`).
+- Beam inputs require complete mip chains (`mipmap_input: true`) while the
+  RSLC `textureQueryLevels` HLSL workaround is in use; partial chains are not
+  supported.
 
 ## 5.3 Parameters (`presetdata/params`)
 

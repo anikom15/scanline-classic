@@ -4,12 +4,28 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 from scripts import lint_shaders as lint
 
 
 class ShaderLintTests(unittest.TestCase):
     """Cover shader discovery, parsing, stage rules, and safe fixes."""
+
+    def test_production_fp64_checks_ignore_comments_and_report_code(self):
+        """Native types and identifiable emulation in production are rejected."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "consumer.inc"
+            with mock.patch.object(lint, "DEFAULT_SHADER_DIR", root):
+                path.write_text("// double fp32x_limb_add\nfloat value;\n", encoding="utf-8")
+                issues, _ = lint.lint_one_file(path, False, False, False, False)
+                self.assertFalse(any("FP64" in issue.message for issue in issues))
+                path.write_text("double value;\nfp32x_limb_add();\n", encoding="utf-8")
+                issues, _ = lint.lint_one_file(path, False, False, False, False)
+                messages = [issue.message for issue in issues]
+                self.assertIn("Production shader source contains a native FP64 type", messages)
+                self.assertIn("Production shader source contains identifiable FP64 emulation", messages)
 
     def check_pseudo64_registrations(self, files, catalog):
         """Check a synthetic source tree against an in-memory catalog."""

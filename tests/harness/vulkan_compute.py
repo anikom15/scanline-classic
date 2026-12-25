@@ -165,8 +165,8 @@ def execute(spirv, data, groups, timestamps=False):
 
 
 def execute_fragments(vertex, writer, reader, data, rows=1, timestamps=False, buffer_words=None,
-                      source_size=None):
-    """Render a producer into RGBA32F, then sample it from a second fragment pass."""
+                      source_size=None, timing_copy=False):
+    """Render and sample RGBA32F, optionally copying its first 11 texels to a second image."""
     row_size = 11 * 4 * 4
     if sys.byteorder != "little":
         raise ValueError("Timing fragment input requires a little-endian host")
@@ -189,6 +189,10 @@ def execute_fragments(vertex, writer, reader, data, rows=1, timestamps=False, bu
                 not isinstance(value, int) or value <= 0 for value in source_size):
             raise ValueError("A positive source image size requires an extended input buffer")
         command.extend(str(value) for value in source_size)
+    if timing_copy:
+        if source_size is None or source_size[0] < 11:
+            raise ValueError("A timing copy requires a source image at least 11 texels wide")
+        command.append("1")
     result = run_checked(
         command, input=data if buffer_words is not None else padded,
         timeout=30, env=environment,

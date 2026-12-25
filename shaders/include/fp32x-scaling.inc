@@ -62,6 +62,7 @@ bool fp32x_ceil_product(float integer_factor, float value, out float result)
 
 // Computes ceil(clocks * width / nominal) by exact binary32 products and
 // corrected integer division. This is not separately rounded binary64.
+// The supported width range is [1, 16384).
 //
 // Parameters:
 //   clocks: the number of clock cycles
@@ -74,7 +75,7 @@ bool fp32x_ceil_product(float integer_factor, float value, out float result)
 bool fp32x_ceil_scaled(float clocks, float width, float nominal, out float result)
 {
     if (!(clocks >= 0.0 && clocks < 16777216.0 && clocks == floor(clocks)
-            && width >= 512.0 && width < 16384.0
+            && width >= 1.0 && width < 16384.0
             && nominal >= 1.0 && nominal < 16384.0 && nominal == floor(nominal)))
         return false;
     if (clocks == nominal && clocks > 0.0 && width >= 1.0 && !isinf(width)) {

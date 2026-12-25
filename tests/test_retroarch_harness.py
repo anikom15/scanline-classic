@@ -380,6 +380,59 @@ class RetroArchHarnessTests(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertEqual(harness.inspect_log(marker), ([], False))
 
+    def test_timing_observes_complete_lines_once(self):
+        """Do not timestamp partial markers until their line is complete."""
+        observations = []
+        text = '[INFO] [Slang] Compiling shader: "first.slang"\n[INFO] [Slang] Compil'
+        count = harness.observe_timing(text, 0, 1.0, observations)
+        self.assertEqual(observations, [{"event": "shader_start", "shader": "first.slang", "seconds": 1.0}])
+        text += 'ed "first.slang" with rslc.\n[INFO] [Slang] Using the compiler\'s HLSL and its tables directly.\n'
+        count = harness.observe_timing(text, count, 2.0, observations)
+        self.assertEqual(count, 3)
+        self.assertEqual(observations[1:], [
+            {"event": "rslc_complete", "shader": "first.slang", "seconds": 2.0},
+            {"event": "hlsl_start", "seconds": 2.0},
+        ])
+
+    def test_timing_records_natural_exit(self):
+        """Record a process exit without attributing a harness termination to it."""
+        log_path = self.root / "case.log"
+        timing_path = self.root / "case.timings.json"
+        process = mock.Mock()
+        process.poll.return_value = 3221225725
+        log_path.write_text('[INFO] [Slang] Compiling shader: "noise.slang"\n', encoding="utf-8")
+        with mock.patch.object(harness.subprocess, "Popen", return_value=process):
+            result, _ = harness.run_case(
+                self.root / "nightly", self.root / "d3d12", "d3d12",
+                {"core": self.root / "core", "content": self.root / "content"},
+                self.preset, 1, log_path, timing_path=timing_path,
+            )
+        timing = json.loads(timing_path.read_text(encoding="utf-8"))
+        self.assertEqual(result, "ERROR")
+        self.assertEqual(timing["result"], "ERROR")
+        self.assertEqual(timing["process_exit_code"], 3221225725)
+        self.assertEqual(timing["observations"][0]["shader"], "noise.slang")
+        process.terminate.assert_not_called()
+
+    def test_timing_timeout_has_no_natural_exit(self):
+        """Treat the final shader interval as censored when the harness stops it."""
+        log_path = self.root / "case.log"
+        timing_path = self.root / "case.timings.json"
+        process = mock.Mock()
+        process.poll.return_value = None
+        log_path.write_text('[INFO] [Slang] Compiling shader: "filter.slang"', encoding="utf-8")
+        with mock.patch.object(harness.subprocess, "Popen", return_value=process):
+            result, _ = harness.run_case(
+                self.root / "stable", self.root / "d3d12", "d3d12",
+                {"core": self.root / "core", "content": self.root / "content"},
+                self.preset, 0, log_path, timing_path=timing_path,
+            )
+        timing = json.loads(timing_path.read_text(encoding="utf-8"))
+        self.assertEqual(result, "TIMEOUT")
+        self.assertIsNone(timing["process_exit_code"])
+        self.assertEqual(timing["observations"][0]["shader"], "filter.slang")
+        process.terminate.assert_called_once()
+
     def test_run_case_uses_requested_inputs_and_prioritizes_final_errors(self):
         """Pass requested inputs and prioritize final shader errors."""
 

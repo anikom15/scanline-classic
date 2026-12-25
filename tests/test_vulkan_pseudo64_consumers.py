@@ -383,6 +383,17 @@ def _vga_boundary_rates(case, modes):
 class VulkanConsumerPrecisionTests(unittest.TestCase):
     """Compare production expressions and functions with independent rounding."""
 
+    def test_beam_full_mip_count(self):
+        """Count complete mip chains for square and non-square texture sizes."""
+        sizes = [(1, 1), (1, 2), (3, 5), (1024, 626), (2048, 512),
+                 (4095, 4096), (4097, 7), (16384, 1)]
+        words = [word for x, y in sizes for word in (x, y, 0)]
+        shader = vulkan_compute.compile_shader(
+            Path("integration") / "beam-mip-count.comp", [raster.ROOT / "shaders" / "include"])
+        actual, _ = raster.dispatch_words(shader, words, 3)
+        for index, size in enumerate(sizes):
+            self.assertEqual(actual[index * 3 + 2], max(size).bit_length(), size)
+
     def test_profile_integer_lookups(self):
         """Compare generated carrier ticks and tagged ratios with FP64 and JSON."""
         data = json.loads((raster.ROOT / "presetdata" / "timing-profiles.json").read_text(
@@ -1325,6 +1336,14 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                 position_start = math.ceil(position_line * exact)
                 cases.append((bits, position_line, sample, position_start,
                               sample - position_start, position_line))
+        for bits, line in ((0x478c20ea, 155), (0x483851cb, 29),
+                           (raster.float_bits(1.0) + 1, 2**23)):
+            exact = Fraction.from_float(raster.float_from_bits(bits))
+            boundary = math.ceil(line * exact)
+            for sample in (boundary - 1, boundary, boundary + 1):
+                position_line = sample // exact
+                position_start = math.ceil(position_line * exact)
+                cases.append((bits, line, sample, boundary, sample - position_start, position_line))
         words = [word for bits, line, sample, *_ in cases
                  for word in (bits, raster.float_bits(line), raster.float_bits(sample), 0, 0, 0, 0)]
         shader = vulkan_compute.compile_shader(
@@ -1388,8 +1407,12 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
             line_count, nominal, max_clocks = limits[(mode, height, frame)]
             value = raster.float_from_bits(actual[index * 9 + 4])
             input_fits, output_fits, raster_supported, output_fits_4096 = actual[index * 9 + 5:index * 9 + 9]
-            self.assertIn(output_fits, (0, 1), (mode, height, frame, tick, value))
-            self.assertIn(output_fits_4096, (0, 1), (mode, height, frame, tick, value))
+            self.assertEqual(output_fits, int(math.ceil(max_clocks * value / nominal) <= 2048
+                                              and math.ceil(line_count) <= 512),
+                             (mode, height, frame, tick, value))
+            self.assertEqual(output_fits_4096, int(math.ceil(max_clocks * value / nominal) <= 4096
+                                                   and math.ceil(line_count) <= 4096),
+                             (mode, height, frame, tick, value))
             self.assertEqual(raster_supported, 1, (mode, height, frame, tick, value))
             if input_fits and output_fits and value < 512:
                 reached_low.append((mode, tick, value))
@@ -1407,6 +1430,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                     start = math.ceil(sample_line * exact)
                     raster_cases.append((actual[index * 9 + 4], line, sample, boundary,
                                          sample - start, sample_line))
+        self.assertTrue(reached_low)
         self.assertTrue(rejected_fit)
         self.assertGreater(wider_fit, 0)
         raster_input = [word for bits, line, sample, _, _, _ in raster_cases
@@ -1663,19 +1687,62 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
             (512.0, 0, 0, 0.5, 0.5, False, False),
             (512.0, -2, 0, 0.0, 0.0, False, False),
             (float("inf"), -1, 0, 0.0, 0.0, False, False),
+            (float("nan"), -1, 0, 0.0, 0.0, False, False),
+            (512.0, -1, 0, 0.0, float("nan"), True, False),
+            (512.0, -1, 0, 0.0, float("inf"), True, False),
+            (512.0, -1, 0, 0.0, 2**24, True, False),
+            (1e20, -1, 0, 0.0, 1.0, False, True),
             (1.0, -1, 0, 1025.0, 1025.0, True, True),
         ]
         words = [word for value, span, count, line, sample, _, _ in cases
                  for word in (raster.float_bits(value), span & 0xffffffff, count,
-                              raster.float_bits(line), raster.float_bits(float(sample)), *([0] * 5))]
+                              raster.float_bits(line), raster.float_bits(float(sample)), *([0] * 6))]
         shader = vulkan_compute.compile_shader(
             Path("integration") / "working-raster-domain.comp",
             [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
         raster.require_no_fp64(shader)
-        actual, _ = raster.dispatch_words(shader, words, 10)
+        actual, _ = raster.dispatch_words(shader, words, 11)
         for index, case in enumerate(cases):
-            self.assertEqual(actual[index * 10 + 5:index * 10 + 7],
+            self.assertEqual(actual[index * 11 + 5:index * 11 + 7],
                              [int(case[5]), int(case[6])], case)
+
+    def test_uniform_working_line_range_boundaries(self):
+        """Check supported uniform working ranges against exact binary32 products."""
+        limit = 2**24
+        rng = random.Random(16817)
+        pairs = [(raster.float_bits(width), line) for width, line in (
+            (1.0, 0.0), (1.0, float(limit)), (1.5, 2.0),
+            (float(limit), 0.0), (1e20, 0.0), (float("inf"), 0.0),
+            (float("nan"), 0.0), (512.0, -1.0), (512.0, 0.5),
+            (512.0, float("nan")), (512.0, float("inf")))]
+        pairs.extend(((0x478c20ea, 155.0), (0x483851cb, 29.0),
+                      (raster.float_bits(1.0) + 1, float(2**23))))
+        for _ in range(1500):
+            bits = rng.randrange(raster.float_bits(1.0), raster.float_bits(float(limit)) + 1)
+            exact = Fraction.from_float(raster.float_from_bits(bits))
+            last = int(Fraction(limit) // exact)
+            pairs.append((bits, float(rng.choice((0, max(0, last - 1), last, rng.randrange(last + 1))))))
+        words = [word for bits, line in pairs
+                 for word in (bits, 0xffffffff, 0, raster.float_bits(line), 0, *([0] * 6))]
+        shader = vulkan_compute.compile_shader(
+            Path("integration") / "working-raster-domain.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
+        actual, _ = raster.dispatch_words(shader, words, 11)
+        for index, (bits, line) in enumerate(pairs):
+            value = raster.float_from_bits(bits)
+            next_line = raster.float_from_bits(raster.float_bits(line + 1.0))
+            supported = (math.isfinite(value) and value >= 1.0 and math.isfinite(line)
+                         and 0.0 <= line <= limit and line.is_integer()
+                         and next_line <= limit)
+            if supported:
+                exact = Fraction.from_float(value)
+                start = math.ceil(Fraction.from_float(line) * exact)
+                end = math.ceil(Fraction.from_float(next_line) * exact)
+                supported = end <= limit
+            expected = ([raster.float_bits(start), raster.float_bits(end - start)]
+                        if supported else [0xffffffff, 0xffffffff])
+            self.assertEqual(actual[index * 11 + 5], int(supported), (bits, line))
+            self.assertEqual([actual[index * 11 + 7], actual[index * 11 + 10]], expected, (bits, line))
 
     def test_preset_working_raster_field_ends(self):
         """Check DSP/IQ field endpoints and clamp previous-line bounds from JSON clocks."""
@@ -2813,6 +2880,82 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         self.assertTrue(fitting_vga_mismatches, "No fitted VGA direct-division counterexample")
         self.assertTrue(simplified_mismatches, "The VGA algebraic float control found no counterexample")
 
+    def test_profile_presentation_dispatch_and_fallback(self):
+        """Check generated fast and fallback decisions against profile clock data."""
+        profiles = json.loads((raster.ROOT / "presetdata" / "timing-profiles.json").read_text(
+            encoding="utf-8"))["profiles"]
+        modes = [mode for profile in profiles for mode in profile["modes"]]
+        records = []
+        expected = []
+        for mode_index, mode in enumerate(modes, 1):
+            nominal = mode["clocks_per_line"]
+            threshold = mode["raster"].get("interlace_height_threshold")
+            scans = [("progressive", threshold or 240)]
+            if threshold is not None:
+                scans.append(("interlaced", threshold + 1))
+            for scan, height in scans:
+                for frame in (0, 1):
+                    odd = (frame + int(mode["first_field"] == "odd")) % 2
+                    parity = "odd" if odd else "even"
+                    fields = mode["field_lines"].get(scan, mode["field_lines"]["progressive"])
+                    count = math.ceil(fields[parity])
+                    pair = mode.get("line_clocks", {"odd": nominal, "even": nominal})
+                    clocks = [pair["odd" if line % 2 == 0 else "even"] for line in range(count)]
+                    lines = {0, count - 1}
+                    for override in mode.get("line_overrides", []):
+                        if override["scan"] == scan and override["field"] == parity:
+                            clocks[override["line"] - 1] = override["clocks"]
+                            lines.update((override["line"] - 1, override["line"]))
+                    cumulative = [0]
+                    for clock in clocks:
+                        cumulative.append(cumulative[-1] + clock)
+                    output_width = nominal * 0.75 + 0.125
+                    for base_width in (nominal, nominal + 1):
+                        boundaries = [math.ceil(Fraction(clock * base_width, nominal))
+                                      for clock in cumulative]
+                        for field_height in (count, count - 1):
+                            required = max(math.ceil(Fraction(boundaries[line + 1] - boundaries[line])
+                                                     * Fraction.from_float(output_width) / base_width)
+                                           for line in range(field_height))
+                            for texture_width in (required - 1, required):
+                                for line in sorted(lines):
+                                    records.append((mode_index, raster.float_bits(float(height)), frame,
+                                                    raster.float_bits(0.0), raster.float_bits(float(line)),
+                                                    raster.float_bits(output_width), raster.float_bits(float(base_width)),
+                                                    raster.float_bits(float(field_height)),
+                                                    raster.float_bits(float(texture_width)),
+                                                    raster.float_bits(float(count)), 0, 0, 0))
+                                    expected.append((raster.float_bits(float(boundaries[line])),
+                                                     raster.float_bits(float(boundaries[line + 1] - boundaries[line])),
+                                                     int(texture_width >= required)))
+        self.assertTrue(records)
+        shader = vulkan_compute.compile_shader(
+            Path("integration") / "profile-presentation-contract.comp",
+            [_generated_presentation_include(), raster.ROOT / "shaders" / "include"])
+        raster.require_no_fp64(shader)
+        actual, _ = raster.dispatch_words(shader, [word for record in records for word in record], 13)
+        for index, record in enumerate(records):
+            self.assertEqual(tuple(actual[index * 13 + 10:index * 13 + 13]), expected[index], record)
+
+        invalid = (
+            (-1, 240.0, 512.0, 1364.0, 1.0, 2.0, True),
+            (1, float("nan"), 512.0, 1364.0, 1.0, 2.0, True),
+            (1, 240.0, 0.0, 1364.0, 1.0, 2.0, False),
+            (1, 240.0, 512.0, 1364.25, 1.0, 2.0, False),
+            (1, 240.0, 512.0, 1364.0, 1.0, 0.0, False),
+        )
+        words = [word for mode, height, output_width, base_width, field_height, texture_height, _ in invalid
+                 for word in (mode & 0xffffffff, raster.float_bits(height), 0, raster.float_bits(0.0),
+                              raster.float_bits(0.0), raster.float_bits(output_width),
+                              raster.float_bits(base_width), raster.float_bits(field_height),
+                              raster.float_bits(2048.0), raster.float_bits(texture_height), 0, 0, 0)]
+        actual, _ = raster.dispatch_words(shader, words, 13)
+        for index, case in enumerate(invalid):
+            self.assertEqual(actual[index * 13 + 12], 0, case)
+            if case[-1]:
+                self.assertTrue(math.isnan(raster.float_from_bits(actual[index * 13 + 10])), case)
+                self.assertTrue(math.isnan(raster.float_from_bits(actual[index * 13 + 11])), case)
+
     def test_realized_presentation_fitting(self):
         """Compare fitting at the actual SD and VGA preset filter dimensions."""
         cases = []
@@ -2970,7 +3113,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                 (raster.float_from_bits(tw), raster.float_from_bits(th)),
                 raster.float_from_bits(rate), modes, True,
                 raster.float_from_bits(actual[index * 9 + 7]))
-            self.assertIn(actual[index * 9 + 8], (0, 1), f"invalid production fit: {label}, {record}")
+            self.assertEqual(actual[index * 9 + 8], expected, f"production fit differs: {label}, {record}")
             if narrowed[index * 9 + 8] != expected:
                 mismatches.append((label, record, expected, narrowed[index * 9 + 8]))
             if narrowed[index * 9 + 7] != expected:
@@ -3242,7 +3385,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
             [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
         actual, _ = raster.dispatch_words(shader, words, 10)
         for index, case in enumerate(cases):
-            self.assertIn(actual[index * 10 + 8], (0, 1))
+            self.assertEqual(actual[index * 10 + 8], case[-2])
             self.assertEqual(actual[index * 10 + 9], raster.float_bits(case[-1]))
 
     def test_send_output_length_profile_controls(self):
@@ -3778,6 +3921,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                 self.assertEqual(actual_result[:2], expected[:2])
                 if stored >= 2**24:
                     unsupported += 1
+                    self.assertTrue(math.isnan(raster.float_from_bits(actual_result[2])))
                     self.assertEqual(proposed[index * 10 + 6:index * 10 + 9], [0xffffffff] * 3)
                 else:
                     supported += 1
@@ -3866,10 +4010,14 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
             expected = [raster.float_bits(low), raster.float_bits(high), int(high > low)]
             with self.subTest(case=case.label, line=case.line, first=first, end=end):
                 proposed_window = proposed[index * 12 + 8:index * 12 + 11]
-                if proposed_window[2]:
-                    proposed_low = raster.float_from_bits(proposed_window[0])
-                    proposed_high = raster.float_from_bits(proposed_window[1])
-                    self.assertLess(proposed_low, proposed_high)
+                if proposed_window[2] == 0xffffffff:
+                    self.assertEqual(proposed_window, [0xffffffff] * 3)
+                else:
+                    self.assertIn(proposed_window[2], (0, 1))
+                    if proposed_window[2]:
+                        proposed_low = raster.float_from_bits(proposed_window[0])
+                        proposed_high = raster.float_from_bits(proposed_window[1])
+                        self.assertLess(proposed_low, proposed_high)
                 result = actual[index * 12 + 8:index * 12 + 11]
                 if _clamp_nonuniform_subminimum(case, adjusted_width):
                     self.assertTrue(all(math.isnan(raster.float_from_bits(bits)) for bits in result[:2]))
@@ -3925,6 +4073,8 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         for index, case in enumerate(cases):
             low, high = case[-2:]
             result = actual[index * 12 + 8:index * 12 + 11]
+            if high - low > 2 or high <= low:
+                self.assertEqual(result[2], int(high > low), case)
             if result[2]:
                 result_low = raster.float_from_bits(result[0])
                 result_high = raster.float_from_bits(result[1])
@@ -4058,6 +4208,151 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
             vertex, producer, candidate, data, buffer_words=88)
         self.assertEqual(len(actual), 11 * 4 * 4)
         self.assertEqual(proposed, actual)
+
+    def test_send_clamp_physical_porch_and_texture_reads(self):
+        """Check shipped PCE timing-send clamp windows, taps and actual texture output."""
+        selected = {}
+        for case in _all_preset_presentation_cases():
+            if case[0] == "consumer/pce-cv-send.json":
+                selected.setdefault(case[8], case)
+        self.assertEqual(set(selected), {22, 23})
+        profiles = json.loads((raster.ROOT / "presetdata" / "timing-profiles.json").read_text(
+            encoding="utf-8"))["profiles"]
+        modes = [mode for profile in profiles for mode in profile["modes"]]
+        vertex = vulkan_compute.compile_shader(Path("integration") / "timing-texture.vert", [])
+        timing_writer = timing_texture.compile_producer()
+        copy = vulkan_compute.compile_shader(Path("integration") / "presentation-texture-copy.frag", [])
+        source_writer = vulkan_compute.compile_shader(Path("integration") / "send-clamp-source.frag", [])
+        shader = vulkan_compute.compile_shader(
+            Path("integration") / "send-clamp-safety.frag",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
+        raster.require_no_fp64(shader)
+
+        def f32(value):
+            """Round one arithmetic operation to binary32."""
+            return raster.float_from_bits(raster.float_bits(value))
+
+        def run(header, records, size):
+            """Render the timing record and source image into separate sampled textures."""
+            rows = (len(records) + 10) // 11
+            padded = records + [(0, 1, 0, 0)] * (rows * 11 - len(records))
+            words = list(header) + [word for record in padded for word in record]
+            output, device = vulkan_compute.execute_fragments(
+                vertex, source_writer, shader, struct.pack(f"<{len(words)}I", *words),
+                rows=rows, buffer_words=len(words), source_size=size, timing_copy=True)
+            return list(struct.iter_unpack("<4f", output))[:len(records)], device
+
+        windows_checked = taps_checked = 0
+        minimum_margin = math.inf
+        control_header = control_size = None
+        for mode, case in sorted(selected.items()):
+            profile = modes[mode - 1]
+            timing = profile["raster"]
+            nominal = profile["clocks_per_line"]
+            source_width, source_height = case[3]
+            size = tuple(case[12])
+            horizontal_mode = next(entry for entry in timing["horizontal_modes"]
+                                   if entry["width"] == source_width)
+            active_left = (nominal - timing["horizontal_front_porch_cycles"]
+                           - source_width * horizontal_mode["clock_factor"])
+            sync = timing["horizontal_sync_cycles"]
+            porch_end = sync + timing["horizontal_clamp_back_porch_cycles"]
+            safe_end = min(active_left, porch_end)
+            self.assertGreater(safe_end, sync)
+            for frame, field in ((0, 0.0), (1, 0.0), (0, 1.0), (257, 1.0)):
+                timing_words = [mode, raster.float_bits(float(source_height)), frame, raster.float_bits(field)]
+                timing_words.extend([0] * (44 - len(timing_words)))
+                timing_words[16] = raster.float_bits(float(source_width))
+                timing_words[17] = raster.float_bits(case[4])
+                timing_data, device = vulkan_compute.execute_fragments(
+                    vertex, timing_writer, copy, struct.pack("<44I", *timing_words))
+                header = struct.unpack("<44I", timing_data)
+                header_values = struct.unpack("<44f", timing_data)
+                self.assertEqual(header_values[:2], (1015.0, float(mode)))
+                actual_width = header_values[32]
+                expected_width = f32(width.oracle(width.Case(mode, raster.float_bits(32.0), 0, False, 0)))
+                self.assertEqual(actual_width, expected_width)
+                line_count = profile["field_lines"]["progressive"]["even"]
+                self.assertEqual(profile["field_lines"]["progressive"]["odd"], line_count)
+                data_length = math.ceil(Fraction(line_count * nominal) * Fraction.from_float(actual_width)
+                                        / nominal)
+                self.assertEqual(header_values[36], float(data_length))
+                self.assertEqual(header_values[37], float(size[0]))
+                self.assertLessEqual(data_length, size[0] * size[1])
+
+                def source(index):
+                    """Return the independently generated source texel at a packed index."""
+                    x, y = index % size[0], index // size[0]
+                    if y == 0 and x < 11:
+                        return header_values[x * 4:x * 4 + 4]
+                    return (x / 1024.0, x / 1024.0, y / 1024.0, 1.0)
+
+                records = [(line, count, frame, operation)
+                           for line in range(line_count) for count in (1, 16, 32)
+                           for operation in (0, 4, 1, 2)]
+                pixels, other = run(header, records, size)
+                self.assertEqual(device, other)
+                for position in range(0, len(records), 4):
+                    line, count, _, _ = records[position]
+                    taps, windows, output, bypass = pixels[position:position + 4]
+                    label = (mode, frame, field, line, count)
+                    for lane, current in enumerate((line, line - 1 if line else 1)):
+                        first, end = windows[lane * 2:lane * 2 + 2]
+                        start, length = taps[lane * 2:lane * 2 + 2]
+                        self.assertTrue(all(math.isfinite(value) and value.is_integer()
+                                            for value in (first, end, start, length)), label)
+                        first, end, start, length = map(int, (first, end, start, length))
+                        self.assertTrue(0 <= first < end <= data_length, label)
+                        self.assertTrue(first <= start < start + length <= end, label)
+                        self.assertTrue(1 <= length <= count, label)
+                        low, high = ((0, sync) if current < timing["vertical_sync_lines"]
+                                     else (sync, safe_end))
+                        first_clock = Fraction(first * nominal, 1) / Fraction.from_float(actual_width) - current * nominal
+                        last_clock = Fraction((end - 1) * nominal, 1) / Fraction.from_float(actual_width) - current * nominal
+                        self.assertGreaterEqual(first_clock, low, label)
+                        self.assertLess(last_clock, high, label)
+                        minimum_margin = min(minimum_margin, float(first_clock - low), float(high - last_clock))
+                        windows_checked += 1
+                        taps_checked += length
+
+                    input_index = math.ceil(Fraction(line) * Fraction.from_float(actual_width))
+                    self.assertLess(input_index, data_length, label)
+                    original = source(input_index)
+                    self.assertEqual(bypass, original, label)
+                    reference = []
+                    for channel in range(4):
+                        averages = []
+                        for lane in range(2):
+                            start, length = map(int, taps[lane * 2:lane * 2 + 2])
+                            total = 0.0
+                            for index in range(start, start + length):
+                                total = f32(total + source(index)[channel])
+                            averages.append(f32(total * f32(1.0 / length)))
+                        reference.append(f32(f32(averages[0] + averages[1]) * 0.5))
+                    expected = (original[0], f32(original[1] - reference[1]),
+                                f32(original[2] - reference[2]), original[3])
+                    for got, want in zip(output, expected):
+                        self.assertTrue(math.isclose(got, want, rel_tol=3e-6, abs_tol=2e-6),
+                                        (label, output, expected))
+                control_header, control_size = header, size
+
+        self.assertGreater(windows_checked, 10000)
+        self.assertGreater(taps_checked, windows_checked)
+        self.assertIsNotNone(control_header)
+        bad_version = list(control_header)
+        bad_version[0] = raster.float_bits(1014.0)
+        magenta = (1.0, 0.0, 1.0, 1.0)
+        rejected, _ = run(bad_version, [(3, 16, 0, 1)], control_size)
+        self.assertEqual(rejected[0], magenta)
+        too_small, _ = run(control_header, [(3, 16, 0, 3)], control_size)
+        self.assertEqual(too_small[0], magenta)
+        unsafe = list(control_header)
+        unsafe[22] = raster.float_bits(0.0)
+        altered, _ = run(unsafe, [(3, 16, 0, 4)], control_size)
+        altered_start = Fraction(int(altered[0][0]) * nominal, 1) / Fraction.from_float(actual_width) - 3 * nominal
+        self.assertLess(altered_start, sync, "the physical oracle must detect a window entering sync")
+        print(f"\nPCE timing-send clamp: {windows_checked} windows, {taps_checked} selected taps; "
+              f"minimum observed physical margin {minimum_margin:.6f} clocks")
 
     def test_working_clamp_reports_unsupported_raster(self):
         """Unsupported raster geometry is diagnostic while padding remains black."""
