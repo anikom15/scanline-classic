@@ -75,7 +75,7 @@ layout(push_constant) uniform Push
     float COLORIMETRY_W_Y;
     float COLORIMETRY_PRESET;
     float REGION_SELECT_525;
-#ifndef OPTION_STABLE_HDR
+#ifdef ENABLEHDR_PRESENT
     float EnableHDR;
 #endif
 
@@ -114,13 +114,15 @@ layout(push_constant) uniform Push
 #define GAMUT_COMPRESSION OUTPUT_GAMUT_COMPRESSION
 #define VIEWING_ENVIRONMENT OUTPUT_VIEWING_ENVIRONMENT
 #define TONEMAP_TYPE OUTPUT_TONEMAP_TYPE
-#ifdef OPTION_STABLE_HDR
+#ifdef ENABLEHDR_PRESENT
+#define EnableHDR config.EnableHDR
+#elif defined(OPTION_STABLE_HDR)
 #if OPTION_STABLE_HDR != 0 && OPTION_STABLE_HDR != 1
 #error OPTION_STABLE_HDR must be 0 or 1
 #endif
 #define EnableHDR float(OPTION_STABLE_HDR)
 #else
-#define EnableHDR config.EnableHDR
+#define EnableHDR 0.0
 #endif
 
 #ifdef OPTION_DEBUG

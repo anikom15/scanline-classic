@@ -264,6 +264,7 @@ vec4 beam_render(sampler2D source, vec4 source_size, vec4 original_size,
     geometry_uv = 2.0 * geometry_uv - 1.0;
     float bloom = beam_bloom * 0.07;
     float integrated_bloom = 0.0;
+#ifdef ENABLE_MIPMAPPING
     // TODO: Restore textureQueryLevels(source) when RSLC HLSL lowering is fixed.
     // Beam inputs require complete mip chains.
     int n_lod = beam_full_mip_count(textureSize(source, 0));
@@ -277,6 +278,7 @@ vec4 beam_render(sampler2D source, vec4 source_size, vec4 original_size,
         float bloom_scale = bloom * field_drive / pow(2.0, float(n_lod - (i + 1)));
         integrated_bloom += bloom_scale;
     }
+#endif  // ENABLE_MIPMAPPING
     geometry_uv /= 1.0 + integrated_bloom;
     geometry_uv = geometry_uv * 0.5 + 0.5;
 
@@ -288,19 +290,35 @@ vec4 beam_render(sampler2D source, vec4 source_size, vec4 original_size,
     float B = 1.0 - 2.0 * C;
 
     vec3 color;
+#ifdef ENABLE_MIPMAPPING
     float alpha = texture(source, input_uv).a;
+#else
+    float alpha = textureLod(source, input_uv, 0.0).a;
+#endif  // ENABLE_MIPMAPPING
 
 #ifdef OPTION_DEBUG
     if (beam_filter_type < 0.5) {
 #endif  // OPTION_DEBUG
 
+#ifdef ENABLE_MIPMAPPING
     color = sample_bicubic_fast(source, input_uv, source_size.zw, B, C);
+#else
+    color = sample_bicubic_fast_lod0(source, input_uv, source_size.zw, B, C);
+#endif  // ENABLE_MIPMAPPING
 
 #ifdef OPTION_DEBUG
     } else if (beam_filter_type < 1.5) {
+#ifdef ENABLE_MIPMAPPING
         color = sample_bicubic(source, input_uv, source_size.zw, B, C);
+#else
+        color = sample_bicubic_lod0(source, input_uv, source_size.zw, B, C);
+#endif  // ENABLE_MIPMAPPING
     } else {
+#ifdef ENABLE_MIPMAPPING
         color = texture(source, input_uv).rgb;
+#else
+        color = textureLod(source, input_uv, 0.0).rgb;
+#endif  // ENABLE_MIPMAPPING
     }
 #endif  // OPTION_DEBUG
 

@@ -130,11 +130,23 @@ Global options are compile-time toggles, so they affect shader behavior globally
 standard; their defaults can be set with `OPTION_DEFAULT_REGION_525` and
 `OPTION_DEFAULT_REGION_625` in `config/options.cfg`.
 
-For RetroArch versions without the `EnableHDR` shader uniform, uncomment the
-deprecated `OPTION_STABLE_HDR` option and set it to `0` for SDR or `1` for HDR.
-Keep it consistent with RetroArch's HDR setting and reload the preset after
-changing it. Remove the option when using a newer RetroArch so HDR follows
-RetroArch automatically.
+Mipmapping compatibility is enabled by default: leave `ENABLE_MIPMAPPING`
+undefined to disable beam bloom and bezel glow and to sample the mipmapped beam
+source, bezel source, and border artwork at level zero. Uncomment
+`#define ENABLE_MIPMAPPING` in `config/options.cfg` to restore mipmapped bloom,
+glow, and implicit sampling. Enable it for Vulkan or RetroArch versions greater
+than 1.22.2. Level-zero compatibility sampling can reduce minification quality.
+The associated bloom and glow parameters have no visible effect in compatibility
+mode. This option is independent of debug options and is not a recommendation
+to change preset mipmap settings.
+
+For RetroArch versions without the `EnableHDR` shader uniform, leave
+`ENABLEHDR_PRESENT` undefined, uncomment `OPTION_STABLE_HDR`, and set it to
+`0` for SDR or `1` for HDR. Keep it consistent with RetroArch's HDR setting and
+reload the preset after changing it. For RetroArch versions newer than 1.22.2,
+define `ENABLEHDR_PRESENT`; the runtime uniform is then used and
+`OPTION_STABLE_HDR` is ignored. With no config defines, the shader defaults to
+HDR disabled compatibility mode.
 
 Users of wide gamut color displays and HDR displays should review the config file
 and configure options appropriate for their viewing environments.

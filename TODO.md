@@ -4,9 +4,6 @@ This document is not for the discussion of implementation details, nor is it a C
 
 ## D3D compatibility work
 
-  * Stable D3D: bypass operations needing mipmapping
-  * Modify default behavior to bypass EnableHDR (not present in stable)
-  * Implement 'EnableHDR' preprocessor marker in RetroArch Nightly
   * Reduce compilation time of presets: 1st target <30 s, 2nd target <10 s
 
 ## Pseudo64 Migration

@@ -68,18 +68,20 @@ layout(push_constant) uniform Push
     float DEBUG_GLOW;
 #endif  // OPTION_DEBUG
 
-#ifndef OPTION_STABLE_HDR
+#ifdef ENABLEHDR_PRESENT
     float EnableHDR;
 #endif
 } config;
 
-#ifdef OPTION_STABLE_HDR
+#ifdef ENABLEHDR_PRESENT
+#define ENABLE_HDR config.EnableHDR
+#elif defined(OPTION_STABLE_HDR)
 #if OPTION_STABLE_HDR != 0 && OPTION_STABLE_HDR != 1
 #error OPTION_STABLE_HDR must be 0 or 1
 #endif
 #define ENABLE_HDR float(OPTION_STABLE_HDR)
 #else
-#define ENABLE_HDR config.EnableHDR
+#define ENABLE_HDR 0.0
 #endif
 
 #define VIEWPORT_V_POS config.VIEWPORT_V_POS
@@ -633,7 +635,11 @@ void write_output_color(vec3 linear, uint frame)
 void main()
 {
     // Sample the main CRT screen content with smooth edge guard
+#ifdef ENABLE_MIPMAPPING
     vec4 screen = vec4(texture(Source, screen_coord).rgb, 1.0);
+#else
+    vec4 screen = vec4(textureLod(Source, screen_coord, 0.0).rgb, 1.0);
+#endif  // ENABLE_MIPMAPPING
     screen.rgb = screen.rgb;
     screen.a = 1.0; // Ensure opaque screen
 
@@ -662,9 +668,13 @@ void main()
     vec2 border_size = vec2(textureSize(BORDER, 0));
     vec2 uv = floor(vTexCoord * border_size) + 0.5; // Align to pixel centers;
     vec2 tex = uv / border_size;
+#ifdef ENABLE_MIPMAPPING
     vec4 background = texture(BORDER, tex);
+#else
+    vec4 background = textureLod(BORDER, tex, 0.0);
+#endif  // ENABLE_MIPMAPPING
 
-#ifdef OPTION_NOGLOW
+#if defined(OPTION_NOGLOW) || !defined(ENABLE_MIPMAPPING)
 #else
     // PERF: keep this early to hide BORDER texture latency before alpha-key use.
     float radius = EFFECTIVE_GLOW_RADIUS;
@@ -672,7 +682,7 @@ void main()
     float falloff = glow_falloff(radial_dist);
     float base_glow_weight = GLOW_WEIGHT * falloff;
     int diffusion_steps = glow_diffusion_steps();
-#endif  // OPTION_NOGLOW
+#endif  // OPTION_NOGLOW || !ENABLE_MIPMAPPING
 
     // Color key against green to create transparency in bezel when JPEG is used
     // Smooth chroma key: alpha is 0 for pure green, 1 for non-green, smooth in between
@@ -684,10 +694,10 @@ void main()
     // Convert after keying so the BORDER texture read has more time to retire.
     vec3 background_linear = srgb_linear(background.rgb);
 
-#ifdef OPTION_NOGLOW
+#if defined(OPTION_NOGLOW) || !defined(ENABLE_MIPMAPPING)
     glow = vec3(0.0);
     effective_glow_weight = 0.0;
-#else  // OPTION_NOGLOW
+#else  // OPTION_NOGLOW || !ENABLE_MIPMAPPING
     // === GLOW_BYPASS implementation ===
     if (GLOW_BYPASS > 0.5 || background.a < EPS) {
         glow = vec3(0.0);
@@ -712,7 +722,7 @@ void main()
             glow = vec3(0.0);
         }
     }
-#endif  // OPTION_NOGLOW
+#endif  // OPTION_NOGLOW || !ENABLE_MIPMAPPING
 
     // === Blend glow with background ===
     // Apply bezel gain and bias first

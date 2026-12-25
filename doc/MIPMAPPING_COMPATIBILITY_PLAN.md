@@ -1,5 +1,7 @@
 # Mipmapping Compatibility Handoff
 
+**Completed; this handoff is closed**
+
 ## Goal and scope
 
 Work around the verified RetroArch stable D3D mipmapping artifact by default.

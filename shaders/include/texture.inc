@@ -149,6 +149,54 @@ vec3 sample_bicubic(sampler2D source, vec2 uv, vec2 stepxy, float B, float C)
     return col;
 }
 
+// Level-zero variant for compatibility with backends that have mipmapped
+// sampler artifacts. Retains the same tap geometry and bilinear addressing.
+vec3 sample_bicubic_lod0(sampler2D source, vec2 uv, vec2 stepxy, float B, float C)
+{
+    vec2 pos = uv + stepxy / 2.0;
+    vec2 f = fract(pos / stepxy);
+
+    vec4 xtaps = bicubic_weights(f.x, B, C);
+    vec4 ytaps = bicubic_weights(f.y, B, C);
+    xtaps /= (xtaps.r + xtaps.g + xtaps.b + xtaps.a);
+    ytaps /= (ytaps.r + ytaps.g + ytaps.b + ytaps.a);
+
+    vec2 xystart = (-1.5 - f) * stepxy + pos;
+
+    vec4 xpos = vec4(xystart.x,
+        xystart.x + stepxy.x,
+        xystart.x + stepxy.x * 2.0,
+        xystart.x + stepxy.x * 3.0);
+
+    vec3 col = vec3(0.0);
+
+    float y0 = xystart.y;
+    col += (textureLod(source, vec2(xpos.r, y0), 0.0).rgb * xtaps.r +
+        textureLod(source, vec2(xpos.g, y0), 0.0).rgb * xtaps.g +
+        textureLod(source, vec2(xpos.b, y0), 0.0).rgb * xtaps.b +
+        textureLod(source, vec2(xpos.a, y0), 0.0).rgb * xtaps.a) * ytaps.r;
+
+    float y1 = xystart.y + stepxy.y;
+    col += (textureLod(source, vec2(xpos.r, y1), 0.0).rgb * xtaps.r +
+        textureLod(source, vec2(xpos.g, y1), 0.0).rgb * xtaps.g +
+        textureLod(source, vec2(xpos.b, y1), 0.0).rgb * xtaps.b +
+        textureLod(source, vec2(xpos.a, y1), 0.0).rgb * xtaps.a) * ytaps.g;
+
+    float y2 = xystart.y + stepxy.y * 2.0;
+    col += (textureLod(source, vec2(xpos.r, y2), 0.0).rgb * xtaps.r +
+        textureLod(source, vec2(xpos.g, y2), 0.0).rgb * xtaps.g +
+        textureLod(source, vec2(xpos.b, y2), 0.0).rgb * xtaps.b +
+        textureLod(source, vec2(xpos.a, y2), 0.0).rgb * xtaps.a) * ytaps.b;
+
+    float y3 = xystart.y + stepxy.y * 3.0;
+    col += (textureLod(source, vec2(xpos.r, y3), 0.0).rgb * xtaps.r +
+        textureLod(source, vec2(xpos.g, y3), 0.0).rgb * xtaps.g +
+        textureLod(source, vec2(xpos.b, y3), 0.0).rgb * xtaps.b +
+        textureLod(source, vec2(xpos.a, y3), 0.0).rgb * xtaps.a) * ytaps.a;
+
+    return col;
+}
+
 // Fast 4x4 Mitchell-Netravali sampling: merges each adjacent tap pair into one hardware bilinear fetch,
 // reducing 16 point samples to 4 bilinear samples with identical kernel shape.
 // REQUIRES the source sampler to use linear (bilinear) filtering.
@@ -185,6 +233,36 @@ vec3 sample_bicubic_fast(sampler2D source, vec2 uv, vec2 stepxy, float B, float 
         texture(source, vec2(xB, yA)).rgb * (wx23 * wy01) +
         texture(source, vec2(xA, yB)).rgb * (wx01 * wy23) +
         texture(source, vec2(xB, yB)).rgb * (wx23 * wy23);
+}
+
+// Fast 4x4 variant that explicitly uses level zero for compatibility.
+vec3 sample_bicubic_fast_lod0(sampler2D source, vec2 uv, vec2 stepxy, float B, float C)
+{
+    vec2 pos = uv + stepxy / 2.0;
+    vec2 f = fract(pos / stepxy);
+
+    vec4 wx = bicubic_weights(f.x, B, C);
+    vec4 wy = bicubic_weights(f.y, B, C);
+    wx /= (wx.r + wx.g + wx.b + wx.a);
+    wy /= (wy.r + wy.g + wy.b + wy.a);
+
+    vec2 xystart = (-1.5 - f) * stepxy + pos;
+
+    float wx01 = wx.r + wx.g;
+    float wx23 = wx.b + wx.a;
+    float wy01 = wy.r + wy.g;
+    float wy23 = wy.b + wy.a;
+
+    float xA = xystart.x + (wx.g / max(wx01, EPS)) * stepxy.x;
+    float xB = xystart.x + (2.0 + wx.a / max(wx23, EPS)) * stepxy.x;
+    float yA = xystart.y + (wy.g / max(wy01, EPS)) * stepxy.y;
+    float yB = xystart.y + (2.0 + wy.a / max(wy23, EPS)) * stepxy.y;
+
+    return
+        textureLod(source, vec2(xA, yA), 0.0).rgb * (wx01 * wy01) +
+        textureLod(source, vec2(xB, yA), 0.0).rgb * (wx23 * wy01) +
+        textureLod(source, vec2(xA, yB), 0.0).rgb * (wx01 * wy23) +
+        textureLod(source, vec2(xB, yB), 0.0).rgb * (wx23 * wy23);
 }
 
 #endif

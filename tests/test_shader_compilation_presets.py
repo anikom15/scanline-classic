@@ -29,8 +29,8 @@ class ShaderCompilationPresetTests(unittest.TestCase):
         expected = {
             "stable-vulkan": "#define OPTION_STABLE_HDR 0\n#define ENABLE_MIPMAPPING\n",
             "stable-d3d12": "#define OPTION_STABLE_HDR 0\n",
-            "nightly-vulkan": "#define ENABLE_MIPMAPPING\n",
-            "nightly-d3d12": "#define ENABLE_MIPMAPPING\n",
+            "nightly-vulkan": "#define ENABLE_MIPMAPPING\n#define ENABLEHDR_PRESENT\n",
+            "nightly-d3d12": "#define ENABLE_MIPMAPPING\n#define ENABLEHDR_PRESENT\n",
         }
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
