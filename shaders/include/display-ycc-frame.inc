@@ -54,8 +54,10 @@ void display_ycc_frame(
         frame_count, field_odd, InputFrameWidth), 1.0);
     InputPackedWidth = contract_pixel_packed_width(InputDataLength);
     InputTextureFits = contract_pixel_texture_fits(source_size.xy, InputDataLength, InputPackedWidth) &&
-        timing_profile_presentation_fits(mode, original_size.y, frame_count,
-            field_odd, OutputFrameWidth, BaseFrameWidthOut, OutputFrameHeight, output_size.xy) ? 1.0 : 0.0;
+        timing_profile_presentation_fits_maximum(OutputFrameWidth, BaseFrameWidthOut,
+            OutputFrameHeight, output_size.xy,
+            raster_max_line_clocks(OutputFrameHeight, BaseFrameWidthOut, vRasterPattern, vRasterExceptions))
+        ? 1.0 : 0.0;
     OutputDataLength = max(contract_profile_storage_length(mode, original_size.y,
         frame_count, field_odd, OutputFrameWidth), 1.0);
     float Delta = fs_original > 0.0 ? 0.5 : uintBitsToFloat(0x7fc00000u);

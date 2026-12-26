@@ -189,8 +189,9 @@ A successful dry run exits with code 0; configuration and selection errors
 return code 3.
 
 Add `--timings` to write a `.timings.json` sidecar for each case. It records
-monotonic observation times for shader-start, RSLC-complete, direct-HLSL, and
-audio-start log markers, plus the outcome and any natural process exit code.
+monotonic observation times for shader-start, RSLC-complete, direct-HLSL,
+display-server-found, and audio-start log markers, plus the outcome and any
+natural process exit code.
 Times are measured from immediately after process launch and observed by polling
 the log; buffering and multiple markers in one poll limit their precision.
 Markers found only in the final log read are assigned the stopping time. Intervals

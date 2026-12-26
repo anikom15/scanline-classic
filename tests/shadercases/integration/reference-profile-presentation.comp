@@ -2,6 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 #include "timing-profile-data.inc"
 #include "timing-profiles.inc"
+#include "raster-mapping.inc"
 #include "timing-presentation.inc"
 #include "contract.inc"
 
@@ -26,8 +27,11 @@ void main()
     results.words[base + 7u] = floatBitsToUint(width);
     float base_width = contract_frame_width(mode);
     float field_height = timing_profile_v_freq(mode, height, frame_count, field_odd, 59.94);
-    bool fits = timing_profile_presentation_fits(
-        mode, height, frame_count, field_odd, width, base_width, field_height,
-        vec2(texture_width, texture_height));
+    vec4 pattern;
+    ivec2 exception_span;
+    timing_profile_raster_descriptor(mode, height, frame_count, field_odd, pattern, exception_span);
+    float maximum = raster_max_line_clocks(field_height, base_width, pattern, exception_span);
+    bool fits = timing_profile_presentation_fits_maximum(
+        width, base_width, field_height, vec2(texture_width, texture_height), maximum);
     results.words[base + 8u] = fits ? 1u : 0u;
 }

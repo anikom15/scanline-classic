@@ -43,26 +43,7 @@ float display_ybr_output_length(
 
 float display_ybr_max_line_clocks(float height, float base_width, vec4 pattern, ivec2 exceptions)
 {
-    if (exceptions.x == -1)
-        return base_width;
-    // At most one line is exceptional; count the remaining odd/even lines.
-    float lines = ceil(height);
-    float odd_count = ceil(lines * 0.5);
-    float even_count = floor(lines * 0.5);
-    float exception_width = 0.0;
-    if (exceptions.y == 1) {
-        ivec2 exception = TIMING_RASTER_EXCEPTIONS[exceptions.x];
-        if (exception.x >= 1 && float(exception.x) <= lines) {
-            bool odd = (exception.x % 2) != 0;
-            exception_width = (odd ? pattern.x : pattern.y) + float(exception.y);
-            if (odd)
-                odd_count -= 1.0;
-            else
-                even_count -= 1.0;
-        }
-    }
-    return max(exception_width, max(odd_count > 0.0 ? pattern.x : 0.0,
-        even_count > 0.0 ? pattern.y : 0.0));
+    return raster_max_line_clocks(height, base_width, pattern, exceptions);
 }
 
 // Checks whether the output texture fits each line using binary32 scaling.

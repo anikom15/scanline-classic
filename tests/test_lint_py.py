@@ -36,6 +36,20 @@ class LintPyTests(unittest.TestCase):
 
             self.assertEqual(paths, [root.resolve() / "source.py"])
 
+    def test_iter_python_files_excludes_var_directory(self):
+        """Local benchmark worktrees are excluded from default discovery."""
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "source.py").write_text('"""Source."""\n', encoding="utf-8")
+            var = root / "var"
+            var.mkdir()
+            (var / "benchmark.py").write_text("print 'legacy syntax'\n", encoding="utf-8")
+
+            paths = iter_python_files([root])
+
+            self.assertEqual(paths, [root.resolve() / "source.py"])
+
     def test_lint_python_file_accepts_documented_source(self):
         """Module, class, and function docstrings satisfy the lint."""
 

@@ -31,6 +31,7 @@ AUDIO_SHUTDOWN = re.compile(r"\bis_shutdown\s*=\s*true\b", re.IGNORECASE)
 SHADER_START = re.compile(r'\[Slang\] Compiling shader: "([^"]+)"')
 RSLC_COMPLETE = re.compile(r'\[Slang\] Compiled "([^"]+)" with rslc\.')
 HLSL_START = "[Slang] Using the compiler's HLSL and its tables directly."
+DISPLAY_SERVER_FOUND = re.compile(r'\[Video\] Found display server: "([^"]+)"\.')
 
 
 def file_path(value, base, label):
@@ -163,12 +164,19 @@ def observe_timing(text, line_count, elapsed, observations, final=False):
     for line in lines[line_count:]:
         start = SHADER_START.search(line)
         complete = RSLC_COMPLETE.search(line)
+        display_server = DISPLAY_SERVER_FOUND.search(line)
         if start:
             observations.append({"event": "shader_start", "shader": start.group(1), "seconds": elapsed})
         elif complete:
             observations.append({"event": "rslc_complete", "shader": complete.group(1), "seconds": elapsed})
         elif HLSL_START in line:
             observations.append({"event": "hlsl_start", "seconds": elapsed})
+        elif display_server:
+            observations.append({
+                "event": "display_server_found",
+                "server": display_server.group(1),
+                "seconds": elapsed,
+            })
         elif AUDIO_STARTED.search(line) and not AUDIO_SHUTDOWN.search(line):
             observations.append({"event": "audio_start", "seconds": elapsed})
     return len(lines)

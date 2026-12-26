@@ -386,12 +386,19 @@ class RetroArchHarnessTests(unittest.TestCase):
         text = '[INFO] [Slang] Compiling shader: "first.slang"\n[INFO] [Slang] Compil'
         count = harness.observe_timing(text, 0, 1.0, observations)
         self.assertEqual(observations, [{"event": "shader_start", "shader": "first.slang", "seconds": 1.0}])
-        text += 'ed "first.slang" with rslc.\n[INFO] [Slang] Using the compiler\'s HLSL and its tables directly.\n'
+        text += (
+            'ed "first.slang" with rslc.\n'
+            "[INFO] [Slang] Using the compiler's HLSL and its tables directly.\n"
+            '[INFO] [Video] Found display server: "win32".\n'
+            '[DEBUG] [Audio] Started audio driver "xaudio" (is_shutdown=false)\n'
+        )
         count = harness.observe_timing(text, count, 2.0, observations)
-        self.assertEqual(count, 3)
+        self.assertEqual(count, 5)
         self.assertEqual(observations[1:], [
             {"event": "rslc_complete", "shader": "first.slang", "seconds": 2.0},
             {"event": "hlsl_start", "seconds": 2.0},
+            {"event": "display_server_found", "server": "win32", "seconds": 2.0},
+            {"event": "audio_start", "seconds": 2.0},
         ])
 
     def test_timing_records_natural_exit(self):

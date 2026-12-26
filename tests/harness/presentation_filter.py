@@ -95,9 +95,10 @@ def compile_filter(ycc, candidate, presentation_include, fixed_delta=False, refe
         frame = _replace_once(frame, marker, setup + marker)
         frame = _replace_pattern_once(
             frame,
-            r"timing_profile_presentation_fits\(\s*mode,\s*original_size\.y,\s*frame_count,"
-            r"\s*field_odd,\s*OutputFrameWidth,\s*BaseFrameWidth(?:Out)?,"
-            r"\s*OutputFrameHeight,\s*output_size\.xy\s*\)",
+            r"timing_profile_presentation_fits_maximum\(\s*OutputFrameWidth,"
+            r"\s*BaseFrameWidth(?:Out)?,\s*OutputFrameHeight,\s*output_size\.xy,"
+            r"\s*raster_max_line_clocks\(\s*OutputFrameHeight,\s*BaseFrameWidth(?:Out)?,"
+            r"\s*vRasterPattern,\s*vRasterExceptions\s*\)\s*\)",
             _read_shadercase("presentation-filter-candidate-fit.inc").strip())
     digest = hashlib.sha256(frame.encode("utf-8")).hexdigest()
     directory = vulkan_compute.CACHE / ("presentation-frame-" + digest)

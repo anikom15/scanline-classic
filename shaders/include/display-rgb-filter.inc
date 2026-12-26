@@ -82,8 +82,10 @@ void display_rgb_frame(int mode, vec4 original_size, vec4 source_size, vec4 outp
         frame_count, field_odd, InputFrameWidth), 1.0);
     InputPackedWidth = contract_pixel_packed_width(InputDataLength);
     InputTextureFits = contract_pixel_texture_fits(source_size.xy, InputDataLength, InputPackedWidth) &&
-        timing_profile_presentation_fits(mode, original_size.y, frame_count,
-            field_odd, OutputFrameWidth, BaseFrameWidth, OutputFrameHeight, output_size.xy) ? 1.0 : 0.0;
+        timing_profile_presentation_fits_maximum(OutputFrameWidth, BaseFrameWidth,
+            OutputFrameHeight, output_size.xy,
+            raster_max_line_clocks(OutputFrameHeight, BaseFrameWidth, vRasterPattern, vRasterExceptions))
+        ? 1.0 : 0.0;
     OutputDataLength = max(contract_profile_storage_length(mode, original_size.y,
         frame_count, field_odd, OutputFrameWidth), 1.0);
 

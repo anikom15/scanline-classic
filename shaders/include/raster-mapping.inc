@@ -40,6 +40,36 @@ float raster_clock_start(float line, vec4 pattern, ivec2 exception_span)
     return clocks;
 }
 
+// Returns the largest line clock count within the requested height.
+float raster_max_line_clocks(float height, float base_width, vec4 pattern, ivec2 exception_span)
+{
+    if (!(height > 0.0) || !(base_width > 0.0) || exception_span.y < 0)
+        return uintBitsToFloat(0x7fc00000u);
+    if (exception_span.x == -1)
+        return exception_span.y == 0 ? base_width : uintBitsToFloat(0x7fc00000u);
+    if (exception_span.x < 0)
+        return uintBitsToFloat(0x7fc00000u);
+
+    float lines = ceil(height);
+    float odd_count = ceil(lines * 0.5);
+    float even_count = floor(lines * 0.5);
+    float exception_clocks = 0.0;
+    for (int i = 0; i < exception_span.y; ++i) {
+        ivec2 exception = TIMING_RASTER_EXCEPTIONS[exception_span.x + i];
+        if (exception.x >= 1 && float(exception.x) <= lines) {
+            bool odd = (exception.x % 2) != 0;
+            float clocks = (odd ? pattern.x : pattern.y) + float(exception.y);
+            exception_clocks = max(exception_clocks, clocks);
+            if (odd)
+                odd_count -= 1.0;
+            else
+                even_count -= 1.0;
+        }
+    }
+    return max(exception_clocks, max(odd_count > 0.0 ? pattern.x : 0.0,
+        even_count > 0.0 ? pattern.y : 0.0));
+}
+
 // Checks the bounded binary32 uniform-raster domain.
 //
 // Parameters:

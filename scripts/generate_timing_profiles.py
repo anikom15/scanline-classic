@@ -546,28 +546,71 @@ def generate_source_parts(data, include_reference=False):
               '        pattern = vec4(1.0, 1.0, 1.0, 0.0);',
               '        exception_span = ivec2(-1, 0);',
               '        return;', '    }']
-    for index, mode in enumerate(modes, 1):
+
+    def descriptor_output(mode, scan, parity):
+        """Return the generated raster pattern and exception span for one case."""
         pair = mode.get('line_clocks')
-        odd = pair['odd'] if pair else mode['clocks_per_line']
-        even = pair['even'] if pair else mode['clocks_per_line']
+        odd_clocks = pair['odd'] if pair else mode['clocks_per_line']
+        even_clocks = pair['even'] if pair else mode['clocks_per_line']
+        changes = tuple(
+            (entry['line'], entry['clocks'] -
+             (pair['odd' if entry['line'] % 2 else 'even'] if pair else mode['clocks_per_line']))
+            for entry in mode.get('line_overrides', [])
+            if entry['scan'] == scan and entry['field'] == parity
+        )
+        offset = exception_sets[changes] if changes else 0
+        count = _glsl(mode['field_lines'][scan][parity])
+        pattern = f'vec4({_glsl(odd_clocks)}, {_glsl(even_clocks)}, ' \
+            f'{_glsl(mode["clocks_per_line"])}, {count})'
+        return pattern, f'ivec2({offset}, {len(changes)})'
+
+    def append_descriptor_return(output, indent):
+        """Append assignments and a return for one descriptor result."""
+        lines.extend([
+            f'{indent}pattern = {output[0]};',
+            f'{indent}exception_span = {output[1]};',
+            f'{indent}return;',
+        ])
+
+    def append_descriptor_pair(outputs, indent):
+        """Emit only parity dispatch required by a scan's distinct outputs."""
+        odd_output, even_output = outputs
+        if odd_output == even_output:
+            append_descriptor_return(odd_output, indent)
+            return
+        lines.append(f'{indent}if (odd_field) {{')
+        append_descriptor_return(odd_output, indent + '    ')
+        lines.append(f'{indent}}}')
+        append_descriptor_return(even_output, indent)
+
+    for index, mode in enumerate(modes, 1):
         threshold = _glsl(mode['raster']['interlace_height_threshold'])
         first = 1 if mode['first_field'] == 'odd' else 0
-        lines += [f'    if (mode == {index}) {{',
-                  f'        bool odd_field = ((frame_count % 2u + {first}u + (field_odd > 0.5 ? 1u : 0u)) % 2u) != 0u;']
-        for scan, parity in scans:
-            changes = tuple(
-                (entry['line'], entry['clocks'] -
-                 (pair['odd' if entry['line'] % 2 else 'even'] if pair else mode['clocks_per_line']))
-                for entry in mode.get('line_overrides', [])
-                if entry['scan'] == scan and entry['field'] == parity
+        outputs = {
+            scan: (
+                descriptor_output(mode, scan, 'odd'),
+                descriptor_output(mode, scan, 'even'),
             )
-            condition = f"height {'>' if scan == 'interlaced' else '<='} {threshold} && {'odd_field' if parity == 'odd' else '!odd_field'}"
-            count = _glsl(mode['field_lines'][scan][parity])
-            offset = exception_sets[changes] if changes else 0
-            lines += [f'        if ({condition}) {{',
-                      f'            pattern = vec4({_glsl(odd)}, {_glsl(even)}, {_glsl(mode["clocks_per_line"])}, {count});',
-                      f'            exception_span = ivec2({offset}, {len(changes)});',
-                      '            return;', '        }']
+            for scan in ('interlaced', 'progressive')
+        }
+        needs_parity = any(odd_output != even_output for odd_output, even_output in outputs.values())
+        lines.append(f'    if (mode == {index}) {{')
+        if needs_parity:
+            lines.append(
+                f'        bool odd_field = ((frame_count % 2u + {first}u '
+                '+ (field_odd > 0.5 ? 1u : 0u)) % 2u) != 0u;'
+            )
+        if outputs['interlaced'] == outputs['progressive']:
+            lines.append(f'        if (height > {threshold} || height <= {threshold}) {{')
+            append_descriptor_pair(outputs['interlaced'], '            ')
+            lines.append('        }')
+        else:
+            lines.append(f'        if (height > {threshold}) {{')
+            append_descriptor_pair(outputs['interlaced'], '            ')
+            lines.append('        }')
+            lines.append(f'        if (height <= {threshold}) {{')
+            append_descriptor_pair(outputs['progressive'], '            ')
+            lines.append('        }')
         lines += ['    }']
     lines += ['    pattern = vec4(uintBitsToFloat(0x7fc00000u));',
               '    exception_span = ivec2(-2, 0);',
@@ -664,19 +707,28 @@ def generate_source_parts(data, include_reference=False):
     lines += ['    return uintBitsToFloat(0x7fc00000u);', '}', '']
     lines += ['float timing_profile_active_left(int mode, float line_width, float source_width,',
               '    float clock_factor, float legacy)', '{', '    if (mode == 0)', '        return legacy;']
+    front_porch_modes = []
     for index, mode in enumerate(modes, 1):
         raster = mode['raster']
-        lines += [f'    if (mode == {index})']
         if 'horizontal_front_porch_cycles' in raster:
-            reference_width = _glsl(mode['line_clocks']['odd']) if 'line_clocks' in mode else 'line_width'
-            lines += [f"        return {reference_width} - {_glsl(raster['horizontal_front_porch_cycles'])}",
-                      '            - (timing_profile_nominal_width(mode, source_width, source_width)',
-                      '               + (source_width > timing_profile_nominal_width(mode, source_width, source_width)',
-                      '                  ? 0.0',
-                      '                  : (source_width - timing_profile_nominal_width(mode, source_width, source_width)) * 0.5)',
-                      '              ) * clock_factor;']
+            front_porch_modes.append((index, mode))
         else:
-            lines += ['        return legacy;']
+            lines += [f'    if (mode == {index})', '        return legacy;']
+    lines += [
+        '    float nominal_width = timing_profile_nominal_width(mode, source_width, source_width);',
+        '    float active_width = nominal_width',
+        '        + (source_width > nominal_width',
+        '           ? 0.0',
+        '           : (source_width - nominal_width) * 0.5);',
+    ]
+    for index, mode in front_porch_modes:
+        raster = mode['raster']
+        reference_width = _glsl(mode['line_clocks']['odd']) if 'line_clocks' in mode else 'line_width'
+        lines += [
+            f'    if (mode == {index})',
+            f"        return {reference_width} - {_glsl(raster['horizontal_front_porch_cycles'])}",
+            '            - active_width * clock_factor;',
+        ]
     lines += ['    return uintBitsToFloat(0x7fc00000u);', '}', '']
     lines += ['float timing_profile_v_mode(int mode, float height, float legacy)', '{',
               '    if (mode == 0)', '        return legacy;']
@@ -764,6 +816,24 @@ def generate_source_parts(data, include_reference=False):
               '            return vec2(uintBitsToFloat(0x7fc00000u));',
               '        return vec2(start, end - start);', '    }',
               '    return vec2(uintBitsToFloat(0x7fc00000u));', '}', '']
+    # RGB and YCC setup already resolves the selected scan, parity, line pattern,
+    # and exceptions. Their callers pass the maximum row clock count, avoiding
+    # profile dispatch and line-range logic in D3D entry points; the general
+    # helper below retains its per-line fallback for other callers.
+    lines += [
+        '// Uses a caller-computed maximum row; the general helper retains its line-scan fallback.',
+        'bool timing_profile_presentation_fits_maximum(float width, float base_width,',
+        '    float field_height, vec2 texture_size, float maximum)', '{',
+        '    if (!(width > 0.0) || !(base_width > 0.0) || !(field_height > 0.0)',
+        '        || !(texture_size.y >= ceil(field_height)))',
+        '        return false;',
+        '    float lines = ceil(field_height);',
+        '    if (!(maximum > 0.0) || !(lines * maximum <= 16777216.0))',
+        '        return false;',
+        '    float fit;',
+        '    return fp32x_ceil_scaled(maximum, width, base_width, fit) && fit <= texture_size.x;',
+        '}', '',
+    ]
     lines += ['bool timing_profile_presentation_fits(int mode, float height, uint frame_count, float field_odd,',
               '    float width, float base_width, float field_height, vec2 texture_size)', '{',
               '    if (!(width > 0.0) || !(base_width > 0.0) || !(field_height > 0.0) || !(texture_size.y >= ceil(field_height)))',
@@ -874,39 +944,63 @@ def generate_source_parts(data, include_reference=False):
               '//   and fixed 32/16 MHz lengths; invalid modes or heights return NaNs',
               'vec4 timing_profile_storage_geometry(int mode, float height, uint frame_count,',
               '    float field_odd)', '{']
+
+    def storage_geometry_output(mode_index, mode, scan, parity):
+        """Return one exact storage-geometry tuple from the timing catalog."""
+        clocks = _storage_clock_sum(mode, scan, parity)
+        nominal = mode['clocks_per_line']
+        if not (0 < clocks < 2**24 and clocks == int(clocks)
+                and 0 < nominal < 2**24 and nominal == int(nominal)):
+            raise ValueError(f'Unsupported storage geometry in mode {mode_index}: {scan} {parity}')
+        twice_lines = Fraction(int(clocks) * 2, int(nominal))
+        half_lines = twice_lines.numerator if twice_lines.denominator == 1 else 0
+        lengths = [
+            math.ceil((clocks * _sd_sample_width(
+                nominal, profile_pixel_clock(mode), rate)) / nominal)
+            for rate in (32000000, 16000000)
+        ]
+        if any(not 0 < length < 2**24 for length in lengths):
+            raise ValueError(f'Unsupported fixed storage length in mode {mode_index}: {scan} {parity}')
+        return ', '.join(_glsl(value) for value in (clocks, half_lines, *lengths))
+
+    def append_storage_return(outputs, indent):
+        """Emit only parity dispatch required by distinct storage tuples."""
+        odd_output, even_output = outputs
+        if odd_output == even_output:
+            lines.append(f'{indent}return vec4({odd_output});')
+            return
+        lines.append(f'{indent}if (odd) return vec4({odd_output});')
+        lines.append(f'{indent}return vec4({even_output});')
+
     for index, mode in enumerate(modes, 1):
         threshold = _glsl(mode['raster']['interlace_height_threshold'])
         first = 1 if mode['first_field'] == 'odd' else 0
-        nominal = mode['clocks_per_line']
-        lines += [
-            f'    if (mode == {index}) {{',
-            f'        bool odd = ((frame_count % 2u + {first}u + (field_odd > 0.5 ? 1u : 0u)) % 2u) != 0u;',
-        ]
-        for scan, height_condition in (
-            ('interlaced', f'height > {threshold}'),
-            ('progressive', f'height <= {threshold}'),
-        ):
-            for parity in ('odd', 'even'):
-                clocks = _storage_clock_sum(mode, scan, parity)
-                if not (0 < clocks < 2**24 and clocks == int(clocks)
-                        and 0 < nominal < 2**24 and nominal == int(nominal)):
-                    raise ValueError(f'Unsupported storage geometry in mode {index}: {scan} {parity}')
-                twice_lines = Fraction(int(clocks) * 2, int(nominal))
-                half_lines = twice_lines.numerator if twice_lines.denominator == 1 else 0
-                lengths = [
-                    math.ceil((clocks * _sd_sample_width(
-                        nominal, profile_pixel_clock(mode), rate)) / nominal)
-                    for rate in (32000000, 16000000)
-                ]
-                if any(not 0 < length < 2**24 for length in lengths):
-                    raise ValueError(f'Unsupported fixed storage length in mode {index}: {scan} {parity}')
-                parity_condition = 'odd' if parity == 'odd' else '!odd'
-                values = ', '.join(_glsl(value) for value in (clocks, half_lines, *lengths))
-                lines += [
-                    f'        if ({height_condition} && {parity_condition})',
-                    f'            return vec4({values});',
-                ]
-        lines += ['    }']
+        outputs = {
+            scan: (
+                storage_geometry_output(index, mode, scan, 'odd'),
+                storage_geometry_output(index, mode, scan, 'even'),
+            )
+            for scan in ('interlaced', 'progressive')
+        }
+        needs_parity = any(odd_output != even_output for odd_output, even_output in outputs.values())
+        lines.append(f'    if (mode == {index}) {{')
+        if needs_parity:
+            lines.append(
+                f'        bool odd = ((frame_count % 2u + {first}u '
+                '+ (field_odd > 0.5 ? 1u : 0u)) % 2u) != 0u;'
+            )
+        if outputs['interlaced'] == outputs['progressive']:
+            lines.append(f'        if (height > {threshold} || height <= {threshold}) {{')
+            append_storage_return(outputs['interlaced'], '            ')
+            lines.append('        }')
+        else:
+            lines.append(f'        if (height > {threshold}) {{')
+            append_storage_return(outputs['interlaced'], '            ')
+            lines.append('        }')
+            lines.append(f'        if (height <= {threshold}) {{')
+            append_storage_return(outputs['progressive'], '            ')
+            lines.append('        }')
+        lines.append('    }')
     lines += ['    return vec4(uintBitsToFloat(0x7fc00000u));', '}', '',
               '// Returns carrier ticks as two integer limbs; false means mode is invalid.',
               'bool timing_profile_subcarrier_ticks_parts(int mode, out uvec2 ticks)', '{']
@@ -957,6 +1051,7 @@ def generate_source_parts(data, include_reference=False):
               '    uint subframes)', '{',
               '    if (subframes < 1u || subframes > 16u) return 0x7fc00000u;']
     field_rate_rows = []
+    field_rate_offsets = {}
     field_rate_branches = []
     for index, mode in enumerate(modes, 1):
         pixel_clock = float(profile_pixel_clock(mode))
@@ -970,10 +1065,15 @@ def generate_source_parts(data, include_reference=False):
         field_rate_branches.append(f'    if (mode == {index}) {{')
         for field_clock in clocks:
             rate = float(Fraction.from_float(pixel_clock) / field_clock)
-            offset = len(field_rate_rows)
-            for subframes in range(1, 17):
-                bits = struct.unpack('<I', struct.pack('<f', rate * subframes))[0]
-                field_rate_rows.append(f'0x{bits:08x}u')
+            row = tuple(
+                f'0x{struct.unpack("<I", struct.pack("<f", rate * subframes))[0]:08x}u'
+                for subframes in range(1, 17)
+            )
+            offset = field_rate_offsets.get(row)
+            if offset is None:
+                offset = len(field_rate_rows)
+                field_rate_offsets[row] = offset
+                field_rate_rows.extend(row)
             field_rate_branches.append(
                 f'        if (field_clocks == {field_clock}u)'
                 f' return timing_profile_field_rate_values[{offset}u + subframes - 1u];'

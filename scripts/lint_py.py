@@ -41,6 +41,7 @@ DEFAULT_EXCLUDED_DIRS = {
     "node_modules",
     "out",
     "out-trim",
+    "var",
     "venv",
 }
 
