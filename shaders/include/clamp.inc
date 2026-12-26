@@ -52,8 +52,9 @@ ClampState clamp_state(int mode, vec2 original_size, vec2 source_size, vec2 outp
     state.vertical_sync = timing_profile_vertical_sync_lines(mode, ceil(height * 0.07));
     state.horizontal_sync = timing_profile_horizontal_sync_cycles(mode, state.base_width * 0.07);
     state.horizontal_porch_end = timing_profile_horizontal_clamp_porch_end(mode, state.base_width);
-    state.maximum_porch_clocks = contract_fs_original(mode) * 6.0e-6;
-    state.guard_clocks = working_fs > 0.0 ? contract_fs_original(mode) * 0.1e-6 : 8.0;
+    float fs_original = contract_fs_original(mode);
+    state.maximum_porch_clocks = fs_original * 6.0e-6;
+    state.guard_clocks = working_fs > 0.0 ? fs_original * 0.1e-6 : 8.0;
     state.texture_fits = contract_pixel_texture_fits(source_size, state.data_length, state.packed_width)
         && contract_pixel_texture_fits(output_size, state.data_length, state.packed_width) ? 1.0 : 0.0;
     state.valid = state.texture_fits > 0.5 && width > 0.0

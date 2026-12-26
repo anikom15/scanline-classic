@@ -93,7 +93,8 @@ layout(location = 1) flat out FrameVState vFrameState;
 FrameVState compute_framev_state(int timingProfileMode)
 {
     float frame_height = contract_frame_height(timingProfileMode, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD);
-    float full_frame_height = contract_full_frame_height(timingProfileMode, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD);
+    float full_frame_height = contract_full_frame_height_for_field(
+        timingProfileMode, config.OriginalSize.y, frame_height);
     float interlaced = contract_is_interlaced(timingProfileMode, config.OriginalSize.y);
     float field = timingProfileMode == 0 ? contract_field(config.FrameCount)
         : contract_field_parity(timingProfileMode, config.FrameCount, config.FIELD_ODD);

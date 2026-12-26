@@ -93,7 +93,7 @@ void display_rgb_frame(int mode, vec4 original_size, vec4 source_size, vec4 outp
     LineCarryClocksOut = LineCarryClocks;
     ClockFactorOut = ClockFactor;
 
-    float Delta = !vga && contract_fs_original(mode) > 0.0 ? 0.5
+    float Delta = !vga && fs_original > 0.0 ? 0.5
         : display_rgb_delta(OutputFrameWidth, InputFrameWidth);
     kfilt.Delta = Delta;
 

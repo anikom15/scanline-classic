@@ -34,7 +34,8 @@ void beam_frame(int mode, vec4 original_size, vec4 source_size, uint frame_count
     OriginalFrameWidth = mode < 0 ? uintBitsToFloat(0x7fc00000u) : 1.0;
     float FrameWidth = contract_output_frame_width_f32(mode, working_fs, output_fs);
     OriginalFrameHeight = contract_frame_height(mode, original_size.y, frame_count, field_odd);
-    OriginalFullFrameHeight = contract_full_frame_height(mode, original_size.y, frame_count, field_odd);
+    OriginalFullFrameHeight = contract_full_frame_height_for_field(
+        mode, original_size.y, OriginalFrameHeight);
     IsInterlaced = contract_is_interlaced(mode, original_size.y);
     if (IsInterlaced > 0.5)
         OriginalFrameHeight = OriginalFullFrameHeight * 0.5;

@@ -64,7 +64,8 @@ FrameHState frameh_legacy_state(int mode, vec2 original_size,
     state.factor = timing_profile_clock_factor(mode, original_size.x);
     state.width = state.clocks;
     state.height = contract_frame_height(mode, original_size.y, frame_count, field_odd);
-    state.full_height = contract_full_frame_height(mode, original_size.y, frame_count, field_odd);
+    state.full_height = contract_full_frame_height_for_field(
+        mode, original_size.y, state.height);
     state.interlaced = contract_is_interlaced(mode, original_size.y);
     state.field = contract_field_parity(mode, frame_count, field_odd);
     state.data_length = contract_profile_storage_length(mode, original_size.y, frame_count,
@@ -76,14 +77,15 @@ FrameHState frameh_legacy_state(int mode, vec2 original_size,
     float active_height = state.interlaced > 0.5
         ? max(floor((original_size.y - parity + 1.0) * 0.5), 0.0) : original_size.y;
     float factor = float(max(int(floor(state.factor + 0.5)), 1));
+    float centered_overscan = timing_profile_centered_overscan(mode, 0.0);
     float left = timing_profile_left_blank_cycles(mode, (state.width - original_size.x * factor) * 0.5);
     float top = timing_profile_top_blank_lines(mode, floor((ceil(state.height) - active_height) * 0.5));
     top = timing_profile_active_top(mode, active_height, top);
-    if (timing_profile_centered_overscan(mode, 0.0) > 0.5)
+    if (centered_overscan > 0.5)
         left = timing_profile_active_left(mode, state.width, original_size.x, factor, left);
     state.placement = vec4(left, top, active_height, timing_profile_active_left_tracks_line(mode, 0.0));
 
-    if (mode > 0 && timing_profile_centered_overscan(mode, 0.0) < 0.5) {
+    if (mode > 0 && centered_overscan < 0.5) {
         float height = state.interlaced > 0.5
             ? floor((original_size.y - state.field + 1.0) * 0.5) : original_size.y;
         if (timing_profile_left_blank_cycles(mode, 0.0) + original_size.x * state.factor > state.width

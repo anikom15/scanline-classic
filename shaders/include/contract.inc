@@ -169,11 +169,17 @@ float contract_fs_original(int mode)
     return timing_profile_pixel_clock_hz(mode);
 }
 
+// Returns the full frame height from a previously computed field height.
+float contract_full_frame_height_for_field(int mode, float source_height, float field_height)
+{
+    return timing_profile_full_frame_height(mode, source_height, field_height);
+}
+
 // Returns the full frame height, including both fields when interlaced.
 float contract_full_frame_height(int mode, float source_height, uint frame_count, float field_odd)
 {
-    float height = timing_profile_v_freq(mode, source_height, frame_count, field_odd, 59.94);
-    return timing_profile_full_frame_height(mode, source_height, height);
+    float field_height = contract_frame_height(mode, source_height, frame_count, field_odd);
+    return contract_full_frame_height_for_field(mode, source_height, field_height);
 }
 
 // Returns the horizontal line frequency in Hz.
