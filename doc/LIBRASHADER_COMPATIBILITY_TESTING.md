@@ -5,9 +5,13 @@ The compilation harness supports `--backend retroarch` (the default),
 timing-profile size/mode pair for each selected preset and driver.
 
 The check renders against a fixed test image and passes only when the CLI exits
-successfully and writes a PNG output. It is a compilation/render smoke test,
-not a visual comparison. Logs, rendered images, and optional timing sidecars
-are retained under `var/librashader-test-runs/`.
+successfully, writes a readable PNG, and its center spot has mean luminance
+greater than 1% of the PNG color range. The spot is the central 10% of the
+image width and height, measured as Rec. 709 luma in sRGB with alpha ignored.
+This catches a dark viewport even when the bezel is visible; it is not a
+pixel-by-pixel visual comparison and can reject intentionally dark output.
+The measured luminance is saved in the case log. Logs, rendered images, and
+optional timing sidecars are retained under `var/librashader-test-runs/`.
 The harness requests a 1920x1080 (16:9) output viewport independently of the
 input fixture's size. Native Vulkan output sizing remains unverified because
 its CLI path has a known allocation failure and uses input dimensions in parts
@@ -43,13 +47,16 @@ installation path is not embedded in the script.
 
 ## Environment setup
 
-1. Initialize the pinned submodule if needed:
+1. Install ImageMagick and make its `magick` command available on `PATH`.
+   It is required to read output PNGs and measure center spot luminance.
+
+2. Initialize the pinned submodule if needed:
 
    ```powershell
    git submodule update --init external/librashader
    ```
 
-2. Install the stable GNU Windows toolchain. Rust 1.88 or newer is required;
+3. Install the stable GNU Windows toolchain. Rust 1.88 or newer is required;
    the tested environment used Rust/Cargo 1.101.0:
 
    ```powershell
@@ -58,7 +65,7 @@ installation path is not embedded in the script.
    rustup show active-toolchain
    ```
 
-3. Use MSYS2 CLANG64 Clang/LLD and libc++. The tested setup installed the
+4. Use MSYS2 CLANG64 Clang/LLD and libc++. The tested setup installed the
    compiler package with:
 
    ```bash
@@ -70,7 +77,7 @@ installation path is not embedded in the script.
    libc++ or enable the WGPU runtime. This is the tested Windows toolchain;
    other toolchains have not been verified.
 
-4. In a PowerShell session, configure the linker and C++ runtime. Adjust the
+5. In a PowerShell session, configure the linker and C++ runtime. Adjust the
    GCC version directory if MSYS2 has a different version installed, and
    adjust the MSYS2 root if it is not `C:\msys64`:
 
@@ -83,7 +90,7 @@ installation path is not embedded in the script.
    $env:RUSTFLAGS = "-C link-arg=-LC:\msys64\mingw64\lib\gcc\x86_64-w64-mingw32\16.2.0"
    ```
 
-5. Build the pinned CLI without WGPU:
+6. Build the pinned CLI without WGPU:
 
    ```powershell
    cargo build --locked --release --no-default-features --features "vulkan,d3d12,librashader/reflect-naga" --manifest-path external/librashader/Cargo.toml -p librashader-cli
@@ -110,7 +117,7 @@ installation path is not embedded in the script.
    cargo build --locked --release --no-default-features --features "vulkan,d3d12,librashader/reflect-naga" --manifest-path external/librashader/Cargo.toml -p librashader-cli
    ```
 
-6. Before running the harness, make the toolchain DLLs available to child
+7. Before running the harness, make the toolchain DLLs available to child
    processes:
 
    ```powershell
@@ -141,6 +148,33 @@ python tests/harness/compile-retroarch.py --backend librashader --system md --pr
 python tests/harness/compile-retroarch.py --backend librashader --system md --preset consumer/md-rgb.slangp --driver d3d12
 ```
 
+For troubleshooting, add `--intermediates` to render the full chain and then
+each progressively shorter prefix, keeping all earlier passes enabled:
+
+```powershell
+python tests/harness/compile-retroarch.py --backend librashader --system neogeo --preset arcade/neogeo.slangp --driver d3d12 --intermediates
+```
+
+Each timing case gets its own directory in the run directory, containing PNGs
+and logs named by zero-based pass index and shader name, such as
+`020-bezel.png`, `019-color.png`, and `001-frameh.png`. Indices distinguish
+repeated shaders. `--dry-run` lists the stages without rendering. The full
+render uses the original preset; shorter prefixes use retained copies beside
+the outputs, with shader and texture paths resolved against the original preset.
+The harness calculates each intermediate's dimensions from the actual input
+PNG and the preset's source, original, absolute, and viewport scale settings.
+Earlier framebuffer dimensions in each prefix are fixed to the sizes they
+would have at the normal 1920x1080 viewport. The full chain remains 1920x1080.
+
+These are diagnostic renders, not raw framebuffer captures: the last pass
+renders into a PNG-compatible output rather than necessarily its original
+format, and changing the render viewport can affect viewport-dependent shader
+uniforms. Data-encoding passes may not resemble a picture. The full chain keeps the 1% spot-check verdict;
+shorter prefixes record luminance but are not failed for darkness. Render or
+image-reading errors still fail their individual stages. This mode currently
+requires flat built presets, not `#reference` presets, and can be slow because
+it runs once per stage and timing case.
+
 Use `--backend both --release stable` to include stable RetroArch in the run;
 that mode requires normal local RetroArch configuration.
 
@@ -158,9 +192,9 @@ driver/preset pair. `--driver`, `--system`, and `--preset` select cases for
 both. `--system` also selects the static fixture subdirectory.
 `--librashader-cli PATH` can override the default
 `external/librashader/target/release/librashader-cli.exe` path. `--timings` adds
-total librashader process elapsed time to each case sidecar.
+total render and spot-check elapsed time to each case sidecar.
 
-The harness reports librashader render failures and timeouts in the same
+The harness reports librashader render failures, dark center spots, and timeouts in the same
 summary as RetroArch. Per-case logs and PNGs are saved in the run directory
 printed by the harness. A successful render confirms shader compilation and
 execution on that runtime; it does not assert pixel equivalence with RetroArch.

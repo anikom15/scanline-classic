@@ -5,9 +5,11 @@ import argparse
 import fnmatch
 import itertools
 import json
+import math
 from fractions import Fraction
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -22,6 +24,7 @@ DEFAULT_LIBRASHADER_CLI = Path("external") / "librashader" / "target" / "release
 )
 DEFAULT_LIBRASHADER_IMAGE = Path("external") / "librashader" / "triangle.png"
 LIBRASHADER_PIXMAPS = Path("tests") / "share" / "pixmaps"
+LIBRASHADER_VIEWPORT = (1920, 1080)
 ERROR_LINE = re.compile(
     r"\[ERROR\]\s+(?:\[(?:Slang|Vulkan|GLCore)\]|D3DCompile)",
     re.IGNORECASE,
@@ -462,14 +465,162 @@ def format_librashader_parameters(parameters):
     return ",".join(f"{name}={value:g}" for name, value in parameters.items())
 
 
+def preset_shader_stages(preset):
+    """Read the ordered pass names from a flat built preset."""
+    count = None
+    shaders = {}
+    for line in preset.read_text(encoding="utf-8").splitlines():
+        if line.lstrip().startswith("#reference"):
+            raise ValueError(f"intermediate output does not support referenced presets: {preset}")
+        match = re.match(r'^\s*(shaders|shader\d+)\s*=\s*(?:"([^"]*)"|([^#]*?))\s*(?:#.*)?$', line)
+        if not match:
+            continue
+        key = match.group(1)
+        value = (match.group(2) if match.group(2) is not None else match.group(3)).strip()
+        if key == "shaders":
+            if count is not None or not value.isdecimal() or int(value) < 1:
+                raise ValueError(f"invalid shader count in {preset}: {value!r}")
+            count = int(value)
+        else:
+            index = int(key[6:])
+            if index in shaders or not value:
+                raise ValueError(f"invalid or duplicate {key} in {preset}")
+            name = value.replace("\\", "/").rsplit("/", 1)[-1]
+            shaders[index] = re.sub(r"[^A-Za-z0-9._-]", "_", Path(name).stem)
+    if count is None or any(index not in shaders or not shaders[index] for index in range(count)):
+        raise ValueError(f"missing shader count or pass names in {preset}")
+    return [shaders[index] for index in range(count)]
+
+
+def png_dimensions(path):
+    """Read the dimensions of a PNG from its IHDR chunk."""
+    with path.open("rb") as stream:
+        header = stream.read(24)
+    if (len(header) != 24 or header[:8] != b"\x89PNG\r\n\x1a\n"
+            or header[8:16] != b"\x00\x00\x00\rIHDR"):
+        raise ValueError(f"invalid PNG header: {path}")
+    dimensions = struct.unpack(">II", header[16:24])
+    if not all(dimensions):
+        raise ValueError(f"invalid PNG dimensions: {path}")
+    return dimensions
+
+
+def preset_stage_sizes(preset, pass_count, original, viewport=LIBRASHADER_VIEWPORT):
+    """Calculate pass framebuffer dimensions using librashader scaling rules."""
+    settings = {}
+    pattern = re.compile(
+        r'^\s*(scale_type_x|scale_type_y|scale_type|scale_x|scale_y|scale)(\d+)'
+        r'\s*=\s*(?:"([^"]*)"|([^#]*?))\s*(?:#.*)?$'
+    )
+    for line in preset.read_text(encoding="utf-8").splitlines():
+        match = pattern.match(line)
+        if match:
+            key = (int(match.group(2)), match.group(1))
+            if key in settings:
+                raise ValueError(f"duplicate {match.group(1)}{match.group(2)} in {preset}")
+            settings[key] = (match.group(3) if match.group(3) is not None else match.group(4)).strip()
+
+    sizes = []
+    source = original
+    for index in range(pass_count):
+        dimensions = []
+        for axis, suffix in enumerate(("x", "y")):
+            scale_type = settings.get((index, "scale_type"), settings.get((index, f"scale_type_{suffix}"), "source"))
+            value = settings.get((index, "scale"), settings.get((index, f"scale_{suffix}"), "1"))
+            if scale_type not in ("source", "original", "viewport", "absolute"):
+                raise ValueError(f"invalid scale type {scale_type!r} for pass {index} in {preset}")
+            try:
+                factor = struct.unpack("f", struct.pack("f", float(value.rstrip(";"))))[0]
+                integer_factor = (
+                    settings.get((index, "scale_type")) == "absolute"
+                    or ((index, "scale") not in settings
+                        and settings.get((index, f"scale_type_{suffix}")) == "absolute")
+                )
+                if integer_factor:
+                    factor = math.trunc(factor)
+                base = {"source": source[axis], "original": original[axis],
+                        "viewport": viewport[axis], "absolute": 1}[scale_type]
+                scaled = struct.unpack("f", struct.pack("f", factor * base))[0]
+                if not math.isfinite(scaled):
+                    raise ValueError("non-finite scale")
+                dimensions.append(max(1, min(16384, math.floor(scaled + 0.5))))
+            except (ValueError, OverflowError, struct.error) as exc:
+                raise ValueError(f"invalid scale {value!r} for pass {index} in {preset}") from exc
+        source = tuple(dimensions)
+        sizes.append(source)
+    return sizes
+
+
+def write_intermediate_preset(preset, destination, pass_count, stage_sizes):
+    """Copy a flat preset with a shorter chain and absolute asset paths."""
+    lines = preset.read_text(encoding="utf-8").splitlines()
+    assignment = re.compile(r'^\s*([^#\s=]+)\s*=\s*(?:"([^"]*)"|([^#]*?))\s*(?:#.*)?$')
+    textures = set()
+    for line in lines:
+        match = assignment.match(line)
+        if match and match.group(1) == "textures":
+            value = match.group(2) if match.group(2) is not None else match.group(3)
+            textures.update(name.strip() for name in value.split(";") if name.strip())
+    output = []
+    for line in lines:
+        match = assignment.match(line)
+        if not match:
+            output.append(line)
+            continue
+        key = match.group(1)
+        value = (match.group(2) if match.group(2) is not None else match.group(3)).strip()
+        if key == "shaders":
+            output.append(f"shaders = {pass_count}")
+        elif re.fullmatch(r"shader\d+", key):
+            if int(key[6:]) < pass_count:
+                path = (preset.parent / value.replace("\\", "/")).resolve()
+                output.append(f'{key} = "{path}"')
+        elif key in textures:
+            path = (preset.parent / value.replace("\\", "/")).resolve()
+            output.append(f'{key} = "{path}"')
+        elif re.fullmatch(r"(?:scale_type(?:_[xy])?|scale(?:_[xy])?)\d+", key):
+            continue
+        else:
+            output.append(line)
+    for index, (width, height) in enumerate(stage_sizes[:pass_count]):
+        output.extend([
+            f"scale_type_x{index} = absolute", f"scale_type_y{index} = absolute",
+            f"scale_x{index} = {width}", f"scale_y{index} = {height}",
+        ])
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text("\n".join(output) + "\n", encoding="utf-8")
+
+
+def center_spot_luminance(image, timeout):
+    """Measure mean Rec. 709 luma in the central 10% by 10% of a PNG."""
+    completed = subprocess.run(
+        [
+            "magick", str(image), "-gravity", "center", "-crop", "10%x10%+0+0",
+            "+repage", "-alpha", "off", "-colorspace", "sRGB",
+            "-grayscale", "Rec709Luma", "-precision", "17", "-format", "%[fx:mean]", "info:",
+        ],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
+    )
+    if completed.returncode:
+        raise ValueError(f"ImageMagick could not read {image}: {completed.stderr.strip()}")
+    try:
+        luminance = float(completed.stdout.strip())
+    except ValueError as exc:
+        raise ValueError(f"ImageMagick returned invalid luminance for {image}: {completed.stdout!r}") from exc
+    if not 0.0 <= luminance <= 1.0:
+        raise ValueError(f"ImageMagick returned out-of-range luminance for {image}: {luminance}")
+    return luminance
+
+
 def run_librashader_case(executable, image, driver, preset, timeout, output_path, log_path,
-                         frames_per_second, parameters=None, timing_path=None):
+                         frames_per_second, parameters=None, timing_path=None, spot_check=True,
+                         dimensions=LIBRASHADER_VIEWPORT):
     """Render one preset with librashader and retain its output and diagnostics."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     command = [
         str(executable), "render", "--preset", str(preset), "--image", str(image),
         "--out", str(output_path), "--runtime", driver, "--frame", "1",
-        "--dimensions", "1920x1080", "--frames-per-second", f"{frames_per_second:.2f}",
+        "--dimensions", f"{dimensions[0]}x{dimensions[1]}", "--frames-per-second", f"{frames_per_second:.2f}",
     ]
     if parameters:
         command.extend(["--params", format_librashader_parameters(parameters)])
@@ -477,6 +628,7 @@ def run_librashader_case(executable, image, driver, preset, timeout, output_path
     process_exit_code = None
     stdout = ""
     stderr = ""
+    spot_luminance = None
     try:
         completed = subprocess.run(
             command, cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
@@ -494,7 +646,27 @@ def run_librashader_case(executable, image, driver, preset, timeout, output_path
             with output_path.open("rb") as stream:
                 valid_png = stream.read(8) == b"\x89PNG\r\n\x1a\n"
             if valid_png:
-                result = "PASS"
+                try:
+                    if not spot_check:
+                        actual = png_dimensions(output_path)
+                        if actual != dimensions:
+                            raise ValueError(
+                                f"output dimensions {actual[0]}x{actual[1]} do not match "
+                                f"{dimensions[0]}x{dimensions[1]}"
+                            )
+                    spot_luminance = center_spot_luminance(output_path, timeout)
+                except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+                    result = "ERROR"
+                    stderr += f"\nCould not measure center spot luminance: {exc}"
+                else:
+                    if not spot_check or spot_luminance > 0.01:
+                        result = "PASS"
+                    else:
+                        result = "FAIL"
+                        stderr += (
+                            f"\nCenter spot luminance {spot_luminance:.6%} "
+                            "is not greater than 1%"
+                        )
             else:
                 result = "ERROR"
                 stderr += f"\nlibrashader-cli did not create a PNG with the expected signature at {output_path}"
@@ -508,6 +680,7 @@ def run_librashader_case(executable, image, driver, preset, timeout, output_path
     log_path.write_text(
         f"Command: {json.dumps(command)}\n"
         f"Exit code: {process_exit_code}\n"
+        f"Center spot luminance: {spot_luminance}\n"
         f"STDOUT:\n{stdout}\nSTDERR:\n{stderr}\n",
         encoding="utf-8",
     )
@@ -541,6 +714,8 @@ def main(argv=None):
                         default="retroarch", help="compiler backend(s) to run (default: retroarch)")
     parser.add_argument("--librashader-cli", type=Path,
                         help="path to librashader-cli (defaults to the pinned submodule release build)")
+    parser.add_argument("--intermediates", action="store_true",
+                        help="also render each preceding librashader pass for troubleshooting")
     parser.add_argument("--timings", action="store_true", help="write per-case timing sidecars")
     parser.add_argument("--dry-run", action="store_true",
                         help="list selected cases without launching any compiler")
@@ -550,6 +725,8 @@ def main(argv=None):
         run_librashader = args.backend in ("librashader", "both")
         if args.librashader_cli and not run_librashader:
             raise ValueError("--librashader-cli requires --backend librashader or both")
+        if args.intermediates and not run_librashader:
+            raise ValueError("--intermediates requires --backend librashader or both")
         releases, drivers, systems, assignments, timeout = load_config(
             args.config, args.portable_config, retroarch=run_retroarch, selected_systems=args.system,
         )
@@ -596,9 +773,12 @@ def main(argv=None):
         selected_drivers = [name for name in drivers if not args.driver or name in args.driver]
         cases = itertools.product(selected_releases, selected_drivers, selected)
         librashader_cases = []
+        stages_by_preset = {}
         if run_librashader:
             for driver in selected_drivers:
                 for relative, preset, system_name in selected:
+                    if args.intermediates and preset not in stages_by_preset:
+                        stages_by_preset[preset] = preset_shader_stages(preset)
                     selected_profile_id = preset_timing_profile_id(preset, system_name)
                     profile = timing_profiles.get(selected_profile_id)
                     if profile is None:
@@ -609,6 +789,10 @@ def main(argv=None):
                     for profile_case in profile_input_cases(
                         profile, system_name, librashader_image,
                     ):
+                        if args.intermediates:
+                            profile_case["stage_sizes"] = preset_stage_sizes(
+                                preset, len(stages_by_preset[preset]), png_dimensions(profile_case["image"]),
+                            )
                         librashader_cases.append({
                             "driver": driver,
                             "relative": relative,
@@ -631,6 +815,13 @@ def main(argv=None):
                         f"image={case['image']} / "
                         f"params={format_librashader_parameters(case['parameters'])}"
                     )
+                    if args.intermediates:
+                        stages = stages_by_preset[case["preset"]]
+                        sizes = [*case["stage_sizes"][:-1], LIBRASHADER_VIEWPORT]
+                        print("  stages: " + ", ".join(
+                            f"{index:03d}-{stages[index]} {sizes[index][0]}x{sizes[index][1]}"
+                            for index in reversed(range(len(stages)))
+                        ))
                 print(
                     f"Dry run: {count} RetroArch cases and {len(librashader_cases)} "
                     "librashader cases; no compiler was launched."
@@ -676,32 +867,53 @@ def main(argv=None):
                 mode_name = case["mode_name"]
                 fps = case["frames_per_second"]
                 stem = f"{index:04d}-{driver}-{mode_name}-{width}x{height}"
-                log_path = run_dir / f"{stem}.log"
-                output_path = run_dir / f"{stem}.png"
-                print(
-                    f"RUN: librashader / {driver} / {case['system_name']} / {relative} / "
-                    f"{case['profile_name']}/{mode_name} / {width}x{height} / {fps:.2f} FPS",
-                    flush=True,
-                )
-                try:
-                    timing_options = {"timing_path": log_path.with_suffix(".timings.json")} \
-                        if args.timings else {}
-                    result, errors = run_librashader_case(
-                        librashader_cli, case["image"], driver, preset, timeout,
-                        output_path, log_path, fps, case["parameters"], **timing_options,
+                stages = stages_by_preset.get(preset)
+                stage_indices = reversed(range(len(stages))) if stages is not None else [None]
+                for stage_index in stage_indices:
+                    if stage_index is None:
+                        stage_stem = run_dir / stem
+                        intermediate = False
+                        stage_label = ""
+                    else:
+                        stage_stem = run_dir / stem / f"{stage_index:03d}-{stages[stage_index]}"
+                        intermediate = stage_index < len(stages) - 1
+                        stage_label = f" / pass {stage_index}: {stages[stage_index]}"
+                    log_path = Path(f"{stage_stem}.log")
+                    output_path = Path(f"{stage_stem}.png")
+                    print(
+                        f"RUN: librashader / {driver} / {case['system_name']} / {relative} / "
+                        f"{case['profile_name']}/{mode_name} / {width}x{height} / {fps:.2f} FPS"
+                        f"{stage_label}",
+                        flush=True,
                     )
-                except OSError as exc:
-                    result, errors = "ERROR", [str(exc)]
-                counts[result] += 1
-                print(
-                    f"{result}: {relative} / {case['profile_name']}/{mode_name} "
-                    f"{width}x{height} (log: {log_path}, output: {output_path})",
-                    flush=True,
-                )
-                if args.timings and log_path.with_suffix(".timings.json").is_file():
-                    print(f"Timings: {log_path.with_suffix('.timings.json')}", flush=True)
-                for error in errors:
-                    print(error, flush=True)
+                    try:
+                        stage_preset = preset
+                        if intermediate:
+                            stage_preset = Path(f"{stage_stem}.slangp")
+                            write_intermediate_preset(
+                                preset, stage_preset, stage_index + 1, case["stage_sizes"],
+                            )
+                        timing_options = {"timing_path": log_path.with_suffix(".timings.json")} \
+                            if args.timings else {}
+                        stage_options = {
+                            "spot_check": False, "dimensions": case["stage_sizes"][stage_index],
+                        } if intermediate else {}
+                        result, errors = run_librashader_case(
+                            librashader_cli, case["image"], driver, stage_preset, timeout,
+                            output_path, log_path, fps, case["parameters"], **timing_options, **stage_options,
+                        )
+                    except OSError as exc:
+                        result, errors = "ERROR", [str(exc)]
+                    counts[result] += 1
+                    print(
+                        f"{result}: {relative} / {case['profile_name']}/{mode_name} "
+                        f"{width}x{height}{stage_label} (log: {log_path}, output: {output_path})",
+                        flush=True,
+                    )
+                    if args.timings and log_path.with_suffix(".timings.json").is_file():
+                        print(f"Timings: {log_path.with_suffix('.timings.json')}", flush=True)
+                    for error in errors:
+                        print(error, flush=True)
         print("Summary: " + ", ".join(f"{key}={value}" for key, value in counts.items()))
         if counts["ERROR"]:
             return 3

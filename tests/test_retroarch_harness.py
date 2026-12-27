@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -865,6 +866,131 @@ class RetroArchHarnessTests(unittest.TestCase):
         self.assertEqual(librashader_run.call_args.args[3], self.preset)
         self.assertFalse((self.root / "var" / "retroarch-test-logs").exists())
 
+    def test_intermediate_renders_keep_prefixes_and_continue_after_failure(self):
+        """Render the full preset then each cumulative prefix, with unique filenames."""
+        self.portable_path.write_text(json.dumps(self.portable), encoding="utf-8")
+        cli, image = self.setup_librashader_files()
+        image.write_bytes(
+            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+            + (800).to_bytes(4, "big") + (600).to_bytes(4, "big")
+        )
+        self.preset.write_text(
+            'TIMING_PROFILE = 1.0\nshaders = "3"\n'
+            'shader0 = "../a/frameh.slang"\nshader1 = ..\\b\\frameh.slang\n'
+            'scale_type1 = absolute\nscale1 = 2048.0\n'
+            'shader2 = ../bezel.slang\ntextures = "BORDER"\nBORDER = "..\\border.png"\n',
+            encoding="utf-8",
+        )
+        args = self.args + [
+            "--backend", "librashader", "--librashader-cli", str(cli),
+            "--driver", "vulkan", "--intermediates",
+        ]
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness, "run_librashader_case") as render:
+            self.assertEqual(harness.main(args + ["--dry-run"]), 0)
+            self.assertIn(
+                "stages: 002-bezel 1920x1080, 001-frameh 2048x2048, 000-frameh 800x600",
+                output.getvalue(),
+            )
+            self.assertFalse((self.root / "var").exists())
+            render.assert_not_called()
+            render.side_effect = [("FAIL", ["dark"]), ("PASS", []), ("PASS", [])]
+            self.assertEqual(harness.main(args), 1)
+
+        calls = render.call_args_list
+        self.assertEqual([call.kwargs.get("spot_check", True) for call in calls], [True, False, False])
+        self.assertEqual(
+            [call.kwargs.get("dimensions", harness.LIBRASHADER_VIEWPORT) for call in calls],
+            [(1920, 1080), (2048, 2048), (800, 600)],
+        )
+        self.assertEqual(calls[0].args[3], self.preset)
+        self.assertEqual([call.args[1] for call in calls], [image] * 3)
+        self.assertEqual(
+            [call.args[5].name for call in calls],
+            ["002-bezel.png", "001-frameh.png", "000-frameh.png"],
+        )
+        self.assertEqual(len({call.args[5].parent for call in calls}), 1)
+        prefix = calls[1].args[3].read_text(encoding="utf-8")
+        self.assertIn("shaders = 2\n", prefix)
+        self.assertIn(f'shader0 = "{(self.preset.parent / "../a/frameh.slang").resolve()}"', prefix)
+        self.assertIn(f'BORDER = "{(self.preset.parent / "../border.png").resolve()}"', prefix)
+        self.assertIn("scale_type_x0 = absolute\nscale_type_y0 = absolute\nscale_x0 = 800\nscale_y0 = 600", prefix)
+        self.assertIn("scale_x1 = 2048\nscale_y1 = 2048", prefix)
+        self.assertNotIn("scale_type1 = absolute", prefix)
+        self.assertNotIn("shader2 =", prefix)
+        self.assertIn("TIMING_PROFILE = 1.0", prefix)
+        self.assertIn("Summary: PASS=2, XFAIL=0, FAIL=1", output.getvalue())
+
+    def test_intermediate_rejects_missing_passes_and_references(self):
+        """Reject ambiguous pass lists rather than silently omitting stages."""
+        for contents in ('shaders = 2\nshader0 = a.slang\n', '#reference "base.slangp"\n'):
+            with self.subTest(contents=contents):
+                self.preset.write_text(contents, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    harness.preset_shader_stages(self.preset)
+
+    def test_intermediate_stage_dimensions_follow_preset_scaling(self):
+        """Resolve per-axis, common, original, viewport, default and absolute sizes."""
+        self.preset.write_text(
+            "scale_type0 = source\nscale0 = 0.5\n"
+            "scale_type_x1 = source\nscale_x1 = 2\nscale_type_y1 = absolute\nscale_y1 = 3.9\n"
+            "scale_type_x2 = viewport\nscale_type_y2 = original\nscale_x2 = 0.5\nscale_y2 = 0.5\n"
+            "scale_type3 = source\nscale_type_x3 = absolute\nscale3 = 2\nscale_x3 = 100\n"
+            "scale_type4 = absolute\nscale4 = 20000\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            harness.preset_stage_sizes(self.preset, 6, (11, 9), (100, 81)),
+            [(6, 5), (12, 3), (50, 5), (100, 10), (16384, 16384), (16384, 16384)],
+        )
+
+    def test_intermediate_pass_skips_dark_failure_but_reports_luminance(self):
+        """Retain dark data outputs without treating them as failed final pictures."""
+        output = self.root / "result.png"
+        output.write_bytes(
+            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+            + (123).to_bytes(4, "big") + (456).to_bytes(4, "big")
+        )
+        log = self.root / "result.log"
+        with mock.patch.object(
+            harness.subprocess, "run",
+            return_value=subprocess.CompletedProcess(["librashader-cli"], 0, "", ""),
+        ) as run, mock.patch.object(harness, "center_spot_luminance", return_value=0.0):
+            result, errors = harness.run_librashader_case(
+                self.root / "cli", self.root / "input.png", "d3d12", self.preset, 10,
+                output, log, 60.0, spot_check=False, dimensions=(123, 456),
+            )
+        self.assertEqual((result, errors), ("PASS", []))
+        self.assertNotIn("--passes-enabled", run.call_args.args[0])
+        self.assertIn("Center spot luminance: 0.0", log.read_text(encoding="utf-8"))
+        with mock.patch.object(
+            harness.subprocess, "run",
+            return_value=subprocess.CompletedProcess(["librashader-cli"], 0, "", ""),
+        ), mock.patch.object(harness, "center_spot_luminance") as spot:
+            result, errors = harness.run_librashader_case(
+                self.root / "cli", self.root / "input.png", "d3d12", self.preset, 10,
+                output, log, 60.0, spot_check=False, dimensions=(123, 455),
+            )
+        self.assertEqual(result, "ERROR")
+        self.assertTrue(any("dimensions 123x456 do not match 123x455" in error for error in errors))
+        spot.assert_not_called()
+
+    def test_final_spot_requires_luminance_strictly_above_one_percent(self):
+        """A final picture exactly at the threshold is not a pass."""
+        output = self.root / "result.png"
+        output.write_bytes(b"\x89PNG\r\n\x1a\n")
+        with mock.patch.object(
+            harness.subprocess, "run",
+            return_value=subprocess.CompletedProcess(["librashader-cli"], 0, "", ""),
+        ), mock.patch.object(harness, "center_spot_luminance", return_value=0.01):
+            result, errors = harness.run_librashader_case(
+                self.root / "cli", self.root / "input.png", "d3d12", self.preset, 10,
+                output, self.root / "result.log", 60.0,
+            )
+        self.assertEqual(result, "FAIL")
+        self.assertTrue(any("not greater than 1%" in error for error in errors))
+
     def test_librashader_only_supports_explicit_system_without_portable_mappings(self):
         """Use an explicit system with standalone generic presets and no local config."""
         self.portable["systems"] = {}
@@ -927,7 +1053,8 @@ class RetroArchHarnessTests(unittest.TestCase):
             return subprocess.CompletedProcess(command, 0, "", "")
 
         with mock.patch.object(harness, "ROOT", self.root), \
-             mock.patch.object(harness.subprocess, "run", side_effect=successful_render) as run:
+             mock.patch.object(harness.subprocess, "run", side_effect=successful_render) as run, \
+             mock.patch.object(harness, "center_spot_luminance", return_value=0.5):
             result, errors = harness.run_librashader_case(
                 cli, image, "d3d12", self.preset, 10, output, log, 59.94,
                 {"TIMING_MODE": 0.0, "REGION_SELECT_525": 3.0, "REGION_SELECT_625": 1.0},
@@ -955,6 +1082,73 @@ class RetroArchHarnessTests(unittest.TestCase):
             )
         self.assertEqual(result, "FAIL")
         self.assertIn("shader failed", errors)
+
+    def test_librashader_reports_spot_measurement_errors(self):
+        """Report a missing image tool as an error rather than accepting the render."""
+        output = self.root / "result.png"
+        output.write_bytes(b"\x89PNG\r\n\x1a\n")
+        with mock.patch.object(
+            harness.subprocess, "run",
+            return_value=subprocess.CompletedProcess(["librashader-cli"], 0, "", ""),
+        ), mock.patch.object(harness, "center_spot_luminance", side_effect=FileNotFoundError("magick")):
+            result, errors = harness.run_librashader_case(
+                self.root / "cli", self.root / "input.png", "d3d12", self.preset, 10,
+                output, self.root / "result.log", 60.0,
+            )
+        self.assertEqual(result, "ERROR")
+        self.assertTrue(any("magick" in error for error in errors))
+
+    @unittest.skipUnless(shutil.which("magick"), "ImageMagick is required for PNG spot tests")
+    def test_librashader_center_spot_threshold_and_invalid_png(self):
+        """Check the central spot, strict threshold, logging, and unreadable outputs."""
+        output = self.root / "result.png"
+        log = self.root / "result.log"
+        cases = (
+            ("white bezel", "white", ["-fill", "black", "-draw", "rectangle 45,45 54,54"], "FAIL"),
+            ("below threshold", "rgb(2,2,2)", [], "FAIL"),
+            ("above threshold", "rgb(3,3,3)", [], "PASS"),
+        )
+        for name, background, drawing, expected in cases:
+            with self.subTest(name=name):
+                subprocess.run(
+                    ["magick", "-size", "100x100", f"xc:{background}", *drawing, str(output)],
+                    check=True, capture_output=True,
+                )
+                render = subprocess.CompletedProcess(["librashader-cli"], 0, "", "")
+                real_run = subprocess.run
+
+                def run_command(command, **kwargs):
+                    """Run ImageMagick but simulate the librashader render."""
+                    if command[0] == "magick":
+                        return real_run(command, **kwargs)
+                    return render
+
+                with mock.patch.object(harness.subprocess, "run", side_effect=run_command):
+                    result, errors = harness.run_librashader_case(
+                        self.root / "cli", self.root / "input.png", "d3d12", self.preset,
+                        10, output, log, 60.0,
+                    )
+                self.assertEqual(result, expected)
+                self.assertIn("Center spot luminance:", log.read_text(encoding="utf-8"))
+                if expected == "FAIL":
+                    self.assertTrue(any("not greater than 1%" in error for error in errors))
+
+        output.write_bytes(b"\x89PNG\r\n\x1a\n")
+        real_run = subprocess.run
+
+        def run_command(command, **kwargs):
+            """Run ImageMagick but simulate the librashader render."""
+            if command[0] == "magick":
+                return real_run(command, **kwargs)
+            return subprocess.CompletedProcess(command, 0, "", "")
+
+        with mock.patch.object(harness.subprocess, "run", side_effect=run_command):
+            result, errors = harness.run_librashader_case(
+                self.root / "cli", self.root / "input.png", "d3d12", self.preset,
+                10, output, log, 60.0,
+            )
+        self.assertEqual(result, "ERROR")
+        self.assertTrue(any("Could not measure center spot luminance" in error for error in errors))
 
     def test_exited_process_without_success_is_error(self):
         """Report an unexpected process exit as an error."""

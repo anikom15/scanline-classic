@@ -178,15 +178,32 @@ the stable D3D12 harness run passed all 24 librashader renders and its one
 RetroArch baseline (`PASS=25`, no failures). The CLI runtime DLL paths were
 added to `PATH` as described in the testing guide. This supersedes the earlier
 single-case `PASS=2` run for matrix coverage; it remains a smoke test rather
-than a visual comparison.
+than a visual comparison. These historical passes predate the center-spot check.
+
+With the center-spot check enabled, a native D3D12 run of
+`arcade/neogeo.slangp` failed all three timing modes (MVS, AES, and AES PAL).
+Each output had mean center luma of approximately 0.038%, below both the
+then-required 10% and the current 1%; the MVS input fixture's center luma was approximately 26.79%. The CLI
+exited successfully in each case. This identifies a reproducible dark output,
+not its cause:
+
+```powershell
+python tests/harness/compile-retroarch.py --backend librashader --system neogeo --preset arcade/neogeo.slangp --driver d3d12
+```
+
+With native-size intermediate diagnostics, the Neo Geo MVS `frameh` PNG
+contains visible data, while the subsequent `legacy-sys-sync` PNG is all zero
+in RGBA; both are 2048x2048 and use frame 1. These are final-target diagnostic
+renders, not raw floating-point framebuffer captures, so this observation does
+not by itself identify where or why the signal is lost.
 
 ## Open visual and Vulkan issues
 
 - A librashader output was reported to have a black screen viewport while its
-  bezel remained visible. The affected preset and root cause have not been
-  established by this report. Investigate the signal through the intermediate
-  passes and verify the actual picture, rather than treating PNG creation as
-  visual success.
+  bezel remained visible. The Neo Geo center-spot failures above provide a
+  reproducible dark output, but the root cause has not been established.
+  Investigate the signal through the intermediate passes and verify the actual
+  picture, rather than treating PNG creation as visual success.
 - Native Vulkan CLI renders failed during GPU allocation with
   `Invalid AllocationCreateDesc`. Separately, its render path uses the input
   size for its viewport and transfer image even when a different output size is
