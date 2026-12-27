@@ -5,11 +5,13 @@ This document is not for the discussion of implementation details, nor is it a C
 ## Librashader compatibility work
 
   * Evaluate [librashader](https://github.com/SnowflakePowered/librashader) as an additional check in the existing compilation harness:
-    - [ ] Identify a pinned submodule revision, build prerequisites, licensing, and a CLI or API path that actually compiles for Vulkan and D3D12 (we are neither guaranteeing nor denying support under other APIs); distinguish transpilation from driver compilation.
-    - [ ] Run a bounded proof of concept on one built full preset and two generated standalone shader presets, including one with texture or feedback dependencies. Record commands, versions, results, and elapsed time.
-    - [ ] Verify a deliberately invalid shader fails visibly; compare the same valid inputs with RetroArch D3D12 and classify any differences or unsupported features.
-    - [ ] Record an adopt/reject decision: adopt only if compilation and failure detection work, differences are understood, and build/runtime costs are acceptable; otherwise record the blocker and stop.
-    - [ ] If adopted, add the pinned repository as a submodule and integrate an optional check using existing preset selection and reporting, without replacing RetroArch checks. Document setup and verify selection, failures, and unchanged RetroArch behavior.
+    - [x] Identify the pinned submodule revision, build prerequisites, licensing, and CLI paths; see [the evaluation report](doc/LIBRASHADER_COMPATIBILITY.md).
+    - [ ] Investigate the reported black viewport despite an intact bezel in librashader output; see [the evaluation report](doc/LIBRASHADER_COMPATIBILITY.md).
+    - [ ] Investigate native Vulkan GPU allocation failure and verify output sizing with a viewport distinct from the input; see [the evaluation report](doc/LIBRASHADER_COMPATIBILITY.md).
+    - [x] Verify that a deliberately invalid shader produces a visible frontend compilation error; driver-level failure detection remains unverified.
+    - [x] Compare native librashader D3D12 outcomes with the RetroArch D3D12 baselines; selected cases pass in both, but pixel equivalence is not measured by the compilation harness.
+    - [x] Record the decision: defer adoption until native backend compilation and compatibility checks pass; see the report for blockers.
+    - [x] Integrate selectable RetroArch and librashader checks using existing preset selection and reporting; see [the testing guide](doc/LIBRASHADER_COMPATIBILITY_TESTING.md).
 
 ## Pseudo64 Migration
 

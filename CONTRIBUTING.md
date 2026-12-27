@@ -172,10 +172,20 @@ python tests/harness/compile-retroarch.py --system sfc --release stable --driver
 python tests/harness/compile-retroarch.py --system sfc --preset consumer/sfc_snes.slangp --release stable --driver vulkan
 ```
 
+Use `--backend retroarch` (the default), `--backend librashader`, or
+`--backend both` to select the compilers. Librashader runs each selected preset
+and driver for every supported timing-profile size/mode pair; `--release` does
+not duplicate its cases. Librashader-only runs use portable system mappings and
+do not require local RetroArch configuration; supply `--system` when the
+portable configuration has no system mappings.
+Static image fixtures and FPS selection are described in
+[`doc/LIBRASHADER_COMPATIBILITY_TESTING.md`](doc/LIBRASHADER_COMPATIBILITY_TESTING.md).
+
 An unmapped preset can be run by explicitly providing both `--preset` and
 `--system`. Selectors can be repeated, and `--preset` requires an exact path
-relative to `preset_dir`. Both releases, the platform's required cfg files, and
-every configured system are validated even when running a subset.
+relative to `preset_dir`. For RetroArch runs, both releases, the platform's
+required cfg files, and every configured system are validated even when running
+a subset.
 
 Add `--dry-run` to list the cases that would run, including for the full matrix:
 
@@ -198,7 +208,8 @@ Markers found only in the final log read are assigned the stopping time. Interva
 include all work between markers, not just compiler time. The last interval is
 censored at the recorded stopping time, and an exit code of `null` means the
 process was still running when the harness stopped it. A timeout is not a
-successful compile.
+successful compile. Librashader timing sidecars record total CLI elapsed time
+instead of RetroArch log markers.
 
 Before committing, consider running the full matrix from the repository root:
 

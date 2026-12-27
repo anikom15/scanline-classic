@@ -155,6 +155,47 @@ class RetroArchHarnessTests(unittest.TestCase):
         self.config_path.write_text(json.dumps(self.config), encoding="utf-8")
         self.portable_path.write_text(json.dumps(self.portable), encoding="utf-8")
 
+    def setup_librashader_files(self, profiles=None, preset_profile="1.0"):
+        """Create a minimal timing database and the librashader image inputs."""
+        cli = self.root / "librashader-cli"
+        cli.touch()
+        image = self.root / "external" / "librashader" / "triangle.png"
+        image.parent.mkdir(parents=True, exist_ok=True)
+        image.touch()
+        if preset_profile is not None:
+            self.preset.write_text(f"TIMING_PROFILE = {preset_profile}\n", encoding="utf-8")
+        if profiles is None:
+            profiles = [{
+                "id": 1,
+                "name": "sfc",
+                "modes": [{
+                    "name": "ntsc",
+                    "pixel_clock_hz": 60098,
+                    "field_clocks": {
+                        "progressive": {"even": 1000, "odd": 1000},
+                        "interlaced": {"even": 1000, "odd": 1000},
+                    },
+                    "field_rates_hz": {
+                        "progressive": {"even": 60.09847, "odd": 60.09914},
+                        "interlaced": {"even": 60.09847, "odd": 60.09914},
+                    },
+                }],
+                "output_modes": [{
+                    "size": [320, 240],
+                    "interlaced": False,
+                    "timing_modes": ["ntsc"],
+                }],
+            }]
+        database = self.root / "presetdata" / "timing-profiles.json"
+        database.parent.mkdir(parents=True, exist_ok=True)
+        database.write_text(json.dumps({"profiles": profiles}), encoding="utf-8")
+        system_params = self.root / "presetdata" / "params" / "sys" / "sfc" / "base.json"
+        system_params.parent.mkdir(parents=True, exist_ok=True)
+        system_params.write_text(
+            json.dumps({"parameters": {"TIMING_PROFILE": 1.0}}), encoding="utf-8",
+        )
+        return cli, image
+
     def test_unmapped_preset_can_run_with_explicit_system(self):
         """Use an explicitly selected system to test an otherwise unmapped preset."""
         unmapped = self.preset_dir / "unmapped.slangp"
@@ -683,6 +724,237 @@ class RetroArchHarnessTests(unittest.TestCase):
         self.assertEqual({call.args[0].name for call in run.call_args_list}, {"stable", "nightly"})
         self.assertEqual({call.args[2] for call in run.call_args_list}, {"vulkan", "d3d12"})
         self.assertEqual({call.args[4] for call in run.call_args_list}, {self.preset, second})
+
+    def test_both_backends_dry_run_previews_retroarch_and_librashader(self):
+        """Preview every timing-profile size/mode pair alongside RetroArch."""
+        self.load_config_file()
+        profiles = [{
+            "id": 1,
+            "name": "sfc",
+            "modes": [
+                {
+                    "name": "ntsc",
+                    "pixel_clock_hz": 60098,
+                    "field_clocks": {
+                        "progressive": {"even": 1000, "odd": 1000},
+                        "interlaced": {"even": 1000, "odd": 1000},
+                    },
+                    "field_rates_hz": {
+                        "progressive": {"even": 60.09847, "odd": 60.09914},
+                        "interlaced": {"even": 59.86996, "odd": 60.09847},
+                    },
+                },
+                {
+                    "name": "pal",
+                    "pixel_clock_hz": 50000,
+                    "field_clocks": {
+                        "progressive": {"even": 1000, "odd": 1000},
+                        "interlaced": {"even": 1000, "odd": 1000},
+                    },
+                    "field_rates_hz": {
+                        "progressive": {"even": 50.00697891, "odd": 50.00697891},
+                        "interlaced": {"even": 49.84721220, "odd": 50.00650889},
+                    },
+                },
+                {
+                    "name": "palm",
+                    "pixel_clock_hz": 60098,
+                    "field_clocks": {
+                        "progressive": {"even": 1000, "odd": 1000},
+                        "interlaced": {"even": 1000, "odd": 1000},
+                    },
+                    "field_rates_hz": {
+                        "progressive": {"even": 60.03243, "odd": 60.03310},
+                        "interlaced": {"even": 59.80417, "odd": 60.03243},
+                    },
+                },
+                {
+                    "name": "paln",
+                    "pixel_clock_hz": 50000,
+                    "field_clocks": {
+                        "progressive": {"even": 1000, "odd": 1000},
+                        "interlaced": {"even": 1000, "odd": 1000},
+                    },
+                    "field_rates_hz": {
+                        "progressive": {"even": 50.50271050, "odd": 50.50271050},
+                        "interlaced": {"even": 50.34135998, "odd": 50.50223581},
+                    },
+                },
+            ],
+            "output_modes": [
+                {
+                    "size": [320, 240],
+                    "interlaced": False,
+                    "timing_modes": ["ntsc", "pal", "palm", "paln"],
+                },
+                {"size": [320, 480], "interlaced": True, "timing_modes": ["ntsc"]},
+            ],
+            "remaps": [
+                {"region_select": "525", "value": 2, "from": "ntsc", "to": "palm"},
+                {"region_select": "625", "value": 4, "from": "pal", "to": "paln"},
+            ],
+        }]
+        cli, _ = self.setup_librashader_files(profiles)
+        fixture = self.root / "tests" / "share" / "pixmaps" / "sfc" / "ntsc_320x240.png"
+        fixture.parent.mkdir(parents=True)
+        fixture.touch()
+        output = io.StringIO()
+        args = self.args + [
+            "--backend", "both", "--librashader-cli", str(cli), "--dry-run",
+            "--release", "stable", "--driver", "vulkan",
+        ]
+        with contextlib.redirect_stdout(output), \
+             mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness, "run_case") as retroarch_run, \
+             mock.patch.object(harness, "run_librashader_case") as librashader_run:
+            result = harness.main(args)
+        self.assertEqual(result, 0)
+        self.assertEqual(output.getvalue().splitlines(), [
+            "PLAN: stable / vulkan / sfc / sfc.slangp",
+            f"PLAN: librashader / vulkan / sfc / sfc.slangp / sfc/ntsc / 320x240 / 60.10 FPS / image={fixture} / params=TIMING_MODE=0,REGION_SELECT_525=1,REGION_SELECT_625=1",
+            f"PLAN: librashader / vulkan / sfc / sfc.slangp / sfc/pal / 320x240 / 50.01 FPS / image={self.root / 'external' / 'librashader' / 'triangle.png'} / params=TIMING_MODE=0,REGION_SELECT_525=1,REGION_SELECT_625=1",
+            f"PLAN: librashader / vulkan / sfc / sfc.slangp / sfc/palm / 320x240 / 60.03 FPS / image={self.root / 'external' / 'librashader' / 'triangle.png'} / params=TIMING_MODE=0,REGION_SELECT_525=3,REGION_SELECT_625=1",
+            f"PLAN: librashader / vulkan / sfc / sfc.slangp / sfc/paln / 320x240 / 50.50 FPS / image={self.root / 'external' / 'librashader' / 'triangle.png'} / params=TIMING_MODE=0,REGION_SELECT_525=1,REGION_SELECT_625=5",
+            f"PLAN: librashader / vulkan / sfc / sfc.slangp / sfc/ntsc / 320x480 / 59.98 FPS / image={self.root / 'external' / 'librashader' / 'triangle.png'} / params=TIMING_MODE=0,REGION_SELECT_525=1,REGION_SELECT_625=1",
+            "Dry run: 1 RetroArch cases and 5 librashader cases; no compiler was launched.",
+        ])
+        retroarch_run.assert_not_called()
+        librashader_run.assert_not_called()
+        self.assertFalse((self.root / "var").exists())
+
+    def test_librashader_runs_once_per_driver_not_per_retroarch_release(self):
+        """Run both backends without duplicating librashader cases per release."""
+        self.load_config_file()
+        cli, _ = self.setup_librashader_files()
+        with contextlib.redirect_stdout(io.StringIO()), \
+             mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness.sys, "platform", "win32"), \
+             mock.patch.object(harness, "run_case", return_value=("PASS", [])) as retroarch_run, \
+             mock.patch.object(
+                 harness, "run_librashader_case", return_value=("PASS", [])
+             ) as librashader_run:
+            result = harness.main(
+                self.args + ["--backend", "both", "--librashader-cli", str(cli)]
+            )
+        self.assertEqual(result, 0)
+        self.assertEqual(retroarch_run.call_count, 4)
+        self.assertEqual(librashader_run.call_count, 2)
+        self.assertEqual(
+            {call.args[2] for call in librashader_run.call_args_list},
+            {"vulkan", "d3d12"},
+        )
+        self.assertEqual({call.args[7] for call in librashader_run.call_args_list}, {60.1})
+
+    def test_librashader_only_needs_no_local_retroarch_configuration(self):
+        """Run librashader using portable mappings without RetroArch paths or logs."""
+        self.portable_path.write_text(json.dumps(self.portable), encoding="utf-8")
+        cli, _ = self.setup_librashader_files()
+        with contextlib.redirect_stdout(io.StringIO()), \
+             mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness, "run_case") as retroarch_run, \
+             mock.patch.object(
+                 harness, "run_librashader_case", return_value=("PASS", [])
+             ) as librashader_run:
+            result = harness.main(
+                self.args + ["--backend", "librashader", "--librashader-cli", str(cli),
+                             "--driver", "vulkan", "--release", "stable"]
+            )
+        self.assertEqual(result, 0)
+        retroarch_run.assert_not_called()
+        self.assertEqual(librashader_run.call_count, 1)
+        self.assertEqual(librashader_run.call_args.args[3], self.preset)
+        self.assertFalse((self.root / "var" / "retroarch-test-logs").exists())
+
+    def test_librashader_only_supports_explicit_system_without_portable_mappings(self):
+        """Use an explicit system with standalone generic presets and no local config."""
+        self.portable["systems"] = {}
+        self.preset.rename(self.preset_dir / "aaa-generic-bezel.slangp")
+        self.preset = self.preset_dir / "aaa-generic-bezel.slangp"
+        self.portable_path.write_text(json.dumps(self.portable), encoding="utf-8")
+        cli, _ = self.setup_librashader_files()
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), mock.patch.object(harness, "ROOT", self.root):
+            result = harness.main(
+                self.args + ["--backend", "librashader", "--librashader-cli", str(cli),
+                             "--system", "sfc", "--driver", "vulkan", "--dry-run"]
+            )
+        self.assertEqual(result, 0)
+        self.assertIn("0 RetroArch cases and 1 librashader cases", output.getvalue())
+        self.assertIn("aaa-generic-bezel.slangp", output.getvalue())
+
+    def test_librashader_prefers_preset_profile_and_falls_back_for_standalone(self):
+        """Use the selected preset's profile, or its system profile when absent."""
+        self.setup_librashader_files(preset_profile="2.0")
+        with mock.patch.object(harness, "ROOT", self.root):
+            self.assertEqual(harness.preset_timing_profile_id(self.preset, "sfc"), 2)
+            self.preset.write_text("", encoding="utf-8")
+            self.assertEqual(harness.preset_timing_profile_id(self.preset, "sfc"), 1)
+
+    def test_librashader_fps_uses_profile_field_rates(self):
+        """Average and round the timing database's explicit field rates."""
+        repository = HARNESS_PATH.resolve().parents[2]
+        profiles = harness.load_timing_profiles(repository / "presetdata" / "timing-profiles.json")
+        fallback_image = self.root / "triangle.png"
+        profile_cases = harness.profile_input_cases(profiles[1], "sfc", fallback_image)
+        rates = {
+            (case["mode_name"], case["size"], case["frames_per_second"])
+            for case in profile_cases
+        }
+        self.assertIn(("ntsc", (256, 224), 60.1), rates)
+        self.assertIn(("pal", (256, 224), 50.01), rates)
+        self.assertIn(("ntsc", (256, 448), 59.98), rates)
+
+    def test_librashader_profiles_define_rates_for_supported_output_scans(self):
+        """Every timing database output mode has explicit rates for its scan type."""
+        repository = HARNESS_PATH.resolve().parents[2]
+        profiles = harness.load_timing_profiles(repository / "presetdata" / "timing-profiles.json")
+        fallback_image = self.root / "triangle.png"
+        for profile in profiles.values():
+            with self.subTest(profile=profile["name"]):
+                cases = harness.profile_input_cases(profile, "sfc", fallback_image)
+                self.assertTrue(cases)
+
+    def test_librashader_case_requires_png_and_reports_cli_failures(self):
+        """Accept rendered PNGs and surface a nonzero CLI diagnostic."""
+        cli = self.root / "librashader-cli"
+        image = self.root / "triangle.png"
+        output = self.root / "result.png"
+        log = self.root / "result.log"
+
+        def successful_render(command, **kwargs):
+            """Write a PNG signature as the CLI's rendered output."""
+            Path(command[command.index("--out") + 1]).write_bytes(b"\x89PNG\r\n\x1a\n")
+            return subprocess.CompletedProcess(command, 0, "", "")
+
+        with mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness.subprocess, "run", side_effect=successful_render) as run:
+            result, errors = harness.run_librashader_case(
+                cli, image, "d3d12", self.preset, 10, output, log, 59.94,
+                {"TIMING_MODE": 0.0, "REGION_SELECT_525": 3.0, "REGION_SELECT_625": 1.0},
+            )
+        self.assertEqual((result, errors), ("PASS", []))
+        command = run.call_args.args[0]
+        self.assertIn("--runtime", command)
+        self.assertEqual(command[command.index("--runtime") + 1], "d3d12")
+        self.assertEqual(command[command.index("--frame") + 1], "1")
+        self.assertEqual(command[command.index("--dimensions") + 1], "1920x1080")
+        self.assertEqual(command[command.index("--frames-per-second") + 1], "59.94")
+        self.assertEqual(
+            command[command.index("--params") + 1],
+            "TIMING_MODE=0,REGION_SELECT_525=3,REGION_SELECT_625=1",
+        )
+        self.assertTrue(log.is_file())
+
+        with mock.patch.object(
+            harness.subprocess, "run",
+            return_value=subprocess.CompletedProcess(["librashader-cli"], 1, "", "shader failed"),
+        ):
+            result, errors = harness.run_librashader_case(
+                cli, image, "vulkan", self.preset, 10,
+                self.root / "failed.png", self.root / "failed.log", 50.0,
+            )
+        self.assertEqual(result, "FAIL")
+        self.assertIn("shader failed", errors)
 
     def test_exited_process_without_success_is_error(self):
         """Report an unexpected process exit as an error."""

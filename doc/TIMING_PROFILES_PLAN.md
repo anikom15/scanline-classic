@@ -63,6 +63,11 @@ field's storage height, while `field_clocks` determines carrier phase. Physical 
 `field_clocks` are positive integers or exact `[numerator, denominator]` pairs. After
 reduction, numerators must be less than 2^52 and denominators at most 2^20;
 these bounds keep the shader's integer intermediates exactly representable.
+`field_rates_hz` separately records the nominal even/odd field rates for each
+scan type, transcribed from the profile's timing reference where published. It
+is the source for host-reported `OriginalFPS`; average the two field rates and
+round to two decimal places. Do not derive this host input from the exact
+`field_clocks`, which remains the source for shader phase calculations.
 Each mode specifies either `pixel_clock_hz`, a fixed integer clock up to
 500,000,000 Hz, or `pixel_clock_multiplier`, an exact positive
 `[numerator, denominator]` ratio relative to the subcarrier. After reduction,

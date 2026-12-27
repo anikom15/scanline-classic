@@ -30,6 +30,10 @@
             "progressive": {"even": 357368, "odd": 357364},
             "interlaced": {"even": 358732, "odd": 357368}
           },
+          "field_rates_hz": {
+            "progressive": {"even": 60.09847, "odd": 60.09914},
+            "interlaced": {"even": 59.86996, "odd": 60.09847}
+          },
           "line_overrides": [
             {"scan": "progressive", "field": "odd", "line": 259, "clocks": 1360}
           ],
@@ -59,6 +63,10 @@
           "field_clocks": {
             "progressive": {"even": 425568, "odd": 425568},
             "interlaced": {"even": 426932, "odd": 425572}
+          },
+          "field_rates_hz": {
+            "progressive": {"even": 50.00697891, "odd": 50.00697891},
+            "interlaced": {"even": 49.84721220, "odd": 50.00650889}
           },
           "line_overrides": [
             {"scan": "interlaced", "field": "odd", "line": 18, "clocks": 1368}
@@ -90,6 +98,10 @@
             "progressive": {"even": 357368, "odd": 357364},
             "interlaced": {"even": 358732, "odd": 357368}
           },
+          "field_rates_hz": {
+            "progressive": {"even": 60.03243, "odd": 60.03310},
+            "interlaced": {"even": 59.80417, "odd": 60.03243}
+          },
           "line_overrides": [
             {"scan": "progressive", "field": "odd", "line": 259, "clocks": 1360}
           ],
@@ -119,6 +131,10 @@
           "field_clocks": {
             "progressive": {"even": 425568, "odd": 425568},
             "interlaced": {"even": 426932, "odd": 425572}
+          },
+          "field_rates_hz": {
+            "progressive": {"even": 50.50271050, "odd": 50.50271050},
+            "interlaced": {"even": 50.34135998, "odd": 50.50223581}
           },
           "line_overrides": [
             {"scan": "interlaced", "field": "odd", "line": 18, "clocks": 1368}
@@ -183,6 +199,10 @@
             "progressive": {"even": 897487, "odd": 897487},
             "interlaced": {"even": 897487, "odd": 894075}
           },
+          "field_rates_hz": {
+            "progressive": {"even": 59.82613119, "odd": 59.82613119},
+            "interlaced": {"even": 59.82613119, "odd": 60.05444174}
+          },
           "line_overrides": [],
           "first_field": "even",
           "field_adjustment": false,
@@ -216,6 +236,10 @@
           "field_clocks": {
             "progressive": {"even": 1069170, "odd": 1069170},
             "interlaced": {"even": 1065765, "odd": 1062360}
+          },
+          "field_rates_hz": {
+            "progressive": {"even": 49.76142709, "odd": 49.76142709},
+            "interlaced": {"even": 49.92040928, "odd": 50.08041060}
           },
           "line_overrides": [],
           "first_field": "odd",
@@ -278,6 +302,10 @@
             "progressive": {"even": 225225, "odd": 225225},
             "interlaced": {"even": 225225, "odd": 225225}
           },
+          "field_rates_hz": {
+            "progressive": {"even": 59.94006, "odd": 59.94006},
+            "interlaced": {"even": 59.94006, "odd": 59.94006}
+          },
           "line_overrides": [],
           "first_field": "even",
           "field_adjustment": true,
@@ -303,6 +331,10 @@
           "field_clocks": {
             "progressive": {"even": 270000, "odd": 270000},
             "interlaced": {"even": 270000, "odd": 270000}
+          },
+          "field_rates_hz": {
+            "progressive": {"even": 50.0, "odd": 50.0},
+            "interlaced": {"even": 50.0, "odd": 50.0}
           },
           "line_overrides": [],
           "first_field": "odd",
@@ -330,6 +362,10 @@
             "progressive": {"even": 225225, "odd": 225225},
             "interlaced": {"even": 225225, "odd": 225225}
           },
+          "field_rates_hz": {
+            "progressive": {"even": 59.94006, "odd": 59.94006},
+            "interlaced": {"even": 59.94006, "odd": 59.94006}
+          },
           "line_overrides": [],
           "first_field": "even",
           "field_adjustment": true,
@@ -355,6 +391,10 @@
           "field_clocks": {
             "progressive": {"even": 270000, "odd": 270000},
             "interlaced": {"even": 270000, "odd": 270000}
+          },
+          "field_rates_hz": {
+            "progressive": {"even": 50.0, "odd": 50.0},
+            "interlaced": {"even": 50.0, "odd": 50.0}
           },
           "line_overrides": [],
           "first_field": "odd",
@@ -413,6 +453,10 @@
             "progressive": {"even": 896040, "odd": 896040},
             "interlaced": {"even": 897750, "odd": 897750}
           },
+          "field_rates_hz": {
+            "progressive": {"even": 59.92274, "odd": 59.92274},
+            "interlaced": {"even": 59.80860, "odd": 59.80860}
+          },
           "line_overrides": [],
           "first_field": "even",
           "field_adjustment": true,
@@ -441,6 +485,10 @@
           "field_clocks": {
             "progressive": {"even": 896040, "odd": 896040},
             "interlaced": {"even": 897780, "odd": 897750}
+          },
+          "field_rates_hz": {
+            "progressive": {"even": 59.92274, "odd": 59.92274},
+            "interlaced": {"even": 59.80660, "odd": 59.80860}
           },
           "line_overrides": [],
           "first_field": "even",
@@ -471,6 +519,10 @@
             "progressive": {"even": 1070460, "odd": 1070460},
             "interlaced": {"even": 1068750, "odd": 1068750}
           },
+          "field_rates_hz": {
+            "progressive": {"even": 49.70146, "odd": 49.70146},
+            "interlaced": {"even": 49.78098, "odd": 49.78098}
+          },
           "line_overrides": [],
           "first_field": "even",
           "field_adjustment": true,
@@ -499,6 +551,10 @@
           "field_clocks": {
             "progressive": {"even": 1070460, "odd": 1070460},
             "interlaced": {"even": 1068780, "odd": 1068750}
+          },
+          "field_rates_hz": {
+            "progressive": {"even": 49.70146, "odd": 49.70146},
+            "interlaced": {"even": 49.77958, "odd": 49.78098}
           },
           "line_overrides": [],
           "first_field": "even",
@@ -529,6 +585,10 @@
             "progressive": {"even": 896040, "odd": 896040},
             "interlaced": {"even": 897750, "odd": 897750}
           },
+          "field_rates_hz": {
+            "progressive": {"even": 59.85689, "odd": 59.85689},
+            "interlaced": {"even": 59.74287, "odd": 59.74287}
+          },
           "line_overrides": [],
           "first_field": "even",
           "field_adjustment": true,
@@ -557,6 +617,10 @@
           "field_clocks": {
             "progressive": {"even": 896040, "odd": 896040},
             "interlaced": {"even": 897780, "odd": 897750}
+          },
+          "field_rates_hz": {
+            "progressive": {"even": 59.85689, "odd": 59.85689},
+            "interlaced": {"even": 59.74088, "odd": 59.74287}
           },
           "line_overrides": [],
           "first_field": "even",
@@ -587,6 +651,10 @@
             "progressive": {"even": 1070460, "odd": 1070460},
             "interlaced": {"even": 1068750, "odd": 1068750}
           },
+          "field_rates_hz": {
+            "progressive": {"even": 50.19416, "odd": 50.19416},
+            "interlaced": {"even": 50.27447, "odd": 50.27447}
+          },
           "line_overrides": [],
           "first_field": "even",
           "field_adjustment": true,
@@ -615,6 +683,10 @@
           "field_clocks": {
             "progressive": {"even": 1070460, "odd": 1070460},
             "interlaced": {"even": 1068780, "odd": 1068750}
+          },
+          "field_rates_hz": {
+            "progressive": {"even": 50.19416, "odd": 50.19416},
+            "interlaced": {"even": 50.27306, "odd": 50.27447}
           },
           "line_overrides": [],
           "first_field": "even",
@@ -672,6 +744,10 @@
             "progressive": {"even": 405504, "odd": 405504},
             "interlaced": {"even": 405504, "odd": 405504}
           },
+          "field_rates_hz": {
+            "progressive": {"even": 59.18560606, "odd": 59.18560606},
+            "interlaced": {"even": 59.18560606, "odd": 59.18560606}
+          },
           "line_overrides": [],
           "first_field": "even",
           "field_adjustment": false,
@@ -700,6 +776,10 @@
             "progressive": {"even": 405504, "odd": 405504},
             "interlaced": {"even": 405504, "odd": 405504}
           },
+          "field_rates_hz": {
+            "progressive": {"even": 59.599484, "odd": 59.599484},
+            "interlaced": {"even": 59.599484, "odd": 59.599484}
+          },
           "line_overrides": [],
           "first_field": "even",
           "field_adjustment": false,
@@ -727,6 +807,10 @@
           "field_clocks": {
             "progressive": {"even": 479232, "odd": 479232},
             "interlaced": {"even": 479232, "odd": 479232}
+          },
+          "field_rates_hz": {
+            "progressive": {"even": 50.430332, "odd": 50.430332},
+            "interlaced": {"even": 50.430332, "odd": 50.430332}
           },
           "line_overrides": [],
           "first_field": "even",
@@ -776,6 +860,9 @@
           "field_clocks": {
             "progressive": {"even": 357630, "odd": 357630}
           },
+          "field_rates_hz": {
+            "progressive": {"even": 60.05444, "odd": 60.05444}
+          },
           "line_overrides": [],
           "first_field": "even",
           "field_adjustment": false,
@@ -806,6 +893,9 @@
           },
           "field_clocks": {
             "progressive": {"even": 358995, "odd": 358995}
+          },
+          "field_rates_hz": {
+            "progressive": {"even": 59.82610, "odd": 59.82610}
           },
           "line_overrides": [],
           "first_field": "even",
