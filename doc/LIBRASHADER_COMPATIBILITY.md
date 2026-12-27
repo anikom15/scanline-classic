@@ -195,15 +195,128 @@ With native-size intermediate diagnostics, the Neo Geo MVS `frameh` PNG
 contains visible data, while the subsequent `legacy-sys-sync` PNG is all zero
 in RGBA; both are 2048x2048 and use frame 1. These are final-target diagnostic
 renders, not raw floating-point framebuffer captures, so this observation does
-not by itself identify where or why the signal is lost.
+not by itself identify where or why the signal is lost. A subsequent
+floating-point probe and binding investigation are described below.
+
+## Neo Geo MVS D3D12 binding investigation
+
+The following observations apply to the pinned librashader CLI on the D3D12
+configuration above, with the 320x224 MVS fixture, frame 1, and
+`OriginalFPS=59.19`. They do not establish the behavior of every backend,
+preset, or librashader version.
+
+- A diagnostic pass appended after `legacy-sys-sync` sampled its actual
+  `R16G16B16A16_SFLOAT` intermediate and displayed RGB with an opaque alpha.
+  RGB was still zero everywhere; encoding the source alpha as
+  `0.5 + 0.5 * alpha` also showed a constant zero source alpha. The black
+  result was therefore not solely caused by PNG alpha or clamping.
+- A diagnostic variant that retained the sync calculation reported timing
+  mode 19, storage length 405504, packed width 1024, and a successful
+  texture-fit check for the 2048x2048 source and output. This does not indicate
+  a storage-capacity failure.
+- In the fragment stage, a diagnostic variant read `OriginalSize.xy` as
+  `(2, 0)`, `SourceSize.xy` as `(0, 2)`, and `OutputSize.xy` as `(0, 0)` when
+  rendered as the final pass. These match the first three columns of librashader's
+  default final-pass MVP matrix, rather than the expected size uniforms.
+  Replacing both fragment `SourceSize` and `OutputSize` with 2048x2048 in a
+  diagnostic copy restored visible RGB. Replacing either one alone did not.
+- The HLSL produced for the unmodified sync fragment declares its push
+  constant buffer without an explicit register. Compiling that HLSL with DXC
+  assigned the push buffer to `b0`; librashader's D3D12 root signature
+  instead binds the MVP UBO at `b0` and the push buffer at `b1`. In a
+  diagnostic copy, making the fragment also reference the MVP caused DXC to
+  assign the UBO to `b0` and the push buffer to `b1`; the floating-point
+  probe then recovered visible RGB and varying sync alpha.
+
+The HLSL register assignment can be inspected with DXC on `PATH`:
+
+```powershell
+$cli = ".\external\librashader\target\release\librashader-cli.exe"
+& $cli transpile --shader ".\out\shaders\legacy-sys-sync.slang" --stage fragment --format hlsl --version 6_0 | Out-File -Encoding ascii ".\var\sync-fragment.hlsl"
+dxc -T ps_6_0 -E main -Fo ".\var\sync-fragment.dxil" ".\var\sync-fragment.hlsl"
+dxc -dumpbin ".\var\sync-fragment.dxil"
+```
+
+Together these observations strongly implicate a constant-buffer binding
+collision in librashader's D3D12 HLSL path. The runtime first attempts direct
+SPIR-V-to-DXIL and silently falls back to HLSL if pipeline creation fails; the
+CLI does not report which path was used, so that selection has not been
+independently confirmed. RetroArch's D3D12 Slang processing explicitly
+assigns the UBO to binding 0 and the push constant buffer to binding 1 in
+both stages before HLSL generation. This source comparison is not a
+pixel-equivalence test.
+
+The uniform substitution and MVP reference were diagnostic experiments, not
+production fixes. The later uniform cyan and green intermediate PNGs are not
+the storage-fit magenta marker and should not be interpreted without further
+investigation. The full preset has not been validated with a binding fix, and
+additional failures may remain.
+
+### Follow-up: upstream fix
+
+1. Reproduce the failure from the pinned revision in a separate librashader
+   checkout, leaving this repository's submodule and production shaders
+   unchanged. Keep the input fixture, parameters, frame count, dimensions,
+   and baseline PNGs fixed.
+2. Instrument `librashader-runtime-d3d12/src/filter_chain.rs` to report whether
+   each pass uses direct SPIR-V-to-DXIL or HLSL, including the error that
+   triggers fallback. Use `FilterChainOptions.force_hlsl_pipeline` in an
+   experimental runner to isolate HLSL; this is not an existing CLI switch.
+   Disable caches through `FilterChainOptions.disable_cache` during these
+   experiments rather than deleting a shared cache.
+3. Save the actual runtime-generated HLSL and compiled shader resource
+   bindings for both stages. Confirm that the failing fragment's push buffer
+   uses `b0` while the root signature supplies it at `b1`. Standalone
+   `transpile` output alone does not prove the runtime's selected path.
+4. Investigate explicit UBO/push-register mapping in
+   `librashader-reflect/src/reflect/cross/hlsl.rs`, using RetroArch's binding
+   normalization as prior art. Ensure both stages consistently use UBO `b0`
+   and push constants `b1`, even when one buffer is unused. Verify the
+   direct-DXIL path separately; do not assume an HLSL fix repairs that path.
+5. Add a minimal upstream regression fixture with MVP used only in the vertex
+   stage and size push constants read in both stages. Assert observable
+   expected values, not just successful compilation. Cover the fragment
+   with and without an active UBO, then rerun the real Neo Geo chain.
+
+An upstream report should include the pinned revision, selected compilation
+path, minimal reproduction, reflected registers, and before/after results.
+Do not advance the submodule pin until the candidate fix is validated.
+
+### Follow-up: shader workaround
+
+1. Work on copied diagnostic shaders and prefix presets first. Keep the
+   preceding passes and the sync stage's floating-point framebuffer; append
+   an opaque RGB/encoded-alpha probe instead of interpreting its PNG alpha
+   as picture transparency.
+2. Test whether an explicit binding on the shader's push-constant declaration
+   survives preprocessing, reflection, and HLSL translation and produces `b1`
+   in both compiled stages. Treat this as a candidate, not an established
+   workaround; verify RetroArch Vulkan and D3D12 compatibility as well.
+3. If explicit binding is insufficient, investigate carrying the needed size
+   values through flat vertex outputs so the fragment does not read the
+   misbound push buffer. Audit all fragment push-constant reads, including
+   sync type, and check varying limits and stage interfaces. This approach
+   can require more than changing `SourceSize` and `OutputSize`.
+4. Retain the MVP-reference experiment only as diagnostic evidence. A tiny
+   added MVP contribution changes signal values and relies on keeping an
+   otherwise unused buffer alive; a zero contribution may be optimized away.
+   Do not ship either trick or hard-coded texture dimensions as a fix.
+
+For either track, verify the expected size uniforms, valid storage geometry,
+visible sync-stage RGB, and varying sync alpha before testing later passes.
+Then run the full MVS, AES, and AES PAL matrix with the existing 1% center-spot
+check and inspect the picture and intermediates. A recovered early stage is
+not full-preset acceptance; investigate the cyan/green outputs if they persist.
+Record exact commands, results, compiler path, and remaining limitations here.
+Prefer the upstream fix; consider a shader workaround only if it preserves
+signal semantics and passes the affected RetroArch and librashader checks.
 
 ## Open visual and Vulkan issues
 
 - A librashader output was reported to have a black screen viewport while its
-  bezel remained visible. The Neo Geo center-spot failures above provide a
-  reproducible dark output, but the root cause has not been established.
-  Investigate the signal through the intermediate passes and verify the actual
-  picture, rather than treating PNG creation as visual success.
+  bezel remained visible. The Neo Geo investigation above identifies a
+  likely D3D12 constant-buffer binding collision at `legacy-sys-sync`, but a
+  dependency fix and full-preset visual validation are still needed.
 - Native Vulkan CLI renders failed during GPU allocation with
   `Invalid AllocationCreateDesc`. Separately, its render path uses the input
   size for its viewport and transfer image even when a different output size is
