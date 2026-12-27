@@ -4,4 +4,4 @@
 [submodule "external/librashader"]
 	path = external/librashader
 	url = https://github.com/anikom15/librashader.git
-	branch = fix-hlsl
+	branch = temp-fixes
