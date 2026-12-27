@@ -605,6 +605,48 @@ def collect_effective_stage_markers(
     return markers
 
 
+def check_vertex_position(path: Path, lines: list[str], issues: list[LintIssue]) -> None:
+    """Require direct MVP transforms of the location-zero vertex input.
+
+    Only locally declared vertex sections are checked. Include-only wrappers
+    are checked through their separately linted shader source.
+    """
+    cleaned = strip_comments_lines(lines)
+    stages = [(idx, match.group(1)) for idx, line in enumerate(cleaned)
+              if (match := STAGE_PATTERN.match(line))]
+    vertex = next((idx for idx, stage in stages if stage == "vertex"), None)
+    if vertex is None:
+        return
+    end = next((idx for idx, _ in stages if idx > vertex), len(cleaned))
+    source = "\n".join(cleaned[vertex + 1:end])
+    position = re.search(
+        r"\blayout\s*\(\s*location\s*=\s*0\s*\)\s*in\s+vec4\s+([A-Za-z_]\w*)\s*;",
+        source,
+    )
+    if position is None:
+        issues.append(LintIssue(
+            path=path, line=vertex + 1,
+            message="Vertex position requires a location 0 vec4 input",
+        ))
+        return
+
+    references = list(re.finditer(r"\bgl_Position\b", source))
+    if not references:
+        issues.append(LintIssue(
+            path=path, line=vertex + 1,
+            message="Vertex position must be assigned MVP * location 0 input",
+        ))
+    for reference in references:
+        assignment = re.match(r"\s*=\s*([^;]*);", source[reference.end():], re.DOTALL)
+        expression = re.sub(r"[\s()]", "", assignment.group(1)) if assignment else ""
+        if not re.fullmatch(r"(?:[A-Za-z_]\w*\.)?MVP\*" + re.escape(position.group(1)), expression):
+            issues.append(LintIssue(
+                path=path,
+                line=vertex + 2 + source.count("\n", 0, reference.start()),
+                message="Vertex position must be assigned MVP * location 0 input",
+            ))
+
+
 def check_shader_stage_flow(path: Path, lines: list[str], issues: list[LintIssue]) -> None:
     """Check stage structure and append findings to ``issues``.
 
@@ -1078,13 +1120,16 @@ def extract_stage_texts(lines: list[str]) -> tuple[str, str]:
     return vertex_text, fragment_text
 
 
-def member_stage_usage(member_name: str, vertex_text: str, fragment_text: str) -> str:
+def member_stage_usage(
+    member_name: str, vertex_text: str, fragment_text: str, aliases: dict[str, set[str]],
+) -> str:
     """Classify which shader stage(s) a member name appears in.
 
     Returns 'fragment', 'vertex', 'both', or 'none'.
     """
-    in_vertex = bool(vertex_text) and has_word(vertex_text, member_name)
-    in_fragment = bool(fragment_text) and has_word(fragment_text, member_name)
+    names = {member_name} | aliases.get(member_name, set())
+    in_vertex = bool(vertex_text) and any(has_word(vertex_text, name) for name in names)
+    in_fragment = bool(fragment_text) and any(has_word(fragment_text, name) for name in names)
     if in_vertex and in_fragment:
         return "both"
     if in_fragment:
@@ -1097,7 +1142,7 @@ def member_stage_usage(member_name: str, vertex_text: str, fragment_text: str) -
 # Stage-priority order for push-block placement: fragment-stage constants should
 # occupy push block first since they run every pixel and benefit most from the
 # lower-latency push-constant path.
-_STAGE_PRIORITY: dict[str, int] = {"fragment": 0, "both": 1, "vertex": 2, "none": 3}
+_STAGE_PRIORITY: dict[str, int] = {"fragment": 0, "both": 0, "vertex": 1, "none": 2}
 
 
 def rough_complexity_score(member_name: str, fragment_text: str) -> tuple[int, str]:
@@ -1148,23 +1193,12 @@ def rough_complexity_score(member_name: str, fragment_text: str) -> tuple[int, s
     return 0, "O(0)"
 
 
-def stage_base_priority(usage: str) -> int:
-    """Return the fixed stage-placement priority for a usage class."""
-    if usage == "fragment":
-        return 700
-    if usage == "both":
-        return 450
-    if usage == "vertex":
-        return 120
-    return 0
-
-
 def choose_candidates_by_priority_budget(
     candidates: list[tuple[str, int, str, bool]],
     budget: int,
     fragment_text: str,
 ) -> tuple[list[tuple[str, int, str, bool, str]], list[tuple[str, int, str, bool, str]]]:
-    """Choose a size-constrained candidate set by utility (rough O-analysis).
+    """Choose a size-constrained candidate set by stage and rough usage.
 
     Args:
         candidates: ``(name, size, usage, option_debug)`` entries.
@@ -1173,8 +1207,8 @@ def choose_candidates_by_priority_budget(
 
     Returns:
         ``(selected, deferred)`` enriched tuples containing the complexity label.
-        Selection favors fragment/both stage usage and lower complexity profiles
-        while always de-prioritizing OPTION_DEBUG members.
+        Fragment-used members outrank vertex-only members, including when
+        debug-only. Complexity breaks ties within each stage/debug tier.
     """
     if budget <= 0 or not candidates:
         return [], [(*c, "O(0)") for c in candidates]
@@ -1182,46 +1216,29 @@ def choose_candidates_by_priority_budget(
     enriched: list[tuple[str, int, str, bool, int, str]] = []
     for name, size, usage, option_debug in candidates:
         complexity_score, complexity_label = rough_complexity_score(name, fragment_text)
-        utility = stage_base_priority(usage) + complexity_score
-        if option_debug:
-            utility -= 900
-        if utility < 0:
-            utility = 0
-        enriched.append((name, size, usage, option_debug, utility, complexity_label))
+        enriched.append((name, size, usage, option_debug, complexity_score, complexity_label))
 
-    n = len(enriched)
-    dp: list[tuple[int, int, int]] = [(-1, -1, -1)] * (budget + 1)
-    dp[0] = (0, 0, 0)
+    dp: list[tuple[int, ...] | None] = [None] * (budget + 1)
+    dp[0] = (0, 0, 0, 0, 0, 0, 0)
 
     picks: list[list[int]] = [[] for _ in range(budget + 1)]
-    for idx, (_, size, _, _, utility, _) in enumerate(enriched):
+    for idx, (_, size, usage, option_debug, complexity, _) in enumerate(enriched):
         for total in range(budget, size - 1, -1):
             prev = dp[total - size]
-            if prev[0] < 0:
+            if prev is None:
                 continue
-            cand_utility = prev[0] + utility
-            cand_size = prev[1] + size
-            cand_count = prev[2] + 1
+            tier = 2 * _STAGE_PRIORITY.get(usage, 2) + int(option_debug)
+            candidate = tuple(prev[i] + (i == tier) for i in range(6)) + (prev[6] + complexity,)
             cur = dp[total]
-            better = (
-                cur[0] < 0
-                or cand_utility > cur[0]
-                or (cand_utility == cur[0] and cand_size > cur[1])
-                or (cand_utility == cur[0] and cand_size == cur[1] and cand_count > cur[2])
-            )
-            if better:
-                dp[total] = (cand_utility, cand_size, cand_count)
+            if cur is None or candidate > cur:
+                dp[total] = candidate
                 picks[total] = picks[total - size] + [idx]
 
     best_total = 0
     for total in range(1, budget + 1):
         cur = dp[total]
         best = dp[best_total]
-        if (
-            cur[0] > best[0]
-            or (cur[0] == best[0] and cur[1] > best[1])
-            or (cur[0] == best[0] and cur[1] == best[1] and cur[2] > best[2])
-        ):
+        if cur is not None and best is not None and (cur, total) > (best, best_total):
             best_total = total
 
     selected_idx = set(picks[best_total])
@@ -1234,71 +1251,50 @@ def choose_candidates_by_priority_budget(
         else:
             deferred.append(item)
 
-    selected.sort(key=lambda x: (1 if x[3] else 0, _STAGE_PRIORITY.get(x[2], 3), x[0]))
-    deferred.sort(key=lambda x: (1 if x[3] else 0, _STAGE_PRIORITY.get(x[2], 3), x[0]))
+    selected.sort(key=lambda x: (_STAGE_PRIORITY.get(x[2], 2), x[3], x[0]))
+    deferred.sort(key=lambda x: (_STAGE_PRIORITY.get(x[2], 2), x[3], x[0]))
     return selected, deferred
 
 
-def build_member_define_maps(lines: list[str]) -> tuple[dict[str, tuple[int, str]], dict[str, tuple[int, str]]]:
-    """Return define maps keyed by member name for config/global semantic defines.
-
-    Values are (line_index, macro_name).
-    """
-    config_map: dict[str, tuple[int, str]] = {}
-    global_map: dict[str, tuple[int, str]] = {}
-    for idx, line in enumerate(lines):
-        m_cfg = CONFIG_DEFINE_FULL_PATTERN.match(line)
-        if m_cfg:
-            macro, member = m_cfg.group(1), m_cfg.group(2)
-            config_map[member] = (idx, macro)
+def find_fragment_priority_swap(
+    push_block: UniformBlock, ubo_block: UniformBlock, vertex_text: str, fragment_text: str,
+    aliases: dict[str, set[str]], include_conditional: bool = False,
+) -> tuple[list[str], list[str]]:
+    """Find a fitting fragment promotion, demoting MVP before lower-priority data."""
+    for candidate in ubo_block.members:
+        usage = member_stage_usage(candidate.name, vertex_text, fragment_text, aliases)
+        if (candidate.conditional and not include_conditional) or usage not in ("fragment", "both"):
             continue
-        m_glb = GLOBAL_DEFINE_FULL_PATTERN.match(line)
-        if m_glb:
-            macro, member = m_glb.group(1), m_glb.group(2)
-            global_map[member] = (idx, macro)
-    return config_map, global_map
+        lower = [
+            member for member in push_block.members
+            if (include_conditional or not member.conditional)
+            and (
+                member_stage_usage(member.name, vertex_text, fragment_text, aliases) == "vertex"
+                or (member.option_debug_conditional and not candidate.option_debug_conditional)
+            )
+        ]
+        lower.sort(key=lambda member: (member.name != "MVP", not member.option_debug_conditional, member.name))
+        candidate_size = block_size_bytes(push_block.members + [candidate], True)
+        if candidate_size is None or candidate_size <= 128:
+            continue
+        removed: list[str] = []
+        for member in lower:
+            removed.append(member.name)
+            remaining = [item for item in push_block.members if item.name not in removed]
+            size = block_size_bytes(remaining + [candidate], True)
+            if size is not None and size <= 128:
+                return [candidate.name], removed
+    return [], []
 
 
-def choose_demotions_for_required_space(
-    candidates: list[tuple[str, int, str, bool]],
-    required_bytes: int,
-    fragment_text: str,
-) -> list[tuple[str, int, str, bool]]:
-    """Select low-utility push members whose combined size meets a byte deficit.
-
-    Args:
-        candidates: ``(name, size, usage, option_debug)`` push-member records.
-        required_bytes: Positive minimum number of bytes to free.
-        fragment_text: Fragment source used to estimate each member's cost.
-
-    Returns:
-        Candidates ordered for demotion, stopping once their sizes cover the
-        deficit. Returns an empty list for a nonpositive deficit or when the
-        candidate set cannot free enough space; selection is all-or-nothing.
-    """
-    if required_bytes <= 0 or not candidates:
-        return []
-
-    ranked: list[tuple[str, int, str, bool, int]] = []
-    for name, size, usage, option_debug in candidates:
-        complexity_score, _ = rough_complexity_score(name, fragment_text)
-        utility = stage_base_priority(usage) + complexity_score
-        if option_debug:
-            utility -= 900
-        ranked.append((name, size, usage, option_debug, utility))
-
-    ranked.sort(key=lambda x: (x[4], x[1], x[0]))
-    selected: list[tuple[str, int, str, bool]] = []
-    total = 0
-    for name, size, usage, option_debug, _ in ranked:
-        selected.append((name, size, usage, option_debug))
-        total += size
-        if total >= required_bytes:
-            break
-
-    if total < required_bytes:
-        return []
-    return selected
+def uniform_member_aliases(lines: list[str]) -> dict[str, set[str]]:
+    """Map uniform members to locally declared config/global semantic aliases."""
+    aliases: dict[str, set[str]] = {}
+    for line in strip_comments_lines(lines):
+        match = CONFIG_DEFINE_FULL_PATTERN.match(line) or GLOBAL_DEFINE_FULL_PATTERN.match(line)
+        if match:
+            aliases.setdefault(match.group(2), set()).add(match.group(1))
+    return aliases
 
 
 def preprocessor_depths(lines: list[str]) -> list[int]:
@@ -1506,6 +1502,19 @@ def apply_push_ubo_member_moves(
             updated = re.sub(rf"\bglobal\.{re.escape(member)}\b", f"config.{member}", updated)
         rewritten_lines.append(updated)
 
+    ubo_idx = next((idx for idx, line in enumerate(rewritten_lines) if UBO_LAYOUT_PATTERN.search(line)), None)
+    remaining_ubo = parse_uniform_block(rewritten_lines, ubo_idx) if ubo_idx is not None else None
+    if remaining_ubo and not any(not member.conditional for member in remaining_ubo.members):
+        if remaining_ubo.members:
+            return lines, False
+        body = rewritten_lines[remaining_ubo.start_line:remaining_ubo.end_line - 1]
+        close = rewritten_lines[remaining_ubo.end_line - 1]
+        if (all(line.strip() in ("", "{") for line in body)
+                and re.fullmatch(r"\s*}\s*\w+\s*;\s*", close)):
+            del rewritten_lines[remaining_ubo.start_line - 1:remaining_ubo.end_line]
+        else:
+            return lines, False
+
     return rewritten_lines, True
 
 
@@ -1521,9 +1530,9 @@ def structural_autofix_push_ubo(lines: list[str]) -> tuple[list[str], bool]:
         or swap.
 
     Invariants:
-        Push-constant layout is calculated with a 128-byte limit. Candidate moves
-        exclude MVP and conditional members, and priority favors fragment-stage,
-        non-debug members over vertex/debug members.
+        Push-constant layout is calculated with a 128-byte limit. Conditional
+        members are not moved; fragment-stage members take priority over MVP
+        and other vertex-only members.
 
     Side effects:
         None; this pure helper delegates declarations and semantic defines to
@@ -1538,6 +1547,8 @@ def structural_autofix_push_ubo(lines: list[str]) -> tuple[list[str], bool]:
     ubo_block = parse_uniform_block(lines, ubo_idx)
     if not push_block or not ubo_block:
         return lines, False
+    if push_block.instance_name != "config" or ubo_block.instance_name != "global":
+        return lines, False
 
     push_size_max = block_size_bytes(push_block.members, include_conditional=True)
     if push_size_max is None:
@@ -1548,37 +1559,24 @@ def structural_autofix_push_ubo(lines: list[str]) -> tuple[list[str], bool]:
     stages_available = bool(vertex_text or fragment_text)
     if not stages_available:
         return lines, False
+    aliases = uniform_member_aliases(lines)
+    promote, demote = find_fragment_priority_swap(push_block, ubo_block, vertex_text, fragment_text, aliases)
+    if promote:
+        return apply_push_ubo_member_moves(lines, push_block, ubo_block, promote, demote)
 
     def _promotable_ubo_members() -> list[tuple[str, int, str, bool]]:
         """List eligible UBO members that may fit in the push block."""
         out: list[tuple[str, int, str, bool]] = []
         seen: set[str] = set()
         for member in ubo_block.members:
-            if member.name == "MVP" or member.name in seen:
-                continue
-            seen.add(member.name)
-            if member.conditional:
-                continue
-            usage = member_stage_usage(member.name, vertex_text, fragment_text)
-            if usage == "none":
-                continue
-            ly = member_layout(member.type_name, member.array_count)
-            if ly is None:
-                continue
-            out.append((member.name, ly[1], usage, member.option_debug_conditional))
-        return out
-
-    def _demotable_push_members() -> list[tuple[str, int, str, bool]]:
-        """List eligible push-block members that may move to the UBO."""
-        out: list[tuple[str, int, str, bool]] = []
-        seen: set[str] = set()
-        for member in push_block.members:
             if member.name in seen:
                 continue
             seen.add(member.name)
             if member.conditional:
                 continue
-            usage = member_stage_usage(member.name, vertex_text, fragment_text)
+            usage = member_stage_usage(member.name, vertex_text, fragment_text, aliases)
+            if usage == "none":
+                continue
             ly = member_layout(member.type_name, member.array_count)
             if ly is None:
                 continue
@@ -1596,6 +1594,13 @@ def structural_autofix_push_ubo(lines: list[str]) -> tuple[list[str], bool]:
             fragment_text=fragment_text,
         )
         promote_names = [name for name, _, _, _, _ in selected]
+        members_by_name = {member.name: member for member in ubo_block.members}
+        while promote_names:
+            moved = [members_by_name[name] for name in promote_names]
+            resulting_size = block_size_bytes(push_block.members + moved, True)
+            if resulting_size is not None and resulting_size <= push_limit:
+                break
+            promote_names.pop()
         if promote_names:
             updated, did_change = apply_push_ubo_member_moves(
                 working_lines,
@@ -1607,43 +1612,6 @@ def structural_autofix_push_ubo(lines: list[str]) -> tuple[list[str], bool]:
             if did_change:
                 working_lines = updated
                 changed = True
-
-    else:
-        promote_candidates = [
-            cand for cand in _promotable_ubo_members() if cand[2] == "fragment" and not cand[3]
-        ]
-        demote_candidates = [
-            (n, s, u, d)
-            for n, s, u, d in _demotable_push_members()
-            if d or u == "vertex"
-        ]
-        if promote_candidates and demote_candidates:
-            max_freed = sum(size for _, size, _, _ in demote_candidates)
-            selected_promotions, _ = choose_candidates_by_priority_budget(
-                [c for c in promote_candidates if c[1] <= max_freed],
-                budget=max_freed,
-                fragment_text=fragment_text,
-            )
-            promote_names = [name for name, _, _, _, _ in selected_promotions]
-            required = sum(size for _, size, _, _, _ in selected_promotions)
-            selected_demotions = choose_demotions_for_required_space(
-                demote_candidates,
-                required_bytes=required,
-                fragment_text=fragment_text,
-            )
-            demote_names = [name for name, _, _, _ in selected_demotions]
-
-            if promote_names and demote_names:
-                updated, did_change = apply_push_ubo_member_moves(
-                    working_lines,
-                    push_block,
-                    ubo_block,
-                    promote_to_push=promote_names,
-                    demote_to_ubo=demote_names,
-                )
-                if did_change:
-                    working_lines = updated
-                    changed = True
 
     return working_lines, changed
 
@@ -1749,6 +1717,11 @@ def check_block_order_and_push_budget(
                 prev_line = line_no
 
     if not push_block:
+        if strict_structure and ubo_block and ubo_block.members:
+            issues.append(LintIssue(
+                path=path, line=ubo_block.start_line,
+                message="Push block underutilized: create a push block, prioritizing fragment data before MVP",
+            ))
         return
 
     # Evaluate push-constant budget using maximum possible size across
@@ -1793,99 +1766,49 @@ def check_block_order_and_push_budget(
     # block space (push constants are faster; fragment runs every pixel).
     vertex_text, fragment_text = extract_stage_texts(lines)
     stages_available = bool(vertex_text or fragment_text)
+    aliases = uniform_member_aliases(lines)
 
-    # When push block is at capacity, check for suboptimal layout: low-priority
-    # push members (OPTION_DEBUG first, then vertex-only) occupying space that
-    # higher-priority UBO members could better use.
+    if stages_available:
+        promote, demote = find_fragment_priority_swap(
+            push_block, ubo_block, vertex_text, fragment_text, aliases, include_conditional=True,
+        )
+        if promote:
+            issues.append(LintIssue(
+                path=path, line=push_block.start_line,
+                message=("Push block layout suboptimal: promote fragment member(s) "
+                         f"({', '.join(promote)}) and demote lower-priority push member(s) ({', '.join(demote)})"),
+            ))
+            return
+
     if push_size_max >= push_limit:
-        if stages_available:
-            push_demote_candidates: list[tuple[str, int]] = []
-            for member in push_block.members:
-                usage = member_stage_usage(member.name, vertex_text, fragment_text)
-                demote_candidate = member.option_debug_conditional or usage == "vertex"
-                if not demote_candidate:
-                    continue
-                ly = member_layout(member.type_name, member.array_count)
-                if ly is not None:
-                    push_demote_candidates.append((member.name, ly[1]))
-
-            if push_demote_candidates:
-                seen_swap: set[str] = set()
-                ubo_promote_candidates: list[tuple[str, int, str, bool]] = []
-                for member in ubo_block.members:
-                    if member.name in seen_swap or member.name == "MVP":
-                        continue
-                    seen_swap.add(member.name)
-                    usage = member_stage_usage(member.name, vertex_text, fragment_text)
-                    # At-capacity swaps only target true high-priority classes:
-                    # non-debug fragment-only constants.
-                    if usage != "fragment" or member.option_debug_conditional:
-                        continue
-                    ly = member_layout(member.type_name, member.array_count)
-                    if ly is not None:
-                        ubo_promote_candidates.append((member.name, ly[1], usage, member.option_debug_conditional))
-
-                ubo_promote_candidates.sort(key=lambda x: (1 if x[3] else 0, _STAGE_PRIORITY.get(x[2], 3), x[0]))
-
-                if ubo_promote_candidates:
-                    freed = sum(size for _, size in push_demote_candidates)
-                    promotable = [(n, s, u, dbg) for n, s, u, dbg in ubo_promote_candidates if s <= freed]
-                    selected_promotions, deferred_promotions = choose_candidates_by_priority_budget(
-                        promotable,
-                        budget=freed,
-                        fragment_text=fragment_text,
-                    )
-                    if selected_promotions:
-                        demote_list = ", ".join(f"{n}({s}B)" for n, s in push_demote_candidates)
-                        promote_list = ", ".join(
-                            f"{n}({s}B/{u}{'/debug' if dbg else ''}/{cx})"
-                            for n, s, u, dbg, cx in selected_promotions
-                        )
-                        deferred_note = ""
-                        if deferred_promotions:
-                            deferred_names = ", ".join(n for n, *_ in deferred_promotions[:6])
-                            deferred_note = (
-                                f" Deferred due to push-byte budget after rough O analysis: {deferred_names}."
-                            )
-                        issues.append(
-                            LintIssue(
-                                path=path,
-                                line=push_block.start_line,
-                                message=(
-                                    "Push block layout suboptimal: push block is at capacity but contains "
-                                    "low-priority member(s) while higher-priority UBO member(s) are present; "
-                                    f"consider demoting push member(s) ({demote_list}) and promoting UBO member(s) "
-                                    f"({promote_list}), with OPTION_DEBUG members treated as lowest priority"
-                                    f"{deferred_note}"
-                                ),
-                            )
-                        )
         return
 
-    if not ubo_non_mvp_semantics:
+    mvp = next((member for member in ubo_block.members if member.name == "MVP" and not member.conditional), None)
+    mvp_size = block_size_bytes(push_block.members + [mvp], True) if mvp else None
+    if not ubo_non_mvp_semantics and (mvp_size is None or mvp_size > push_limit):
         return
 
-    # Build stage-prioritized candidate list: fragment > both > vertex > none.
+    # Build stage-prioritized candidates: fragment/both > vertex > none.
     # Fragment-stage constants benefit most from push-block placement and are
-    # listed first so the two-phase knapsack selects them preferentially.
+    # selected before vertex-only members by the knapsack.
     seen_cand: set[str] = set()
     staged_candidates: list[tuple[str, int, str, bool]] = []
     for member in ubo_block.members:
-        if member.name == "MVP" or member.name in seen_cand:
+        if member.name in seen_cand:
             continue
         seen_cand.add(member.name)
         ly = member_layout(member.type_name, member.array_count)
         if ly is None:
             continue
         _, size = ly
-        usage = member_stage_usage(member.name, vertex_text, fragment_text) if stages_available else "none"
+        usage = member_stage_usage(member.name, vertex_text, fragment_text, aliases) if stages_available else "none"
         staged_candidates.append((member.name, size, usage, member.option_debug_conditional))
 
-    # OPTION_DEBUG constants are always lowest priority regardless of stage.
-    staged_candidates.sort(key=lambda x: (1 if x[3] else 0, _STAGE_PRIORITY.get(x[2], 3), x[0]))
+    # Debug members rank below other members of the same stage.
+    staged_candidates.sort(key=lambda x: (_STAGE_PRIORITY.get(x[2], 2), x[3], x[0]))
 
     # Budgeted utility selection with rough O-analysis. Fragment-heavy and
-    # higher-complexity constants are preferred; OPTION_DEBUG remains lowest.
+    # higher-complexity constants break ties within each stage/debug tier.
     remaining = push_limit - push_size_max
     selected_enriched, deferred_enriched = choose_candidates_by_priority_budget(
         staged_candidates,
@@ -1893,8 +1816,17 @@ def check_block_order_and_push_budget(
         fragment_text=fragment_text,
     )
     selected = [(n, s) for n, s, _, _, _ in selected_enriched]
-    packed = sum(s for _, s in selected)
-    target = push_size_max + packed
+    members_by_name = {member.name: member for member in ubo_block.members}
+    while selected:
+        moved = [members_by_name[name] for name, _ in selected]
+        target = block_size_bytes(push_block.members + moved, True)
+        if target is not None and target <= push_limit:
+            break
+        selected.pop()
+    target = block_size_bytes(
+        push_block.members + [members_by_name[name] for name, _ in selected],
+        True,
+    )
 
     usage_map = {n: u for n, _, u, _ in staged_candidates}
     debug_map = {n: dbg for n, _, _, dbg in staged_candidates}
@@ -1921,14 +1853,14 @@ def check_block_order_and_push_budget(
             deferred_note = f" Deferred by rough O-priority due to limited push space: {deferred_names}."
         message = (
             "Push block underutilized: "
-            f"min={push_size_min}B, max={push_size_max}B (<128B) with non-MVP UBO semantics; "
+            f"min={push_size_min}B, max={push_size_max}B (<128B) with UBO semantics; "
             f"move candidate(s) from UBO -> push to approach 128B (target {target}B): {move_list}"
             f"{deferred_note}"
         )
     else:
         message = (
             "Push block underutilized: "
-            f"min={push_size_min}B, max={push_size_max}B (<128B) with non-MVP UBO semantics; "
+            f"min={push_size_min}B, max={push_size_max}B (<128B) with UBO semantics; "
             "no fit-to-gap suggestion could be derived from parsed UBO members"
         )
 
@@ -2557,6 +2489,7 @@ def lint_one_file(
         check_options_include_requirement(path, lines, issues)
 
     if path.suffix.lower() == ".slang":
+        check_vertex_position(path, lines, issues)
         check_block_order_and_push_budget(path, lines, issues, strict_structure=strict_structure)
 
     output_text = "\n".join(fixed_lines)

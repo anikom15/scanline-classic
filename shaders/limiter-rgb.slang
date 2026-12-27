@@ -53,6 +53,7 @@ layout(push_constant) uniform Push
     float LIMITER_RGB_BYPASS;
 #endif  // OPTION_DEBUG
 
+    mat4 MVP;
 } config;
 
 #define LIMITER_TYPE config.LIMITER_RGB_TYPE
@@ -67,10 +68,6 @@ layout(push_constant) uniform Push
 #define LIMITER_BYPASS config.LIMITER_RGB_BYPASS
 #endif  // OPTION_DEBUG
 
-layout(std140, set = 0, binding = 0) uniform UBO
-{
-    mat4 MVP;
-} global;
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
@@ -81,7 +78,7 @@ layout(location = 2) flat out vec3 peak;
 
 void main()
 {
-    gl_Position = global.MVP * Position;
+    gl_Position = config.MVP * Position;
     vTexCoord = TexCoord;
 
     compression = vec3(LIMITER_R_COMPRESSION_POINT, LIMITER_G_COMPRESSION_POINT, LIMITER_B_COMPRESSION_POINT) * 10e-3; // Convert IRE to V

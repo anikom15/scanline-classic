@@ -12,6 +12,126 @@ from scripts import lint_shaders as lint
 class ShaderLintTests(unittest.TestCase):
     """Cover shader discovery, parsing, stage rules, and safe fixes."""
 
+    def test_vertex_position_requires_frontend_mvp(self):
+        """Check each vertex position write, including multiline and commented code."""
+        fixtures = Path(__file__).parent / "shadercases" / "lint"
+        expected = {
+            "mvp-valid.slang": [],
+            "mvp-invalid.slang": [13, 14, 15, 16],
+            "mvp-missing.slang": [3],
+            "mvp-wrapper.slang": [],
+        }
+        for strict in (False, True):
+            for name, lines in expected.items():
+                with self.subTest(strict=strict, name=name):
+                    issues, _ = lint.lint_one_file(fixtures / name, False, strict, False, False)
+                    actual = [issue.line for issue in issues if issue.message.startswith("Vertex position")]
+                    self.assertEqual(actual, lines)
+
+    def test_strict_push_layout_promotes_mvp_when_it_fits(self):
+        """A vertex-only MVP belongs in push constants when space is available."""
+        path = Path(__file__).parent / "shadercases" / "lint" / "push-mvp-promote.slang"
+        lines = path.read_text(encoding="utf-8").splitlines()
+        issues = []
+        lint.check_block_order_and_push_budget(path, lines, issues, True)
+        self.assertTrue(any("MVP" in issue.message for issue in issues))
+        fixed, changed = lint.structural_autofix_push_ubo(lines)
+        self.assertTrue(changed)
+        push_index = next(i for i, line in enumerate(fixed) if lint.PUSH_LAYOUT_PATTERN.search(line))
+        push = lint.parse_uniform_block(fixed, push_index)
+        self.assertIsNotNone(push)
+        self.assertIn("MVP", [member.name for member in push.members])
+        self.assertFalse(any(lint.UBO_LAYOUT_PATTERN.search(line) for line in fixed))
+        self.assertIn("gl_Position = config.MVP * Position;", "\n".join(fixed))
+
+    def test_strict_push_layout_swaps_mvp_first_for_fragment_data(self):
+        """Fragment consumers displace MVP even when the push block is not full."""
+        path = Path(__file__).parent / "shadercases" / "lint" / "push-fragment-swap.slang"
+        lines = path.read_text(encoding="utf-8").splitlines()
+        issues = []
+        lint.check_block_order_and_push_budget(path, lines, issues, True)
+        self.assertTrue(any("suboptimal" in issue.message for issue in issues))
+        fixed, changed = lint.structural_autofix_push_ubo(lines)
+        self.assertTrue(changed)
+        push_index = next(i for i, line in enumerate(fixed) if lint.PUSH_LAYOUT_PATTERN.search(line))
+        ubo_index = next(i for i, line in enumerate(fixed) if lint.UBO_LAYOUT_PATTERN.search(line))
+        push = lint.parse_uniform_block(fixed, push_index)
+        ubo = lint.parse_uniform_block(fixed, ubo_index)
+        self.assertIsNotNone(push)
+        self.assertIsNotNone(ubo)
+        self.assertEqual({member.name for member in push.members}, {"VertexData", "FragmentData"})
+        self.assertEqual({member.name for member in ubo.members}, {"MVP"})
+        self.assertLessEqual(lint.block_size_bytes(push.members, True), 128)
+        self.assertIn("gl_Position = global.MVP * Position;", "\n".join(fixed))
+        self.assertIn("config.FragmentData[1]", "\n".join(fixed))
+
+    def test_fragment_candidates_outrank_multiple_vertex_candidates(self):
+        """Fragment usage wins even when more vertex-only members would fit."""
+        for debug in (False, True):
+            with self.subTest(debug=debug):
+                candidates = [("Color", 64, "both", debug)]
+                candidates.extend((f"Vertex{i}", 16, "vertex", False) for i in range(4))
+                selected, _ = lint.choose_candidates_by_priority_budget(candidates, 64, "")
+                self.assertEqual([item[0] for item in selected], ["Color"])
+
+    def test_strict_push_layout_reports_conditional_fragment_priority(self):
+        """Report conditional fragment data even when it cannot be autofixed."""
+        path = Path(__file__).parent / "shadercases" / "lint" / "push-fragment-conditional.slang"
+        lines = path.read_text(encoding="utf-8").splitlines()
+        issues = []
+        lint.check_block_order_and_push_budget(path, lines, issues, True)
+        self.assertTrue(any("FragmentData" in issue.message and "MVP" in issue.message for issue in issues))
+        fixed, changed = lint.structural_autofix_push_ubo(lines)
+        self.assertFalse(changed)
+        self.assertEqual(fixed, lines)
+
+    def test_strict_push_layout_preserves_nondebug_fragment_priority(self):
+        """Non-debug fragment uniforms outrank debug-only fragment uniforms."""
+        path = Path(__file__).parent / "shadercases" / "lint" / "push-debug-priority.slang"
+        lines = path.read_text(encoding="utf-8").splitlines()
+        issues = []
+        lint.check_block_order_and_push_budget(path, lines, issues, True)
+        self.assertTrue(any("StableData" in issue.message and "DebugExtra" in issue.message for issue in issues))
+        fixed, changed = lint.structural_autofix_push_ubo(lines)
+        self.assertFalse(changed)
+        self.assertEqual(fixed, lines)
+
+    def test_strict_push_layout_detects_fragment_semantic_aliases(self):
+        """Uniform aliases count as fragment uses even when their names differ."""
+        path = Path(__file__).parent / "shadercases" / "lint" / "push-fragment-alias.slang"
+        lines = path.read_text(encoding="utf-8").splitlines()
+        issues = []
+        lint.check_block_order_and_push_budget(path, lines, issues, True)
+        self.assertTrue(any("suboptimal" in issue.message for issue in issues))
+        fixed, changed = lint.structural_autofix_push_ubo(lines)
+        self.assertTrue(changed)
+        self.assertIn("#define PIXEL_DATA config.FragmentData", "\n".join(fixed))
+
+    def test_strict_fix_accounts_for_promoted_member_alignment(self):
+        """Promotion must not exceed the limit after members are reordered."""
+        source = Path(__file__).parent / "shadercases" / "lint" / "push-alignment.slang"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / source.name
+            path.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+            issues, changed = lint.lint_one_file(path, False, True, True, False)
+            self.assertTrue(changed)
+            self.assertFalse(any("exceeds 128-byte" in issue.message for issue in issues))
+            lines = path.read_text(encoding="utf-8").splitlines()
+            push_index = next(i for i, line in enumerate(lines) if lint.PUSH_LAYOUT_PATTERN.search(line))
+            push = lint.parse_uniform_block(lines, push_index)
+            self.assertIsNotNone(push)
+            self.assertLessEqual(lint.block_size_bytes(push.members, True), 128)
+
+    def test_strict_fix_preserves_comments_and_conditionally_nonempty_ubos(self):
+        """Do not delete comments or produce a UBO empty in some variants."""
+        fixtures = Path(__file__).parent / "shadercases" / "lint"
+        for name in ("push-mvp-commented.slang", "push-mvp-conditional.slang"):
+            with self.subTest(name=name):
+                lines = (fixtures / name).read_text(encoding="utf-8").splitlines()
+                fixed, changed = lint.structural_autofix_push_ubo(lines)
+                self.assertFalse(changed)
+                self.assertEqual(fixed, lines)
+
     def test_production_fp64_checks_ignore_comments_and_report_code(self):
         """Native types and identifiable emulation in production are rejected."""
         with tempfile.TemporaryDirectory() as directory:

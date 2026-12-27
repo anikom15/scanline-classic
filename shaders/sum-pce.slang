@@ -44,6 +44,7 @@ layout(push_constant) uniform Push
 #ifdef OPTION_DEBUG
     float DEBUG_SUM_BYPASS;
 #endif
+    mat4 MVP;
 } config;
 
 #define SUM_RW config.SUM_RW
@@ -56,10 +57,6 @@ layout(push_constant) uniform Push
 #define DEBUG_SUM_BYPASS config.DEBUG_SUM_BYPASS
 #endif
 
-layout(std140, set = 0, binding = 0) uniform UBO
-{
-    mat4 MVP;
-} global;
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
@@ -69,7 +66,7 @@ layout(location = 1) out vec4 vWeights;
 
 void main()
 {
-    gl_Position = global.MVP * Position;
+    gl_Position = config.MVP * Position;
     vTexCoord = TexCoord;
     if (SPECIAL_PCE_INPUT_TYPE > 0.5) {
         vWeights = vec4(1.0);

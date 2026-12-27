@@ -56,6 +56,7 @@ layout(push_constant) uniform Push
     float SLOT_VERTICAL_BIAS;
 #endif  // OPTION_DEBUG
 
+    mat4 MVP;
 } config;
 
 #define ASPECT config.ASPECT
@@ -75,9 +76,6 @@ layout(push_constant) uniform Push
 #define SLOT_VERTICAL_BIAS config.SLOT_VERTICAL_BIAS
 #endif  // OPTION_DEBUG
 
-layout(std140, set = 0, binding = 0) uniform UBO {
-    mat4 MVP;
-} global;
 
 float derive_mask_sigma_value(float tvl, float output_height)
 {
@@ -642,7 +640,7 @@ layout(location = 8) out float peak_mask_value;
 
 void main()
 {
-    gl_Position = global.MVP * Position;
+    gl_Position = config.MVP * Position;
     vTexCoord = TexCoord;
 
     // Selected target aspect ratio for framing

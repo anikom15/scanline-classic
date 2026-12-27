@@ -21,11 +21,14 @@ Use this checklist for both human edits and Copilot-generated edits.
 - [ ] Fragment shader section appears last.
 - [ ] Exactly one `#pragma stage vertex` exists.
 - [ ] Exactly one `#pragma stage fragment` exists.
+- [ ] Declare the frontend-provided `mat4 MVP` semantic in a push-constant block when space permits, and set `gl_Position = config.MVP * Position;` using the location-0 `vec4` vertex input. The [Slang vertex contract](https://docs.libretro.com/development/shader/slang-shaders/#vertex-inputs) does not guarantee clip-space input coordinates; bypassing the transform can draw only part of the output.
+- [ ] Keep vertex position assignments in this direct form. Shader lint accepts a different location-0 input name or MVP block instance and ignores comments and parentheses, but does not preprocess or fully parse GLSL; it checks local vertex sections, not include-only wrappers.
 
 ## Push/UBO ordering and sizing
 - [ ] Block order follows: parameter pragmas -> push block definition -> push semantic defines -> UBO definition -> UBO semantic defines.
 - [ ] Push block maximum possible size (across conditional compilation paths) is <= 128 bytes.
-- [ ] If push block max size is < 128 bytes and UBO has non-`MVP` semantics, move suitable semantics toward push constants to approach 128 bytes.
+- [ ] Prioritize fragment-used uniforms in the shared vertex/fragment push-constant budget. If they need space, move the vertex-only `MVP` to the UBO before other vertex-only uniforms. Otherwise keep `MVP` in push constants when it fits.
+- [ ] Move other suitable UBO semantics toward push constants to approach 128 bytes. Strict lint uses local stage references to suggest placement; inspect include and conditional usage manually.
 
 ## Universal declaration placement
 - [ ] Universal functions/variables are genuinely shared by both vertex and fragment stages.

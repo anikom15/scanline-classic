@@ -46,6 +46,7 @@ layout(push_constant) uniform Push
 #ifdef OPTION_DEBUG
     float DEBUG_ZERO_SCANLINE_BLANK_WEIGHT;
 #endif
+    mat4 MVP;
 } config;
 
 #ifdef OPTION_DEBUG
@@ -54,10 +55,6 @@ layout(push_constant) uniform Push
 #define SCANLINE_BLANK_WEIGHT config.SCANLINE_BLANK_WEIGHT
 #endif
 
-layout(std140, set = 0, binding = 0) uniform UBO
-{
-    mat4 MVP;
-} global;
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
@@ -66,7 +63,7 @@ layout(location = 0) out vec2 vTexCoord;
 
 void main()
 {
-    gl_Position = global.MVP * Position;
+    gl_Position = config.MVP * Position;
     vTexCoord = TexCoord;
 }
 

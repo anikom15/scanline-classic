@@ -48,12 +48,9 @@ layout(push_constant) uniform Push
     float DEBUG_INPUT_RGB_BYPASS;
 #endif  // OPTION_DEBUG
 
+    mat4 MVP;
 } config;
 
-layout(std140, set = 0, binding = 0) uniform UBO
-{
-    mat4 MVP;
-} global;
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
@@ -62,7 +59,7 @@ layout(location = 0) out vec2 vTexCoord;
 
 void main()
 {
-    gl_Position = global.MVP * Position;
+    gl_Position = config.MVP * Position;
     vTexCoord = TexCoord;
 }
 

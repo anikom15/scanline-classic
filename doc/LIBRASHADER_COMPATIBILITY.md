@@ -379,6 +379,17 @@ Neither experiment modifies the pinned submodule or constitutes an upstream
 fix. Proper fixes and regression coverage remain necessary before relying on
 the pinned native Vulkan path.
 
+An uncommitted candidate on the separate librashader `fix-vulkan` branch
+(based on `9d0116f86aadb866b0275b19a9fe48ee29b165e7`) replaces the dummy
+allocation with absent UBO storage, and propagates the output size through the
+Vulkan CLI readback path. Its opt-in GPU regression test passed for UBO-free,
+push-constant-only, UBO-backed, and mixed passes at input, smaller, and larger
+output sizes. The full Neo Geo Vulkan matrix also passed `PASS=3` using that
+candidate. The GPU regression also passed with `VK_LAYER_KHRONOS_validation`
+enabled; the loader confirmed the layer was inserted, with no validation
+errors reported. The pinned submodule is unchanged; upstream review and
+testing on other devices remain outstanding.
+
 ## Open visual and Vulkan issues
 
 - The reported black Neo Geo viewport passes the center-spot check with both

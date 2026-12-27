@@ -30,14 +30,10 @@ layout(push_constant) uniform Push
 
     float PQ_OUTPUT;
 
+    mat4 MVP;
 } params;
 
 #define PQ_OUTPUT params.PQ_OUTPUT
-
-layout(std140, set = 0, binding = 0) uniform UBO
-{
-    mat4 MVP;
-} global;
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
@@ -46,7 +42,7 @@ layout(location = 0) out vec2 vTexCoord;
 
 void main()
 {
-    gl_Position = global.MVP * Position;
+    gl_Position = params.MVP * Position;
     vTexCoord = TexCoord;
 }
 

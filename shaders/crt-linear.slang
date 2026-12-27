@@ -46,14 +46,12 @@ layout(push_constant) uniform Push
     // User settings
     float USER_PICTURE;
     float USER_BRIGHTNESS;
+    mat4 MVP;
 } config;
 
 #define USER_PICTURE config.USER_PICTURE
 #define USER_BRIGHTNESS config.USER_BRIGHTNESS
 
-layout(std140, set = 0, binding = 0) uniform UBO {
-    mat4 MVP;
-} global;
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
@@ -65,7 +63,7 @@ layout(location = 3) out vec3 luma_weights;
 
 void main()
 {
-    gl_Position = global.MVP * Position;
+    gl_Position = config.MVP * Position;
     vTexCoord = TexCoord;
 
     // Precompute BT.1886 parameters for linearization

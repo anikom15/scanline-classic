@@ -17,13 +17,18 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+layout(push_constant) uniform Push
+{
+    mat4 MVP;
+} config;
+
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
 void main()
 {
-    gl_Position = Position;
+    gl_Position = config.MVP * Position;
     vTexCoord = TexCoord;
 }
 

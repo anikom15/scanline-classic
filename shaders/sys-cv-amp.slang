@@ -49,6 +49,7 @@ layout(push_constant) uniform Push
     float SYS_CV_AMP_BYPASS;
 #endif  // OPTION_DEBUG
 
+    mat4 MVP;
 } config;
 
 #ifdef OPTION_DEBUG
@@ -59,10 +60,6 @@ layout(push_constant) uniform Push
 
 #define SYS_GAIN config.SYS_GAIN
 
-layout(std140, set = 0, binding = 0) uniform UBO
-{
-    mat4 MVP;
-} global;
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
@@ -73,7 +70,7 @@ layout(location = 2) out float bias;
 
 void main()
 {
-    gl_Position = global.MVP * Position;
+    gl_Position = config.MVP * Position;
     vTexCoord = TexCoord;
 
     gain = db_to_linear(SYS_GAIN);
