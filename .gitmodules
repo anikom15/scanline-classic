@@ -3,4 +3,5 @@
 	url = https://github.com/anikom15/presetgen.git
 [submodule "external/librashader"]
 	path = external/librashader
-	url = https://github.com/SnowflakePowered/librashader.git
+	url = https://github.com/anikom15/librashader.git
+	branch = fix-hlsl
