@@ -4,14 +4,14 @@
 
 Define a standard contract fetch API for fragment-stage access to send
 textures, supplementing rather than replacing the existing contract function
-API. Expand the [PC Engine prototype](PCE_TIMING_SEND_PROTOTYPE_PLAN.md) to
+API. Expand the [PC Engine prototype](../PCE_TIMING_SEND_PROTOTYPE_PLAN.md) to
 all applicable production shaders and presets, and retire `legacy-*`
 shader paths from production.
 
 The prototype is a starting point, not the current specification: its plan
 describes timing payload version 1014, while the implementation now uses
 version 1015. Use the current sources and
-[precision acceptance](p64/PSEUDO64_ACCEPTANCE.md), not historical payload
+[precision acceptance](../p64/PSEUDO64_ACCEPTANCE.md), not historical payload
 descriptions, as the baseline.
 
 Keep legacy shaders and a reproducible legacy preset path for comparison until
@@ -27,6 +27,13 @@ Mark a phase complete only when its exit criteria are met and its evidence and
 remaining limitations are recorded. A skipped or blocked test is not a pass.
 Use source inputs, not hand-edited generated output.
 
+**Snapshot:** Stage 1 is in progress (0/4 checkboxes complete); stages 2-5 are
+open. At the inventoried revision, 39 of 41 preset inputs select legacy shaders
+and two use the PCE send prototype. Six PCE consumer spot comparisons passed;
+broader baseline coverage and package provenance remain open. See the
+[handoff discussion](CONTRACT_FETCH_MIGRATION_DISCUSSION.md) and its supporting
+evidence for scope and limitations.
+
 ### 1. Inventory and baseline
 
 - [ ] Map every `legacy-*` shader, the FrameH legacy fallback, other
@@ -40,14 +47,16 @@ Use source inputs, not hand-edited generated output.
   production behavior. Timing profile 0 is not intended to be used. It may be
   ignored, but its usage should not cause a shader to crash.
 - [ ] Preserve reproducible baseline presets and shaders outside production
-  packages. Record revision, generated graphs, settings and representative
-  visual and performance baselines. Include both consumer and professional
-  PC Engine composite presets and representative presets for the other
-  families, progressive and interlaced modes, regions and VGA where applicable.
-- [ ] Before comparison, record the case matrix, image comparison method,
-  acceptable numerical/visual differences, and performance measurement and
-  regression decision criteria. Use the existing precision acceptance where
-  applicable; resolve any changed behavior or new tolerance explicitly.
+  packages. Record revision, submodule revisions, build environment, generated
+  graphs, settings and representative visual baselines. Include both consumer
+  and professional PC Engine composite presets and representative presets for
+  the other families, progressive and interlaced modes, regions and VGA where
+  applicable.
+- [ ] Before comparison, record the case matrix and settings. Compare the
+  average sRGB colors in the central 10% of matched librashader PNGs with
+  CIEDE2000 <= 1, using the harness documented in
+  [librashader testing](../LIBRASHADER_COMPATIBILITY_TESTING.md). Use existing
+  precision acceptance where applicable; resolve any changed behavior explicitly.
 
 **Exit:** every affected path has an owner in the migration matrix, a baseline
 and a planned validation case; gaps and unsupported configurations are explicit.
@@ -61,9 +70,8 @@ and a planned validation case; gaps and unsupported configurations are explicit.
   the contract function API for appropriate vertex/local computations.
 - [ ] Generalize the existing timing and setup sends only as needed for all
   supported consumers. Transport actual raster exception data and preserve
-  field, subframe, mode-switch, phase and rate semantics. Define and test
-  profile-0 handling rather than assuming the prototype or P64 evaluation
-  scope decides its production support.
+  field, subframe, mode-switch, phase and rate semantics. Profile 0 is not a
+  supported timing profile and may be ignored, but must not crash the shader.
 - [ ] Specify producer ordering and lifetime, exact texel reads, size/version
   checks and invalid-data diagnostics. Preserve real image inputs, aliases,
   sizes, output scales and feedback when inserting a send; a send becomes the
@@ -75,9 +83,9 @@ and a planned validation case; gaps and unsupported configurations are explicit.
   exceptions, parity/interlace, subframes, mode changes and supported parameter
   extremes. Test changes to setup sends as well as `Timing`.
 
-**Exit:** the API and payload contract are documented and exercised on GPU
-for their stated domains; unsupported cases fail explicitly, not as plausible
-data. Vulkan evidence is not claimed as D3D numerical verification.
+**Exit:** the API and payload contract are documented and exercised on Vulkan
+for their stated domains; invalid supported-profile data fails explicitly.
+Vulkan evidence is not claimed as D3D numerical verification.
 
 ### 3. Migrate by pipeline family
 
@@ -103,7 +111,7 @@ required, no production consumer relies on a legacy fallback or direct
 generated-profile lookup in place of its send, and focused behavioral tests
 pass for each migrated family. Profile selection remains in its producer.
 
-### 4. Compile, visually verify and measure
+### 4. Compile and visually verify
 
 - [ ] Run `python -m unittest discover -s tests -p "test_*.py" -v`, with
   `SCANLINE_VULKAN_TESTS=1` in the documented GPU environment, and run
@@ -112,24 +120,27 @@ pass for each migrated family. Profile selection remains in its producer.
 - [ ] Build and exercise affected standalone shaders and preset matrices with
   the existing RetroArch compilation harness on supported stable/nightly
   Vulkan and Windows D3D12 configurations; use librashader cases where
-  supported. Record failures, unmapped presets, expected failures and skips
-  separately; none establishes successful coverage.
-- [ ] Compare matching legacy and migrated outputs in the agreed visual
-  matrix, including live RetroArch mode changes, interlace, subframes,
-  feedback and menu controls where applicable. Record settings, images,
-  observations and dispositions for every difference. Librashader's
-  center-spot check is a smoke test, not a visual equivalence test.
-- [ ] Compare production-representative legacy and migrated graphs on
-  representative hardware using the same inputs and settings. Record repeated
-  cold/warm compile times separately from GPU pass/frame timings, plus pass
-  counts, resource usage and relevant driver/frontend details. Include the
-  added sends and synchronization costs; harness elapsed/compile markers are
-  not GPU timings. Investigate regressions against the agreed criteria and
-  record the decision and limitations before removing the baseline.
+  supported. D3D12 requires compilation and visual checks, not Vulkan unit or
+  integration tests. Record failures, unmapped presets, expected failures and
+  skips separately; none establishes successful coverage.
+- [ ] Compare matched legacy and migrated librashader PNGs for all valid
+  progressive/interlaced modes in the agreed matrix. Record settings, images,
+  CIEDE2000 values and dispositions for differences. Live RetroArch captures
+  are not required. The spot comparison does not establish full-image or
+  temporal equivalence; cover applicable timing, feedback and subframe
+  behavior with the Vulkan tests.
 
-**Exit:** compilation, behavioral, visual and performance evidence meets the
+**Exit:** compilation, Vulkan behavioral and D3D12 visual evidence meets the
 recorded criteria for each family; any exception has an explicit disposition.
 Compilation alone does not establish visual or numerical correctness.
+
+Performance comparison is deferred. Automate repeated compile-time comparisons
+when evaluated, recording cache conditions, environment, samples and median
+separately from startup-inclusive harness timings. Frame-time comparison is not
+automated by the existing harness; do not treat compile-time markers as GPU
+frame timings. The observed PCE/send performance wash and mask bottleneck are
+preliminary observations, not results for every graph. Retain the comparison
+paths until the deferred evaluation is complete.
 
 ### 5. Production cutover and cleanup
 

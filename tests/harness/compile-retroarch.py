@@ -612,6 +612,93 @@ def center_spot_luminance(image, timeout):
     return luminance
 
 
+def center_spot_rgb(image, timeout):
+    """Measure mean sRGB channels in the central 10% by 10% of a PNG."""
+    completed = subprocess.run(
+        [
+            "magick", str(image), "-gravity", "center", "-crop", "10%x10%+0+0",
+            "+repage", "-alpha", "off", "-colorspace", "sRGB", "-precision", "17",
+            "-format", "%[fx:mean.r],%[fx:mean.g],%[fx:mean.b]", "info:",
+        ],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
+    )
+    if completed.returncode:
+        raise ValueError(f"ImageMagick could not read {image}: {completed.stderr.strip()}")
+    try:
+        channels = tuple(float(value) for value in completed.stdout.strip().split(","))
+    except ValueError as exc:
+        raise ValueError(f"ImageMagick returned invalid RGB for {image}: {completed.stdout!r}") from exc
+    if len(channels) != 3 or any(not 0.0 <= value <= 1.0 for value in channels):
+        raise ValueError(f"ImageMagick returned out-of-range RGB for {image}: {completed.stdout!r}")
+    return channels
+
+
+def srgb_to_lab(rgb):
+    """Convert average encoded sRGB to CIELAB using the D65 white point."""
+    red, green, blue = (
+        value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+        for value in rgb
+    )
+    xyz = (
+        (0.4124564 * red + 0.3575761 * green + 0.1804375 * blue) / 0.95047,
+        0.2126729 * red + 0.7151522 * green + 0.0721750 * blue,
+        (0.0193339 * red + 0.1191920 * green + 0.9503041 * blue) / 1.08883,
+    )
+    x, y, z = (value ** (1.0 / 3.0) if value > (6.0 / 29.0) ** 3
+               else value / (3.0 * (6.0 / 29.0) ** 2) + 4.0 / 29.0 for value in xyz)
+    return 116.0 * y - 16.0, 500.0 * (x - y), 200.0 * (y - z)
+
+
+def ciede2000(first, second):
+    """Calculate CIEDE2000 for two CIELAB colors with unit weighting factors."""
+    l1, a1, b1 = first
+    l2, a2, b2 = second
+    c1, c2 = math.hypot(a1, b1), math.hypot(a2, b2)
+    mean_c = (c1 + c2) / 2.0
+    g = 0.5 * (1.0 - math.sqrt(mean_c ** 7 / (mean_c ** 7 + 25.0 ** 7)))
+    ap1, ap2 = (1.0 + g) * a1, (1.0 + g) * a2
+    cp1, cp2 = math.hypot(ap1, b1), math.hypot(ap2, b2)
+    hp1 = math.degrees(math.atan2(b1, ap1)) % 360.0 if cp1 else 0.0
+    hp2 = math.degrees(math.atan2(b2, ap2)) % 360.0 if cp2 else 0.0
+    dh = hp2 - hp1
+    if cp1 * cp2 == 0.0:
+        dh = 0.0
+    elif dh > 180.0:
+        dh -= 360.0
+    elif dh < -180.0:
+        dh += 360.0
+    delta_h = 2.0 * math.sqrt(cp1 * cp2) * math.sin(math.radians(dh / 2.0))
+    mean_l, mean_cp = (l1 + l2) / 2.0, (cp1 + cp2) / 2.0
+    if cp1 * cp2 == 0.0:
+        mean_h = hp1 + hp2
+    elif abs(hp1 - hp2) <= 180.0:
+        mean_h = (hp1 + hp2) / 2.0
+    elif hp1 + hp2 < 360.0:
+        mean_h = (hp1 + hp2 + 360.0) / 2.0
+    else:
+        mean_h = (hp1 + hp2 - 360.0) / 2.0
+    t = (1.0 - 0.17 * math.cos(math.radians(mean_h - 30.0))
+         + 0.24 * math.cos(math.radians(2.0 * mean_h))
+         + 0.32 * math.cos(math.radians(3.0 * mean_h + 6.0))
+         - 0.20 * math.cos(math.radians(4.0 * mean_h - 63.0)))
+    sl = 1.0 + 0.015 * (mean_l - 50.0) ** 2 / math.sqrt(20.0 + (mean_l - 50.0) ** 2)
+    sc = 1.0 + 0.045 * mean_cp
+    sh = 1.0 + 0.015 * mean_cp * t
+    rt = (-2.0 * math.sqrt(mean_cp ** 7 / (mean_cp ** 7 + 25.0 ** 7))
+          * math.sin(math.radians(60.0 * math.exp(-((mean_h - 275.0) / 25.0) ** 2))))
+    dl, dc, delta_h = (l2 - l1) / sl, (cp2 - cp1) / sc, delta_h / sh
+    return math.sqrt(dl * dl + dc * dc + delta_h * delta_h + rt * dc * delta_h)
+
+
+def compare_center_spots(reference, candidate, timeout):
+    """Compare equal-sized PNGs by CIEDE2000 of their average center colors."""
+    if png_dimensions(reference) != png_dimensions(candidate):
+        raise ValueError("comparison images have different dimensions")
+    reference_rgb = center_spot_rgb(reference, timeout)
+    candidate_rgb = center_spot_rgb(candidate, timeout)
+    return reference_rgb, candidate_rgb, ciede2000(srgb_to_lab(reference_rgb), srgb_to_lab(candidate_rgb))
+
+
 def remove_png_alpha(image, timeout):
     """Discard alpha without compositing, preserving the original on failure."""
     with tempfile.TemporaryDirectory(dir=image.parent) as temp_dir:
@@ -735,17 +822,30 @@ def main(argv=None):
                         help="path to librashader-cli (defaults to the pinned submodule release build)")
     parser.add_argument("--intermediates", action="store_true",
                         help="also render each preceding librashader pass for troubleshooting")
+    parser.add_argument("--compare-preset",
+                        help="compare one selected preset against this reference path relative to preset_dir")
     parser.add_argument("--timings", action="store_true", help="write per-case timing sidecars")
     parser.add_argument("--dry-run", action="store_true",
                         help="list selected cases without launching any compiler")
     args = parser.parse_args(argv)
+    if args.preset:
+        args.preset = [value.replace("\\", "/") for value in args.preset]
+    if args.compare_preset is not None:
+        args.compare_preset = args.compare_preset.replace("\\", "/")
     try:
         run_retroarch = args.backend in ("retroarch", "both")
         run_librashader = args.backend in ("librashader", "both")
+        if args.compare_preset is not None and not args.compare_preset.strip():
+            raise ValueError("--compare-preset must not be empty")
         if args.librashader_cli and not run_librashader:
             raise ValueError("--librashader-cli requires --backend librashader or both")
         if args.intermediates and not run_librashader:
             raise ValueError("--intermediates requires --backend librashader or both")
+        if args.compare_preset and (args.backend != "librashader" or args.intermediates
+                                    or not args.preset or len(args.preset) != 1
+                                    or not args.system or len(args.system) != 1):
+            raise ValueError("--compare-preset requires --backend librashader, exactly one --preset "
+                             "and --system, and no --intermediates")
         releases, drivers, systems, assignments, timeout = load_config(
             args.config, args.portable_config, retroarch=run_retroarch, selected_systems=args.system,
         )
@@ -788,6 +888,18 @@ def main(argv=None):
                 selected.append((relative, preset, system_name))
         if not selected:
             raise ValueError("selection contains no presets")
+        reference_preset = None
+        if args.compare_preset:
+            references = [preset for relative, preset, _ in assignments if relative == args.compare_preset]
+            if not references:
+                raise ValueError(f"unknown reference preset: {args.compare_preset}")
+            reference_preset = references[0]
+            if reference_preset == selected[0][1]:
+                raise ValueError("reference and selected presets must be different")
+            if preset_timing_profile_id(reference_preset, args.system[0]) != preset_timing_profile_id(
+                selected[0][1], args.system[0],
+            ):
+                raise ValueError("reference and selected presets must use the same timing profile")
         selected_releases = [name for name in releases if not args.release or name in args.release]
         selected_drivers = [name for name in drivers if not args.driver or name in args.driver]
         cases = itertools.product(selected_releases, selected_drivers, selected)
@@ -834,6 +946,8 @@ def main(argv=None):
                         f"image={case['image']} / "
                         f"params={format_librashader_parameters(case['parameters'])}"
                     )
+                    if reference_preset is not None:
+                        print(f"  reference: {args.compare_preset}")
                     if args.intermediates:
                         stages = stages_by_preset[case["preset"]]
                         sizes = [*case["stage_sizes"][:-1], LIBRASHADER_VIEWPORT]
@@ -918,6 +1032,8 @@ def main(argv=None):
                             "spot_check": False, "dimensions": case["stage_sizes"][stage_index],
                             "remove_alpha": True,
                         } if intermediate else {}
+                        if reference_preset is not None:
+                            stage_options["spot_check"] = False
                         result, errors = run_librashader_case(
                             librashader_cli, case["image"], driver, stage_preset, timeout,
                             output_path, log_path, fps, case["parameters"], **timing_options, **stage_options,
@@ -934,6 +1050,43 @@ def main(argv=None):
                         print(f"Timings: {log_path.with_suffix('.timings.json')}", flush=True)
                     for error in errors:
                         print(error, flush=True)
+                    if reference_preset is not None:
+                        reference_output = run_dir / f"{stem}-reference.png"
+                        reference_log = run_dir / f"{stem}-reference.log"
+                        try:
+                            ref_result, ref_errors = run_librashader_case(
+                                librashader_cli, case["image"], driver, reference_preset, timeout,
+                                reference_output, reference_log, fps, case["parameters"], spot_check=False,
+                            )
+                        except OSError as exc:
+                            ref_result, ref_errors = "ERROR", [str(exc)]
+                        counts[ref_result] += 1
+                        print(f"{ref_result}: reference {args.compare_preset} "
+                              f"(log: {reference_log}, output: {reference_output})", flush=True)
+                        for error in ref_errors:
+                            print(error, flush=True)
+                        if result == "PASS" and ref_result == "PASS":
+                            try:
+                                reference_rgb, candidate_rgb, delta = compare_center_spots(
+                                    reference_output, output_path, timeout,
+                                )
+                                comparison = {
+                                    "reference": args.compare_preset,
+                                    "candidate": relative,
+                                    "reference_rgb": reference_rgb,
+                                    "candidate_rgb": candidate_rgb,
+                                    "delta_e_2000": delta,
+                                    "threshold": 1.0,
+                                }
+                                comparison_path = run_dir / f"{stem}-comparison.json"
+                                comparison_path.write_text(json.dumps(comparison, indent=2) + "\n", encoding="utf-8")
+                                compare_result = "PASS" if delta <= 1.0 else "FAIL"
+                                print(f"{compare_result}: center spot CIEDE2000={delta:.6f} "
+                                      f"(threshold <= 1; {comparison_path})", flush=True)
+                            except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+                                compare_result = "ERROR"
+                                print(f"ERROR: center spot comparison: {exc}", flush=True)
+                            counts[compare_result] += 1
         print("Summary: " + ", ".join(f"{key}={value}" for key, value in counts.items()))
         if counts["ERROR"]:
             return 3

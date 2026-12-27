@@ -153,6 +153,31 @@ python tests/harness/compile-retroarch.py --backend librashader --system md --pr
 python tests/harness/compile-retroarch.py --backend librashader --system md --preset consumer/md-rgb.slangp --driver d3d12
 ```
 
+To compare a migrated preset with a reference, select one system and candidate,
+then supply the reference preset path relative to `preset_dir`:
+
+```powershell
+python tests\harness\compile-retroarch.py --backend librashader --system pce --preset consumer\pceav-send.slangp --compare-preset consumer\pceav.slangp --driver d3d12
+```
+
+Both presets must select the same timing profile. For every supported
+size/mode, the harness renders both using the same input image, FPS, overrides,
+driver and output dimensions. It records luminance but does not apply the
+normal darkness check to these comparisons. It compares their central 10%
+spots by averaging each encoded sRGB
+channel, ignoring alpha, converting the two mean colors to CIELAB with D65,
+and calculating CIEDE2000 with unit weights. A comparison passes at
+**CIEDE2000 <= 1**; a greater value fails. The paired PNGs, logs and a JSON
+sidecar containing the colors and unrounded result are retained in the run
+directory. `--dry-run` previews the pairs.
+
+This is a spot comparison, not a per-pixel or full-image difference: local
+differences can cancel in the average, matching dark or blank outputs can
+pass, and the fixed render does not prove temporal or mode-switch behavior.
+`--compare-preset` requires the librashader
+backend, exactly one `--preset` and `--system`, and cannot be combined with
+`--intermediates`.
+
 For troubleshooting, add `--intermediates` to render the full chain and then
 each progressively shorter prefix, keeping all earlier passes enabled:
 

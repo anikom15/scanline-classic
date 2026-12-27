@@ -4,6 +4,8 @@ This document is not for the discussion of implementation details, nor is it a C
 
 ## Contract Fetch Migration
 
+See the [migration plan](doc/cfetch/CONTRACT_FETCH_MIGRATION_PLAN.md).
+
   * Define contract fetch API for standardized access to send textures
   * Deprecate all legacy* shaders by migrating to contract fetch system (send texture shaders)
 

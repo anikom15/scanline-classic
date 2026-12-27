@@ -846,6 +846,109 @@ class RetroArchHarnessTests(unittest.TestCase):
         )
         self.assertEqual({call.args[7] for call in librashader_run.call_args_list}, {60.1})
 
+    def test_ciede2000_reference_values(self):
+        """Match published CIEDE2000 examples, including hue wrapping and zero chroma."""
+        cases = (
+            ((50.0, 2.6772, -79.7751), (50.0, 0.0, -82.7485), 2.0425),
+            ((50.0, 3.1571, -77.2803), (50.0, 0.0, -82.7485), 2.8615),
+            ((50.0, 0.0, 0.0), (50.0, -1.0, 2.0), 2.3669),
+            ((50.0, 2.49, -0.001), (50.0, -2.49, 0.0011), 7.2195),
+        )
+        for first, second, expected in cases:
+            with self.subTest(first=first, second=second):
+                self.assertAlmostEqual(harness.ciede2000(first, second), expected, places=4)
+                self.assertAlmostEqual(harness.ciede2000(second, first), expected, places=4)
+        self.assertAlmostEqual(harness.ciede2000(cases[0][0], cases[0][0]), 0.0)
+        self.assertAlmostEqual(harness.srgb_to_lab((1.0, 1.0, 1.0))[0], 100.0, places=4)
+        self.assertAlmostEqual(harness.srgb_to_lab((0.0, 0.0, 0.0))[0], 0.0, places=4)
+
+    def test_preset_comparison_runs_matched_cases_and_enforces_threshold(self):
+        """Compare paired renders with identical inputs and fail above the threshold."""
+        self.preset_dir.joinpath("consumer").mkdir()
+        self.preset = self.preset.rename(self.preset_dir / "consumer" / "sfc.slangp")
+        self.portable["systems"]["sfc"]["presets"] = ["consumer/*"]
+        self.portable_path.write_text(json.dumps(self.portable), encoding="utf-8")
+        cli, image = self.setup_librashader_files()
+        reference = self.preset_dir / "consumer" / "reference.slangp"
+        reference.write_text("TIMING_PROFILE = 1.0\n", encoding="utf-8")
+        args = self.args + [
+            "--backend", "librashader", "--librashader-cli", str(cli),
+            "--driver", "vulkan", "--system", "sfc", "--preset", r"consumer\sfc.slangp",
+            "--compare-preset", r"consumer\reference.slangp",
+        ]
+        for delta, expected in ((1.0, 0), (1.00001, 1)):
+            with self.subTest(delta=delta), contextlib.redirect_stdout(io.StringIO()), \
+                 mock.patch.object(harness, "ROOT", self.root), \
+                 mock.patch.object(harness, "run_librashader_case", return_value=("PASS", [])) as render, \
+                 mock.patch.object(harness, "compare_center_spots",
+                                   return_value=((0.1, 0.2, 0.3), (0.2, 0.3, 0.4), delta)):
+                self.assertEqual(harness.main(args), expected)
+                self.assertEqual(render.call_count, 2)
+                candidate, baseline = render.call_args_list
+                self.assertEqual(candidate.args[3], self.preset)
+                self.assertEqual(baseline.args[3], reference)
+                self.assertEqual(candidate.args[1], image)
+                self.assertEqual(candidate.args[1:3], baseline.args[1:3])
+                self.assertEqual(candidate.args[7:9], baseline.args[7:9])
+                self.assertFalse(candidate.kwargs["spot_check"])
+                self.assertFalse(baseline.kwargs["spot_check"])
+        comparisons = list((self.root / "var" / "librashader-test-runs").rglob("*-comparison.json"))
+        self.assertEqual(len(comparisons), 2)
+        self.assertEqual({json.loads(path.read_text(encoding="utf-8"))["delta_e_2000"]
+                          for path in comparisons}, {1.0, 1.00001})
+
+    def test_preset_comparison_rejects_mismatched_profiles_and_reports_failed_render(self):
+        """Do not compare mismatched timing cases or accept a failed reference render."""
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(harness.main(["--compare-preset", ""]), 3)
+        self.portable_path.write_text(json.dumps(self.portable), encoding="utf-8")
+        cli, _ = self.setup_librashader_files()
+        reference = self.preset_dir / "reference.slangp"
+        reference.write_text("TIMING_PROFILE = 2.0\n", encoding="utf-8")
+        args = self.args + [
+            "--backend", "librashader", "--librashader-cli", str(cli),
+            "--driver", "vulkan", "--system", "sfc", "--preset", self.preset.name,
+            "--compare-preset", reference.name,
+        ]
+        with contextlib.redirect_stderr(io.StringIO()), mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness, "run_librashader_case") as render:
+            self.assertEqual(harness.main(args), 3)
+            render.assert_not_called()
+        reference.write_text("TIMING_PROFILE = 1.0\n", encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()), mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness, "run_librashader_case",
+                               side_effect=[("PASS", []), ("FAIL", ["render failed"])]), \
+             mock.patch.object(harness, "compare_center_spots") as compare:
+            self.assertEqual(harness.main(args), 1)
+            compare.assert_not_called()
+
+    @unittest.skipUnless(shutil.which("magick"), "ImageMagick is required for PNG spot tests")
+    def test_color_comparison_measures_center_and_rejects_mismatched_dimensions(self):
+        """Ignore the border and alpha while measuring the average center color."""
+        reference = self.root / "reference.png"
+        candidate = self.root / "candidate.png"
+        for path, border in ((reference, "black"), (candidate, "white")):
+            subprocess.run([
+                "magick", "-size", "100x100", f"xc:{border}", "-fill", "rgb(80,40,20)",
+                "-draw", "rectangle 45,45 54,54", str(path),
+            ], check=True, capture_output=True)
+        subprocess.run(["magick", str(candidate), "-alpha", "on", "-channel", "A",
+                        "-evaluate", "set", "0", "+channel", str(candidate)],
+                       check=True, capture_output=True)
+        first, second, delta = harness.compare_center_spots(reference, candidate, 10)
+        self.assertAlmostEqual(delta, 0.0, places=7)
+        self.assertAlmostEqual(first[0], 80.0 / 255.0, places=5)
+        self.assertEqual(first, second)
+        subprocess.run([
+            "magick", str(candidate), "-fill", "rgb(200,40,20)",
+            "-draw", "rectangle 45,45 54,54", str(candidate),
+        ], check=True, capture_output=True)
+        self.assertGreater(harness.compare_center_spots(reference, candidate, 10)[2], 1.0)
+        subprocess.run(["magick", "-size", "99x100", "xc:white", str(candidate)],
+                       check=True, capture_output=True)
+        with self.assertRaisesRegex(ValueError, "different dimensions"):
+            harness.compare_center_spots(reference, candidate, 10)
+
     def test_librashader_only_needs_no_local_retroarch_configuration(self):
         """Run librashader using portable mappings without RetroArch paths or logs."""
         self.portable_path.write_text(json.dumps(self.portable), encoding="utf-8")
