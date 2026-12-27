@@ -78,13 +78,10 @@ bool noise_render_input(sampler2D source, vec2 tex_coord, NoiseRenderParameters 
     sample_signal = fetch_input_sample(source, p.trace_state.source_size, sample_index,
         storage_width, input_limit);
 
-    if (p.check_carrier) {
-        if (isnan(p.carrier_present) || isinf(p.carrier_present)) {
-            sample_signal = vec4(1.0, 0.0, 1.0, 1.0);
-            return false;
-        }
-        if (p.carrier_present < 0.5)
-            sample_signal.g = 0.0;
+    // Carrier presence does not identify the signal format; green may be RGB.
+    if (p.check_carrier && (isnan(p.carrier_present) || isinf(p.carrier_present))) {
+        sample_signal = vec4(1.0, 0.0, 1.0, 1.0);
+        return false;
     }
     return true;
 }
@@ -146,8 +143,6 @@ vec4 noise_render_combine(vec4 sample_signal, vec4 mag_delta, NoiseRenderParamet
     uint tick = noise_frame_tick(p.frame_count, p.current_subframe, p.total_subframes);
     out_signal += p.awgn_sigma * gaussian_noise4(uvec2(uint(sample_index_i), 0u), tick,
         p.stream ^ 0xB5297A4Du);
-    if (p.check_carrier && p.carrier_present < 0.5)
-        out_signal.g = 0.0;
     return out_signal;
 }
 

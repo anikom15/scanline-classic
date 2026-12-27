@@ -2,12 +2,6 @@
 
 This document is not for the discussion of implementation details, nor is it a ChangeLog.  It is simply a place to state work that needs to be done.  New entries should provide enough context to get started, but nothing further.
 
-## Fix MVS loss of green channel
-
-  * Neo Geo: using MVS mode causes loss of green channel
-  * This is independent of platform and video driver: it appears to be a genuine shader bug
-  * This happens at legacy-noise-txrx-dsp, though may not be exclusive to this shader
-
 ## Librashader compatibility work
 
   * Evaluate [librashader](https://github.com/SnowflakePowered/librashader) as an additional check in the existing compilation harness:
