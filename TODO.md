@@ -2,9 +2,14 @@
 
 This document is not for the discussion of implementation details, nor is it a ChangeLog.  It is simply a place to state work that needs to be done.  New entries should provide enough context to get started, but nothing further.
 
-## D3D compatibility work
+## Librashader compatibility work
 
-  * Add librashader compatibility testing harness
+  * Evaluate [librashader](https://github.com/SnowflakePowered/librashader) as an additional check in the existing compilation harness:
+    - [ ] Identify a pinned submodule revision, build prerequisites, licensing, and a CLI or API path that actually compiles for Vulkan and D3D12 (we are neither guaranteeing nor denying support under other APIs); distinguish transpilation from driver compilation.
+    - [ ] Run a bounded proof of concept on one built full preset and two generated standalone shader presets, including one with texture or feedback dependencies. Record commands, versions, results, and elapsed time.
+    - [ ] Verify a deliberately invalid shader fails visibly; compare the same valid inputs with RetroArch D3D12 and classify any differences or unsupported features.
+    - [ ] Record an adopt/reject decision: adopt only if compilation and failure detection work, differences are understood, and build/runtime costs are acceptable; otherwise record the blocker and stop.
+    - [ ] If adopted, add the pinned repository as a submodule and integrate an optional check using existing preset selection and reporting, without replacing RetroArch checks. Document setup and verify selection, failures, and unchanged RetroArch behavior.
 
 ## Pseudo64 Migration
 
