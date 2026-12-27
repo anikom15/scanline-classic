@@ -6,6 +6,7 @@ This document is not for the discussion of implementation details, nor is it a C
 
   * Neo Geo: using MVS mode causes loss of green channel
   * This is independent of platform and video driver: it appears to be a genuine shader bug
+  * This happens at legacy-noise-txrx-dsp, though may not be exclusive to this shader
 
 ## Librashader compatibility work
 

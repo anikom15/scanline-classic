@@ -900,6 +900,7 @@ class RetroArchHarnessTests(unittest.TestCase):
 
         calls = render.call_args_list
         self.assertEqual([call.kwargs.get("spot_check", True) for call in calls], [True, False, False])
+        self.assertEqual([call.kwargs.get("remove_alpha", False) for call in calls], [False, True, True])
         self.assertEqual(
             [call.kwargs.get("dimensions", harness.LIBRASHADER_VIEWPORT) for call in calls],
             [(1920, 1080), (2048, 2048), (800, 600)],
@@ -1097,6 +1098,72 @@ class RetroArchHarnessTests(unittest.TestCase):
             )
         self.assertEqual(result, "ERROR")
         self.assertTrue(any("magick" in error for error in errors))
+
+    @unittest.skipUnless(shutil.which("magick"), "ImageMagick is required for PNG tests")
+    def test_intermediate_discards_alpha_without_compositing(self):
+        """Preserve transparent RGB in intermediate PNGs and leave final output alone."""
+        output = self.root / "result.png"
+        subprocess.run(
+            ["magick", "-size", "10x10", "xc:rgba(80,40,20,0)", str(output)],
+            check=True, capture_output=True,
+        )
+        original = output.read_bytes()
+        real_run = subprocess.run
+
+        def run_command(command, **kwargs):
+            """Run ImageMagick while simulating the CLI render."""
+            if command[0] == "magick":
+                return real_run(command, **kwargs)
+            return subprocess.CompletedProcess(command, 0, "", "")
+
+        with mock.patch.object(harness.subprocess, "run", side_effect=run_command):
+            result, errors = harness.run_librashader_case(
+                self.root / "cli", self.root / "input.png", "d3d12", self.preset, 10,
+                output, self.root / "result.log", 60.0, spot_check=False,
+                dimensions=(10, 10), remove_alpha=True,
+            )
+        self.assertEqual((result, errors), ("PASS", []))
+        converted = subprocess.run(
+            ["magick", str(output), "-format", "%[pixel:p{0,0}]", "info:"],
+            check=True, capture_output=True, text=True,
+        ).stdout
+        self.assertEqual(converted, "srgb(80,40,20)")
+
+        output.write_bytes(original)
+        with mock.patch.object(harness.subprocess, "run", side_effect=run_command):
+            result, errors = harness.run_librashader_case(
+                self.root / "cli", self.root / "input.png", "d3d12", self.preset, 10,
+                output, self.root / "final.log", 60.0,
+            )
+        self.assertEqual((result, errors), ("PASS", []))
+        self.assertEqual(output.read_bytes(), original)
+
+    def test_intermediate_alpha_removal_failure_is_reported(self):
+        """A conversion failure leaves the render intact and reports an error."""
+        output = self.root / "result.png"
+        original = (
+            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+            + (10).to_bytes(4, "big") + (10).to_bytes(4, "big")
+        )
+        output.write_bytes(original)
+
+        def run_command(command, **kwargs):
+            """Simulate a successful render followed by a failed conversion."""
+            if command[0] == "magick":
+                return subprocess.CompletedProcess(command, 1, "", "conversion failed")
+            return subprocess.CompletedProcess(command, 0, "", "")
+
+        log = self.root / "result.log"
+        with mock.patch.object(harness.subprocess, "run", side_effect=run_command), \
+             mock.patch.object(harness, "center_spot_luminance", return_value=0.5):
+            result, errors = harness.run_librashader_case(
+                self.root / "cli", self.root / "input.png", "d3d12", self.preset, 10,
+                output, log, 60.0, spot_check=False, dimensions=(10, 10), remove_alpha=True,
+            )
+        self.assertEqual(result, "ERROR")
+        self.assertTrue(any("conversion failed" in error for error in errors))
+        self.assertIn("conversion failed", log.read_text(encoding="utf-8"))
+        self.assertEqual(output.read_bytes(), original)
 
     @unittest.skipUnless(shutil.which("magick"), "ImageMagick is required for PNG spot tests")
     def test_librashader_center_spot_threshold_and_invalid_png(self):

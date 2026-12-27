@@ -612,9 +612,22 @@ def center_spot_luminance(image, timeout):
     return luminance
 
 
+def remove_png_alpha(image, timeout):
+    """Discard alpha without compositing, preserving the original on failure."""
+    with tempfile.TemporaryDirectory(dir=image.parent) as temp_dir:
+        converted = Path(temp_dir) / image.name
+        completed = subprocess.run(
+            ["magick", str(image), "-alpha", "off", str(converted)],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
+        )
+        if completed.returncode:
+            raise ValueError(f"ImageMagick could not remove alpha from {image}: {completed.stderr.strip()}")
+        converted.replace(image)
+
+
 def run_librashader_case(executable, image, driver, preset, timeout, output_path, log_path,
                          frames_per_second, parameters=None, timing_path=None, spot_check=True,
-                         dimensions=LIBRASHADER_VIEWPORT):
+                         dimensions=LIBRASHADER_VIEWPORT, remove_alpha=False):
     """Render one preset with librashader and retain its output and diagnostics."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     command = [
@@ -659,14 +672,21 @@ def run_librashader_case(executable, image, driver, preset, timeout, output_path
                     result = "ERROR"
                     stderr += f"\nCould not measure center spot luminance: {exc}"
                 else:
-                    if not spot_check or spot_luminance > 0.01:
-                        result = "PASS"
+                    try:
+                        if remove_alpha:
+                            remove_png_alpha(output_path, timeout)
+                    except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+                        result = "ERROR"
+                        stderr += f"\nCould not remove alpha from intermediate PNG: {exc}"
                     else:
-                        result = "FAIL"
-                        stderr += (
-                            f"\nCenter spot luminance {spot_luminance:.6%} "
-                            "is not greater than 1%"
-                        )
+                        if not spot_check or spot_luminance > 0.01:
+                            result = "PASS"
+                        else:
+                            result = "FAIL"
+                            stderr += (
+                                f"\nCenter spot luminance {spot_luminance:.6%} "
+                                "is not greater than 1%"
+                            )
             else:
                 result = "ERROR"
                 stderr += f"\nlibrashader-cli did not create a PNG with the expected signature at {output_path}"
@@ -897,6 +917,7 @@ def main(argv=None):
                             if args.timings else {}
                         stage_options = {
                             "spot_check": False, "dimensions": case["stage_sizes"][stage_index],
+                            "remove_alpha": True,
                         } if intermediate else {}
                         result, errors = run_librashader_case(
                             librashader_cli, case["image"], driver, stage_preset, timeout,

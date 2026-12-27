@@ -124,6 +124,10 @@ installation path is not embedded in the script.
    $env:PATH = "C:\msys64\clang64\bin;C:\msys64\mingw64\bin;$env:PATH"
    ```
 
+   Alternatively, configure these paths in your local VS Code workspace's
+   Windows integrated-terminal environment and open a new terminal. Adjust
+   the paths if MSYS2 is installed elsewhere.
+
    Native D3D12 runs require the Windows **Graphics Tools** optional feature:
    the CLI requests the D3D12 debug layer when creating its DXGI factory.
    Native Vulkan runs require the Vulkan loader and a working driver. Neither
@@ -169,7 +173,10 @@ would have at the normal 1920x1080 viewport. The full chain remains 1920x1080.
 These are diagnostic renders, not raw framebuffer captures: the last pass
 renders into a PNG-compatible output rather than necessarily its original
 format, and changing the render viewport can affect viewport-dependent shader
-uniforms. Data-encoding passes may not resemble a picture. The full chain keeps the 1% spot-check verdict;
+uniforms. For shorter prefixes, ImageMagick discards alpha without compositing
+so the stored RGB is visible; sync data in alpha is not retained. Negative or
+out-of-range values clipped by the PNG render cannot be recovered. Data-encoding
+passes may not resemble a picture. The full chain keeps its alpha and the 1% spot-check verdict;
 shorter prefixes record luminance but are not failed for darkness. Render or
 image-reading errors still fail their individual stages. This mode currently
 requires flat built presets, not `#reference` presets, and can be slow because
