@@ -1,3 +1,6 @@
 [submodule "external/presetgen"]
 	path = external/presetgen
 	url = https://github.com/anikom15/presetgen.git
+[submodule "external/librashader"]
+	path = external/librashader
+	url = https://github.com/SnowflakePowered/librashader.git
