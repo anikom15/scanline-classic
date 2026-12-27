@@ -5,17 +5,18 @@ The compilation harness supports `--backend retroarch` (the default),
 timing-profile size/mode pair for each selected preset and driver.
 
 The check renders against a fixed test image and passes only when the CLI exits
-successfully, writes a readable PNG, and its center spot has mean luminance
-greater than 1% of the PNG color range. The spot is the central 10% of the
-image width and height, measured as Rec. 709 luma in sRGB with alpha ignored.
+successfully, writes a readable PNG at the requested dimensions, and its center
+spot has mean luminance greater than 1% of the PNG color range. The spot is
+the central 10% of the image width and height, measured as Rec. 709 luma in
+sRGB with alpha ignored.
 This catches a dark viewport even when the bezel is visible; it is not a
 pixel-by-pixel visual comparison and can reject intentionally dark output.
 The measured luminance is saved in the case log. Logs, rendered images, and
 optional timing sidecars are retained under `var/librashader-test-runs/`.
 The harness requests a 1920x1080 (16:9) output viewport independently of the
-input fixture's size. Native Vulkan output sizing remains unverified because
-its CLI path has a known allocation failure and uses input dimensions in parts
-of its output handling; see [the evaluation report](LIBRASHADER_COMPATIBILITY.md).
+input fixture's size. The pinned native Vulkan runtime fails on passes without
+a uniform buffer, and its CLI mishandles resized output; see
+[the evaluation report](LIBRASHADER_COMPATIBILITY.md).
 
 The harness reads `TIMING_PROFILE` from each built preset. For standalone
 shader-harness presets that do not declare it, it uses that selected system's

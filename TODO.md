@@ -7,7 +7,8 @@ This document is not for the discussion of implementation details, nor is it a C
   * Evaluate [librashader](https://github.com/SnowflakePowered/librashader) as an additional check in the existing compilation harness:
     - [x] Identify the pinned submodule revision, build prerequisites, licensing, and CLI paths; see [the evaluation report](doc/LIBRASHADER_COMPATIBILITY.md).
     - [x] Investigate the reported black viewport despite an intact bezel in librashader output; the HLSL binding fix has been submitted upstream, and a local candidate passes the Neo Geo D3D12 center-spot matrix. Wait for the upstream outcome before implementing a workaround; see [the evaluation report](doc/LIBRASHADER_COMPATIBILITY.md).
-    - [ ] **Next:** Investigate the native Vulkan GPU allocation failure and verify output sizing with a viewport distinct from the input; see [the evaluation report](doc/LIBRASHADER_COMPATIBILITY.md).
+    - [x] Investigate the native Vulkan GPU allocation failure and verify output sizing with a viewport distinct from the input; see [the evaluation report](doc/LIBRASHADER_COMPATIBILITY.md).
+    - [ ] Resolve the upstream Vulkan no-UBO allocation and CLI output-sizing defects, then rerun native compatibility checks with an upstream fix.
     - [x] Verify that a deliberately invalid shader produces a visible frontend compilation error; driver-level failure detection remains unverified.
     - [x] Compare native librashader D3D12 outcomes with the RetroArch D3D12 baselines; selected cases pass in both, but pixel equivalence is not measured by the compilation harness.
     - [x] Record the decision: defer adoption until native backend compilation and compatibility checks pass; see the report for blockers.

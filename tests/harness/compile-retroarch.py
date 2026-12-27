@@ -660,17 +660,16 @@ def run_librashader_case(executable, image, driver, preset, timeout, output_path
                 valid_png = stream.read(8) == b"\x89PNG\r\n\x1a\n"
             if valid_png:
                 try:
-                    if not spot_check:
-                        actual = png_dimensions(output_path)
-                        if actual != dimensions:
-                            raise ValueError(
-                                f"output dimensions {actual[0]}x{actual[1]} do not match "
-                                f"{dimensions[0]}x{dimensions[1]}"
-                            )
+                    actual = png_dimensions(output_path)
+                    if actual != dimensions:
+                        raise ValueError(
+                            f"output dimensions {actual[0]}x{actual[1]} do not match "
+                            f"{dimensions[0]}x{dimensions[1]}"
+                        )
                     spot_luminance = center_spot_luminance(output_path, timeout)
                 except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
                     result = "ERROR"
-                    stderr += f"\nCould not measure center spot luminance: {exc}"
+                    stderr += f"\nCould not validate output dimensions or measure center spot luminance: {exc}"
                 else:
                     try:
                         if remove_alpha:

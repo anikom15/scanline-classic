@@ -335,21 +335,62 @@ Record exact commands, results, compiler path, and remaining limitations here.
 Prefer the upstream fix; consider a shader workaround only if it preserves
 signal semantics and passes the affected RetroArch and librashader checks.
 
+## Native Vulkan allocation and output size investigation
+
+The original evaluation above used revision `9d0116f86aadb866b0275b19a9fe48ee29b165e7`.
+The following investigation used the current pinned revision
+`e4940fe7793f22ab22e7815e010a1ecd509b78d9` on the same NVIDIA system.
+The pinned CLI still fails on `consumer/sfc_snes.slangp` with
+`Invalid AllocationCreateDesc`.
+
+The Vulkan runtime unconditionally allocates a UBO for every pass. For a pass
+without a reflected UBO, `init_passes` sets its size to zero. An instrumented
+isolated build reported pass 0 requesting a zero-byte buffer, with Vulkan
+memory requirements of size 0 and alignment 64; gpu-allocator 0.28.0 rejects
+zero-sized requirements. The failure is not evidence that GPU memory is
+exhausted. In a separate experiment, allocating 16 bytes instead for the zero
+case let the full SFC and MD RGB presets render. This is diagnostic evidence,
+not a proposed production fix: a real fix should handle absent UBOs correctly
+and test both UBO-free and UBO-using passes.
+
+The allocation-only experiment also exposed a separate CLI bug: requesting
+1920x1080 with an 800x600 input returned an 800x600 PNG. The render target uses
+the requested dimensions, but the viewport, transfer image, blit extents, and
+PNG readback use the input dimensions. The normal harness previously checked
+output dimensions only for intermediate renders; it now checks final renders
+as well.
+
+An isolated experimental CLI propagated the requested size through those
+output paths and used the 16-byte allocation experiment above. With a
+no-UBO passthrough shader and an 800x600 input, Vulkan produced 800x600,
+1920x1080, and 320x240 PNGs. Each was pixel-identical to an ImageMagick
+nearest-neighbor reference at its respective size (`magick compare -metric AE`:
+0). The candidate also passed the full Neo Geo MVS, AES, and AES PAL
+center-spot matrix at 1920x1080 (`PASS=3`); this is not visual equivalence.
+The tests did not use Vulkan validation layers or cover other devices.
+
+The candidate matrix was run with the experimental CLI selected explicitly:
+
+```powershell
+python tests/harness/compile-retroarch.py --backend librashader --librashader-cli $experimentalCli --system neogeo --preset arcade/neogeo.slangp --driver vulkan --timings
+```
+
+Neither experiment modifies the pinned submodule or constitutes an upstream
+fix. Proper fixes and regression coverage remain necessary before relying on
+the pinned native Vulkan path.
+
 ## Open visual and Vulkan issues
 
 - The reported black Neo Geo viewport passes the center-spot check with both
   the local forced-HLSL binding candidate and the CLI's default automatic
   D3D12 pipeline. Visual equivalence remains unverified; the fix is awaiting
   upstream review.
-- **Next work:** investigate why native Vulkan CLI renders fail during GPU
-  allocation with `Invalid AllocationCreateDesc`. Separately, its render path
-  uses the input size for its viewport and transfer image even when a
-  different output size is requested. Verify or fix resized output handling
-  before relying on Vulkan output.
+- The pinned Vulkan runtime's no-UBO allocation and the CLI's resized-output
+  handling remain unfixed upstream.
 
 The harness requests a 1920x1080 viewport for librashader renders. The fixed
-Neo Geo D3D12 matrix passed at that size; Vulkan allocation and resized-output
-handling remain unverified.
+Neo Geo D3D12 matrix passed at that size; the Vulkan results above require an
+isolated experimental build.
 
 **Decision: keep the optional check out of the default/required test gate.**
 The local forced-HLSL D3D12 candidate passes the Neo Geo brightness matrix,

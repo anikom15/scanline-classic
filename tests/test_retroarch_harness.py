@@ -980,7 +980,10 @@ class RetroArchHarnessTests(unittest.TestCase):
     def test_final_spot_requires_luminance_strictly_above_one_percent(self):
         """A final picture exactly at the threshold is not a pass."""
         output = self.root / "result.png"
-        output.write_bytes(b"\x89PNG\r\n\x1a\n")
+        output.write_bytes(
+            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+            + (1920).to_bytes(4, "big") + (1080).to_bytes(4, "big")
+        )
         with mock.patch.object(
             harness.subprocess, "run",
             return_value=subprocess.CompletedProcess(["librashader-cli"], 0, "", ""),
@@ -991,6 +994,25 @@ class RetroArchHarnessTests(unittest.TestCase):
             )
         self.assertEqual(result, "FAIL")
         self.assertTrue(any("not greater than 1%" in error for error in errors))
+
+    def test_final_render_rejects_wrong_output_dimensions(self):
+        """A bright final render must still have the requested viewport size."""
+        output = self.root / "result.png"
+        output.write_bytes(
+            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+            + (800).to_bytes(4, "big") + (600).to_bytes(4, "big")
+        )
+        with mock.patch.object(
+            harness.subprocess, "run",
+            return_value=subprocess.CompletedProcess(["librashader-cli"], 0, "", ""),
+        ), mock.patch.object(harness, "center_spot_luminance", return_value=0.5) as spot:
+            result, errors = harness.run_librashader_case(
+                self.root / "cli", self.root / "input.png", "vulkan", self.preset, 10,
+                output, self.root / "result.log", 60.0,
+            )
+        self.assertEqual(result, "ERROR")
+        self.assertTrue(any("dimensions 800x600 do not match 1920x1080" in error for error in errors))
+        spot.assert_not_called()
 
     def test_librashader_only_supports_explicit_system_without_portable_mappings(self):
         """Use an explicit system with standalone generic presets and no local config."""
@@ -1049,8 +1071,11 @@ class RetroArchHarnessTests(unittest.TestCase):
         log = self.root / "result.log"
 
         def successful_render(command, **kwargs):
-            """Write a PNG signature as the CLI's rendered output."""
-            Path(command[command.index("--out") + 1]).write_bytes(b"\x89PNG\r\n\x1a\n")
+            """Write a PNG header as the CLI's rendered output."""
+            Path(command[command.index("--out") + 1]).write_bytes(
+                b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+                + (1920).to_bytes(4, "big") + (1080).to_bytes(4, "big")
+            )
             return subprocess.CompletedProcess(command, 0, "", "")
 
         with mock.patch.object(harness, "ROOT", self.root), \
@@ -1087,7 +1112,10 @@ class RetroArchHarnessTests(unittest.TestCase):
     def test_librashader_reports_spot_measurement_errors(self):
         """Report a missing image tool as an error rather than accepting the render."""
         output = self.root / "result.png"
-        output.write_bytes(b"\x89PNG\r\n\x1a\n")
+        output.write_bytes(
+            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+            + (1920).to_bytes(4, "big") + (1080).to_bytes(4, "big")
+        )
         with mock.patch.object(
             harness.subprocess, "run",
             return_value=subprocess.CompletedProcess(["librashader-cli"], 0, "", ""),
@@ -1133,7 +1161,7 @@ class RetroArchHarnessTests(unittest.TestCase):
         with mock.patch.object(harness.subprocess, "run", side_effect=run_command):
             result, errors = harness.run_librashader_case(
                 self.root / "cli", self.root / "input.png", "d3d12", self.preset, 10,
-                output, self.root / "final.log", 60.0,
+                output, self.root / "final.log", 60.0, dimensions=(10, 10),
             )
         self.assertEqual((result, errors), ("PASS", []))
         self.assertEqual(output.read_bytes(), original)
@@ -1193,7 +1221,7 @@ class RetroArchHarnessTests(unittest.TestCase):
                 with mock.patch.object(harness.subprocess, "run", side_effect=run_command):
                     result, errors = harness.run_librashader_case(
                         self.root / "cli", self.root / "input.png", "d3d12", self.preset,
-                        10, output, log, 60.0,
+                        10, output, log, 60.0, dimensions=(100, 100),
                     )
                 self.assertEqual(result, expected)
                 self.assertIn("Center spot luminance:", log.read_text(encoding="utf-8"))
@@ -1215,7 +1243,7 @@ class RetroArchHarnessTests(unittest.TestCase):
                 10, output, log, 60.0,
             )
         self.assertEqual(result, "ERROR")
-        self.assertTrue(any("Could not measure center spot luminance" in error for error in errors))
+        self.assertTrue(any("Could not validate output dimensions" in error for error in errors))
 
     def test_exited_process_without_success_is_error(self):
         """Report an unexpected process exit as an error."""
