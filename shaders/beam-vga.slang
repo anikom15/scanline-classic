@@ -30,6 +30,7 @@
 #include "menus/parameters/aca-user-pro.inc"
 
 #include "include/beam-frame.inc"
+#include "include/timing-selection.inc"
 
 #pragma parameter DEBUG_BEAM_HEADER " —— Debug Beam —— " 0.0 0.0 0.0 0.0
 #pragma parameter GEOMETRY_BYPASS "Bypass beam geometry" 0.0 0.0 1.0 1.0

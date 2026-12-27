@@ -1,11 +1,12 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #define OPTION_DEBUG
-#include "timing-profile-data.inc"
-#include "timing-profiles.inc"
+#include "timing-test-profile-data.inc"
+#include "timing-test-profiles.inc"
 #include "display-sampling-reference.inc"
 #include "display-rgb-filter.inc"
-#include "contract.inc"
+#include "contract-sampling.inc"
+
 
 layout(set = 0, binding = 0, std430) readonly buffer Input {
     uint words[];

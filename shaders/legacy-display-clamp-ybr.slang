@@ -28,6 +28,7 @@
 #include "menus/parameters/maa-sys-timing.inc"
 
 #include "include/clamp.inc"
+#include "include/timing-selection.inc"
 
 #pragma parameter DEBUG_CLAMP_YBR_HEADER " —— Debug YBR Clamp —— " 0.0 0.0 0.0 0.0
 #pragma parameter CLAMP_YBR_BYPASS "Bypass YBR clamp" 0.0 0.0 1.0 1.0

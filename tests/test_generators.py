@@ -5,6 +5,7 @@ from fractions import Fraction
 import json
 import math
 from pathlib import Path
+import re
 import tempfile
 import unittest
 from unittest import mock
@@ -167,49 +168,119 @@ class TimingGeneratorTests(unittest.TestCase):
         self.assertTrue(source)
         self.assertTrue(parts)
         self.assertTrue(all(name.endswith(".inc") and text for name, text in parts.items()))
-        self.assertIn("timing-profile-data.inc", parts)
-        self.assertNotIn("p64-profile-data.inc", parts)
+        for name in (
+            "timing-selection.inc",
+            "timing-raster.inc",
+            "timing-properties.inc",
+            "timing-presentation-fast.inc",
+            "timing-presentation.inc",
+            "timing-sample-data.inc",
+            "timing-storage-data.inc",
+            "timing-carrier-data.inc",
+            "timing-field-rate.inc",
+        ):
+            self.assertIn(name, parts)
         self.assertNotIn("timing-profile-reference.inc", parts)
         for symbol in ("timing_profile_pixel_clock_exact_bits", "timing_profile_storage_factors_bits"):
             self.assertNotIn(symbol, source)
             self.assertTrue(all(symbol not in text for text in parts.values()))
+        for obsolete in (
+            "timing-profiles.inc",
+            "timing-profile-data.inc",
+            "timing-raster-position.inc",
+        ):
+            self.assertNotIn(obsolete, parts)
         reference_source, with_reference = timing.generate_source_parts(self.data, include_reference=True)
         self.assertEqual(source, reference_source)
         reference = with_reference.pop("timing-profile-reference.inc")
         self.assertEqual(with_reference, parts)
         self.assertIn("timing_profile_pixel_clock_exact_bits", reference)
         self.assertIn("timing_profile_storage_factors_bits", reference)
+        reference_declaration = re.compile(
+            r"(?m)^(?:bool|float|int|uint|void|uvec2|uvec4|ivec2|vec2|vec4)\s+"
+            r"(timing_profile_[A-Za-z0-9_]+)\s*\("
+        )
+        reference_prototype = (
+            ROOT / "shaders" / "include" / "timing-profile-reference.inc"
+        ).read_text(encoding="utf-8")
+        self.assertEqual(
+            set(reference_declaration.findall(reference)),
+            set(reference_declaration.findall(reference_prototype)),
+        )
         self.assertNotIn(
             "timing_profile_storage_length(", source,
             "the combined generated timing source must not reintroduce FP64 storage arithmetic",
         )
-        self.assertNotIn(
-            "timing_profile_storage_length(", parts["timing-profiles.inc"],
-            "the runtime timing include must not emit the retired storage function",
-        )
-        self.assertIn("uvec4 timing_profile_field_clock_numerators(int mode)", parts["timing-profiles.inc"])
-        self.assertIn("uvec4 timing_profile_field_clock_denominators(int mode)", parts["timing-profiles.inc"])
+        self.assertIn("uvec4 timing_profile_field_clock_numerators(int mode)", parts["timing-properties.inc"])
+        self.assertIn("uvec4 timing_profile_field_clock_denominators(int mode)", parts["timing-properties.inc"])
         self.assertIn(
             "uint timing_profile_subframe_field_rate_bits(int mode, uint field_clocks,",
-            parts["timing-profile-data.inc"],
+            parts["timing-field-rate.inc"],
         )
-        self.assertIn("const uint timing_profile_field_rate_values[", parts["timing-profile-data.inc"])
-        self.assertNotIn("dvec", parts["timing-profiles.inc"])
+        self.assertIn("const uint timing_profile_field_rate_values[", parts["timing-field-rate.inc"])
+        self.assertNotIn("dvec", parts["timing-properties.inc"])
         self.assertNotIn("timing_profile_raster_position(", source)
-        self.assertNotIn("double", parts["timing-raster-position.inc"])
+        self.assertNotIn("double", parts["timing-raster.inc"])
         self.assertIn(
             "ivec2 TIMING_RASTER_EXCEPTIONS[] = ivec2[](",
-            parts["timing-profiles.inc"],
+            parts["timing-raster.inc"],
             "timing consumers need a writable invocation-local exception table",
         )
         self.assertNotIn(
             "const ivec2 TIMING_RASTER_EXCEPTIONS",
-            parts["timing-profiles.inc"],
+            parts["timing-raster.inc"],
         )
         with tempfile.TemporaryDirectory() as directory:
             timing.generate_timing_profiles(ROOT, directory)
             written = {path.name: path.read_text(encoding="utf-8") for path in Path(directory).iterdir()}
         self.assertEqual(written, parts)
+
+    def test_split_runtime_modules_have_disjoint_definitions_and_include_paths(self):
+        """Generated modules have unique owners and no compatibility aggregates."""
+        _, parts = timing.generate_source_parts(self.data)
+        runtime_names = set(parts)
+        self.assertFalse({
+            "timing-profiles.inc",
+            "timing-profile-data.inc",
+            "timing-raster-position.inc",
+        } & runtime_names)
+        self.assertIn("timing_profile_field_rate_values", parts["timing-field-rate.inc"])
+        self.assertNotIn("#ifndef TIMING_PROFILES_INC", parts["timing-selection.inc"])
+        self.assertNotIn("#define TIMING_PROFILES_INC", parts["timing-selection.inc"])
+        for name in runtime_names - {"timing-field-rate.inc"}:
+            self.assertNotIn("timing_profile_field_rate_values", parts[name])
+        owners = {}
+        declaration = re.compile(r"(?:^|\n)(?:float|int|bool|vec2|vec4|uvec2|uvec4|ivec2|uint|void)\s+"
+                                 r"(timing_profile_[A-Za-z0-9_]+)\s*\(")
+        for name in runtime_names:
+            for symbol in declaration.findall(parts[name]):
+                owners.setdefault(symbol, set()).add(name)
+        duplicates = {symbol: names for symbol, names in owners.items() if len(names) > 1}
+        self.assertFalse(duplicates)
+        for name in runtime_names:
+            prototype = ROOT / "shaders" / "include" / name
+            self.assertTrue(prototype.is_file(), f"Missing IDE prototype for {name}")
+            prototype_text = prototype.read_text(encoding="utf-8")
+            self.assertNotIn(f'#include "{name}"', prototype_text, name)
+            generated_symbols = set(declaration.findall(parts[name]))
+            declared_symbols = set(declaration.findall(prototype_text))
+            self.assertEqual(generated_symbols, declared_symbols, name)
+        self.assertIn('#include "fp32x-scaling.inc"', parts["timing-presentation-fast.inc"])
+
+        include_root = ROOT / "shaders" / "include"
+        for name, unwanted in (
+            ("phase.inc", "timing-field-rate.inc"),
+            ("p64-phase-fast.inc", "timing-field-rate.inc"),
+            ("p64-profile.inc", "timing-sample-data.inc"),
+            ("p64-profile.inc", "timing-storage-data.inc"),
+        ):
+            self.assertNotIn(f'#include "{unwanted}"',
+                             (include_root / name).read_text(encoding="utf-8"))
+        for path in (ROOT / "shaders").glob("*.slang"):
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn('#include "include/timing-profiles.inc"', text)
+            self.assertNotIn('#include "include/timing-profile-data.inc"', text)
+            self.assertNotIn('#include "include/contract.inc"', text)
 
     def test_duplicate_profile_id_and_invalid_clock_are_rejected(self):
         """Duplicate profile IDs and nonpositive line lengths are invalid."""

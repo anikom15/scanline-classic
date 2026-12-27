@@ -32,6 +32,7 @@
 #pragma parameter CLAMP_YC_HORIZONTAL_SAMPLES "Horizontal samples" 16.0 1.0 32.0 1.0
 
 #include "include/clamp.inc"
+#include "include/timing-selection.inc"
 
 layout(push_constant) uniform Push
 {

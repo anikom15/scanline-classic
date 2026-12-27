@@ -1,9 +1,10 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 
-#include "timing-profile-data.inc"
-#include "timing-profiles.inc"
-#include "contract.inc"
+#include "timing-test-profile-data.inc"
+#include "timing-test-profiles.inc"
+#include "contract-timing.inc"
+
 #include "p64-raster.inc"
 #include "noise-render.inc"
 

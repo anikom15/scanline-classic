@@ -1,7 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #define FRAMEH_STATE_DATA_ONLY
-#include "timing-profile-data.inc"
+#include "timing-test-profile-data.inc"
 #include "clamp-timing.inc"
 
 layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;

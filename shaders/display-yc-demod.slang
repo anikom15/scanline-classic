@@ -44,6 +44,8 @@
 #include "include/timing-send-raster.inc"
 #include "include/raster-mapping.inc"
 #include "include/display-yc-demod.inc"
+#include "include/contract-storage-api.inc"
+#include "include/timing-raster.inc"
 
 #pragma parameter DEBUG_DISPLAY_SVIDEO_DEMOD_HEADER " —— Debug Display S-Video Demodulator —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_SVIDEO_DEMOD_BYPASS "Bypass display S-Video stage" 0.0 0.0 1.0 1.0

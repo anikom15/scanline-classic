@@ -2103,8 +2103,12 @@ def generated_shader_includes() -> dict[str, list[str]]:
             generate_timing_profiles(ROOT, output)
         return {
             name: (output / name).read_text(encoding="utf-8").splitlines()
-            for name in ("filter-taps.inc", "rf-taps.inc", "rf-cheb-taps.inc", "timing-profiles.inc",
-                         "timing-raster-position.inc", "timing-presentation.inc")
+            for name in ("filter-taps.inc", "rf-taps.inc", "rf-cheb-taps.inc",
+                         "timing-selection.inc", "timing-raster.inc",
+                         "timing-properties.inc", "timing-presentation-fast.inc",
+                         "timing-presentation.inc", "timing-sample-data.inc",
+                         "timing-storage-data.inc", "timing-carrier-data.inc",
+                         "timing-field-rate.inc")
         }
 
 

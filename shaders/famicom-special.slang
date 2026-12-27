@@ -28,6 +28,12 @@
 
 #include "include/famicom-raster.inc"
 #include "include/signal-standard.inc"
+#include "include/timing-properties.inc"
+#include "include/contract-timing.inc"
+#include "include/contract-phase.inc"
+#include "include/timing-selection.inc"
+#include "include/timing-carrier-data.inc"
+#include "include/timing-field-rate.inc"
 #define TIMING_PROFILE_MODE vTimingProfileMode
 
 #pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0

@@ -1,7 +1,8 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-#include "timing-profiles.inc"
-#include "contract.inc"
+#include "timing-test-profiles.inc"
+#include "contract-timing.inc"
+
 #include "raster-mapping.inc"
 #include "reference-raster-line-range.inc"
 

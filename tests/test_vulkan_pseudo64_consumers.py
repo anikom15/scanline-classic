@@ -12,8 +12,6 @@ import struct
 import unittest
 import json
 import hashlib
-import tempfile
-import importlib.util
 
 from experiments.harness import pseudo64_profile_geometry_experiment as geometry
 from experiments.harness import pseudo64_field_phase_experiment as field_phase
@@ -71,32 +69,6 @@ def _clamp_nonuniform_subminimum(case, adjusted_width):
     nonuniform = case.exceptions != 0 or case.pattern[0] != case.pattern[2] \
         or case.pattern[1] != case.pattern[2]
     return case.rate != raster.float_bits(0.0) and nonuniform and adjusted_width < 512.0
-
-
-def _generated_presentation_include():
-    """Generate and stage the presentation implementation beside timing profiles."""
-    generator = raster.ROOT / "scripts" / "generate_timing_profiles.py"
-    profiles = raster.ROOT / "presetdata" / "timing-profiles.json"
-    spec = importlib.util.spec_from_file_location("presentation_timing_generator", generator)
-    if spec is None or spec.loader is None:
-        raise RuntimeError("Cannot load timing-profile generator")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    data = json.loads(profiles.read_text(encoding="utf-8"))
-    _, sources = module.generate_source_parts(data)
-    content = sources["timing-presentation.inc"].encode("utf-8")
-    directory = vulkan_compute.CACHE / (
-        "timing-presentation-" + hashlib.sha256(content).hexdigest())
-    output = directory / "timing-presentation.inc"
-    directory.mkdir(parents=True, exist_ok=True)
-    if not output.is_file():
-        with tempfile.TemporaryDirectory(prefix="timing-presentation-", dir=vulkan_compute.CACHE) as temporary:
-            staged = Path(temporary) / output.name
-            staged.write_bytes(content)
-            vulkan_compute.publish(staged, output)
-    if output.read_bytes() != content:
-        raise RuntimeError(f"Cached timing-presentation include is invalid: {output}")
-    return directory
 
 
 def _preset_presentation_cases(vga_only=False):
@@ -1269,7 +1241,8 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         words = [word for bits, line, sample, _, _, _ in cases
                  for word in (bits, raster.float_bits(line), raster.float_bits(sample), 0, 0, 0, 0)]
         candidate = vulkan_compute.compile_shader(
-            Path("integration") / "uniform-split-raster.comp", [raster.ROOT / "shaders" / "include"])
+            Path("integration") / "uniform-split-raster.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
         production = vulkan_compute.compile_shader(Path("integration") / "uniform-production-raster.comp", includes)
         raster.require_no_fp64(candidate)
         proposed, other = raster.dispatch_words(candidate, words, 7)
@@ -1347,7 +1320,8 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         words = [word for bits, line, sample, *_ in cases
                  for word in (bits, raster.float_bits(line), raster.float_bits(sample), 0, 0, 0, 0)]
         shader = vulkan_compute.compile_shader(
-            Path("integration") / "uniform-split-raster.comp", [raster.ROOT / "shaders" / "include"])
+            Path("integration") / "uniform-split-raster.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
         raster.require_no_fp64(shader)
         actual = []
         chunk_size = 64
@@ -1395,7 +1369,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                               raster.float_bits(float(minimum + tick * step)), 0, 0, 0, 0, 0)]
         shader = vulkan_compute.compile_shader(
             Path("integration") / "vga-selectable-raster-domain.comp",
-            [_generated_presentation_include(), vulkan_compute.generate_timing_include(),
+            [vulkan_compute.generate_timing_include(),
              raster.ROOT / "shaders" / "include"])
         actual, _ = raster.dispatch_words(shader, words, 9)
         reached_low = []
@@ -1481,11 +1455,11 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         data = struct.pack(f"<{len(words)}I", *words)
         vertex = vulkan_compute.compile_shader(Path("integration") / "timing-texture.vert", [])
         producer = vulkan_compute.compile_shader(Path("integration") / "famicom-waveform-producer.frag", [])
-        shader = presentation_filter.compile_filter(False, False, _generated_presentation_include())
+        shader = presentation_filter.compile_filter(False, False)
         reference = presentation_filter.compile_filter(
-            False, False, _generated_presentation_include(), reference_vga_raster=True)
+            False, False, reference_vga_raster=True)
         old_sampling = presentation_filter.compile_filter(
-            False, False, _generated_presentation_include(), reference_sampling=True)
+            False, False, reference_sampling=True)
         actual, device = vulkan_compute.execute_fragments(
             vertex, producer, shader, data, rows=len(records) // 11,
             buffer_words=len(words), source_size=(4096, 4096))
@@ -2743,7 +2717,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         words = [word for mode in modes for word in (mode & 0xffffffff, 0, 0, 0)]
         shader = vulkan_compute.compile_shader(
             Path("integration") / "display-ycc-frame-delta.comp",
-            [_generated_presentation_include(), vulkan_compute.generate_timing_include(),
+            [vulkan_compute.generate_timing_include(),
              presentation_filter._filter_taps(), raster.ROOT / "shaders" / "include"],
         )
         actual, _ = raster.dispatch_words(shader, words, 4)
@@ -2779,7 +2753,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                               *([0] * 12))]
         shader = vulkan_compute.compile_shader(
             Path("integration") / "reference-display-delta.comp",
-            [_generated_presentation_include(), vulkan_compute.generate_timing_include(),
+            [vulkan_compute.generate_timing_include(),
              presentation_filter._filter_taps(), raster.ROOT / "shaders" / "include"],
         )
         results, device = raster.dispatch_words(shader, words, 16)
@@ -2931,7 +2905,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         self.assertTrue(records)
         shader = vulkan_compute.compile_shader(
             Path("integration") / "profile-presentation-contract.comp",
-            [_generated_presentation_include(), raster.ROOT / "shaders" / "include"])
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
         raster.require_no_fp64(shader)
         actual, _ = raster.dispatch_words(shader, [word for record in records for word in record], 13)
         for index, record in enumerate(records):
@@ -2973,7 +2947,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                                       int(preset in ("teradrive", "pckd863g")), 0)]
         reference = vulkan_compute.compile_shader(
             Path("integration") / "reference-profile-presentation.comp",
-            [_generated_presentation_include(), vulkan_compute.generate_timing_include(),
+            [vulkan_compute.generate_timing_include(),
              raster.ROOT / "shaders" / "include"],
         )
         candidate = vulkan_compute.compile_shader(
@@ -3034,7 +3008,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                               int(case[1] == "disp/crt-rgb-vga.json"), 0)]
         reference = vulkan_compute.compile_shader(
             Path("integration") / "reference-profile-presentation.comp",
-            [_generated_presentation_include(), vulkan_compute.generate_timing_include(),
+            [vulkan_compute.generate_timing_include(),
              raster.ROOT / "shaders" / "include"])
         candidate = vulkan_compute.compile_shader(
             Path("integration") / "pseudo64-profile-presentation.comp",
@@ -3070,7 +3044,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         self.assertTrue(fields)
         reference = vulkan_compute.compile_shader(
             Path("integration") / "reference-profile-presentation.comp",
-            [_generated_presentation_include(), vulkan_compute.generate_timing_include(),
+            [vulkan_compute.generate_timing_include(),
              raster.ROOT / "shaders" / "include"])
         bounds = {key: [raster.float_bits(0.001), raster.float_bits(250.0)] for key in fields}
         while any(low < high for low, high in bounds.values()):
@@ -3176,16 +3150,14 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
             words = [0] * 44 + [word for _, record, _ in records for word in record]
             data = struct.pack(f"<{len(words)}I", *words)
             for candidate in (False, True):
-                shaders[candidate] = presentation_filter.compile_filter(
-                    ycc, candidate, _generated_presentation_include())
+                shaders[candidate] = presentation_filter.compile_filter(ycc, candidate)
             actual, device = vulkan_compute.execute_fragments(
                 vertex, producer, shaders[False], data, rows=len(records) // 11,
                 buffer_words=len(words), source_size=source_size)
             proposed, other = vulkan_compute.execute_fragments(
                 vertex, producer, shaders[True], data, rows=len(records) // 11,
                 buffer_words=len(words), source_size=source_size)
-            sampling_reference = presentation_filter.compile_filter(
-                ycc, False, _generated_presentation_include(), reference_sampling=True)
+            sampling_reference = presentation_filter.compile_filter(ycc, False, reference_sampling=True)
             previous, sampling_device = vulkan_compute.execute_fragments(
                 vertex, producer, sampling_reference, data, rows=len(records) // 11,
                 buffer_words=len(words), source_size=source_size)
@@ -3198,8 +3170,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                           for i in range(len(records)) if actual_pixels[i] != proposed_pixels[i]]
             self.assertEqual(mismatches[:5], [], f"full-filter mismatches: {len(mismatches)}")
             if not ycc and all(not record[-1] for _, record, _ in records):
-                delta_shader = presentation_filter.compile_filter(
-                    ycc, False, _generated_presentation_include(), fixed_delta=True)
+                delta_shader = presentation_filter.compile_filter(ycc, False, fixed_delta=True)
                 delta_output, delta_device = vulkan_compute.execute_fragments(
                     vertex, producer, delta_shader, data, rows=len(records) // 11,
                     buffer_words=len(words), source_size=source_size)
@@ -3237,8 +3208,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         shaders = {}
         for ycc in (False, True):
             for candidate in (False, True):
-                shaders[ycc, candidate] = presentation_filter.compile_filter(
-                    ycc, candidate, _generated_presentation_include())
+                shaders[ycc, candidate] = presentation_filter.compile_filter(ycc, candidate)
         samples = ((0, 0), (1, 1), (100, 18), (500, 100), (1000, 261), (2047, 480))
         for display, case in displays.items():
             ycc = "crt-rgb-" not in display

@@ -36,8 +36,8 @@
 
 #include "include/common.inc"
 #include "include/decibel.inc"
-#include "include/contract.inc"
-#include "include/timing-profiles.inc"
+#include "include/contract-timing.inc"
+#include "include/timing-selection.inc"
 
 #pragma parameter DEBUG_SYS_YC_AMP_HEADER " —— Debug Sys YC Amp —— " 0.0 0.0 0.0 0.0
 #pragma parameter SYS_YC_AMP_BYPASS "Bypass YC Amplifier" 0.0 0.0 1.0 1.0

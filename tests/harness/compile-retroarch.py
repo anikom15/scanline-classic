@@ -149,6 +149,15 @@ def inspect_log(text):
     return errors, ready
 
 
+def read_log(path):
+    """Read RetroArch logs without assuming one text encoding."""
+    data = path.read_bytes() if path.is_file() else b""
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data.decode("cp1252", errors="replace")
+
+
 def unexpected_video_errors(errors, allow_format_xfail):
     """Keep every video error except the narrowly scoped nightly format defect."""
     return [line for line in errors if not (
@@ -211,7 +220,7 @@ def run_case(executable, cfg, driver, system, preset, timeout, log_path, allow_f
         exit_code = None
         try:
             while time.monotonic() < deadline:
-                text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
+                text = read_log(log_path)
                 if timing_path is not None:
                     line_count = observe_timing(text, line_count, time.monotonic() - started, observations)
                 if allow_format_xfail and text and not text.endswith(("\n", "\r")):
@@ -240,7 +249,7 @@ def run_case(executable, cfg, driver, system, preset, timeout, log_path, allow_f
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait()
-        text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
+        text = read_log(log_path)
         errors, _ = inspect_log(text)
         if unexpected_video_errors(errors, allow_format_xfail):
             result = "FAIL"

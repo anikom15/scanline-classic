@@ -32,6 +32,7 @@
 
 #include "include/clamp.inc"
 #include "include/region-select.inc"
+#include "include/timing-selection.inc"
 
 #pragma parameter DECODER_SETUP "Setup (auto, off, on)" 0.0 0.0 2.0 1.0
 #pragma parameter DEBUG_AGC_HEADER " —— Debug AGC —— " 0.0 0.0 0.0 0.0

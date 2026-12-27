@@ -633,10 +633,12 @@ def generate_source_parts(data, include_reference=False):
     )
     for prop, fallback, value in direct_properties:
         lines += [f'float timing_profile_{prop}(int mode)', '{',
-                  '    if (mode == 0)', f'        return {_glsl(fallback)};']
+                  '    switch (mode) {',
+                  f'    case 0: return {_glsl(fallback)};']
         for index, mode in enumerate(modes, 1):
-            lines += [f'    if (mode == {index})', f'        return {_glsl(float(value(mode)))};']
-        lines += ['    return uintBitsToFloat(0x7fc00000u);', '}', '']
+            lines += [f'    case {index}: return {_glsl(float(value(mode)))};']
+        lines += ['    default: return uintBitsToFloat(0x7fc00000u);',
+                  '    }', '}', '']
     properties = (
         ('top_blank_lines', lambda mode: _glsl(mode['raster']['vertical_sync_lines'] + mode['raster']['vertical_back_porch_lines'])),
         ('left_blank_cycles', lambda mode: _glsl(mode['raster']['horizontal_sync_cycles'] + mode['raster']['horizontal_back_porch_cycles'])
@@ -656,10 +658,11 @@ def generate_source_parts(data, include_reference=False):
     )
     for prop, value in properties:
         lines += [f'float timing_profile_{prop}(int mode, float legacy)', '{',
-                  '    if (mode == 0)', '        return legacy;']
+                  '    switch (mode) {', '    case 0: return legacy;']
         for index, mode in enumerate(modes, 1):
-            lines += [f'    if (mode == {index})', f'        return {value(mode)};']
-        lines += ['    return uintBitsToFloat(0x7fc00000u);', '}', '']
+            lines += [f'    case {index}: return {value(mode)};']
+        lines += ['    default: return uintBitsToFloat(0x7fc00000u);',
+                  '    }', '}', '']
     for prop in ('nominal_width', 'clock_factor'):
         if prop == 'clock_factor':
             lines += ['float timing_profile_clock_factor(int mode, float width)', '{',
@@ -1090,12 +1093,6 @@ def generate_source_parts(data, include_reference=False):
     profile_data_end = len(lines)
     lines += ['', '#endif  // TIMING_PROFILES_INC', '']
     complete = '\n'.join(lines)
-    core = '\n'.join(
-        lines[:raster_start]
-        + lines[presentation_end:profile_data_start]
-        + ['#endif  // TIMING_PROFILES_INC', '']
-    )
-
     def standalone(section, guard):
         """Wrap generated shader declarations in a standalone include guard."""
         return '\n'.join([
@@ -1104,14 +1101,80 @@ def generate_source_parts(data, include_reference=False):
             *section, f'#endif  // {guard}', '',
         ])
 
+    def section_start(needles):
+        """Find the first generated line matching one of a list of exact markers."""
+        for index, line in enumerate(lines):
+            if any(needle in line for needle in needles):
+                return index
+        raise ValueError(f'Missing generated timing section marker: {needles}')
+
+    def section_end(start, needles):
+        """Find the first marker after a section start."""
+        for index in range(start, len(lines)):
+            if any(needle in lines[index] for needle in needles):
+                return index
+        raise ValueError(f'Missing generated timing section end: {needles}')
+
+    selection_end = section_start(['// Timing-send consumers may replace entry zero'])
+    raster_start = selection_end
+    raster_end = section_start(['float timing_profile_subcarrier_hz(int mode)'])
+    properties_start = raster_end
+    properties_end = section_start(['#include "fp32x-scaling.inc"'])
+    line_range_start = properties_end
+    fast_start = section_start([
+        '// Uses a caller-computed maximum row',
+    ])
+    fast_end = section_start(['bool timing_profile_presentation_fits(int mode,'])
+    general_end = presentation_end
+    sample_start = section_start(['vec4 timing_profile_sd_sample_geometry(int mode)'])
+    sample_end = section_start(['// Selects precomputed storage geometry'])
+    storage_end = section_start(['// Returns carrier ticks'])
+    carrier_start = storage_end
+    field_start = section_start([
+        '// Returns precomputed binary32 field rates',
+    ])
+
+    selection_lines = [
+        line for line in lines[:selection_end]
+        if line not in (
+            '#ifndef TIMING_PROFILES_INC',
+            '#define TIMING_PROFILES_INC',
+        )
+    ]
+    selection = standalone(
+        selection_lines, 'TIMING_SELECTION_INC')
+    raster = standalone(
+        lines[raster_start:raster_end], 'TIMING_RASTER_INC')
+    properties = standalone(
+        lines[properties_start:properties_end], 'TIMING_PROPERTIES_INC')
+    general = standalone(
+        ['#include "fp32x-scaling.inc"', '',
+         *lines[line_range_start + 2:fast_start],
+         *lines[fast_end:general_end]],
+        'TIMING_PRESENTATION_INC')
+    fast = standalone(
+        ['#include "fp32x-scaling.inc"', '',
+         *lines[fast_start:fast_end]],
+        'TIMING_PRESENTATION_FAST_INC')
+    sample_data = standalone(
+        lines[sample_start:sample_end], 'TIMING_SAMPLE_DATA_INC')
+    storage_data = standalone(
+        lines[sample_end:storage_end], 'TIMING_STORAGE_DATA_INC')
+    carrier_data = standalone(
+        lines[carrier_start:field_start], 'TIMING_CARRIER_DATA_INC')
+    field_data = standalone(
+        lines[field_start:profile_data_end], 'TIMING_FIELD_RATE_INC')
+
     sources = {
-        'timing-profiles.inc': core,
-        'timing-raster-position.inc': standalone(
-            lines[raster_start:presentation_start], 'TIMING_RASTER_POSITION_INC'),
-        'timing-presentation.inc': standalone(
-            lines[presentation_start:presentation_end], 'TIMING_PRESENTATION_INC'),
-        'timing-profile-data.inc': standalone(
-            lines[profile_data_start:profile_data_end], 'TIMING_PROFILE_DATA_INC'),
+        'timing-selection.inc': selection,
+        'timing-raster.inc': raster,
+        'timing-properties.inc': properties,
+        'timing-presentation-fast.inc': fast,
+        'timing-presentation.inc': general,
+        'timing-sample-data.inc': sample_data,
+        'timing-storage-data.inc': storage_data,
+        'timing-carrier-data.inc': carrier_data,
+        'timing-field-rate.inc': field_data,
     }
     if include_reference:
         sources['timing-profile-reference.inc'] = standalone(
@@ -1135,6 +1198,15 @@ def generate_timing_profiles(root, output_dir=None):
     _, sources = generate_source_parts(data)
     output_dir = Path(output_dir) if output_dir is not None else root / 'out' / 'shaders' / 'include'
     output_dir.mkdir(parents=True, exist_ok=True)
+    obsolete_names = {
+        'timing-profiles.inc',
+        'timing-profile-data.inc',
+        'timing-raster-position.inc',
+    }
+    for name in obsolete_names:
+        legacy_path = output_dir / name
+        if legacy_path.exists():
+            legacy_path.unlink()
     for name, content in sources.items():
         (output_dir / name).write_text(content, encoding='utf-8', newline='\n')
 

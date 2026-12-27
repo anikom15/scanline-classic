@@ -41,6 +41,11 @@
 #include "include/noise-frame.inc"
 #include "include/noise-render.inc"
 #include "include/noise-render-debug.inc"
+#include "include/timing-properties.inc"
+#include "include/contract-timing.inc"
+#include "include/contract-phase.inc"
+#include "include/timing-selection.inc"
+#include "include/timing-raster.inc"
 
 #ifndef OPTION_XTALK_SAMPLE_COUNT
 #define OPTION_XTALK_SAMPLE_COUNT 11

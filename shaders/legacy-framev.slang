@@ -36,8 +36,11 @@
 #include "menus/parameters/daa-factory-region.inc"
 #include "menus/parameters/maa-sys-timing.inc"
 
-#include "include/contract.inc"
 #include "include/framev-render.inc"
+#include "include/contract-timing.inc"
+#include "include/contract-field-rate.inc"
+#include "include/contract-phase.inc"
+#include "include/timing-selection.inc"
 
 #pragma parameter DEBUG_FRAMEV_HEADER " —— Debug FrameV —— " 0.0 0.0 0.0 0.0
 #pragma parameter DEBUG_ZERO_SCANLINE_BLANK_WEIGHT "Bypass scanlines" 0.0 0.0 1.0 1.0

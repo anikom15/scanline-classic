@@ -27,11 +27,10 @@
 
 #include "include/common.inc"
 #include "include/dsp.inc"
-#include "include/contract.inc"
-#include "include/timing-profiles.inc"
 #include "include/rf-frame.inc"
 #include "include/rf-interpolation.inc"
 #include "include/rf-modulation.inc"
+#include "include/timing-selection.inc"
 
 layout(push_constant) uniform Push
 {

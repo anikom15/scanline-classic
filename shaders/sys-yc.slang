@@ -31,13 +31,14 @@
 #include "include/common.inc"
 #include "include/color.inc"
 #include "include/dsp.inc"
-#include "include/contract.inc"
 #include "include/region-select.inc"
-#include "include/timing-profiles.inc"
 #include "include/raster-mapping.inc"
 #include "include/signal-standard.inc"
 #include "include/sys-yc-frame.inc"
 #include "include/sys-yc-modulate.inc"
+#include "include/contract-storage-api.inc"
+#include "include/timing-selection.inc"
+#include "include/timing-raster.inc"
 
 #pragma parameter DEBUG_SYS_COMPONENT_YC_HEADER " —— Debug Sys component to YC Modulator —— " 0.0 0.0 0.0 0.0
 #pragma parameter DEBUG_SYS_COMPONENT_YC_BYPASS "Bypass Sys Y/C Modulator" 0.0 0.0 1.0 1.0

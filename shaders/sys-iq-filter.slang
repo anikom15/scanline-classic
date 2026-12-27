@@ -28,12 +28,13 @@
 
 #include "include/common.inc"
 #include "include/dsp.inc"
-#include "include/contract.inc"
-#include "include/timing-profiles.inc"
 #include "include/rf-frame.inc"
 #include "include/rf-region.inc"
 #include "include/rf-filter-transmit.inc"
 #include "include/rf-cheb-filter.inc"
+#include "include/contract-timing.inc"
+#include "include/contract-sampling.inc"
+#include "include/timing-selection.inc"
 
 layout(push_constant) uniform Push
 {

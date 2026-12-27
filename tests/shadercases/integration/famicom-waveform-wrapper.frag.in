@@ -3,8 +3,8 @@
 #if @CANDIDATE@
 #include "pseudo64-famicom-phase.inc"
 #else
-#include "timing-profile-data.inc"
-#include "timing-profiles.inc"
+#include "timing-test-profile-data.inc"
+#include "timing-test-profiles.inc"
 #include "famicom-raster.inc"
 #include "signal-standard.inc"
 #endif

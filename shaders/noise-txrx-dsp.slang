@@ -46,6 +46,8 @@
 #include "include/timing-send-raster.inc"
 #include "include/noise-render.inc"
 #include "include/noise-render-debug.inc"
+#include "include/contract-storage-api.inc"
+#include "include/timing-raster.inc"
 
 #ifndef OPTION_XTALK_SAMPLE_COUNT
 #define OPTION_XTALK_SAMPLE_COUNT 11

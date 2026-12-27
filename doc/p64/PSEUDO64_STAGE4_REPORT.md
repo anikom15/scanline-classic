@@ -33,7 +33,7 @@ reports preserve the proposed methods and concrete counterexamples.
 
 | Historical source | Reference lines | Cross-referenced |
 | --- | ---: | ---: |
-| `contract.inc` | 110 | 110 |
+| Contract API modules (formerly `contract.inc`) | 110 | 110 |
 | Other production `.inc` and `.slang` files | 140 | 140 |
 | Generated shader source templates | 40 | 40 |
 | Total | 290 | 290 |

@@ -33,6 +33,8 @@
 #include "include/timing-send.inc"
 #include "include/display-ybr-timing.inc"
 #include "include/display-ybr-filter.inc"
+#include "include/contract-storage-api.inc"
+#include "include/timing-raster.inc"
 
 #pragma parameter DEBUG_DISPLAY_SVIDEO_FILTER_HEADER " —— Debug Display S-Video Filter —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_YBR_BYPASS "Bypass display S-Video stage" 0.0 0.0 1.0 1.0

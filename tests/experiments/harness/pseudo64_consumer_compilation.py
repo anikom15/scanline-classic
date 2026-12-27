@@ -233,7 +233,7 @@ def generated_beam_frame_include(candidate=False):
 
 def generated_field_clock_fp32_include():
     """Directly demote the two actual generated field-clock lookup functions."""
-    source = (vulkan_compute.generate_timing_include() / "timing-profiles.inc").read_text(
+    source = (vulkan_compute.generate_timing_include() / "timing-properties.inc").read_text(
         encoding="utf-8")
     functions = []
     for part in ("numerators", "denominators"):
@@ -256,14 +256,16 @@ def generated_frame_caller_fp32_include():
     """Extract unchanged FP32 helpers needed by the frame-caller experiment."""
     root = raster.ROOT / "shaders" / "include"
     sources = (
-        (vulkan_compute.generate_timing_include() / "timing-profile-data.inc",
+        (vulkan_compute.generate_timing_include() / "timing-sample-data.inc",
          ("vec4 timing_profile_sd_sample_geometry(",)),
-        (vulkan_compute.generate_timing_include() / "timing-profiles.inc",
+        (vulkan_compute.generate_timing_include() / "timing-properties.inc",
          ("float timing_profile_pixel_clock_hz(", "float timing_profile_subcarrier_hz(",
           "float timing_profile_initial_phase(", "float timing_profile_clocks_per_line(")),
         (root / "sample-geometry.inc", ("vec2 sample_geometry(",)),
-        (root / "contract.inc", ("float contract_pixel_packed_width(", "float contract_fs_original(",
-                                 "float contract_subcarrier_freq_hz(", "float contract_working_sample_rate(")),
+        (root / "contract-storage-api.inc", ("float contract_pixel_packed_width(",)),
+        (root / "contract-timing.inc",
+         ("float contract_fs_original(", "float contract_subcarrier_freq_hz(")),
+        (root / "contract-sampling.inc", ("float contract_working_sample_rate(",)),
         (root / "contract-storage.inc", ("bool contract_pixel_texture_fits(",)),
         (root / "dsp.inc", ("int dyadic_max_lod(",)),
     )

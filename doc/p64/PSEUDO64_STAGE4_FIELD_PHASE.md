@@ -46,7 +46,7 @@ These are compilation checks, not full-preset or D3D numerical tests.
 
 ## Production initial-phase disposition
 
-The [initial-phase contract](../../shaders/include/contract.inc) now calls
+The [initial-phase contract](../../shaders/include/contract-phase.inc) now calls
 [`phase.inc`](../../shaders/include/phase.inc), not the P64 phase API. It
 reduces the field clock/carrier ratio with unsigned 32-bit modular arithmetic
 before composing the bounded phase and degree offset in FP32. Multiplication

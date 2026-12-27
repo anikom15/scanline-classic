@@ -17,9 +17,10 @@
 
 #include "common.inc"
 #include "dsp.inc"
-#include "contract.inc"
-#include "timing-profiles.inc"
 #include "noise-frame-data.inc"
+#include "contract-timing.inc"
+#include "contract-storage-api.inc"
+#include "contract-sampling.inc"
 
 #ifndef NOISE_FRAME_INC
 #define NOISE_FRAME_INC

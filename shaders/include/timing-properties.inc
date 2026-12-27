@@ -1,4 +1,4 @@
-// Filename: timing-profiles.inc
+// Filename: timing-properties.inc
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -15,21 +15,11 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// IDE-only declarations; update them when the generator's API changes.
-// The build excludes this file and generates the runtime include separately.
+// IDE-only declarations; the build generates the runtime include.
 
-#ifndef TIMING_PROFILES_INC
-#define TIMING_PROFILES_INC
+#ifndef TIMING_PROPERTIES_INC
+#define TIMING_PROPERTIES_INC
 
-// Timing-send consumers may replace entry zero within a shader invocation.
-ivec2 TIMING_RASTER_EXCEPTIONS[] = ivec2[](ivec2(0));
-
-float timing_profile_resolve_region_525(float region_override);
-float timing_profile_resolve_region_625(float region_override);
-int timing_profile_select(float profile_id, vec2 size, float fps, float region_525,
-                          float region_625, float timing_mode);
-void timing_profile_raster_descriptor(int mode, float height, uint frame_count, float field_odd,
-                                      out vec4 pattern, out ivec2 exception_span);
 float timing_profile_subcarrier_hz(int mode);
 float timing_profile_pixel_clock_hz(int mode);
 float timing_profile_clocks_per_line(int mode);
@@ -48,11 +38,11 @@ float timing_profile_nominal_width(int mode, float width, float legacy);
 float timing_profile_clock_factor(int mode, float width);
 float timing_profile_active_top(int mode, float source_height, float legacy);
 float timing_profile_active_left(int mode, float line_width, float source_width,
-                                float clock_factor, float legacy);
+                                 float clock_factor, float legacy);
 float timing_profile_v_mode(int mode, float height, float legacy);
 float timing_profile_v_freq(int mode, float height, uint frame_count, float field_odd, float legacy);
 float timing_profile_full_frame_height(int mode, float height, float legacy);
 uvec4 timing_profile_field_clock_numerators(int mode);
 uvec4 timing_profile_field_clock_denominators(int mode);
 
-#endif  // TIMING_PROFILES_INC
+#endif  // TIMING_PROPERTIES_INC

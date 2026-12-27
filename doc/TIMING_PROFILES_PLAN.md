@@ -18,9 +18,9 @@ same original-source inputs.
   including PAL-M/PAL-N carrier remaps. Mega Drive uses profile 4 and Neo Geo
   uses profile 5, and PC Engine uses profile 6. Profile 0 means no timing
   profile is implemented; legacy timing controls have been removed.
-- Build-time generation validates the catalog and writes
-  `out/shaders/include/timing-profiles.inc`; generated shaders are not source files.
-  The build also generates the filter tap include in the output tree.
+- Build-time generation validates the catalog and writes focused timing modules
+  under `out/shaders/include/`; generated shaders are not source files. The
+  build also generates the filter tap includes in the output tree.
 - Packed raster storage, physical sync, cumulative sample boundaries and
   presentation deskew account for the SFC exceptional lines and PSX line
   pattern. SD DSP uses unsnapped 32 MHz working and 16 MHz output rates;

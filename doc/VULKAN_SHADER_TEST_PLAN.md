@@ -72,8 +72,11 @@ parity, migration, and timing coverage in that order where applicable.
   [`presetdata/timing-profiles.json`](../presetdata/timing-profiles.json).
   The similarly named file under `shaders/include/` contains IDE declarations,
   not the runtime implementation.
-- [`shaders/include/contract.inc`](../shaders/include/contract.inc) contains
-  precision-sensitive functions. Procedures such as
+- Precision-sensitive contract functions are split between
+  [`contract-timing.inc`](../shaders/include/contract-timing.inc),
+  [`contract-storage-api.inc`](../shaders/include/contract-storage-api.inc),
+  [`contract-phase.inc`](../shaders/include/contract-phase.inc), and their
+  focused companion modules. Procedures such as
   [`display_ycc_sample`](../shaders/include/display-ybr-filter.inc)
   compose several helpers and read actual textures.
 - Opt-in Vulkan compute tests execute production include code and check

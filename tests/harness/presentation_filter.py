@@ -61,7 +61,7 @@ def _filter_taps():
     return output.parent
 
 
-def compile_filter(ycc, candidate, presentation_include, fixed_delta=False, reference_vga_raster=False,
+def compile_filter(ycc, candidate, fixed_delta=False, reference_vga_raster=False,
                    reference_sampling=False):
     """Compile the real filter with selected experimental substitutions."""
     root = vulkan_compute.ROOT
@@ -81,7 +81,7 @@ def compile_filter(ycc, candidate, presentation_include, fixed_delta=False, refe
     if fixed_delta:
         frame = _replace_pattern_once(
             frame,
-            r"float Delta\s*=\s*!vga\s*&&\s*contract_fs_original\(mode\)\s*>\s*0\.0\s*"
+            r"float Delta\s*=\s*!vga\s*&&\s*fs_original\s*>\s*0\.0\s*"
             r"\?\s*0\.5\s*:\s*display_rgb_delta\(OutputFrameWidth,\s*InputFrameWidth\);",
             _read_shadercase("presentation-filter-fixed-delta-statement.inc").strip())
         frame = _read_shadercase("presentation-filter-fixed-delta-include.inc") + frame
@@ -104,7 +104,7 @@ def compile_filter(ycc, candidate, presentation_include, fixed_delta=False, refe
     directory = vulkan_compute.CACHE / ("presentation-frame-" + digest)
     frame_path = directory / "presentation-frame.inc"
     timing_texture.cache_text(frame_path, frame)
-    includes = [presentation_include, vulkan_compute.generate_timing_include(), _filter_taps(),
+    includes = [vulkan_compute.generate_timing_include(), _filter_taps(),
                 directory, raster.EXPERIMENT_SHADERCASES / "integration",
                 width.generated_width_include(), geometry.generated_geometry_include(),
                 root / "shaders" / "include"]

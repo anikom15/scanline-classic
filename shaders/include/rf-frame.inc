@@ -16,8 +16,8 @@
 
 #include "common.inc"
 #include "dsp.inc"
-#include "contract.inc"
-#include "timing-profiles.inc"
+#include "contract-storage-api.inc"
+#include "contract-sampling.inc"
 
 #ifndef RF_FRAME_INC
 #define RF_FRAME_INC

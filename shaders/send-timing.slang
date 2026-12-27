@@ -26,11 +26,17 @@
 #include "menus/parameters/maa-sys-timing.inc"
 
 #include "include/common.inc"
-#include "include/contract.inc"
 #include "include/frameh-state.inc"
 #include "include/signal-standard.inc"
 #include "include/sys-yc-frame.inc"
 #include "include/timing-send.inc"
+#include "include/timing-properties.inc"
+#include "include/contract-timing.inc"
+#include "include/contract-field-rate.inc"
+#include "include/contract-storage-api.inc"
+#include "include/contract-sampling.inc"
+#include "include/timing-selection.inc"
+#include "include/timing-raster.inc"
 
 layout(push_constant) uniform Push
 {

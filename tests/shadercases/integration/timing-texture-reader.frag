@@ -1,10 +1,12 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 
-#include "timing-profile-data.inc"
-#include "timing-profiles.inc"
+#include "timing-test-profile-data.inc"
+#include "timing-test-profiles.inc"
 #include "common.inc"
-#include "contract.inc"
+#include "contract-storage.inc"
+#include "phase.inc"
+
 #include "frameh-state.inc"
 #include "timing-send.inc"
 #include "sys-yc-modulate.inc"

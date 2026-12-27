@@ -16,7 +16,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // Shared multi-subframe helpers.
-// These are intentionally separate from `contract.inc` so fragment shaders can
+// These are intentionally separate from the contract umbrella so fragment shaders can
 // reuse the repo's common 4-bit temporal packing without depending on the full
 // timing-contract API.
 //

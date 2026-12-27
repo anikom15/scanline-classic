@@ -35,6 +35,8 @@
 #include "include/timing-send.inc"
 #include "include/timing-send-raster.inc"
 #include "include/sys-yc3-pixel-render.inc"
+#include "include/contract-storage-api.inc"
+#include "include/timing-raster.inc"
 
 #pragma parameter DEBUG_SYS_COMPONENT_YC_HEADER " —— Debug Sys component to YC Modulator —— " 0.0 0.0 0.0 0.0
 #pragma parameter DEBUG_SYS_COMPONENT_YC_BYPASS "Bypass Sys Y/C Modulator" 0.0 0.0 1.0 1.0

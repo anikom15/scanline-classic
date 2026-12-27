@@ -17,6 +17,7 @@
 
 #include "raster-mapping.inc"
 #include "p64-width.inc"
+#include "timing-raster.inc"
 
 #ifndef P64_RASTER_INC
 #define P64_RASTER_INC

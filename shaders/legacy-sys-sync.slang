@@ -42,10 +42,14 @@
 #include "menus/parameters/kaa-sys-sync.inc"
 
 #include "include/common.inc"
-#include "include/contract.inc"
-#include "include/timing-profiles.inc"
 #include "include/raster-mapping.inc"
 #include "include/sys-sync-render.inc"
+#include "include/timing-properties.inc"
+#include "include/contract-timing.inc"
+#include "include/contract-storage-api.inc"
+#include "include/contract-phase.inc"
+#include "include/timing-selection.inc"
+#include "include/timing-raster.inc"
 
 #define TIMING_PROFILE_MODE vTimingProfileMode
 

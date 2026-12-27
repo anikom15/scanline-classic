@@ -20,11 +20,15 @@
 #include "window.inc"
 #include "zoh.inc"
 #include "filter-taps.inc"
-#include "contract.inc"
-#include "timing-profiles.inc"
-#include "timing-presentation.inc"
 #include "raster-mapping.inc"
 #include "display-sampling.inc"
+#include "timing-properties.inc"
+#include "contract-timing.inc"
+#include "contract-storage-api.inc"
+#include "contract-sampling.inc"
+#include "timing-raster.inc"
+#include "timing-presentation-fast.inc"
+#include "timing-presentation.inc"
 
 #ifndef DISPLAY_RGB_FILTER_INC
 #define DISPLAY_RGB_FILTER_INC

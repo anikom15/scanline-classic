@@ -40,11 +40,12 @@
 #include "menus/parameters/maa-sys-timing.inc"
 
 #include "include/common.inc"
-#include "include/contract.inc"
 #include "include/frameh-state.inc"
-#include "include/timing-profiles.inc"
 #include "include/raster-mapping.inc"
 #include "include/timing-send.inc"
+#include "include/timing-properties.inc"
+#include "include/contract-storage-api.inc"
+#include "include/timing-selection.inc"
 
 #pragma parameter TIMING_SEND_ENABLE "Use timing send (prototype)" 0.0 0.0 1.0 1.0
 #pragma parameter DEBUG_FRAME_HEADER " —— Debug Frame —— " 0.0 0.0 0.0 0.0

@@ -38,10 +38,13 @@
 #include "include/filter-taps.inc"
 #include "include/dsp.inc"
 #include "include/comb.inc"
-#include "include/contract.inc"
 #include "include/region-select.inc"
-#include "include/timing-profiles.inc"
 #include "include/raster-mapping.inc"
+#include "include/contract-timing.inc"
+#include "include/contract-storage-api.inc"
+#include "include/contract-sampling.inc"
+#include "include/timing-selection.inc"
+#include "include/timing-raster.inc"
 
 #define TIMING_PROFILE_MODE timingProfileMode
 

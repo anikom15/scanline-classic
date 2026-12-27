@@ -29,6 +29,9 @@
 #include "include/noise-frame.inc"
 #include "include/noise-render.inc"
 #include "include/noise-render-debug.inc"
+#include "include/contract-timing.inc"
+#include "include/timing-selection.inc"
+#include "include/timing-raster.inc"
 
 #pragma parameter DEBUG_TRACE_NOISE_HEADER " —— Debug Trace Noise —— " 0.0 0.0 0.0 0.0
 #pragma parameter TRACE_NOISE_BYPASS "Bypass trace noise" 0.0 0.0 1.0 1.0

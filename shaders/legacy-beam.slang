@@ -33,6 +33,7 @@
 #pragma parameter BEAM_FILTER_TYPE "Beam filter type (fast, accurate, bilinear)" 0.0 0.0 2.0 1.0
 
 #include "include/beam-frame.inc"
+#include "include/timing-selection.inc"
 
 layout(push_constant) uniform Push
 {

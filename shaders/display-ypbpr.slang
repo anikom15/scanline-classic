@@ -44,7 +44,7 @@
 
 #include "include/color.inc"
 #include "include/display-ycc-frame.inc"
-#include "include/contract.inc"
+#include "include/timing-selection.inc"
 
 #pragma parameter DEBUG_DISPLAY_YPBPR_HEADER " —— Debug Display YPbPr —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_YPBPR_BYPASS "Bypass display YPbPr stage" 0.0 0.0 1.0 1.0

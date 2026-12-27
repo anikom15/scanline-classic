@@ -28,8 +28,6 @@
 
 #include "include/common.inc"
 #include "include/dsp.inc"
-#include "include/contract.inc"
-#include "include/timing-profiles.inc"
 #include "include/rf-frame.inc"
 
 #pragma parameter DEBUG_DISPLAY_IQ_FILTER_HEADER " —— Debug: Display IQ Filter —— " 0.0 0.0 0.0 0.0
@@ -63,6 +61,7 @@ layout(std140, set = 0, binding = 0) uniform UBO
 
 #include "include/rf-region.inc"
 #include "include/rf-filter-receive.inc"
+#include "include/timing-selection.inc"
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;

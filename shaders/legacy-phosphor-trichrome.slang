@@ -30,9 +30,10 @@
 #include "menus/parameters/dfa-factory-phosphor.inc"
 #include "menus/parameters/ada-user-input-common.inc"
 
-#include "include/contract.inc"
 #include "include/region-select.inc"
 #include "include/phosphor-trichrome.inc"
+#include "include/contract-field-rate.inc"
+#include "include/timing-selection.inc"
 
 #pragma parameter DEBUG_PHOSPHOR_TRICHROME_HEADER " —— Debug Phosphor Trichrome —— " 0.0 0.0 0.0 0.0
 #pragma parameter PHOSPHOR_BYPASS "Phosphor trichrome bypass" 0.0 0.0 1.0 1.0

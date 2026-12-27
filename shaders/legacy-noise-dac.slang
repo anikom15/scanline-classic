@@ -43,10 +43,13 @@
 #include "include/random.inc"
 #include "include/dsp.inc"
 #include "include/subframe.inc"
-#include "include/contract.inc"
-#include "include/timing-profiles.inc"
 #include "include/raster-mapping.inc"
 #include "include/noise-dac-render.inc"
+#include "include/timing-properties.inc"
+#include "include/contract-timing.inc"
+#include "include/contract-storage-api.inc"
+#include "include/timing-selection.inc"
+#include "include/timing-raster.inc"
 
 #define TIMING_PROFILE_MODE timingProfileMode
 

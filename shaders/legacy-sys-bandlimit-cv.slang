@@ -29,9 +29,11 @@
 #include "menus/parameters/haa-sys-bandlimit.inc"
 #include "include/common.inc"
 #include "include/dsp.inc"
-#include "include/contract.inc"
-#include "include/timing-profiles.inc"
 #include "include/sys-bandlimit-filter.inc"
+#include "include/contract-timing.inc"
+#include "include/contract-storage-api.inc"
+#include "include/contract-sampling.inc"
+#include "include/timing-selection.inc"
 
 layout(push_constant) uniform Push
 {

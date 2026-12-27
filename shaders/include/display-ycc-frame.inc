@@ -15,11 +15,15 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-#include "contract.inc"
 #include "region-select.inc"
-#include "timing-profiles.inc"
-#include "timing-presentation.inc"
 #include "display-ybr-filter.inc"
+#include "timing-properties.inc"
+#include "contract-timing.inc"
+#include "contract-storage-api.inc"
+#include "contract-sampling.inc"
+#include "timing-raster.inc"
+#include "timing-presentation-fast.inc"
+#include "timing-presentation.inc"
 
 #ifndef DISPLAY_YCC_FRAME_INC
 #define DISPLAY_YCC_FRAME_INC

@@ -19,6 +19,7 @@
 // The exception span indexes one-based line numbers and clock deltas.
 
 #include "fp32x-scaling.inc"
+#include "timing-raster.inc"
 
 #ifndef RASTER_MAPPING_INC
 #define RASTER_MAPPING_INC

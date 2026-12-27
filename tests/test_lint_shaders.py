@@ -128,7 +128,7 @@ class ShaderLintTests(unittest.TestCase):
         """P64 implementation modules and files outside shaders need no records."""
         files = {
             "include/p64-real.inc": "P64Real p64_real_add(P64Real a, P64Real b);\n",
-            "include/timing-profile-data.inc": "#ifndef TIMING_PROFILE_DATA_INC\n#endif\n",
+            "include/timing-storage-data.inc": "#ifndef TIMING_STORAGE_DATA_INC\n#endif\n",
             "include/p64-phase-fast.inc": "P64Real p64_phase_fast(P64Real value);\n",
             "include/ordinary.inc": "float value;\n",
             "../tests/fixture.inc": "p64_test_reference(value);\n",
@@ -137,9 +137,9 @@ class ShaderLintTests(unittest.TestCase):
         issues = self.check_pseudo64_registrations(files, {"version": 1, "files": {}})
         self.assertEqual(issues, [])
 
-    def test_timing_profile_data_is_not_exempt_from_pseudo64_registration(self):
+    def test_timing_storage_data_is_not_exempt_from_pseudo64_registration(self):
         """Production timing data must register any direct P64 use."""
-        files = {"include/timing-profile-data.inc": "P64Real value;\n"}
+        files = {"include/timing-storage-data.inc": "P64Real value;\n"}
         issues = self.check_pseudo64_registrations(files, {"version": 1, "files": {}})
         self.assertTrue(any("missing" in issue.message.lower() for issue in issues))
 

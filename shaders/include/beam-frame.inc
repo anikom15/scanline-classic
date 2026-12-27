@@ -15,8 +15,10 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-#include "contract.inc"
 #include "beam-render.inc"
+#include "timing-properties.inc"
+#include "contract-timing.inc"
+#include "contract-sampling.inc"
 
 #ifndef BEAM_FRAME_INC
 #define BEAM_FRAME_INC

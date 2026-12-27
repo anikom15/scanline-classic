@@ -15,9 +15,13 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-#include "contract.inc"
-#include "timing-profiles.inc"
 #include "clamp-render.inc"
+#include "timing-properties.inc"
+#include "contract-timing.inc"
+#include "contract-storage-api.inc"
+#include "contract-sampling.inc"
+#include "contract-phase.inc"
+#include "timing-raster.inc"
 
 #ifndef CLAMP_INC
 #define CLAMP_INC

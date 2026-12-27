@@ -29,6 +29,7 @@
 #include "menus/parameters/maa-sys-timing.inc"
 
 #include "include/clamp.inc"
+#include "include/timing-selection.inc"
 
 #pragma parameter DEBUG_SYS_CLAMP_RGB_HEADER " —— Debug Sys RGB Clamp —— " 0.0 0.0 0.0 0.0
 #pragma parameter SYS_CLAMP_RGB_BYPASS "Bypass RGB clamp" 0.0 0.0 1.0 1.0

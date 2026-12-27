@@ -32,6 +32,7 @@
 #include "include/timing-send.inc"
 #include "include/system-setup.inc"
 #include "include/sys-bandlimit-filter.inc"
+#include "include/contract-storage-api.inc"
 
 layout(push_constant) uniform Push
 {

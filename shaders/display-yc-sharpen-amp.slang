@@ -42,6 +42,7 @@
 #include "include/dsp.inc"
 #include "include/contract-storage.inc"
 #include "include/timing-send.inc"
+#include "include/contract-storage-api.inc"
 
 #pragma parameter DEBUG_SHARPEN_HEADER " —— Debug Sharpen —— " 0.0 0.0 0.0 0.0
 #pragma parameter DEBUG_SHARPEN_BYPASS "Bypass sharpener" 0.0 0.0 1.0 1.0

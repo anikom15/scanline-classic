@@ -42,10 +42,13 @@
 #include "include/bandpass.inc"
 #include "include/filter-taps.inc"
 #include "include/dsp.inc"
-#include "include/contract.inc"
 #include "include/region-select.inc"
-#include "include/timing-profiles.inc"
 #include "include/display-yc-sharpen-setup.inc"
+#include "include/timing-properties.inc"
+#include "include/contract-timing.inc"
+#include "include/contract-storage-api.inc"
+#include "include/contract-sampling.inc"
+#include "include/timing-selection.inc"
 
 #pragma parameter DEBUG_SHARPEN_HEADER " —— Debug Sharpen —— " 0.0 0.0 0.0 0.0
 #pragma parameter DEBUG_SHARPEN_BYPASS "Bypass sharpener" 0.0 0.0 1.0 1.0

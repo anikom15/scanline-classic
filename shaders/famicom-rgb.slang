@@ -25,6 +25,7 @@
 #include "include/famicom-raster.inc"
 #include "menus/parameters/daa-factory-region.inc"
 #include "menus/parameters/maa-sys-timing.inc"
+#include "include/timing-selection.inc"
 
 layout(push_constant) uniform Push
 {

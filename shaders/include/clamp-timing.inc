@@ -19,6 +19,8 @@
 #include "timing-send.inc"
 #include "timing-send-raster.inc"
 #include "clamp-render.inc"
+#include "contract-storage-api.inc"
+#include "timing-raster.inc"
 
 #ifndef CLAMP_TIMING_INC
 #define CLAMP_TIMING_INC

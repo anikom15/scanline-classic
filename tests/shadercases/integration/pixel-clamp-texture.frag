@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-#include "timing-profiles.inc"
+#include "timing-test-profiles.inc"
 #include "clamp-render.inc"
 
 layout(set = 0, binding = 1) uniform sampler2D Source;

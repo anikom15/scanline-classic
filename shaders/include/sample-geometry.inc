@@ -15,8 +15,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-#include "timing-profiles.inc"
-#include "timing-profile-data.inc"
+#include "timing-properties.inc"
+#include "timing-sample-data.inc"
 
 #ifndef SAMPLE_GEOMETRY_INC
 #define SAMPLE_GEOMETRY_INC

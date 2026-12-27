@@ -1,8 +1,8 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-#include "timing-profile-data.inc"
-#include "timing-profiles.inc"
-#include "timing-presentation.inc"
+#include "timing-test-profile-data.inc"
+#include "timing-test-profiles.inc"
+#include "timing-presentation-fast.inc"
 #include "p64-raster.inc"
 #include "generated-filter-taps.inc"
 @CANDIDATE_INCLUDES@

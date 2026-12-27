@@ -45,6 +45,8 @@
 #include "include/timing-send.inc"
 #include "include/timing-send-raster.inc"
 #include "include/sys-sync-render.inc"
+#include "include/contract-storage-api.inc"
+#include "include/timing-raster.inc"
 
 layout(push_constant) uniform Push
 {

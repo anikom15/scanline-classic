@@ -33,14 +33,16 @@
 #include "menus/parameters/daa-factory-region.inc"
 #include "menus/parameters/maa-sys-timing.inc"
 
-#include "include/contract.inc"
 #include "include/common.inc"
 #include "include/gaussian.inc"
 #include "include/lowpass.inc"
 #include "include/filter-taps.inc"
 #include "include/color.inc"
 #include "include/dsp.inc"
-#include "include/timing-profiles.inc"
+#include "include/timing-properties.inc"
+#include "include/contract-storage-api.inc"
+#include "include/contract-sampling.inc"
+#include "include/timing-selection.inc"
 
 #define TIMING_PROFILE_MODE timingProfileMode
 

@@ -4,7 +4,6 @@ This document is not for the discussion of implementation details, nor is it a C
 
 ## D3D compatibility work
 
-  * Reduce compilation time of presets: 1st target <30 s, 2nd target <10 s
   * Add librashader compatibility testing harness
 
 ## Pseudo64 Migration

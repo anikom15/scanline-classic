@@ -3,7 +3,7 @@
 ## Goal
 Replace texture-packed timing metadata with a contract-oriented API based on:
 
-- independent per-item timing getters in `shaders/include/contract.inc`
+- independent per-item timing getters in focused `shaders/include/contract-*.inc` modules
 - explicit DSP sample-rate uniforms from `shaders/menus/parameters/dsp.inc`
 - `phase_rel_sample` carried in alpha only
 
@@ -41,12 +41,12 @@ These are recomputed locally and are not carried as metadata:
 
 ## Implementation Phases
 ### Phase 1: Contract scaffolding
-- Add `shaders/include/contract.inc`
+- Add focused contract API modules for timing, sampling, storage, phase, and field rate
 - Implement independent getters for the canonical source/frame items
 - Keep the old low-level math in `shaders/include/modulation.inc` as the backend during migration
 
 ### Phase 2: Source-of-truth framing stage
-- Update `shaders/frameh.slang` to use `contract.inc`
+- Update `shaders/frameh.slang` to use the focused contract modules
 - Replace direct timing derivation blocks with contract getters
 - Keep alpha carrying `phase_rel_sample`
 

@@ -16,8 +16,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #include "dsp.inc"
-#include "contract.inc"
-#include "timing-profiles.inc"
+#include "timing-properties.inc"
+#include "contract-timing.inc"
+#include "contract-storage-api.inc"
+#include "contract-sampling.inc"
+#include "contract-phase.inc"
 
 #ifndef SYS_YC_FRAME_INC
 #define SYS_YC_FRAME_INC

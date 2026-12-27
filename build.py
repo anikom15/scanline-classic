@@ -79,8 +79,13 @@ def prepare_out_folder(verbose=False):
             def ignore_prototypes(directory, names):
                 """Exclude IDE-only shader prototypes from the copied output."""
                 if dirname == 'shaders' and directory == os.path.join(src, 'include'):
-                    return {'filter-taps.inc', 'rf-taps.inc', 'rf-cheb-taps.inc', 'timing-profiles.inc',
-                            'timing-raster-position.inc', 'timing-presentation.inc',
+                    return {'filter-taps.inc', 'rf-taps.inc', 'rf-cheb-taps.inc',
+                            'timing-selection.inc', 'timing-raster.inc',
+                            'timing-properties.inc', 'timing-presentation-fast.inc',
+                            'timing-presentation.inc', 'timing-sample-data.inc',
+                            'timing-storage-data.inc', 'timing-carrier-data.inc',
+                            'timing-field-rate.inc', 'timing-profile-reference.inc',
+                            'timing-raster-position.inc',
                             'p64-real.inc', 'p64-width.inc', 'p64-profile.inc', 'p64-raster.inc',
                             'p64-sampling.inc', 'p64-phase.inc', 'p64-phase-fast.inc'}.intersection(names)
                 return set()

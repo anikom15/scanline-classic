@@ -294,8 +294,9 @@ integration, and separate rendering tests for visual correctness. Add new
 shaders and their structural dependencies to the catalog as they are introduced.
 
 Timing profiles are defined in `presetdata/timing-profiles.json`; `build.py`
-validates them and generates `out/shaders/include/timing-profiles.inc`. Profile ID 0
-means no profile is implemented; its bounded fallback is not a timing reference.
+validates them and generates split timing modules under
+`out/shaders/include/`. Profile ID 0 means no profile is implemented; its
+bounded fallback is not a timing reference.
 SFC uses ID 1, which selects PAL at
 55 Hz or below and NTSC above 55 Hz; the PAL-M option remaps only NTSC. The
 profile fixes timing values independently of the reported rate. PSX uses ID 2
@@ -452,12 +453,10 @@ When editing `shaders/*.slang` or `shaders/*.inc`, follow:
 - Includes may depend on other includes, but must explicitly `#include` those
   dependencies outside their include guards and all other preprocessor
   conditional blocks.
-- `shaders/include/timing-profiles.inc`, `timing-raster-position.inc`,
-  `timing-presentation.inc`, `filter-taps.inc`, `rf-taps.inc`, and
-  `rf-cheb-taps.inc` are IDE-only
-  prototypes. Keep their declarations in sync with their generators; the build
-  excludes them and writes the generated runtime includes under
-  `out/shaders/include/`.
+- The timing module prototypes in `shaders/include/`, plus
+  `filter-taps.inc`, `rf-taps.inc`, and `rf-cheb-taps.inc`, are IDE-only.
+  Keep their declarations in sync with their generators; the build excludes
+  them and writes runtime timing/filter includes under `out/shaders/include/`.
 - Use the generated filter-tap caps and coefficients, and filter-design helpers
   for runtime tap counts; do not hardcode filter tap counts or loop limits.
   Keep IDE prototype declarations synchronized with generated output and run

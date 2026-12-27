@@ -47,7 +47,8 @@ other errors still fail the case, even if they may be consequences.
 ## RSLC double-vector types
 
 **Observed:** Nightly Vulkan rejected the vertex stage of `send-timing.slang`
-with `expected a type, got dvec4` in generated `timing-profiles.inc`.
+with `expected a type, got dvec4` in the then-generated `timing-profiles.inc`
+(now split across timing modules).
 The standalone `frameh.slang` harness failed at the same declaration.
 
 **Scope:** [`generate_timing_profiles.py`](../scripts/generate_timing_profiles.py)

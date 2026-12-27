@@ -57,8 +57,8 @@ accepted Famicom integer gate, see the
 [field-phase evidence](PSEUDO64_STAGE4_FIELD_PHASE.md) and
 [handoff](FP32X_API_IMPLEMENTATION_PLAN.md).
 
-The following **83** additional `contract.inc` reference lines are mapped to
-these operations. `timing_fractional_clock_phase` is the separately counted
+The following **83** additional references in the former `contract.inc`
+umbrella are mapped to these operations. `timing_fractional_clock_phase` is the separately counted
 unused removal; ratio lookup and fixed/relative selection at lines 365 and
 367 were counted in the profile-integer audit. Explicit operations only are
 listed here; implicit expressions remain part of the closing audit.

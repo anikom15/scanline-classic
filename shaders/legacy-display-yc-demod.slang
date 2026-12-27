@@ -40,11 +40,16 @@
 #include "include/color.inc"
 #include "include/dsp.inc"
 #include "include/comb.inc"
-#include "include/contract.inc"
 #include "include/region-select.inc"
-#include "include/timing-profiles.inc"
 #include "include/raster-mapping.inc"
 #include "include/signal-standard.inc"
+#include "include/timing-properties.inc"
+#include "include/contract-timing.inc"
+#include "include/contract-storage-api.inc"
+#include "include/contract-sampling.inc"
+#include "include/contract-phase.inc"
+#include "include/timing-selection.inc"
+#include "include/timing-raster.inc"
 
 #pragma parameter DEBUG_DISPLAY_SVIDEO_DEMOD_HEADER " —— Debug Display S-Video Demodulator —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_SVIDEO_DEMOD_BYPASS "Bypass display S-Video stage" 0.0 0.0 1.0 1.0

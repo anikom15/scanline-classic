@@ -46,8 +46,8 @@
 #include "include/color.inc"
 #include "include/filter-taps.inc"
 #include "include/display-ycc-frame.inc"
-#include "include/contract.inc"
 #include "include/display-ybr-filter.inc"
+#include "include/timing-selection.inc"
 
 #pragma parameter DEBUG_DISPLAY_SVIDEO_FILTER_HEADER " —— Debug Display S-Video Filter —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_YBR_BYPASS "Bypass display S-Video stage" 0.0 0.0 1.0 1.0

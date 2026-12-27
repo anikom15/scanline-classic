@@ -29,6 +29,7 @@
 
 #include "include/clamp.inc"
 #include "include/clamp-render.inc"
+#include "include/timing-selection.inc"
 
 #pragma parameter DEBUG_CLAMP_RGB_HEADER " —— Debug RGB Clamp —— " 0.0 0.0 0.0 0.0
 #pragma parameter CLAMP_RGB_BYPASS "Bypass RGB clamp" 0.0 0.0 1.0 1.0

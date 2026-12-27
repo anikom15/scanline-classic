@@ -16,9 +16,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #include "common.inc"
-#include "contract.inc"
-#include "timing-profiles.inc"
 #include "raster-mapping.inc"
+#include "timing-properties.inc"
+#include "contract-timing.inc"
+#include "contract-storage-api.inc"
+#include "contract-phase.inc"
+#include "timing-raster.inc"
 
 #ifndef FAMICOM_RASTER_INC
 #define FAMICOM_RASTER_INC

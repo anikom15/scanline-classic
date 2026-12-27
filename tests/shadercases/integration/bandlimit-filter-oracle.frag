@@ -1,10 +1,12 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 
-#include "timing-profile-data.inc"
+#include "timing-test-profile-data.inc"
 #include "generated-filter-taps.inc"
-#include "timing-profiles.inc"
-#include "contract.inc"
+#include "timing-test-profiles.inc"
+#include "contract-timing.inc"
+#include "contract-sampling.inc"
+
 #include "sys-bandlimit-filter.inc"
 
 layout(set = 0, binding = 0, std430) readonly buffer Input {

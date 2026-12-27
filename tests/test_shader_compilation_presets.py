@@ -9,6 +9,7 @@ import unittest
 from unittest import mock
 
 from jsonschema import validate
+from scripts import generate_timing_profiles
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -132,9 +133,12 @@ class ShaderCompilationPresetTests(unittest.TestCase):
                     (harness.preset_name("display-cv.slang") + ".slangp")).read_text(encoding="utf-8")
             for alias in ("InputSignal", "Timing", "DisplaySetupYC"):
                 self.assertRegex(text, rf"(?m)^alias\d+\s*=\s*{alias}$")
-            generated = output / "shaders" / "include" / "timing-profiles.inc"
-            self.assertNotEqual(generated.read_bytes(), (ROOT / "shaders" / "include" /
-                                                         "timing-profiles.inc").read_bytes())
+            generated = output / "shaders" / "include" / "timing-properties.inc"
+            self.assertTrue(generated.is_file())
+            with tempfile.TemporaryDirectory() as expected_directory:
+                generate_timing_profiles.generate_timing_profiles(ROOT, expected_directory)
+                expected = Path(expected_directory) / generated.name
+                self.assertEqual(generated.read_bytes(), expected.read_bytes())
 
 
 if __name__ == "__main__":

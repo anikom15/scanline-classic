@@ -1,3 +1,5 @@
+#include "timing-properties.inc"
+#include "contract-field-rate.inc"
 // Filename: signal-standard.inc
 //
 // Copyright (C) 2026 W. M. Martinez

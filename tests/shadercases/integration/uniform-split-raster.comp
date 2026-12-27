@@ -1,7 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 
-const ivec2 TIMING_RASTER_EXCEPTIONS[1] = ivec2[](ivec2(0));
+#include "timing-raster.inc"
 #include "raster-mapping.inc"
 
 layout(local_size_x = 1) in;

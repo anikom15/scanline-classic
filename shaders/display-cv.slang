@@ -39,6 +39,8 @@
 #include "include/bandpass.inc"
 #include "include/filter-taps.inc"
 #include "include/comb.inc"
+#include "include/contract-storage-api.inc"
+#include "include/timing-raster.inc"
 
 #pragma parameter DEBUG_DISPLAY_COMPOSITE_PREFILTER_HEADER " —— Debug Display Composite Prefilter —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_COMPOSITE_PREFILTER_BYPASS "Bypass display composite prefilter" 0.0 0.0 1.0 1.0

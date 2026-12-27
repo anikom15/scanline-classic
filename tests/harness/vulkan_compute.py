@@ -88,11 +88,11 @@ def build_runner(source=RUNNER_SOURCE):
 
 
 def generate_timing_include():
-    """Generate runtime timing and test-only reference includes in a cached directory."""
+    """Generate runtime timing modules and test-only include adapters in a cache."""
     generator = ROOT / "scripts" / "generate_timing_profiles.py"
     profiles = ROOT / "presetdata" / "timing-profiles.json"
     hasher = hashlib.sha256(sys.version.encode())
-    digest_files(hasher, [generator, profiles])
+    digest_files(hasher, [generator, profiles, Path(__file__)])
     directory = CACHE / f"timing-{hasher.hexdigest()}"
     spec = importlib.util.spec_from_file_location("vulkan_timing_generator", generator)
     if spec is None or spec.loader is None:
@@ -101,6 +101,20 @@ def generate_timing_include():
     spec.loader.exec_module(module)
     _, sources = module.generate_source_parts(
         json.loads(profiles.read_text(encoding="utf-8")), include_reference=True)
+    test_adapters = {
+        "timing-test-profiles.inc": (
+            '#include "timing-selection.inc"\n'
+            '#include "timing-raster.inc"\n'
+            '#include "timing-properties.inc"\n'
+        ),
+        "timing-test-profile-data.inc": (
+            '#include "timing-sample-data.inc"\n'
+            '#include "timing-storage-data.inc"\n'
+            '#include "timing-carrier-data.inc"\n'
+            '#include "timing-field-rate.inc"\n'
+        ),
+    }
+    sources.update(test_adapters)
     CACHE.mkdir(parents=True, exist_ok=True)
     directory.mkdir(parents=True, exist_ok=True)
     for name, text in sources.items():

@@ -22,9 +22,6 @@
 
 vec2 timing_profile_line_range(int mode, float height, uint frame_count, float field_odd,
                                float line, float width);
-bool timing_profile_presentation_fits_maximum(float width, float base_width,
-                                              float field_height, vec2 texture_size,
-                                              float maximum);
 bool timing_profile_presentation_fits(int mode, float height, uint frame_count, float field_odd,
                                       float width, float base_width, float field_height, vec2 texture_size);
 

@@ -31,15 +31,12 @@ Version 11.0 beta
 4. Test compilation in RetroArch: see [RetroArch compilation testing](#retroarch-compilation-testing).
 
 Generated presets are written to `out/presets/` (for example `out/presets/arcade`, `out/presets/consumer`, and `out/presets/professional`).
-The build generates `out/shaders/include/timing-profiles.inc`,
-`out/shaders/include/filter-taps.inc`, `out/shaders/include/rf-taps.inc`, and
-`out/shaders/include/rf-cheb-taps.inc`.
-The generated timing API is split across `timing-profiles.inc`,
-`timing-raster-position.inc`, and `timing-presentation.inc`; shaders include
-only the parts they use.
-The matching source includes are IDE-only
-prototypes, not runtime output; update their declarations when the generators'
-interfaces change.
+The build generates the split timing modules under `out/shaders/include/`:
+selection, raster, properties, fast/general presentation, sample, storage,
+carrier, and field-rate. It also generates `filter-taps.inc`, `rf-taps.inc`,
+and `rf-cheb-taps.inc`. Shaders include only the timing modules they use.
+Matching source includes are IDE-only prototypes, not runtime output; update
+their declarations when the generators' interfaces change.
 It also reports the reference-domain tap caps used by the packaged filters;
 see `doc/filter_taps.md` for details. Run shaders from the built output rather
 than directly from the source tree.

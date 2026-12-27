@@ -1,5 +1,5 @@
-#include "timing-profiles.inc"
 #include "p64-profile.inc"
+#include "timing-properties.inc"
 
 #ifndef P64_PHASE_FAST_INC
 #define P64_PHASE_FAST_INC

@@ -1,8 +1,8 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 
-#include "timing-profiles.inc"
-#include "timing-profile-data.inc"
+#include "timing-test-profiles.inc"
+#include "timing-test-profile-data.inc"
 #include "reference-profile-api.inc"
 #include "reference-phase.inc"
 
