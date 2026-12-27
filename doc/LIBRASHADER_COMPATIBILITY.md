@@ -249,40 +249,64 @@ pixel-equivalence test.
 The uniform substitution and MVP reference were diagnostic experiments, not
 production fixes. The later uniform cyan and green intermediate PNGs are not
 the storage-fit magenta marker and should not be interpreted without further
-investigation. The full preset has not been validated with a binding fix, and
-additional failures may remain.
+investigation. Results from a local upstream binding candidate are recorded
+below; the center-spot checks do not establish visual equivalence.
 
-### Follow-up: upstream fix
+### Upstream fix status
 
-1. Reproduce the failure from the pinned revision in a separate librashader
-   checkout, leaving this repository's submodule and production shaders
-   unchanged. Keep the input fixture, parameters, frame count, dimensions,
-   and baseline PNGs fixed.
-2. Instrument `librashader-runtime-d3d12/src/filter_chain.rs` to report whether
-   each pass uses direct SPIR-V-to-DXIL or HLSL, including the error that
-   triggers fallback. Use `FilterChainOptions.force_hlsl_pipeline` in an
-   experimental runner to isolate HLSL; this is not an existing CLI switch.
-   Disable caches through `FilterChainOptions.disable_cache` during these
-   experiments rather than deleting a shared cache.
-3. Save the actual runtime-generated HLSL and compiled shader resource
-   bindings for both stages. Confirm that the failing fragment's push buffer
-   uses `b0` while the root signature supplies it at `b1`. Standalone
-   `transpile` output alone does not prove the runtime's selected path.
-4. Investigate explicit UBO/push-register mapping in
-   `librashader-reflect/src/reflect/cross/hlsl.rs`, using RetroArch's binding
-   normalization as prior art. Ensure both stages consistently use UBO `b0`
-   and push constants `b1`, even when one buffer is unused. Verify the
-   direct-DXIL path separately; do not assume an HLSL fix repairs that path.
-5. Add a minimal upstream regression fixture with MVP used only in the vertex
-   stage and size push constants read in both stages. Assert observable
-   expected values, not just successful compilation. Cover the fragment
-   with and without an active UBO, then rerun the real Neo Geo chain.
+The HLSL candidate and Neo Geo D3D12 checks below were performed in a separate
+checkout with the pinned input data; this repository's submodule and
+production shaders remain unchanged. The fix has been submitted upstream in a
+pull request. Wait for its outcome before implementing a local shader
+workaround, and keep the submodule pin unchanged until an upstream change is
+available and reviewed.
 
-An upstream report should include the pinned revision, selected compilation
-path, minimal reproduction, reflected registers, and before/after results.
-Do not advance the submodule pin until the candidate fix is validated.
+### Local upstream binding candidate
 
-### Follow-up: shader workaround
+The candidate was implemented in the separate librashader checkout at
+`9d0116f86aadb866b0275b19a9fe48ee29b165e7`; this repository's submodule and
+production shaders were left unchanged. The HLSL compiler now maps UBOs to
+`b0` and push constants to `b1` in both stages using SPIRV-Cross's HLSL
+resource-binding API. Before compiling, it clears the generic `Binding=1`
+decoration added by semantic reflection: HLSL push constants use a separate
+`PushConstantBuffer` mapping, and the decoration prevented that mapping from
+matching.
+
+The regression compiles two maintained shader fixtures. Both use MVP only in
+the vertex stage and read push constants in both stages; one has no fragment
+UBO and the other actively reads one. The test asserts the generated HLSL
+register declarations:
+
+```powershell
+cargo test -p librashader-reflect hlsl_buffer_bindings_are_normalized_per_stage -- --nocapture
+```
+
+Result: `1 passed`. A local native D3D12 CLI was built from the patched
+checkout with HLSL forced and caches disabled. In the three-pass, 2048x2048
+MVS diagnostic, mean Rec. 709 luma recovered from zero to `0.0263409343`.
+Captured runtime HLSL declared `UBO : register(b0, space0)` and
+`Push : register(b1, space0)` in both stages.
+
+The full three-mode Neo Geo matrix then passed the harness's 1% center-spot
+check at a 1920x1080 viewport:
+
+```powershell
+python tests/harness/compile-retroarch.py --backend librashader --librashader-cli C:\Users\Westley\source\repos\librashader\target\release\librashader-cli.exe --system neogeo --preset arcade/neogeo.slangp --driver d3d12 --timings
+```
+
+Result: `PASS=3`; MVS `17.9145%`, AES `28.9519%`, and AES PAL `28.3415%`
+center-spot luminance. These are smoke/brightness checks, not pixel
+equivalence or visual inspection. With CLI defaults restored, the same matrix
+also returned `PASS=3`. Automatic pipeline selection is not reported by the
+CLI, so the direct-DXIL-versus-HLSL path and compiled DXIL resource bindings
+were not independently verified. The candidate has not been merged upstream;
+keep the submodule pin unchanged until an upstream change is available and
+reviewed.
+
+### Deferred follow-up: shader workaround
+
+Do not start this work until the upstream pull request's outcome is known. If
+an upstream fix is unavailable:
 
 1. Work on copied diagnostic shaders and prefix presets first. Keep the
    preceding passes and the sync stage's floating-point framebuffer; append
@@ -313,22 +337,23 @@ signal semantics and passes the affected RetroArch and librashader checks.
 
 ## Open visual and Vulkan issues
 
-- A librashader output was reported to have a black screen viewport while its
-  bezel remained visible. The Neo Geo investigation above identifies a
-  likely D3D12 constant-buffer binding collision at `legacy-sys-sync`, but a
-  dependency fix and full-preset visual validation are still needed.
-- Native Vulkan CLI renders failed during GPU allocation with
-  `Invalid AllocationCreateDesc`. Separately, its render path uses the input
-  size for its viewport and transfer image even when a different output size is
-  requested. Investigate the allocation failure, then verify or fix resized
-  output handling before relying on Vulkan output.
+- The reported black Neo Geo viewport passes the center-spot check with both
+  the local forced-HLSL binding candidate and the CLI's default automatic
+  D3D12 pipeline. Visual equivalence remains unverified; the fix is awaiting
+  upstream review.
+- **Next work:** investigate why native Vulkan CLI renders fail during GPU
+  allocation with `Invalid AllocationCreateDesc`. Separately, its render path
+  uses the input size for its viewport and transfer image even when a
+  different output size is requested. Verify or fix resized output handling
+  before relying on Vulkan output.
 
-The harness now requests a 1920x1080 viewport for librashader renders. Earlier
-results above used the input image size as the output size; changing the
-viewport has not established the cause of the reported black picture.
+The harness requests a 1920x1080 viewport for librashader renders. The fixed
+Neo Geo D3D12 matrix passed at that size; Vulkan allocation and resized-output
+handling remain unverified.
 
 **Decision: keep the optional check out of the default/required test gate.**
-Native D3D12 produces PNGs for the selected cases, but the reported black
-viewport and native Vulkan allocation failure remain unresolved. Resolve those
-issues before considering librashader for a required CI gate. Visual
-equivalence and driver-level invalid-shader detection remain unverified.
+The local forced-HLSL D3D12 candidate passes the Neo Geo brightness matrix,
+but it is not an upstream release and native Vulkan allocation failure remains
+unresolved. Resolve the remaining backend issue before considering librashader
+for a required CI gate. Visual equivalence and driver-level invalid-shader
+detection remain unverified.

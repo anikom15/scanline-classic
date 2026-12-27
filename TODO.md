@@ -2,12 +2,17 @@
 
 This document is not for the discussion of implementation details, nor is it a ChangeLog.  It is simply a place to state work that needs to be done.  New entries should provide enough context to get started, but nothing further.
 
+## Fix MVS loss of green channel
+
+  * Neo Geo: using MVS mode causes loss of green channel
+  * This is independent of platform and video driver: it appears to be a genuine shader bug
+
 ## Librashader compatibility work
 
   * Evaluate [librashader](https://github.com/SnowflakePowered/librashader) as an additional check in the existing compilation harness:
     - [x] Identify the pinned submodule revision, build prerequisites, licensing, and CLI paths; see [the evaluation report](doc/LIBRASHADER_COMPATIBILITY.md).
-    - [ ] Investigate the reported black viewport despite an intact bezel in librashader output; see [the evaluation report](doc/LIBRASHADER_COMPATIBILITY.md).
-    - [ ] Investigate native Vulkan GPU allocation failure and verify output sizing with a viewport distinct from the input; see [the evaluation report](doc/LIBRASHADER_COMPATIBILITY.md).
+    - [x] Investigate the reported black viewport despite an intact bezel in librashader output; the HLSL binding fix has been submitted upstream, and a local candidate passes the Neo Geo D3D12 center-spot matrix. Wait for the upstream outcome before implementing a workaround; see [the evaluation report](doc/LIBRASHADER_COMPATIBILITY.md).
+    - [ ] **Next:** Investigate the native Vulkan GPU allocation failure and verify output sizing with a viewport distinct from the input; see [the evaluation report](doc/LIBRASHADER_COMPATIBILITY.md).
     - [x] Verify that a deliberately invalid shader produces a visible frontend compilation error; driver-level failure detection remains unverified.
     - [x] Compare native librashader D3D12 outcomes with the RetroArch D3D12 baselines; selected cases pass in both, but pixel equivalence is not measured by the compilation harness.
     - [x] Record the decision: defer adoption until native backend compilation and compatibility checks pass; see the report for blockers.
