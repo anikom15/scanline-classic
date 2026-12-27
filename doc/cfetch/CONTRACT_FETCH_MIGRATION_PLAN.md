@@ -27,12 +27,12 @@ Mark a phase complete only when its exit criteria are met and its evidence and
 remaining limitations are recorded. A skipped or blocked test is not a pass.
 Use source inputs, not hand-edited generated output.
 
-**Snapshot:** Stage 1 is complete (4/4 checkboxes complete); stages 2-5 are
-open. At the reconciled revision, 39 of 41 preset inputs select legacy shaders
-and two use the PCE send prototype. The full and trimmed generated package
-graphs were rebuilt and checked for legacy references. Six PCE consumer spot
-and six PCE professional spot comparisons passed; broader baseline coverage
-remains open. See the
+**Snapshot:** Stage 1 is complete (4/4 checkboxes); stages 2-5 are open. At the
+reconciled revision, 39 of 41 preset inputs select legacy shaders and two use
+the PCE send prototype. The full and trimmed generated package graphs were
+rebuilt and checked for legacy references. Six PCE consumer spot and six PCE
+professional spot comparisons passed; broader migration comparisons remain
+open. See the
 [handoff discussion](CONTRACT_FETCH_MIGRATION_DISCUSSION.md) and its supporting
 evidence for scope and limitations.
 
@@ -50,26 +50,57 @@ evidence for scope and limitations.
   ignored, but its usage should not cause a shader to crash.
 - [x] Preserve reproducible baseline presets and shaders outside production
   packages. Record revision, submodule revisions, build environment, generated
-  graphs, settings and representative visual baselines. Include both consumer
-  and professional PC Engine composite presets and representative presets for
-  the other families, progressive and interlaced modes, regions and VGA where
-  applicable.
+  graphs, settings and available visual baseline outputs. Include both consumer
+  and professional PC Engine composite presets and source references for the
+  other families, progressive and interlaced modes, regions and VGA where
+  applicable. Current legacy test output images are baseline references, not
+  images requiring comparison with themselves.
 - [x] Before comparison, record the case matrix and settings. Compare the
   average sRGB colors in the central 10% of matched librashader PNGs with
   CIEDE2000 <= 1, using the harness documented in
   [librashader testing](../LIBRASHADER_COMPATIBILITY_TESTING.md). Use existing
   precision acceptance where applicable; resolve any changed behavior explicitly.
 
-**Exit:** every affected path has an owner in the migration matrix, a baseline
-and a planned validation case; gaps and unsupported configurations are explicit.
+**Exit:** every affected path has an owner in the migration matrix, a
+reproducible source baseline and a planned validation case; gaps and
+unsupported configurations are explicit. Stage 4 records specific settings
+and uses the corresponding legacy output as the reference for each comparison.
 
 ### 2. Define and prove the fetch contract
+
+**Architecture:** Each contract fetch is independently callable and must not
+call another contract fetch, including through a helper. Fetches sample
+textures using coordinates; coordinate helpers may call contract fetches and
+provide their results to callers for subsequent fetches. Keep the resulting
+dependency flow acyclic.
+
+Compute fetch-independent dependencies in the vertex shader when possible,
+build state there and pass it to the fragment shader. In the fragment shader,
+perform contract fetches and dependencies that require them before rendering
+procedures that use their results. Fast exits, including bypasses, may precede
+the fetches. Do not perform contract fetches in the vertex shader.
+
+Limit repeated fetches of the same data by reusing results within a fragment
+where practical. Prefer repeated fetches over expensive computation or
+branching introduced solely to avoid them.
+
+Use documented preconditions to avoid repeated validation: fetches may trust
+inputs guaranteed by stable helpers, while callers validate external inputs
+and texture state at the appropriate boundary. Select coordinate conventions
+and bounds handling for speed on the target backends, while preserving
+correctness in the supported domain; measure alternatives where feasible.
 
 - [ ] Specify send ownership, inputs, aliases, formats, dimensions, record
   layouts, versions, valid domains, precision and failure behavior. Define
   focused public fetch accessors so consumers do not depend on texture offsets
-  or packing. Document which accessors require a validated texture and retain
-  the contract function API for appropriate vertex/local computations.
+  or packing. Define coordinate units, bounds, helper guarantees and caller
+  preconditions without duplicating checks.
+  Document which accessors require a validated texture and retain the contract
+  function API for appropriate vertex/local computations.
+- [ ] Map fetch and helper dependencies and their shader stages; verify that
+  fetches remain independent, vertex-to-fragment state preserves required
+  precision and interpolation, and rendering follows the architecture above.
+  Account for the prototype's currently composed send-read accessors.
 - [ ] Generalize the existing timing and setup sends only as needed for all
   supported consumers. Transport actual raster exception data and preserve
   field, subframe, mode-switch, phase and rate semantics. Profile 0 is not a

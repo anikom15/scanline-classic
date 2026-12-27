@@ -5,7 +5,7 @@ and [migration plan](CONTRACT_FETCH_MIGRATION_PLAN.md).
 
 ## Current reconciliation
 
-This source inventory was reconciled at current HEAD
+This source inventory was reconciled at source revision
 `9a0eeb2dc72f575136673b6c7f9e4365022bfb00`, after rebuilding the generated
 packages:
 
@@ -24,7 +24,7 @@ for production-cutover readiness.
 Current submodule revisions recorded at this reconciliation:
 
 - PresetGen: `c6e69606f4f3eded603e4626a11d82868b3b6f59`
-- Librashader: `b530857b45d1193c6d5bb90e50371cd280964f`
+- Librashader: `b530857b45d1193c6d5bbfb90e50371cd280964f`
 
 ## Scope snapshot
 
@@ -33,8 +33,8 @@ Current submodule revisions recorded at this reconciliation:
   active shaders in `shaders/`.
 - The worktree was clean at the start of the inventory.
 - At the start of the inventory, no `out/` or `out-trim/` tree was present.
-  Both now exist, but their provenance and complete contents still need
-  verification. The final package check remains a Stage 5 validation.
+  The subsequent reconciliation above rebuilt and inventoried both trees at
+  its recorded revision. The final package check remains a Stage 5 validation.
 
 ## Inventory method
 

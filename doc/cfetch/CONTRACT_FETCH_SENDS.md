@@ -2,7 +2,7 @@
 
 ## Current reconciliation
 
-Reconciled at current HEAD `9a0eeb2dc72f575136673b6c7f9e4365022bfb00`.
+Reconciled at source revision `9a0eeb2dc72f575136673b6c7f9e4365022bfb00`.
 Submodule revisions recorded at the same revision:
 
 - PresetGen: `c6e69606f4f3eded603e4626a11d82868b3b6f59`
@@ -187,8 +187,8 @@ Still missing or unresolved in the source inventory:
 - Presentation consumers (`framev`, `phosphor-trichrome`, `beam`) consume field
   rates and FrameH data from `Timing`; their dimensions and feedback aliases
   remain graph-specific
-- Existing package trees and generated graphs still need a provenance check and
-  complete inventory, including indirect alias references
+- The source and package graphs were reconciled at the revision above; final
+  production package contents and indirect references remain Stage 5 checks
 
 ### Evidence recorded for this inventory checkbox
 
@@ -200,16 +200,18 @@ $env:SCANLINE_VULKAN_TESTS='1'
 python -m unittest discover -s tests -p 'test_vulkan_timing_texture.py' -v
 ```
 
-Result at HEAD `9a0eeb2dc72f575136673b6c7f9e4365022bfb00`: 12 tests passed
-in 13.729 seconds. The suite exercised the production timing producer, legacy
+Result at source revision `9a0eeb2dc72f575136673b6c7f9e4365022bfb00`: 12 tests
+passed in 13.729 seconds. The suite exercised the production timing producer's
+fragment with test-provided vertex inputs, legacy
 and generated-profile phase references, transport size/version validation,
 invalid scalar profile input, display setup transport, phase endpoints, PAL
 line parity, width/descriptor feed, deskew and Famicom discrete gating.
 
 Scope limitation: this evidence validates the current prototype texture
 payload and selected consumers on Vulkan. It is not a D3D12 result, does not
-prove the full production graph, and does not change the prototype's one
-exception-pair limitation into a supported production contract.
+execute the full production producer pass or prove the full graph, and does
+not change the prototype's one exception-pair limitation into a supported
+production contract.
 
 ## Timing-independent passes
 

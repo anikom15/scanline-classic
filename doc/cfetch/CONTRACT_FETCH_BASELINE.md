@@ -7,13 +7,13 @@ and [migration plan](CONTRACT_FETCH_MIGRATION_PLAN.md).
 
 ### Current reconciliation
 
-- Current source revision: `9a0eeb2dc72f575136673b6c7f9e4365022bfb00`
+- Reconciled source revision: `9a0eeb2dc72f575136673b6c7f9e4365022bfb00`
 - PresetGen submodule: `c6e69606f4f3eded603e4626a11d82868b3b6f59`
 - Librashader submodule: `b530857b45d1193c6d5bbfb90e50371cd280964f`
 - Build environment: Windows 10 Pro, 64-bit, Python 3.14.11
 - Vulkan SDK: 1.4.370.0
 - Reproducible source baseline: `presetdata/`, `shaders/`, `scripts/`, and
-  submodule state at current HEAD
+  submodule state at the reconciled revision
 - Generated package paths are rebuild products, not source baseline files:
   `out/` and `out-trim/`
 
@@ -37,9 +37,10 @@ the trimmed build retained 29 presets.
 - Source-of-truth preservation: the baseline is represented by the source
   `presetdata/`, `shaders/`, `scripts/`, and submodule state at that revision.
   Generated `out/` is intentionally not source-edited or used as authority.
-- The pinned source revision and build command are the starting point for
-  reproduction; the exact build environment and dependencies still need to
-  be recorded. Generated package output should be rebuilt rather than committed.
+- The pinned source revision and build command were the starting point for
+  reproduction. The subsequent reconciliation records the environment above;
+  remaining dependency and capture-environment details must be recorded for
+  each later comparison. Generated output should be rebuilt, not committed.
 
 ### Representative preset baseline matrix
 
@@ -71,7 +72,7 @@ and HDTV. Famicom system pipelines exist in source but are not selected by a
 current preset input. Identify representative S-Video, IQ and Famicom cases
 and expand the matrix for any other uncovered consumer before comparison.
 
-### Static image baseline
+### Static inputs and visual baseline outputs
 
 Static librashader inputs are available at
 `tests/share/pixmaps/<system>/<mode>_<width>x<height>.png`, with 115 current
@@ -84,9 +85,12 @@ fixtures. Relevant coverage includes:
 - PCE: line262/line263 at 282/376/564 pixels wide
 - Neo Geo: MVS/AES/AES-PAL
 
-These are static image inputs rather than generated baseline visual captures.
-The PCE consumer comparison below also retains matched output images; other
-families still need paired captures.
+These are static inputs, not rendered baseline outputs. The image produced by
+a current legacy test is itself a visual baseline and does not need to be
+compared with itself. For example, the PCE runs below retain legacy reference
+outputs alongside the separately tested send outputs. Compare a baseline with
+the corresponding migrated output when that migration is ready; reproduce a
+legacy output from the pinned source if the required capture is unavailable.
 
 ### Baseline compile evidence
 
@@ -109,7 +113,7 @@ The harness logs are under `var/retroarch-test-logs/`. These passes establish
 baseline compilation only. They do not establish visual equivalence or GPU
 frame performance.
 
-### Current-HEAD representative compile evidence
+### Reconciled-revision representative compile evidence
 
 The following stable RetroArch Vulkan compile checks were refreshed at source
 revision `9a0eeb2dc72f575136673b6c7f9e4365022bfb00`:
@@ -124,7 +128,8 @@ revision `9a0eeb2dc72f575136673b6c7f9e4365022bfb00`:
 | `computer/pckd863g.slangp` | VGA/TTL | PASS | `var/retroarch-test-logs/run-mpibybwi/0001-stable-vulkan.log` |
 
 These compile checks establish source-graph and shader compilation coverage at
-current HEAD. They do not establish image equivalence or GPU frame timing.
+the reconciled revision. They do not establish image equivalence or GPU frame
+timing.
 
 ### Stage 1 comparison case matrix
 
@@ -157,11 +162,11 @@ Common settings for librashader center-spot comparisons:
 | Famicom | RGB/YC/TTL system pipelines | Planned for Stage 4; no current input preset directly selects Famicom pipelines |
 
 The PCE matrix entries above have recorded paired images and sidecars. The
-remaining matrix entries are validation cases, not completed comparisons.
-They must use identical settings and static inputs, preserve existing
-precision acceptance where applicable, and record any intentional difference
-or tolerance explicitly. Profile 0 is not a migration case and must remain
-safe if exercised.
+remaining matrix entries are planned migration comparisons, not missing
+self-comparisons of baseline images. They must use identical settings and
+static inputs, preserve existing precision acceptance where applicable, and
+record any intentional difference or tolerance explicitly. Profile 0 is not a
+migration case and must remain safe if exercised.
 
 ### GPU baseline evidence
 

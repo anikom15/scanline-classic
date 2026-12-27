@@ -6,9 +6,61 @@ next, and what a future handoff must explain.
 
 Supporting evidence: [source inventory](CONTRACT_FETCH_INVENTORY.md),
 [send and payload inventory](CONTRACT_FETCH_SENDS.md), and
-[baseline evidence](CONTRACT_FETCH_BASELINE.md). These are snapshots of
-revision `91641dc047c2eae506f8357107f1f9f8768d0d38`, not a substitute for
-checking the current source and generated outputs.
+[baseline evidence](CONTRACT_FETCH_BASELINE.md). Initial inventory evidence
+dates to `91641dc047c2eae506f8357107f1f9f8768d0d38`; reconciliation and
+measurements used `9a0eeb2dc72f575136673b6c7f9e4365022bfb00`. The subsequent
+Stage 1 commit `c366d7f` changed these documents only. Recheck source and
+generated outputs when using the snapshots.
+
+## Stage 1 design-readiness review
+
+**Verdict:** Enough information exists to begin designing the complete fetch
+API, but the Stage 1 inventory alone does not establish a complete API surface
+or prove that the prototype can represent every consumer. The source,
+generated-profile inputs, existing function API and precision acceptance
+provide the remaining design evidence. Stage 2 must resolve the gaps below
+before freezing or declaring the API complete; this review does not implement
+that work.
+
+- **Stage 2, consumer requirements:** Map each affected consumer's transitive
+  contract values, domains and use site to a fetch accessor or an intentionally
+  retained vertex/local function. The 42 direct selector names are not a
+  field-by-field dependency map. For example, `sys-iq-filter` derives IQ
+  geometry and sample rate in its vertex stage; `beam-vga` has a distinct VGA
+  rate domain; and `famicom-special` uses pixel-ratio components for phase
+  decisions. Do not assume the prototype's SD fields or rounded rates suffice,
+  or force vertex computations into texture fetches.
+- **Stage 2, dependency structure:** Apply the plan's independent-fetch and
+  stage-ordering rules. The prototype currently composes send-read accessors,
+  such as `timing_send_working_width()` calling
+  `timing_send_sample_geometry()`; classify and adapt such paths rather than
+  assuming they already satisfy the final API. Use helper guarantees to avoid
+  repeated validation, select coordinate and bounds handling for speed, and
+  limit repeated fetches without moving them to the vertex shader. Prefer
+  repeated fetches to expensive computation or branching. Define validation
+  boundaries and vertex-to-fragment precision during design.
+- **Stage 2, payload and correctness:** Define complete accessor semantics,
+  domains, precision and invalid-data behavior, including raster exception
+  representation, field/subframe/phase behavior, setup payload ownership and
+  versioning. The current catalog has at most one override per scan/field,
+  but the prototype's one-pair transport is not a general contract. Preserve
+  the applicable [P64 acceptance](../p64/PSEUDO64_ACCEPTANCE.md), including
+  its explicit exceptions.
+- **Stages 2-3, graphs and proof:** Resolve producer order and lifetime,
+  aliases, image allocation, scaling and feedback for each affected graph.
+  Add production-producer/accessor tests and migrate consumers by family;
+  the existing Vulkan texture test extracts the producer fragment and supplies
+  vertex inputs rather than executing the full production pass.
+- **Stage 4, visual matrix:** Select representative non-PCE cases and settings
+  and compare migrated output against the corresponding legacy output.
+  Existing legacy test output images are baseline references; they do not
+  need a comparison against themselves. Rebuild the pinned reference outside
+  production when an appropriate capture is unavailable. S-Video, IQ,
+  Famicom and VGA cases need particular attention; Famicom has no currently
+  selected input preset.
+- **Stage 5, performance:** Frame-time comparison is deferred and not a Stage
+  1 or 4 gate; completion of the deferred evaluation remains a prerequisite
+  for deleting retained comparison paths, as the plan requires.
 
 ## Stage 1 checkbox rejection gaps
 
@@ -17,26 +69,27 @@ Stage 1 has 4/4 checkboxes complete:
 1. **Caller and package mapping.** Complete. The 15 legacy shader names,
    FrameH fallback, 42 direct `timing_profile_select()` consumers, source
    callers, 41 preset inputs, and full/trimmed generated graphs have been
-   reconciled at current HEAD `9a0eeb2dc72f575136673b6c7f9e4365022bfb00`.
+   reconciled at source revision `9a0eeb2dc72f575136673b6c7f9e4365022bfb00`.
    Representative S-Video, IQ and Famicom cases remain validation owners in
    later checkboxes; Famicom pipelines exist but are not selected by a current
    preset input.
 2. **Existing sends and domains.** Complete as a current-source inventory.
    The three prototype sends, version 1015 timing layout, setup sends,
    consumer dependencies, profile/mode domains, raster exceptions and
-   profile-0 behavior are reconciled at HEAD
+   profile-0 behavior are reconciled at source revision
    `9a0eeb2dc72f575136673b6c7f9e4365022bfb00`. Defining and implementing the
    final generalized API remains Stage 2. The unresolved prototype
    one-exception limit and direct texel-layout dependencies are recorded as
    limitations, not silently resolved.
-3. **Reproducible baseline.** Complete for the preserved source and
-   representative baseline matrix. Current HEAD, submodule revisions, build
-   environment, generated graphs, static fixtures and PCE consumer/professional
-   D3D12 spot evidence are recorded. Remaining family-specific captures and
-   settings are comparison-matrix gaps rather than missing baseline
-   reproducibility; they remain outside this checkbox.
-4. **Comparison matrix.** Complete as a recorded matrix and settings contract.
-   The harness uses matched static PNG inputs, automatic profile mode
+3. **Reproducible baseline.** Complete for the recorded source reference and
+   existing test outputs. The source revision, submodules, build environment,
+   generated graphs, static inputs and PCE output images are recorded. An
+   output from a legacy test is itself a visual baseline; a paired migrated
+   image is needed only for a later comparison. Family-specific case selection,
+   settings and migration comparisons remain Stage 4 work.
+4. **Comparison matrix.** Complete for the comparisons performed, with a
+   common protocol and planned family entries. The harness uses matched static
+   PNG inputs, automatic profile mode
    selection, 1920 x 1080 D3D12 render size and a central-10% mean-sRGB
    CIEDE2000 threshold of 1. Completed PCE matrix entries, planned family
    entries and explicit remaining gaps are recorded in the baseline evidence.
@@ -50,8 +103,8 @@ completion of the broader visual, compilation or behavioral matrix.
 
 ## Exit gaps
 
-- **Stage 1:** Complete. Each inventory class has an owner or a recorded
-  validation owner, and the reproducible baseline/matrix gaps are explicit.
+- **Stage 1:** Complete for source inventory and baseline preservation.
+  Family-specific migrated-output comparisons remain in Stage 4.
 - **Stage 2:** Define and prove the fetch API, including supported domains,
   producer ordering, payload validation and raster exceptions. The prototype
   carries one actual exception; do not silently narrow supported behavior.
@@ -71,13 +124,18 @@ Performance comparison is deferred, not a Stage 1 or Stage 4 blocker. The
 reported PCE/legacy runtime comparison was essentially a wash, with the
 bottleneck in `mask.slang`; this is not evidence for every pipeline.
 Compile-time benchmarking can be automated; frame-time benchmarking cannot be
-automated by the existing harness, it is not considered a gate to this migration.
+automated by the existing harness. The evaluation remains a Stage 5 cleanup
+prerequisite, not a Stage 1 or Stage 4 gate.
 
 ## Next steps
 
-1. Specify and test the generalized contract in Stage 2.
-2. Generalize the timing and setup sends only as needed, preserve raster
-   exceptions and profile semantics, and define ordering/invalid-data behavior.
+1. In Stage 2, map consumer requirements and specify the generalized
+   contract, graph dependencies and independent test cases.
+2. Then generalize and test timing and setup sends only as needed, preserving
+   raster exceptions and profile semantics.
+3. In Stage 4, compare family-specific migrated outputs with their legacy
+   baselines; retain comparison paths until the Stage 5 performance evaluation
+   is also complete.
 
 ## Required progress commentary
 
