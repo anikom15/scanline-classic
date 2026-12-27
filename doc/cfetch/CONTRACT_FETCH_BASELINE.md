@@ -5,6 +5,29 @@ and [migration plan](CONTRACT_FETCH_MIGRATION_PLAN.md).
 
 ## Stage 1 baseline preservation
 
+### Current reconciliation
+
+- Current source revision: `9a0eeb2dc72f575136673b6c7f9e4365022bfb00`
+- PresetGen submodule: `c6e69606f4f3eded603e4626a11d82868b3b6f59`
+- Librashader submodule: `b530857b45d1193c6d5bbfb90e50371cd280964f`
+- Build environment: Windows 10 Pro, 64-bit, Python 3.14.11
+- Vulkan SDK: 1.4.370.0
+- Reproducible source baseline: `presetdata/`, `shaders/`, `scripts/`, and
+  submodule state at current HEAD
+- Generated package paths are rebuild products, not source baseline files:
+  `out/` and `out-trim/`
+
+Build commands used for the reconciliation:
+
+```powershell
+python build.py
+python build-trim.py
+python scripts/lint_shaders.py --strict-structure
+```
+
+The strict shader lint passed 220 files. The full build generated 41 presets;
+the trimmed build retained 29 presets.
+
 ### Revision and reproducible build
 
 - Baseline revision: `91641dc047c2eae506f8357107f1f9f8768d0d38`
@@ -86,6 +109,60 @@ The harness logs are under `var/retroarch-test-logs/`. These passes establish
 baseline compilation only. They do not establish visual equivalence or GPU
 frame performance.
 
+### Current-HEAD representative compile evidence
+
+The following stable RetroArch Vulkan compile checks were refreshed at source
+revision `9a0eeb2dc72f575136673b6c7f9e4365022bfb00`:
+
+| Preset | Family | Result | Harness log |
+| --- | --- | --- | --- |
+| `consumer/pceav.slangp` | PCE consumer composite | PASS | `var/retroarch-test-logs/run-yvw1_if7/0001-stable-vulkan.log` |
+| `professional/pceav.slangp` | PCE professional composite | PASS | `var/retroarch-test-logs/run-fu87i1j1/0001-stable-vulkan.log` |
+| `consumer/md.slangp` | MD consumer composite | PASS | `var/retroarch-test-logs/run-0wm6aw2j/0001-stable-vulkan.log` |
+| `professional/sfc_snes-composite.slangp` | SFC composite | PASS | `var/retroarch-test-logs/run-l_uag6g1/0001-stable-vulkan.log` |
+| `hdtv/psx-rgb.slangp` | PSX HDTV RGB | PASS | `var/retroarch-test-logs/run-r2iy8j3p/0001-stable-vulkan.log` |
+| `computer/pckd863g.slangp` | VGA/TTL | PASS | `var/retroarch-test-logs/run-mpibybwi/0001-stable-vulkan.log` |
+
+These compile checks establish source-graph and shader compilation coverage at
+current HEAD. They do not establish image equivalence or GPU frame timing.
+
+### Stage 1 comparison case matrix
+
+Common settings for librashader center-spot comparisons:
+
+- Input: matching static PNG fixture for the candidate and reference
+- Candidate/reference: identical preset settings except for the migrated or
+  send/legacy graph under comparison
+- Viewport: 1920 x 1080
+- Backend: librashader native D3D12 for these visual baselines
+- Frame: 1
+- `TIMING_MODE`: 0 for automatic mode selection
+- Region parameters: `REGION_SELECT_525=1`, `REGION_SELECT_625=1`
+- FPS: profile field-rate average rounded to two decimals
+- Metric: average encoded sRGB channels in the central 10% width and height;
+  convert to CIELAB D65 and require CIEDE2000 <= 1
+- Scope: center spot only; no full-image, temporal, live mode-change or
+  performance claim
+
+| Matrix entry | Family/modes | Coverage disposition |
+| --- | --- | --- |
+| Consumer PCE composite | line262/line263, 282/376/564 x 242 | Complete: 6 D3D12 PCE cases passed |
+| Professional PCE composite | line262/line263, 282/376/564 x 242 | Complete: 6 D3D12 PCE cases passed |
+| SFC composite/RGB/S-Video | NTSC/PAL/PALM/PALN progressive and interlaced fixtures | Planned for Stage 4; no matched migrated capture yet |
+| PSX RGB/S-Video | NTSC/PAL progressive and interlaced fixtures | Planned for Stage 4; no matched migrated capture yet |
+| MD composite/RGB | NTSC/PAL/PALM/PALN 256/320 fixtures | Planned for Stage 4; no matched migrated capture yet |
+| Neo Geo | MVS/AES/AES-PAL fixtures | Planned for Stage 4; no matched migrated capture yet |
+| Generic/VGA | NTSC/PAL/PALM/PALN and VGA/TTL representative presets | Planned for Stage 4; VGA row and parameter settings remain explicit work |
+| IQ/RF | Representative IQ/RF chains | Planned for Stage 4; identify the S-Video/IQ/Famicom representative cases before comparison |
+| Famicom | RGB/YC/TTL system pipelines | Planned for Stage 4; no current input preset directly selects Famicom pipelines |
+
+The PCE matrix entries above have recorded paired images and sidecars. The
+remaining matrix entries are validation cases, not completed comparisons.
+They must use identical settings and static inputs, preserve existing
+precision acceptance where applicable, and record any intentional difference
+or tolerance explicitly. Profile 0 is not a migration case and must remain
+safe if exercised.
+
 ### GPU baseline evidence
 
 The texture-backed Vulkan suite was run with
@@ -103,18 +180,26 @@ pass or establish D3D12 behavior or production graph frame performance.
 
 ### PC Engine visual comparison
 
-The existing built consumer presets were compared on the librashader native
-D3D12 backend, using their normal settings, the profile-specific static
-fixtures, a 1920 x 1080 viewport, and the harness's automatic mode selection.
-The checked-out source revision was `91641dc047c2eae506f8357107f1f9f8768d0d38`;
-the generated output's full build provenance still needs verification.
-With the required runtime DLL paths on `PATH`, the command was:
+The current built PCE consumer and professional presets were compared on the
+librashader native D3D12 backend, using normal preset settings,
+profile-specific static fixtures, a 1920 x 1080 viewport, and automatic mode
+selection. The runtime DLL paths for the documented MSYS2 toolchain were added
+to `PATH`. The source revision was
+`9a0eeb2dc72f575136673b6c7f9e4365022bfb00`.
+
+Consumer command:
 
 ```powershell
 python tests\harness\compile-retroarch.py --backend librashader --system pce --preset consumer\pceav-send.slangp --compare-preset consumer\pceav.slangp --driver d3d12
 ```
 
-All six matched cases passed the center-spot CIEDE2000 <= 1 check:
+Professional command:
+
+```powershell
+python tests\harness\compile-retroarch.py --backend librashader --system pce --preset professional\pceav-send.slangp --compare-preset professional\pceav.slangp --driver d3d12
+```
+
+Both runs passed all six line262/line263 fixtures. Consumer maxima:
 
 | Input | line262 | line263 |
 | --- | ---: | ---: |
@@ -122,8 +207,20 @@ All six matched cases passed the center-spot CIEDE2000 <= 1 check:
 | 376 x 242 | 0.002884 | 0.001999 |
 | 564 x 242 | 0.003549 | 0.000995 |
 
-Paired images, logs and full-precision comparison sidecars are retained under
-`var/librashader-test-runs/run-4f8tmnp_/`. This is a D3D12 center-spot
-comparison of the existing consumer presets, not full-image or temporal
-equivalence, professional-preset coverage, or performance evidence.
+Professional maxima:
+
+| Input | line262 | line263 |
+| --- | ---: | ---: |
+| 282 x 242 | 0.002232 | 0.001234 |
+| 376 x 242 | 0.001755 | 0.001668 |
+| 564 x 242 | 0.002089 | 0.001214 |
+
+Paired images, logs and full-precision sidecars are retained under:
+
+- Consumer: `var/librashader-test-runs/run-dfsenllr/`
+- Professional: `var/librashader-test-runs/run-qsl_vq56/`
+
+This is D3D12 center-spot evidence for the existing PCE send and legacy
+baseline presets, not full-image or temporal equivalence, other-family visual
+coverage, or performance evidence.
 

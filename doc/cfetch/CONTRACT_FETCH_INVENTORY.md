@@ -3,6 +3,29 @@
 Supporting the [handoff discussion](CONTRACT_FETCH_MIGRATION_DISCUSSION.md)
 and [migration plan](CONTRACT_FETCH_MIGRATION_PLAN.md).
 
+## Current reconciliation
+
+This source inventory was reconciled at current HEAD
+`9a0eeb2dc72f575136673b6c7f9e4365022bfb00`, after rebuilding the generated
+packages:
+
+- `python build.py`
+- `python build-trim.py`
+- `python scripts/lint_shaders.py --strict-structure`
+
+The strict shader lint passed after checking 220 shader files. The full build
+produced 41 preset graphs; 39 select at least one legacy shader and 2 use the
+PCE send-prototype pipelines. The trimmed build retained 29 presets; 27 of
+those generated graphs retain at least one legacy shader reference. These
+counts establish inventory and package provenance for the checked-out source;
+the retained legacy references are the baseline migration surface, not a pass
+for production-cutover readiness.
+
+Current submodule revisions recorded at this reconciliation:
+
+- PresetGen: `c6e69606f4f3eded603e4626a11d82868b3b6f59`
+- Librashader: `b530857b45d1193c6d5bb90e50371cd280964f`
+
 ## Scope snapshot
 
 - Reviewed revision: `91641dc047c2eae506f8357107f1f9f8768d0d38`

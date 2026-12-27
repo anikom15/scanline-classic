@@ -1,6 +1,15 @@
 # Contract Fetch Send Inventory
 
-Snapshot at revision 91641dc047c2eae506f8357107f1f9f8768d0d38; verify against current sources before use.
+## Current reconciliation
+
+Reconciled at current HEAD `9a0eeb2dc72f575136673b6c7f9e4365022bfb00`.
+Submodule revisions recorded at the same revision:
+
+- PresetGen: `c6e69606f4f3eded603e4626a11d82868b3b6f59`
+- Librashader: `b530857b45d1193c6d5bbfb90e50371cd280964f`
+
+This is an inventory of the existing prototype, not a specification for the
+Stage 2 contract.
 
 Supporting the [handoff discussion](CONTRACT_FETCH_MIGRATION_DISCUSSION.md)
 and [migration plan](CONTRACT_FETCH_MIGRATION_PLAN.md).
@@ -180,6 +189,27 @@ Still missing or unresolved in the source inventory:
   remain graph-specific
 - Existing package trees and generated graphs still need a provenance check and
   complete inventory, including indirect alias references
+
+### Evidence recorded for this inventory checkbox
+
+The current send inventory was checked against source consumers and a live
+Vulkan texture-backed suite:
+
+```powershell
+$env:SCANLINE_VULKAN_TESTS='1'
+python -m unittest discover -s tests -p 'test_vulkan_timing_texture.py' -v
+```
+
+Result at HEAD `9a0eeb2dc72f575136673b6c7f9e4365022bfb00`: 12 tests passed
+in 13.729 seconds. The suite exercised the production timing producer, legacy
+and generated-profile phase references, transport size/version validation,
+invalid scalar profile input, display setup transport, phase endpoints, PAL
+line parity, width/descriptor feed, deskew and Famicom discrete gating.
+
+Scope limitation: this evidence validates the current prototype texture
+payload and selected consumers on Vulkan. It is not a D3D12 result, does not
+prove the full production graph, and does not change the prototype's one
+exception-pair limitation into a supported production contract.
 
 ## Timing-independent passes
 

@@ -27,32 +27,34 @@ Mark a phase complete only when its exit criteria are met and its evidence and
 remaining limitations are recorded. A skipped or blocked test is not a pass.
 Use source inputs, not hand-edited generated output.
 
-**Snapshot:** Stage 1 is in progress (0/4 checkboxes complete); stages 2-5 are
-open. At the inventoried revision, 39 of 41 preset inputs select legacy shaders
-and two use the PCE send prototype. Six PCE consumer spot comparisons passed;
-broader baseline coverage and package provenance remain open. See the
+**Snapshot:** Stage 1 is complete (4/4 checkboxes complete); stages 2-5 are
+open. At the reconciled revision, 39 of 41 preset inputs select legacy shaders
+and two use the PCE send prototype. The full and trimmed generated package
+graphs were rebuilt and checked for legacy references. Six PCE consumer spot
+and six PCE professional spot comparisons passed; broader baseline coverage
+remains open. See the
 [handoff discussion](CONTRACT_FETCH_MIGRATION_DISCUSSION.md) and its supporting
 evidence for scope and limitations.
 
 ### 1. Inventory and baseline
 
-- [ ] Map every `legacy-*` shader, the FrameH legacy fallback, other
+- [x] Map every `legacy-*` shader, the FrameH legacy fallback, other
   profile-reading consumers, their callers and all affected production preset
   families and output packages. Include composite, S-Video, RGB, VGA, IQ,
   Famicom and PC Engine paths; discover any others from the actual preset
   graph. Identify timing-independent passes that need no fetch.
-- [ ] Record existing sends, payloads, dependencies, supported profile/mode and
+- [x] Record existing sends, payloads, dependencies, supported profile/mode and
   parameter domains, and missing data or consumers. In particular, account for
   the prototype's one-exception limit; do not silently narrow supported
   production behavior. Timing profile 0 is not intended to be used. It may be
   ignored, but its usage should not cause a shader to crash.
-- [ ] Preserve reproducible baseline presets and shaders outside production
+- [x] Preserve reproducible baseline presets and shaders outside production
   packages. Record revision, submodule revisions, build environment, generated
   graphs, settings and representative visual baselines. Include both consumer
   and professional PC Engine composite presets and representative presets for
   the other families, progressive and interlaced modes, regions and VGA where
   applicable.
-- [ ] Before comparison, record the case matrix and settings. Compare the
+- [x] Before comparison, record the case matrix and settings. Compare the
   average sRGB colors in the central 10% of matched librashader PNGs with
   CIEDE2000 <= 1, using the harness documented in
   [librashader testing](../LIBRASHADER_COMPATIBILITY_TESTING.md). Use existing

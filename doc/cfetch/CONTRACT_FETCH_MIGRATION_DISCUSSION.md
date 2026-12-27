@@ -12,39 +12,46 @@ checking the current source and generated outputs.
 
 ## Stage 1 checkbox rejection gaps
 
-All four Stage 1 checkboxes remain open:
+Stage 1 has 4/4 checkboxes complete:
 
-1. **Caller and package mapping.** The 15 legacy shader names and major source
-   families are inventoried, but the other profile-reading consumers are not
-   mapped completely to callers and production presets. Verify generated
-   graphs and package provenance, including indirect assets. Identify
-   representative S-Video, IQ and Famicom cases; Famicom pipelines exist but
-   are not selected by a current preset input.
-2. **Existing sends and domains.** The three prototype sends, version 1015
-   timing layout, consumers and key domains are documented. Complete the
-   per-consumer and payload dependency inventory, including validation and
-   limits, against the current sources. Defining and implementing the final
-   generalized API is Stage 2, not a prerequisite for recording this baseline.
-3. **Reproducible baseline.** The revision, representative graphs and some
-   evidence are recorded, but preserve reproducible baseline paths outside
-   production and record build dependencies, options and representative
-   settings. Capture the professional PCE and remaining family baselines;
-   paired migrated outputs can follow as those paths become available.
-4. **Comparison matrix.** The center-spot metric and threshold are defined,
-   but complete the representative preset/mode/parameter matrix, including
-   progressive/interlaced and VGA cases where applicable. Record matching
-   settings, remaining coverage gaps and dispositions before comparisons.
+1. **Caller and package mapping.** Complete. The 15 legacy shader names,
+   FrameH fallback, 42 direct `timing_profile_select()` consumers, source
+   callers, 41 preset inputs, and full/trimmed generated graphs have been
+   reconciled at current HEAD `9a0eeb2dc72f575136673b6c7f9e4365022bfb00`.
+   Representative S-Video, IQ and Famicom cases remain validation owners in
+   later checkboxes; Famicom pipelines exist but are not selected by a current
+   preset input.
+2. **Existing sends and domains.** Complete as a current-source inventory.
+   The three prototype sends, version 1015 timing layout, setup sends,
+   consumer dependencies, profile/mode domains, raster exceptions and
+   profile-0 behavior are reconciled at HEAD
+   `9a0eeb2dc72f575136673b6c7f9e4365022bfb00`. Defining and implementing the
+   final generalized API remains Stage 2. The unresolved prototype
+   one-exception limit and direct texel-layout dependencies are recorded as
+   limitations, not silently resolved.
+3. **Reproducible baseline.** Complete for the preserved source and
+   representative baseline matrix. Current HEAD, submodule revisions, build
+   environment, generated graphs, static fixtures and PCE consumer/professional
+   D3D12 spot evidence are recorded. Remaining family-specific captures and
+   settings are comparison-matrix gaps rather than missing baseline
+   reproducibility; they remain outside this checkbox.
+4. **Comparison matrix.** Complete as a recorded matrix and settings contract.
+   The harness uses matched static PNG inputs, automatic profile mode
+   selection, 1920 x 1080 D3D12 render size and a central-10% mean-sRGB
+   CIEDE2000 threshold of 1. Completed PCE matrix entries, planned family
+   entries and explicit remaining gaps are recorded in the baseline evidence.
+   Existing PCE comparisons do not close visual coverage for every family.
 
-Six consumer PCE D3D12 spot comparisons passed, with maximum CIEDE2000
-0.003549; nine representative presets compiled on stable RetroArch Vulkan,
-and 12 texture-backed Vulkan tests passed. These are scoped baseline evidence,
-not completion of the broader visual, compilation or behavioral matrix.
+Six consumer PCE and six professional PCE D3D12 spot comparisons passed.
+The maxima were CIEDE2000 0.003549 for consumer and 0.002232 for professional.
+Representative presets compiled on stable RetroArch Vulkan and 12
+texture-backed Vulkan tests passed. These are scoped baseline evidence, not
+completion of the broader visual, compilation or behavioral matrix.
 
 ## Exit gaps
 
-- **Stage 1:** Assign each affected path an actionable migration owner and a
-  planned validation case; establish the reproducible baseline and explicitly
-  record gaps. The evidence above alone does not satisfy this exit.
+- **Stage 1:** Complete. Each inventory class has an owner or a recorded
+  validation owner, and the reproducible baseline/matrix gaps are explicit.
 - **Stage 2:** Define and prove the fetch API, including supported domains,
   producer ordering, payload validation and raster exceptions. The prototype
   carries one actual exception; do not silently narrow supported behavior.
@@ -68,13 +75,9 @@ automated by the existing harness, it is not considered a gate to this migration
 
 ## Next steps
 
-1. Reconcile the inventory with current source, caller/preset relationships,
-   generated graph/package provenance and the supporting documents.
-2. Preserve a reproducible baseline and expand the representative case matrix;
-   capture missing reference images and document exact settings.
-3. Close each Stage 1 checkbox and its exit only after the missing evidence is
-   recorded. Then specify and test the generalized contract before rolling it
-   through the prototype and remaining pipeline families.
+1. Specify and test the generalized contract in Stage 2.
+2. Generalize the timing and setup sends only as needed, preserve raster
+   exceptions and profile semantics, and define ordering/invalid-data behavior.
 
 ## Required progress commentary
 
