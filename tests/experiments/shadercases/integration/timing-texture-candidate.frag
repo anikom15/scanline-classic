@@ -14,8 +14,15 @@ void main()
         return;
     }
     vec4 pattern = texelFetch(timing, ivec2(4, 0), 0);
-    vec2 span_data = texelFetch(timing, ivec2(5, 0), 0).xy;
-    vec2 exception_data = texelFetch(timing, ivec2(6, 0), 0).xy;
+    float version = texelFetch(timing, ivec2(0, 0), 0).x;
+    vec2 span_data = version == 1016.0
+        ? (texelFetch(timing, ivec2(5, 0), 0).x < 1.0
+            ? vec2(0.0, 0.0)
+            : vec2(0.0, texelFetch(timing, ivec2(5, 0), 0).x))
+        : texelFetch(timing, ivec2(5, 0), 0).xy;
+    vec2 exception_data = version == 1016.0
+        ? texelFetch(timing, ivec2(int(texelFetch(timing, ivec2(5, 0), 0).y), 0), 0).xy
+        : texelFetch(timing, ivec2(6, 0), 0).xy;
     vec3 parts = vec3(timing_send_working_width(timing), 0.0, 0.0);
     uint line = input_data.words[13];
     uint sample_index = input_data.words[14];

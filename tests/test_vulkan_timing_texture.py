@@ -93,13 +93,16 @@ class VulkanTimingTextureTests(unittest.TestCase):
 
     def test_header_and_size_validation(self):
         """Reject an invalid version and invalid supplied texture dimensions."""
-        for version in (1013.0, 1014.0, 1016.0):
+        for version in (1013.0, 1014.0, 1017.0):
             with self.subTest(version=version):
                 texels = self.render(header=raster.float_bits(version))
                 self.assertEqual(texels[10], (0.0, 0.0, 0.0, 1.0))
                 self.assertEqual(texels[0][3], 0.0)
                 rejected = self.render(header=raster.float_bits(version), candidate_consumer=True)
                 self.assertTrue(all(math.isnan(value) for value in rejected[0]))
+        canonical = self.render(header=raster.float_bits(1016.0))
+        self.assertEqual(canonical[10], (1.0, 0.0, 0.0, 1.0))
+        self.assertEqual(canonical[0][3], 1.0)
 
     def test_invalid_profile_invalidates_scalar_send(self):
         """An invalid profile must not produce an accepted timing texture."""
@@ -107,6 +110,36 @@ class VulkanTimingTextureTests(unittest.TestCase):
         self.assertEqual(texels[10][0], 0.0)
         self.assertEqual(texels[0][3], 0.0)
         self.assertTrue(math.isnan(texels[8][0]))
+
+    def test_cfetch_raster_exception_tail(self):
+        """Expose only catalog-backed exception tails through the public fetch API."""
+        cases = (
+            (1, 240, 1, 0, 259, -4),
+            (2, 480, 3, 1, 18, 4),
+            (23, 242, 0, 0, 0, 0),
+        )
+        for mode, height, frame, field, line, delta in cases:
+            with self.subTest(mode=mode, height=height):
+                texels = self.render(mode=mode, height=height, frame=frame,
+                                     field=field, gate=6)
+                count = 1 if line else 0
+                self.assertEqual(texels[5][:2], (float(count), 11.0))
+                self.assertEqual(texels[6][:2], (float(line), float(delta)))
+
+    def test_system_setup_validates_timing_and_transport(self):
+        """Exercise the real system setup producer with valid and invalid Timing."""
+        setup = presentation_filter.compile_system_setup()
+        words = [23, raster.float_bits(242.0), 0, raster.float_bits(0.0)]
+        words.extend([0] * (44 - len(words)))
+        output, _ = vulkan_compute.execute_fragments(
+            self.shaders[0], self.shaders[1], setup, struct.pack("<44I", *words))
+        texels = [values for values in struct.iter_unpack("<4f", output)]
+        self.assertEqual(texels[0], (2.0, 0.0, 0.0, 0.0))
+        words[9] = raster.float_bits(1014.0)
+        output, _ = vulkan_compute.execute_fragments(
+            self.shaders[0], self.shaders[1], setup, struct.pack("<44I", *words))
+        texels = [values for values in struct.iter_unpack("<4f", output)]
+        self.assertEqual(texels[0], (0.0, 0.0, 0.0, 0.0))
 
     def test_display_setup_uses_transported_working_rate(self):
         """Design both YBR filters from the sampled rate and reject old timing."""

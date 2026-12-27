@@ -92,7 +92,7 @@ int main(int argc, char **argv)
     if (timing_copy && strcmp(argv[9], "1") != 0) {
         fprintf(stderr, "TIMING_COPY must be 1\n"); return 1;
     }
-    uint32_t rows, requested, buffer_words, source_width = 11u, source_rows = 1u;
+    uint32_t rows, requested, buffer_words, source_width = 64u, source_rows = 1u;
     if (!parse_uint(argv[4], &rows) || !rows || rows > 4096) {
         fprintf(stderr, "Invalid row count\n"); return 1;
     }

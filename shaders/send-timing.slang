@@ -87,7 +87,14 @@ layout(location = 0) out vec4 FragColor;
 void main()
 {
     int record = int(vTexCoord.x * config.OutputSize.x);
-    if (record == 7) {
+    if (record >= 11) {
+        int exception_index = record - 11;
+        if (exception_index >= vFrameH.exceptions.y)
+            FragColor = vec4(0.0);
+        else
+            FragColor = vec4(vec2(TIMING_RASTER_EXCEPTIONS[
+                vFrameH.exceptions.x + exception_index]), 0.0, 0.0);
+    } else if (record == 7) {
         SysYCFrame yc = sys_yc_frame(vFrameH.mode, config.OriginalSize.xy,
             config.FrameCount, config.FIELD_ODD, config.PHASE_ZERO, true);
         float pal = signal_pal(vFrameH.mode, config.OriginalSize.y, config.FrameCount,

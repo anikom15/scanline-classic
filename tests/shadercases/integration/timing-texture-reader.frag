@@ -9,6 +9,7 @@
 
 #include "frameh-state.inc"
 #include "timing-send.inc"
+#include "cfetch-timing.inc"
 #include "sys-yc-modulate.inc"
 #include "noise-trace.inc"
 #include "famicom-phase-test.inc"
@@ -29,6 +30,10 @@ void main()
     FrameHState fallback = frameh_legacy_state(int(input_data.words[0]),
         vec2(256.0, uintBitsToFloat(input_data.words[1])), input_data.words[2], uintBitsToFloat(input_data.words[3]));
     FrameHState state = timing_send_read_frameh(timing, vec2(textureSize(timing, 0)), fallback);
+    if (state.exceptions.y == 1) {
+        TIMING_RASTER_EXCEPTIONS[0] = timing_send_raster_exception(timing);
+        state.exceptions.x = 0;
+    }
     if (input_data.words[12] == 4u) {
         float line = float(input_data.words[13]);
         float width = timing_send_output_width(timing);
@@ -96,10 +101,21 @@ void main()
         result = state.placement;
     else if (record == 4)
         result = state.pattern;
-    else if (record == 5)
-        result = vec4(vec2(state.exceptions), timing_send_sync_dimensions(timing));
+    else if (record == 5) {
+        if (input_data.words[12] == 6u) {
+            vec2 sync = cfetch_timing_sync_dimensions(timing);
+            result = vec4(float(cfetch_timing_exception_count(timing)),
+                float(cfetch_timing_exception_offset(timing)), sync);
+        } else {
+            result = vec4(vec2(state.exceptions), timing_send_sync_dimensions(timing));
+        }
+    }
     else if (record == 6) {
-        if (input_data.words[12] != 0u) {
+        if (input_data.words[12] == 6u) {
+            ivec2 exception = cfetch_timing_exception(timing, 0);
+            vec2 sync = cfetch_timing_sync_dimensions(timing);
+            result = vec4(vec2(exception), sync);
+        } else if (input_data.words[12] != 0u) {
             float initial = timing_send_yc_signal(timing).x;
             float sample_index = uintBitsToFloat(input_data.words[10]);
             float phase = famicom_phase_cycles(sample_index, uvec2(1u, 12u), initial, 0.0, 0.0);

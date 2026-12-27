@@ -181,7 +181,7 @@ def execute(spirv, data, groups, timestamps=False):
 
 def execute_fragments(vertex, writer, reader, data, rows=1, timestamps=False, buffer_words=None,
                       source_size=None, timing_copy=False):
-    """Render and sample RGBA32F, optionally copying its first 11 texels to a second image."""
+    """Render and sample RGBA32F, optionally copying a timing texture to a second image."""
     row_size = 11 * 4 * 4
     if sys.byteorder != "little":
         raise ValueError("Timing fragment input requires a little-endian host")

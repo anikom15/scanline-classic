@@ -1,0 +1,184 @@
+# Contract Fetch API Draft
+
+Supporting the [migration plan](CONTRACT_FETCH_MIGRATION_PLAN.md), [send
+inventory](CONTRACT_FETCH_SENDS.md), and [handoff
+discussion](CONTRACT_FETCH_MIGRATION_DISCUSSION.md).
+
+This is a Stage 2 API draft, not a Stage 3 consumer migration. The public
+names use the `cfetch_` prefix. Existing `timing_send_*`, `system_setup_*`,
+and direct setup texel reads remain compatibility surfaces until migrated
+consumers are replaced.
+
+The old timing transport includes are deprecated compatibility APIs:
+
+- `timing-send-read.inc`
+- `timing-send.inc`
+- all public `timing_send_*` helpers
+
+They are superseded by `cfetch-timing.inc` and the `cfetch_timing_*`
+accessors. They remain allowed only for retained migration consumers and
+baseline/Vulkan comparisons. Do not add new consumers or extend their layouts.
+They must be removed after Stage 3 migration and Stage 4 validation are
+complete.
+
+## API ownership and implementation
+
+| Send | Producer | Contract include | Public validation | Format | Allocation |
+| --- | --- | --- | --- | --- | --- |
+| `Timing` | `send-timing.slang` | `shaders/include/cfetch-timing.inc` | `cfetch_timing_valid()` | RGBA32F | 11 x 1 for 1015; fixed capacity at least 11 + exception count for 1016 |
+| `SystemSetup` | `send-system-setup.slang` | `shaders/include/cfetch-system-setup.inc` | `cfetch_system_setup_valid()` | RGBA32F | 3 x 1 |
+| `DisplaySetupYC` | `send-display-setup-yc.slang` | `shaders/include/cfetch-display-setup-yc.inc` | `cfetch_display_setup_yc_valid()` | RGBA32F | 8 x 1 |
+
+The profile selector remains in `send-timing.slang`. No consumer fetch accessor
+selects a profile. Contract functions remain appropriate for
+vertex/local computations that do not require a texture read. Fetches belong
+in fragments and must not call another contract fetch.
+
+The API reads exact texels. The public accessors hide all offsets and packing
+for consumers. Layout fields are implementation details of the producer include
+and must not be duplicated by consumers.
+
+## Timing contract
+
+The canonical timing send has version `1016.0` and
+`R32G32B32A32_SFLOAT` format. Version `1015.0` remains a compatibility
+payload with exact dimensions `11 x 1`. A 1016 payload has a fixed allocated
+width at least `11 + exception_count` texels and is valid only when texel 5
+declares a nonnegative integer count and exception offset `11`. Records after
+the declared tail may be unused and are zero.
+
+| Record | Public data |
+| --- | --- |
+| 0 | version, selected mode, clock width, field height |
+| 1 | interlace, field parity, clocks per line, clock factor |
+| 2 | packed width, storage length, texture-fit flag, full-frame height |
+| 3 | active placement: left, top, active height, active-left line tracking |
+| 4 | raster descriptor/pattern |
+| 5 | exception count, exception offset, horizontal/vertical sync dimensions |
+| 6 | compatibility first exception pair (x/y), clamp porch end (z), beam active top (w) |
+| 7 | YC phase fraction, pixel rate, subcarrier rate, PAL selection |
+| 8 | working width, output width, output sample rate, reserved zero |
+| 9 | data length, packed width, working sample rate, horizontal frequency |
+| 10 | field/subframe rates and validity flags |
+| 11+ | exception line/delta pairs for the complete selected raster catalog |
+
+Focused accessors:
+
+- `cfetch_timing_valid`
+- `cfetch_timing_version`
+- `cfetch_timing_sync_dimensions`
+- `cfetch_timing_raster_exception`
+- `cfetch_timing_exception_count`
+- `cfetch_timing_exception_offset`
+- `cfetch_timing_exception`
+- `cfetch_timing_clamp_porch_end`
+- `cfetch_timing_beam_active_top`
+- `cfetch_timing_frameh_state`
+- `cfetch_timing_yc_signal`
+- `cfetch_timing_sample_geometry`
+- `cfetch_timing_working_width`
+- `cfetch_timing_output_width`
+- `cfetch_timing_output_sample_rate`
+- `cfetch_timing_working_geometry`
+- `cfetch_timing_horizontal_frequency`
+- `cfetch_timing_field_rates`
+
+`cfetch_timing_frameh_state()` is a compatibility aggregation for consumers
+that need FrameH geometry. It must read the records independently, without
+calling another fetch. The current implementation does not yet satisfy this
+rule; see the [Stage 2 review blockers](CONTRACT_FETCH_MIGRATION_DISCUSSION.md#stage-2-review-blockers).
+Migrated code should prefer focused accessors unless it genuinely consumes
+the complete state.
+
+### Timing coordinate and validation boundary
+
+Coordinates are exact texel coordinates: record `n` is
+`ivec2(n, 0)`. `x` and `y` return values are not normalized UV coordinates.
+Consumers validate with `textureSize()` or the actual `*Size` semantic at the
+allocation boundary, then pass a texture and its `vec2` dimensions to
+`cfetch_timing_valid()`. Accessors require a validated 1015 or 1016 timing
+texture. Version 1015 is compatibility-only and may not represent a full
+raster exception catalog.
+The sender does not validate the consumer's `SourceSize`, `OutputSize`,
+framebuffer allocation or aliasing.
+
+Version `1015.0` and `1016.0` are exact float data. Version 1013/1014 and
+unknown payloads fail validation. Invalid profile or scalar profile inputs must not
+produce a valid timing texture. Profile 0 is not supported timing-profile data;
+it may produce no-valid/ignored state and must not crash. No legacy fallback
+is permitted in a migrated consumer.
+
+## Setup contracts
+
+`SystemSetup` requires valid `Timing` and exact dimensions `3 x 1`, version
+`2.0`, with:
+
+- record 1: Gaussian sigma, limit, gain, tap count
+- record 2: maximum noise LOD
+
+`DisplaySetupYC` requires valid `Timing` and exact dimensions `8 x 1`, version
+`4.0`, with:
+
+- record 1: CV prefilter design
+- record 2: CV receiver state
+- records 3/4: Y/C sharpen filters and parameters
+- record 5: decoder phase, receiver state, PAL selection, decoder setup
+- records 6/7: Y and C display-filter designs
+
+Setup sends use exact texels and `R32G32B32A32_SFLOAT`. Setup producers may
+read `Timing` in a fragment and must validate it before transport. Setup
+consumers validate both their setup texture and `Timing` when their computation
+requires a timing dependency.
+
+## Failure and diagnostic behavior
+
+Invalid dimensions or versions are explicit consumer failures. A consumer
+must use a consumer-owned invalid-state, NaN or bypass diagnostic rather than
+silently retrying legacy profile data. The contract does not prescribe one
+consumer-wide failure presentation. The current prototype's exact behavior
+is not uniform; migration must preserve the intended invalid-state behavior
+recorded by the specific consumer and package test.
+
+Supported invalid data also includes out-of-domain profile/mode, invalid
+storage geometry, nonpositive or infinite rates where the contract requires
+finite positive values, inconsistent exception counts/offsets, and malformed
+raster records. Invalid supported-profile data fails explicitly. Version 1015
+is compatibility state and may carry only one exception pair; version 1016
+is the canonical payload and carries the complete selected exception catalog
+at a documented offset.
+
+## Precision
+
+Packing is RGBA32F. Field/subframe rates, YC carrier and phase, working/output
+rates, storage widths and horizontal frequency retain the precision and
+acceptance limits documented for P64 migration. Vertex state is limited to
+values that do not require fragment-only texture state; flat varying fields
+must preserve exact integer/raster decisions and avoid lossy quantization.
+
+The contract does not claim FP64 equivalence. Vulkan evidence is not evidence
+of D3D12 numerical behavior.
+
+## Producer ownership and lifetime
+
+The producer selects the profile and writes the send; consumers do not reselect
+it. In a graph, a send must precede every pass that fetches it and becomes
+that pass's `Source`. Inserting a send changes `SourceSize`, source-relative
+scaling and source aliasing for the next pass. Producers and consumers must
+preserve real image inputs, aliases, sizes, output scales and feedback:
+
+- timing-send setup and frame state must not replace consumer `Source`,
+  `Original`, framebuffer size or feedback aliases
+- setup-send producers must not infer pass allocations from adjacent sends
+- consumers perform actual allocation and framebuffer-fit checks that cannot
+  be known by the sender
+- pass ordering and lifetime use the actual generated graph, not filename
+  inclusion alone
+
+## Draft status
+
+This draft is the first-checkbox API specification and include-surface result.
+It resolves names, texture ownership, exact texel units, payload dimensions,
+versions, setup record fields and caller validation boundaries. It is not yet
+complete contract proof: the remaining Stage 2 checkboxes own dependency
+mapping, producer implementation, graph ordering and Vulkan tests.
+No migration claim is made for these include files alone.

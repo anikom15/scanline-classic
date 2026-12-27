@@ -1,0 +1,32 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "generated-filter-taps.inc"
+#include "common.inc"
+#include "cfetch-timing.inc"
+#include "dsp.inc"
+#include "sys-bandlimit-filter.inc"
+
+#ifndef OPTION_XTALK_SAMPLE_COUNT
+#define OPTION_XTALK_SAMPLE_COUNT 11
+#endif
+
+layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
+layout(set = 0, binding = 1) uniform sampler2D Timing;
+layout(location = 0) out vec4 FragColor;
+
+struct TestConfig {
+    vec4 TimingSize;
+    vec4 OutputSize;
+    float SYS_FILTER_ATTEN;
+    float COMPENSATE_SINC_ROLLOFF;
+    float SYS_FILTER_TYPE;
+};
+
+void main()
+{
+    TestConfig config = TestConfig(vec4(64.0, 1.0, 0.0, 0.0), vec4(3.0, 1.0, 0.0, 0.0),
+        0.0, 0.0, 0.0);
+    vec2 vTexCoord = vec2(gl_FragCoord.x / config.OutputSize.x, 0.0);
+@PRODUCTION_FRAGMENT_BODY@
+}

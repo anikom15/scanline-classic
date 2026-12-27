@@ -27,7 +27,7 @@
 #include "menus/parameters/daa-factory-region.inc"
 
 #include "include/common.inc"
-#include "include/timing-send-read.inc"
+#include "include/cfetch-timing.inc"
 #include "include/display-cv-setup.inc"
 #include "include/display-yc-sharpen-setup.inc"
 #include "include/display-ybr-design.inc"
@@ -72,13 +72,13 @@ layout(set = 0, binding = 1) uniform sampler2D Timing;
 void main()
 {
     vec2 timing_size = vec2(textureSize(Timing, 0));
-    if (!timing_send_valid(Timing, timing_size)) {
+    if (!cfetch_timing_valid(Timing, timing_size)) {
         FragColor = vec4(0.0);
         return;
     }
     vec4 timing_header = texelFetch(Timing, ivec2(0, 0), 0);
-    vec4 signal = timing_send_yc_signal(Timing);
-    vec3 geometry = timing_send_working_geometry(Timing);
+    vec4 signal = cfetch_timing_yc_signal(Timing);
+    vec4 geometry = cfetch_timing_working_geometry(Timing);
     if (timing_header.y < 0.0 || !(geometry.z > EPS) || isinf(geometry.z)
         || isnan(geometry.z) || !(signal.z >= 0.0) || isinf(signal.z)) {
         FragColor = vec4(0.0);
@@ -101,7 +101,7 @@ void main()
         FragColor = record == 3 ? filters : display_yc_sharpen_params(filters);
         return;
     }
-    float horizontal_frequency = timing_send_horizontal_frequency(Timing);
+    float horizontal_frequency = cfetch_timing_horizontal_frequency(Timing);
     vec4 receiver = display_cv_setup_signal(signal.z, geometry.z, horizontal_frequency,
         config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625);
     if (record == 5) {

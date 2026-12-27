@@ -27,7 +27,7 @@
 #include "include/common.inc"
 #include "include/dsp.inc"
 #include "include/frameh-state.inc"
-#include "include/timing-send.inc"
+#include "include/cfetch-timing.inc"
 #include "include/sys-bandlimit-filter.inc"
 
 #ifndef OPTION_XTALK_SAMPLE_COUNT
@@ -66,7 +66,7 @@ layout(set = 0, binding = 1) uniform sampler2D Timing;
 
 void main()
 {
-    if (!timing_send_valid(Timing, config.TimingSize.xy)) {
+    if (!cfetch_timing_valid(Timing, config.TimingSize.xy)) {
         FragColor = vec4(0.0);
         return;
     }
@@ -75,7 +75,7 @@ void main()
         FragColor = vec4(2.0, 0.0, 0.0, 0.0);
         return;
     }
-    vec3 geometry = timing_send_working_geometry(Timing);
+    vec4 geometry = cfetch_timing_working_geometry(Timing);
     if (record == 2) {
         float length = geometry.x;
         if (!(length >= 1.0) || length >= 2147483648.0) {
@@ -85,7 +85,7 @@ void main()
         FragColor = vec4(float(dyadic_max_lod(int(ceil(length)), OPTION_XTALK_SAMPLE_COUNT)), 0.0, 0.0, 0.0);
         return;
     }
-    vec4 signal = timing_send_yc_signal(Timing);
+    vec4 signal = cfetch_timing_yc_signal(Timing);
     GaussianFilter gfilt;
     sys_bandlimit_design(signal.y, geometry.z, config.SYS_FILTER_ATTEN,
         config.COMPENSATE_SINC_ROLLOFF, config.SYS_FILTER_TYPE, gfilt);

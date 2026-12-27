@@ -12,7 +12,70 @@ measurements used `9a0eeb2dc72f575136673b6c7f9e4365022bfb00`. The subsequent
 Stage 1 commit `c366d7f` changed these documents only. Recheck source and
 generated outputs when using the snapshots.
 
-## Stage 1 design-readiness review
+## Stage 2 review blockers
+
+Stage 2 exit is open; resolve and verify all five before Stage 3. The review
+respects the documented UI/catalog/preset domain and does not require the
+deferred Stage 4 visual matrix or frame-time evaluation.
+
+1. **Exception state in FrameH.** Version 1016 normalizes the exception span
+   to `(0, count)`, but `frameh.slang` does not load the transported pair into
+   the array it uses for raster mapping. SFC PAL interlaced odd fields can
+   therefore use the NTSC line-259/-4 exception instead of line-18/+4.
+   Update the compatibility path to use the transported exceptions with the
+   correct local state, preserving 1015 behavior. Explicitly reject counts a
+   retained consumer cannot handle rather than silently truncating. Add a GPU
+   regression exercising the actual FrameH read and raster mapping around
+   the SFC PAL exception, with an independent catalog reference; include the
+   SFC NTSC exception and a no-exception case.
+2. **Independent fetches.** `cfetch_timing_raster_exception`,
+   `cfetch_timing_exception_count`, `cfetch_timing_exception_offset`,
+   `cfetch_timing_exception` and `cfetch_timing_frameh_state` call other
+   fetches. Make each public fetch independent, including through helpers;
+   use direct reads or fetch-free leaf helpers and caller-provided state.
+   Preserve fragment-only execution and the documented validation
+   preconditions. Audit the fetch call graph and test the changed accessors.
+3. **Existing GPU regressions.** Three PCE transport-dependent tests still
+   expect 1015 from the now-1016 producer: `test_send_preset_presentation_full_filter`,
+   `test_send_preset_filter_texture_states`, and
+   `test_send_clamp_physical_porch_and_texture_reads`. Update their producer,
+   fixtures and assertions for 1016 and its allocation, while retaining a
+   separate real 1015 compatibility case. Verify the copied timing texture
+   includes all records the tested case requires. Rerun the tests and retain
+   their existing rendering, precision and safety assertions; changing the
+   expected version alone is not proof.
+4. **Short texture validation.** Both timing validators read texel 5 of a
+   1016 texture before checking its width. Reject insufficient actual
+   dimensions before any out-of-bounds read, then validate version and
+   exception count/offset against the allocation. Add GPU cases for short
+   1016 textures, valid 1015 and 1016 dimensions, and malformed or truncated
+   exception headers. Failed validation must remain explicit.
+5. **Exception-tail proof.** The stated 1016 contract covers multiple
+   exception records, but the new public-fetch test exercises only zero or one
+   and calls index zero even for count zero. Add a synthetic multi-exception
+   payload with independent expected pairs and verify count, offset and each
+   in-range accessor result, including capacity/truncation rejection. Test
+   zero exceptions without an out-of-range fetch and verify 1015 compatibility.
+   Exercise producer construction with a synthetic descriptor as needed to
+   prove the complete tail; do not broaden the production profile catalog.
+
+Review validation:
+
+- `$env:SCANLINE_VULKAN_TESTS='1'; python -m unittest discover -s tests -p 'test_vulkan_timing_texture.py' -v`:
+  **14 passed**, limited to that suite.
+- `python scripts\lint_shaders.py --strict-structure`: **passed**, 223 files.
+- The following focused existing regressions produced **1 pass and 3
+  failures**, all three failures at the old 1015 version assertion:
+
+  ```powershell
+  $env:SCANLINE_VULKAN_TESTS='1'; $env:PYTHONPATH='tests'
+  python -m unittest -v test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_timing_send_storage_transport test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_preset_presentation_full_filter test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_preset_filter_texture_states test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_clamp_physical_porch_and_texture_reads
+  ```
+
+After fixes, rerun these regressions, the timing suite and strict shader lint;
+record exact results and any skips before closing the Stage 2 checkboxes.
+
+## Stage 1 design-readiness review (historical)
 
 **Verdict:** Enough information exists to begin designing the complete fetch
 API, but the Stage 1 inventory alone does not establish a complete API surface
@@ -105,9 +168,8 @@ completion of the broader visual, compilation or behavioral matrix.
 
 - **Stage 1:** Complete for source inventory and baseline preservation.
   Family-specific migrated-output comparisons remain in Stage 4.
-- **Stage 2:** Define and prove the fetch API, including supported domains,
-  producer ordering, payload validation and raster exceptions. The prototype
-  carries one actual exception; do not silently narrow supported behavior.
+- **Stage 2:** Resolve the review blockers above and prove the documented
+  fetch API, including payload validation and raster exceptions.
 - **Stage 3:** Migrate all affected consumers and graphs, including FrameH's
   fallback and non-legacy profile readers. Verify behavior and preserve image
   inputs, sizing, feedback and accepted precision.
@@ -129,10 +191,8 @@ prerequisite, not a Stage 1 or Stage 4 gate.
 
 ## Next steps
 
-1. In Stage 2, map consumer requirements and specify the generalized
-   contract, graph dependencies and independent test cases.
-2. Then generalize and test timing and setup sends only as needed, preserving
-   raster exceptions and profile semantics.
+1. Resolve the five Stage 2 review blockers and rerun their focused checks.
+2. Once Stage 2 exit is met, migrate the PCE prototype and remaining families.
 3. In Stage 4, compare family-specific migrated outputs with their legacy
    baselines; retain comparison paths until the Stage 5 performance evaluation
    is also complete.

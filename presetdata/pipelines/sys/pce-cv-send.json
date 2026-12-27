@@ -15,7 +15,7 @@
     "options": {
         "timing": {
             "scale_type": ["absolute", "absolute"],
-            "scale": [11.0, 1.0]
+            "scale": [64.0, 1.0]
         },
         "frame": {
             "scale_type": ["absolute", "absolute"],

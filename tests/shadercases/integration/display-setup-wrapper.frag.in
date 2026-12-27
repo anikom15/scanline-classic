@@ -2,6 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 #include "generated-filter-taps.inc"
 #include "timing-send-read.inc"
+#include "cfetch-timing.inc"
 #include "display-cv-setup.inc"
 #include "display-yc-sharpen-setup.inc"
 #include "display-ybr-design.inc"
