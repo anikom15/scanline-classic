@@ -1,12 +1,12 @@
 # FP32X API Implementation Plan
 
-Status: **Step 2 implementation and compilation complete; Step 3 remains
-open**. The user has accepted the existing Vulkan evidence and visual spot
-checks as sufficient for the non-D3D-visual part of evaluation Stage 5.
-**D3D12 visual verification remains open; D3D12 numerical verification is out
-of scope.** This does not close the independent semantic audit or Stage 6.
-See the [evaluation plan](PSEUDO64_EVALUATION_PLAN.md) and
-[acceptance criteria](PSEUDO64_ACCEPTANCE.md) for scope and limitations.
+Status: **Step 2 implementation and compilation complete; Step 3 semantic
+audit remains open**. Evaluation Stages 1-5 are complete by disposition; the
+existing evidence and its limitations are recorded in the
+[evaluation plan](PSEUDO64_EVALUATION_PLAN.md) and
+[acceptance criteria](PSEUDO64_ACCEPTANCE.md). The unperformed D3D12 visual
+check and the semantic audit are not part of the open Stage 6 performance
+comparison. D3D12 numerical verification is out of scope.
 
 ## Production policy
 
@@ -50,17 +50,14 @@ Compilation is not a D3D12 visual or numerical test.
 
 ## Remaining work
 
-1. **Evaluation Stage 5:** visually verify representative D3D12 output,
-   including affected raster/noise and filter paths. Record releases, presets,
-   configurations and observations. Do not treat compilation as visual
-   verification or require a D3D12 numerical comparison.
-2. **Step 3 semantic audit:** inspect production source, generated includes,
+1. **Step 3 semantic audit:** inspect production source, generated includes,
    indirect callers and the built package for native FP64 and emulation,
    including renamed equivalents. Preserve test-only reference coverage. Record
    the review and any concrete findings; a marker scan alone is insufficient.
-3. **Stage 6:** generalize performance from bounded work, frequency and
-   representative isolated probes; record limitations and the feasibility
-   decision. Production-pass timing is not required by the evaluation.
+2. **Stage 6:** determine whether native FP64 improves runtime or compile-time
+   performance over production FP32X using production shader/preset use cases
+   only. Keep runtime and compile-time evidence distinct; test-only or
+   synthetic probes do not establish a production benefit.
 
 The temporary beam mip-count workaround assumes complete mip chains and
 should be replaced with `textureQueryLevels` when the upstream RSLC bug is

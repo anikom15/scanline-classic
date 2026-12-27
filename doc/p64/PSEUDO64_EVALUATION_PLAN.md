@@ -1,27 +1,29 @@
 # Pseudo-FP64 Evaluation Plan
 
-Determine whether 32-bit shader arithmetic can replace production FP64 without
-unacceptable behavioral or performance changes. Stage 4 is a frozen
-historical handoff. The current [FP32X plan](FP32X_API_IMPLEMENTATION_PLAN.md)
-prohibits production FP64 and FP64 emulation; historical proposals do not
-override it. The [acceptance criteria](PSEUDO64_ACCEPTANCE.md) define the
-operation-specific contracts and current status.
+Stages 1-5 are complete. Stage 6 is limited to determining whether native FP64
+can improve runtime or compile-time performance over production FP32X, using
+production use cases only. Stage 4 is a frozen historical handoff. The current
+[FP32X plan](FP32X_API_IMPLEMENTATION_PLAN.md) prohibits production FP64 and
+FP64 emulation; this performance evaluation does not change that policy. The
+[acceptance criteria](PSEUDO64_ACCEPTANCE.md) record the operation-specific
+contracts and evidence boundaries.
 
 ## Status and remaining work
 
 | Stage | Disposition |
 | --- | --- |
-| 1-3 | Historical phase, width, raster and timing-send studies: [stage 1](PSEUDO64_STAGE1_REPORT.md), [stage 2](PSEUDO64_STAGE2_REPORT.md), [stage 3](PSEUDO64_STAGE3_REPORT.md). Scalar rate-adjusted widths now supersede the former three-component transport. |
-| 4 and 4.5 | Frozen conditional handoff; the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md) indexes the evidence and the [priority map](PSEUDO64_STAGE4_MAPPING.md) preserves historical proposals. |
-| 5 | Existing Vulkan numerical evidence, compilation and visual spot checks are **deemed sufficient**, within the accepted scope and limitations. **D3D12 visual verification remains open.** D3D12 numerical verification is out of scope. |
-| 6 | Open: generalize performance and publish the final feasibility decision. |
+| 1-3 | Complete: historical phase, width, raster and timing-send studies: [stage 1](PSEUDO64_STAGE1_REPORT.md), [stage 2](PSEUDO64_STAGE2_REPORT.md), [stage 3](PSEUDO64_STAGE3_REPORT.md). Scalar rate-adjusted widths now supersede the former three-component transport. |
+| 4 and 4.5 | Complete and frozen: the [Stage 4 report](PSEUDO64_STAGE4_REPORT.md) indexes the evidence and the [priority map](PSEUDO64_STAGE4_MAPPING.md) preserves historical proposals. |
+| 5 | Complete by disposition: existing Vulkan numerical evidence, compilation and visual spot checks are deemed sufficient within their recorded scope and limitations. D3D12 visual verification was not performed and is not a remaining Stage 5 gate; D3D12 numerical verification is out of scope. |
+| 6 | Open: determine whether native FP64 improves runtime or compile-time performance over production FP32X, using production use cases only. |
 
 Stage 5 acceptance is not proof of every input, device or backend. Compilation
 does not establish numerical equivalence or visual correctness. The separate
 Step 3 semantic audit of production, generated and packaged shaders remains
-open; the package marker scan alone cannot close it.
+open; it and the unperformed D3D12 visual check are outside Stage 6 and do not
+reopen the completed stages.
 
-## Evaluation scope and method
+## Completed-stage evidence boundaries
 
 - Base domains on actual shipped presets, reachable UI ranges and runtime
   states. A packaged shader without a preset needs a justified domain:
@@ -59,17 +61,19 @@ the bounded candidate space and evidence vocabulary; the
 coverage accounting. Unassessed proposals are not evidence of acceptance,
 and historical FP64-emulation fallbacks are prohibited in production.
 
-## Stages 5 and 6: post-migration
+## Stage 6: performance comparison
 
-For Stage 5, complete and record the remaining representative D3D12 visual
-check; the numerical test scope does not include D3D12. Contraction, rounding
-and subnormal assumptions on the Vulkan reference are not claims about D3D12.
-See the [compiler report](PSEUDO64_STAGE4_COMPILATION.md) for matrix
-conditions and the [FP32X plan](FP32X_API_IMPLEMENTATION_PLAN.md#remaining-work)
-for the separate semantic audit.
+The only question in this stage is whether native FP64 can provide a
+performance benefit over the production FP32X implementation:
 
-For Stage 6, describe bounded per-invocation work and execution frequency,
-use representative isolated comparisons where useful, and state scaling and
-loop limitations. Do not infer real-pass timing from isolated probes or
-require production-pass measurements. Publish the decision with evidence,
-remaining limitations and the temporary beam workaround.
+- Evaluate runtime performance in actual production shader/preset use cases;
+  do not treat synthetic or test-only probes as evidence of a production
+  benefit.
+- Evaluate shader compile-time performance using actual production shaders
+  and the relevant production compiler paths.
+- Compare matched implementations and report the measured conditions,
+  methodology, variability and limitations. Keep runtime and compile-time
+  findings distinct.
+- Do not expand this stage into another numerical/visual acceptance study,
+  general FP64 feasibility survey, configuration-option proposal or production
+  migration. Any such follow-up requires a separate decision.

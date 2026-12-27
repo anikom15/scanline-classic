@@ -24,8 +24,9 @@ The user accepted this candidate against the rational phase and discrete
 waveform decisions; legacy FP64 gate or bit equivalence is not required.
 It is integrated in the packaged shader and passed the isolated four-target
 compiler matrix. The historical tests are sampled rather than complete
-renders; D3D12 visual verification remains open and D3D12 numerical
-verification is out of scope. No current preset uses `famicom-special`;
+renders. At the time of this report, D3D12 visual verification remained open;
+it was later deemed no longer a Stage 5 gate. D3D12 numerical verification is
+out of scope. No current preset uses `famicom-special`;
 SFC timing is its documented estimate.
 
 ### Migration checkpoint

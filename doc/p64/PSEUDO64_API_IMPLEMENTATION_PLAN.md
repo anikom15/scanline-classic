@@ -1,10 +1,11 @@
 # Pseudo64 API Implementation Plan
 
 Status: **Steps 1 and 2 complete; Step 3 remains open** for the separate
-semantic audit and remaining D3D12 visual verification. D3D12 numerical
-verification is out of scope. The [FP32X handoff](FP32X_API_IMPLEMENTATION_PLAN.md)
+semantic audit. Evaluation Stages 1-5 are complete by disposition; the
+unperformed D3D12 visual check is not a remaining Stage 5 gate. D3D12
+numerical verification is out of scope. The [FP32X handoff](FP32X_API_IMPLEMENTATION_PLAN.md)
 is the current source for policy, evidence and remaining work; the
-[evaluation plan](PSEUDO64_EVALUATION_PLAN.md) tracks Stages 5 and 6.
+[evaluation plan](PSEUDO64_EVALUATION_PLAN.md) tracks Stage 6 performance.
 
 ## Next steps
 
@@ -13,12 +14,12 @@ is the current source for policy, evidence and remaining work; the
 2. **Step 2 complete:** the selected candidates are integrated and the
    [four-target compilation matrix](PSEUDO64_STAGE4_COMPILATION.md#full-preset-compilation-matrix)
    passed. Compilation does not prove D3D12 numerical or visual behavior.
-3. **Step 3 open:** complete D3D12 visual verification and the semantic audit
-   of production, generated and packaged shaders, including renamed or
-   indirect emulation. The user deemed existing clamp evidence and the
-   non-D3D-visual Stage 5 evidence sufficient, subject to recorded limits.
-4. **Stage 6 open:** generalize performance and publish the final decision;
-   see the [evaluation plan](PSEUDO64_EVALUATION_PLAN.md#stages-5-and-6-post-migration).
+3. **Step 3 open:** complete the semantic audit of production, generated and
+   packaged shaders, including renamed or indirect emulation. This audit is
+   separate from the completed evaluation stages and outside Stage 6.
+4. **Stage 6 open:** determine whether native FP64 improves runtime or
+   compile-time performance over production FP32X in production use cases only;
+   see the [evaluation plan](PSEUDO64_EVALUATION_PLAN.md#stage-6-performance-comparison).
 
 ## Migration progress
 
