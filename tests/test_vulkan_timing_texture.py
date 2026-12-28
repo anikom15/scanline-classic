@@ -725,6 +725,29 @@ class VulkanTimingTextureTests(unittest.TestCase):
             buffer_words=44, source_size=(64, 1))
         self.assertEqual(output[:112], bytes(112))
 
+    def test_display_rgb_vga_filter_setup_uses_native_pixel_geometry(self):
+        """The VGA RGB filter setup uses native width/rate, not SD working geometry."""
+        setup = presentation_filter.compile_display_rgb_vga_filter_setup()
+        for mode, height, field in ((1, 240, 0.0), (4, 480, 1.0)):
+            with self.subTest(mode=mode, height=height):
+                words = [0] * 44
+                words[0] = mode
+                words[1] = raster.float_bits(float(height))
+                words[3] = raster.float_bits(field)
+                words[17] = raster.float_bits(1.5)
+                words[41] = raster.float_bits(64.0)
+                words[42] = raster.float_bits(1.0)
+                output, _ = vulkan_compute.execute_fragments(
+                    self.shaders[0], self.shaders[1], setup, struct.pack("<44I", *words),
+                    buffer_words=44, source_size=(64, 1))
+                records = list(struct.iter_unpack("<4f", output))[:3]
+                timing = self.render(mode, height, field=field, source_size=(64, 1))
+                native_pixel_rate = timing[7][1]
+                expected_delta = 1.5e6 / native_pixel_rate
+                self.assertEqual(records[0][0], 2.0)
+                self.assertAlmostEqual(records[1][0], 6.5e6 / native_pixel_rate, places=5)
+                self.assertAlmostEqual(records[2][0], expected_delta, places=5)
+
     def test_display_rgb_clamp_setup_consumer_checks_actual_allocations(self):
         """The RGB clamp setup reader validates source and output image allocations on GPU."""
         writer = vulkan_compute.compile_shader(

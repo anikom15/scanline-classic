@@ -85,12 +85,13 @@ bool display_rgb_filter_design_from_timing(sampler2D timing_texture, vec2 timing
     if (!cfetch_timing_valid(timing_size, header.x, exception_layout))
         return false;
 
-    vec4 geometry = cfetch_timing_frame_geometry(timing_texture);
     vec4 sample_geometry = cfetch_timing_sample_geometry(timing_texture);
     vec4 working_geometry = cfetch_timing_working_geometry(timing_texture);
     vec4 yc_signal = cfetch_timing_yc_signal(timing_texture);
-    if (!(working_geometry.z > 0.0) || isinf(working_geometry.z) || isnan(working_geometry.z)
-        || !(yc_signal.y > 0.0) || isinf(yc_signal.y) || isnan(yc_signal.y))
+    if (!(yc_signal.y > 0.0) || isinf(yc_signal.y) || isnan(yc_signal.y))
+        return false;
+    if (!vga && (!(working_geometry.z > 0.0)
+        || isinf(working_geometry.z) || isnan(working_geometry.z)))
         return false;
 
     vec2 output_geometry = sample_geometry.yz;
@@ -98,7 +99,17 @@ bool display_rgb_filter_design_from_timing(sampler2D timing_texture, vec2 timing
         vec4 vga_input = vec4(sample_geometry.x, working_geometry.z,
             sample_geometry.y, sample_geometry.z);
         output_geometry = sample_geometry_from_values(
-            yc_signal.y, geometry.z, vga_input, vga_output_fs);
+            yc_signal.y, header.z, vga_input, vga_output_fs);
+        if (!(header.z > 0.0) || !(output_geometry.x > 0.0)
+            || isinf(output_geometry.x) || isnan(output_geometry.x))
+            return false;
+        kfilt = display_rgb_filter_design(yc_signal.y, yc_signal.y,
+            header.z, output_geometry.x, vga, cutoff_mhz, stopband_mhz);
+        return !(isnan(kfilt.fc_norm) || isinf(kfilt.fc_norm)
+            || isnan(kfilt.taps) || isinf(kfilt.taps)
+            || isnan(kfilt.beta) || isinf(kfilt.beta)
+            || isnan(kfilt.gain) || isinf(kfilt.gain)
+            || isnan(kfilt.Delta) || isinf(kfilt.Delta));
     }
     if (!(sample_geometry.x > 0.0) || !(output_geometry.x > 0.0)
         || isinf(output_geometry.x) || isnan(output_geometry.x))
@@ -182,10 +193,10 @@ void display_rgb_frame_from_timing(FrameHState timing, vec4 source_size,
         output_sample_rate = native_pixel_rate;
 
     OutputFrameHeight = line_count;
-    InputFrameWidth = sample_geometry.x;
+    InputFrameWidth = vga ? timing.width : sample_geometry.x;
     OutputFrameWidth = vga ? sample_geometry.y : sample_geometry.y;
-    InputDataLength = working_geometry.x;
-    InputPackedWidth = working_geometry.y;
+    InputDataLength = vga ? timing.data_length : working_geometry.x;
+    InputPackedWidth = vga ? timing.packed_width : working_geometry.y;
     OutputDataLength = display_raster_output_length(
         line_count, base_frame_width, OutputFrameWidth, vRasterPattern, vRasterExceptions);
     if (OutputDataLength < 1.0)

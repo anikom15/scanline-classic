@@ -93,7 +93,7 @@ its exit evidence is recorded.
 | PCE composite | Consumer/professional send routes render and compare on both backends | Complete remaining applicable established and compilation tests |
 | SFC/PSX/MD/Neo Geo system/signal | Timing and setup routes are implemented. The placement and binding audit includes the RF transmit send. | Finish applicable family tests, runtime compilation and matched comparisons |
 | CV/YC SD display | PCE CV and RF send candidates render and compare | Migrate other applicable display routes and test them |
-| RGB SD/VGA | Compact clamp/filter sends implemented. Vulkan comparisons exposed a magenta display-filter diagnostic in Teradrive and PC-KD863G. | Resolve the VGA display-filter failure and complete full compilation and comparisons. Preserve `RGBFilterInput`. |
+| RGB SD/VGA | Compact clamp/filter sends implemented. The VGA filter uses native pixel-domain Timing records for input width/storage and requested output geometry; PC-KD863G and Teradrive matched comparisons pass against commit `18100783`. | Complete remaining applicable RGB/VGA runtime compilation and family comparisons. Preserve `RGBFilterInput`. |
 | Famicom RGB/YC/TTL | `famicom-rgb` active-left fixed. The standalone shader passed both RetroArch drivers and releases and both librashader backends. | Record coverage with the final Stage 3 revision |
 | IQ/RF | IQ consumers and PCE RF candidates implemented; PCE comparisons passed | Complete applicable established tests and full compilation coverage |
 | Presentation/post | Fetch-based FrameV, phosphor and beam exist; PCE uses them | Migrate remaining display candidates; validate scan, feedback and comparisons |

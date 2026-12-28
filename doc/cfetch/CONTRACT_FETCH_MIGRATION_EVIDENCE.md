@@ -4,6 +4,34 @@ Each entry records the scope and revision of its results. The
 [plan](CONTRACT_FETCH_MIGRATION_PLAN.md) owns progress and gates. The
 [baseline](CONTRACT_FETCH_BASELINE.md) records earlier evidence.
 
+## Snapshot identification
+
+The following SHA-256 values identify the preserved generated candidate
+packages, not their source commits. For each package, sort its files by
+relative POSIX path and hash the concatenation of each UTF-8 path, a NUL byte,
+and the binary SHA-256 digest of that file. The original source revisions and
+any uncommitted changes for these historical packages were not recorded; do
+not infer a source commit from the package hash.
+
+| Candidate package under `var/` | Files | SHA-256 |
+| --- | ---: | --- |
+| `stage3-system-comparison/candidate` | 379 | `cc37833a67aeb10a170cdec117eb05d33b8d2d849560b5fa4a169811bf0a5213` |
+| `stage3-system-final/candidate` | 379 | `fa170d38ef0f6ed83a8ab4e0a0297e3d009e4150d0bca30a28f0113c678c0556` |
+| `stage3-system-verified/candidate` | 379 | `52cdd799f0306b7135c06d23f3e95a5f38d7c0efc71f3a9c4b384d6abe7427c4` |
+
+Other historical results below do not have a retained, identified candidate
+snapshot. Their source revision is unknown; rerun them on an identified
+revision before using them to close a gate.
+
+On source commit `0cbfdd4026d7ff993eb59d15ac244bdf3015f47b` with a clean
+tracked working tree, the five `test_contract_fetch_api` tests passed with
+Vulkan enabled using `var/stage3-system-verified/vulkan_discover.py
+test_contract_fetch_api`. That runner uses the preserved rename-based cache
+publication workaround. `build.py --lint-shaders --strict-structure --jobs 1`
+also passed. Discovery of `test_generated_preset_sampler_bindings.py` ran
+zero tests: the required generated-preset sampler graph test is not yet
+implemented, and this is not a passing gate.
+
 ## System and signal route audit
 
 The system candidates for SFC, PSX, MD, Neo Geo, PCE, generic SD, VGA and TTL
@@ -77,8 +105,53 @@ The same snapshot's Vulkan VGA comparisons failed on PC-KD863G (6 cases,
 max 33.330739) and Teradrive (24 cases, max 33.306482). The PC-KD863G
 prefix renders in `var/stage3-system-final/vga-probe` first show the
 magenta diagnostic in `display-rgb-vga-filter`, before presentation.
-Resolve it in the VGA display work and rerun both backends. The comparison
-runs are `run-1ff6hz3w` and `run-zxmpf8mr`, respectively.
+The historical comparison runs are `run-1ff6hz3w` and `run-zxmpf8mr`,
+respectively.
+
+The PC-KD863G instrumented copy showed that the fetch filter was mixing native
+pixel and SD working domains: setup and frame state used the SD sample width,
+while native RGB storage and the VGA clamp use native Timing records. The fix
+uses the native header clock width and pixel rate for VGA input geometry,
+native `FrameHState` storage and packed width, and only uses
+`sample_geometry_from_values()` for the requested output geometry/rate.
+`fp32x_sample_position` remains integer-width validation; it is not widened.
+The production `display_rgb_vga_filter_setup_uses_native_pixel_geometry`
+Vulkan regression passed for the mode 1 and mode 4 native-width cases.
+
+Matched comparisons against the legacy package built from commit
+`18100783ef462b5da2a716e812abd852deba2b71` passed on both drivers. The
+candidate package was built from source commit
+`0cbfdd4026d7ff993eb59d15ac244bdf3015f47b` plus the tracked working-tree
+patch whose SHA-256 is
+`1c20cfd0398072a9ef1d0a74a9d46a802211ce08b70a1e9250eb39f9540cb5cb`.
+Both builds used PresetGen commit `c6e69606f4f3eded603e4626a11d82868b3b6f59`.
+The generated packages are preserved under
+`var/cfetch-vga-181-comparison/compare/`; their file counts and tree hashes
+use the package-hash procedure in [Snapshot identification](#snapshot-identification).
+
+| Package | Files | SHA-256 |
+| --- | ---: | --- |
+| `compare/candidate` | 382 | `e50af6a21973d7eab537c3d3de348e83c4cc642d5a9bd8b3451383c702dfac9f` |
+| `compare/legacy` | 352 | `296a9b58967edcf0f11c01fc14297e368351052840f6454df386fe47612d2a70` |
+
+| Route | D3D12 cases and max CIEDE2000 | Vulkan cases and max CIEDE2000 | Run |
+| --- | --- | --- | --- |
+| PC-KD863G | 6/6, 0.000481 | 6/6, 0.000000 | `run-j5vizf8p` |
+| Teradrive | 24/24, 0.011045 | 24/24, 0.010396 | `run-onq3cd1n` |
+
+All results are below the required threshold of 1.0. The exact commands were:
+
+```powershell
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var\cfetch-vga-181-comparison\compare\config.json --system pce --preset candidate/presets/computer/pckd863g.slangp --compare-preset legacy/presets/computer/pckd863g.slangp --driver d3d12 --driver vulkan
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var\cfetch-vga-181-comparison\compare\config.json --system md --preset candidate/presets/computer/teradrive.slangp --compare-preset legacy/presets/computer/teradrive.slangp --driver d3d12 --driver vulkan
+```
+
+The result sidecars, logs and paired PNGs are preserved in
+`var/librashader-test-runs/run-j5vizf8p` and
+`var/librashader-test-runs/run-onq3cd1n`. These matched comparisons close the
+previous PC-KD863G/Teradrive display-filter failure for this candidate build;
+remaining applicable RGB/VGA family compilation and comparison gates stay
+open.
 
 Standalone RetroArch checks passed 36/36 cases for FrameH, trace/pixel/IQ
 noise, CV/IQ conversion in both directions, the IQ receiver, the Y/C amp

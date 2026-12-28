@@ -1,0 +1,27 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "cfetch-timing.inc"
+#include "cfetch-display-rgb-filter-setup.inc"
+#include "display-rgb-filter.inc"
+
+layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
+layout(set = 0, binding = 1) uniform sampler2D Timing;
+layout(location = 0) out vec4 FragColor;
+
+struct TestConfig {
+    vec4 OutputSize;
+    vec4 TimingSize;
+    float DISPLAY_CUTOFF;
+    float DISPLAY_STOPBAND;
+    float VGA_OUTPUT_FS;
+};
+
+void main()
+{
+    TestConfig config = TestConfig(
+        vec4(3.0, 1.0, 0.0, 0.0),
+        vec4(uintBitsToFloat(input_data.words[41]), uintBitsToFloat(input_data.words[42]), 0.0, 0.0),
+        6.5, 8.0, uintBitsToFloat(input_data.words[17]));
+    vec2 vTexCoord = vec2(gl_FragCoord.x / config.OutputSize.x, 0.5);
+@PRODUCTION_FRAGMENT_BODY@
+}

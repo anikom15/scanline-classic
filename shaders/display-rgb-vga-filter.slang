@@ -133,9 +133,9 @@ void main()
     vec4 working_geometry = cfetch_timing_working_geometry(Timing);
     vec4 yc_signal = cfetch_timing_yc_signal(Timing);
     vec2 vga_output_geometry = sample_geometry_from_values(
-        yc_signal.y, timing.clocks, vec4(sample_geometry.x, working_geometry.z,
+        yc_signal.y, timing.width, vec4(sample_geometry.x, working_geometry.z,
             sample_geometry.y, sample_geometry.z), config.VGA_OUTPUT_FS);
-    vec4 vga_geometry = vec4(sample_geometry.x, vga_output_geometry.x,
+    vec4 vga_geometry = vec4(timing.width, vga_output_geometry.x,
         vga_output_geometry.y, sample_geometry.w);
     display_rgb_frame_from_timing(
         timing, config.RGBFilterInputSize, config.OutputSize, vga_geometry,
