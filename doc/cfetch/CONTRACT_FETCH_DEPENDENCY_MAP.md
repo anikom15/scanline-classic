@@ -71,7 +71,7 @@ producer must compute only values consumed by that graph.
 | `noise-trace`, `noise-txrx-pixel` | H/N/R; Y for trace | Replace `noise_frame` with native width/length/packed width. Derive `dyadic_max_lod` from that length and sample count; retain native phase/carrier for trace. |
 | `noise-txrx-iq` | R, S/W | IQ raster width `S.x * 0.5`; derive IQ length and packed storage width from `W.x` with `rf_frame_from_cv_length`. Keep IQ noise rendering and its lack of carrier gating. |
 | `sys-cv-rf-iq`, `display-cv-rf-iq` | W | `rf_frame_from_cv_length(W.x,...)`, respectively CV->IQ and IQ->CV; preserve modulation/interpolation and domain-specific fits. |
-| `sys-iq-filter`, `display-iq-filter` | W; Y for transmit alignment | Same helper with IQ->IQ. Keep region/tracking/filter design local; transmit Chebyshev alignment uses `0.5 * W.z` and Y.z, not nominal 16 MHz. |
+| `sys-iq-filter`, `display-iq-filter` | W; `SystemRFTransmitSetup` for transmit | Use the same IQ->IQ geometry helper and actual image sizes for fit. The receiver designs its filter in vertex. The RF transmit send designs its filter and aligns Chebyshev weights using `0.5 * W.z` and Y.z. |
 | `display-cv` | H/R, S/W, DisplaySetupYC CV filter/receiver | Retain InputSignal sampling, prefilter/receiver work and source/output DSP fits. |
 | `display-yc-demod` | H/R, S/W, DisplaySetupYC receiver/decoder | Retain raster remap, decoder, PAL decisions, source/output fit and bypass. |
 | `display-yc-sharpen-amp` | W, DisplaySetupYC receiver/sharpen filters/parameters | Retain color lock, sharpening and amplification, with actual source fit. |
@@ -152,6 +152,12 @@ component filter procedure from `sys-component-filter.inc`; the full-resolution
 system YC filters. Its producer computes the selected working-rate designs;
 the full-resolution luma and chroma passes fetch them and retain only their
 sample-domain convolution work.
+
+`SystemRFTransmitSetup` is a separate 4 x 1 send for routes containing
+`sys-iq-filter`. It runs after Timing and before FrameH. The producer keeps
+the existing RF channel and tracking controls and transports the filter design
+and timing-dependent alignment. The transmit image pass reads the adjacent
+CV-to-IQ output through `Source` and uses its real size for the packed IQ fit.
 
 Actual allocation checks remain in consumers: packed lengths never come from
 send dimensions. The first image consumer after a setup must restore both its

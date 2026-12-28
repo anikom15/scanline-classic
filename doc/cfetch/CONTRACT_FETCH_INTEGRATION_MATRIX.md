@@ -100,7 +100,7 @@ Other active modern profile readers:
 | `sys/rgb-vga.json` | `noise-trace`, `sys-bandlimit-vga` |
 | `sys/rgb.json`, `sys/rgb-ybr-cv-iq.json`, `sys/rgb-ybr-cv.json`, `sys/rgb-ybr-yc.json` | `noise-trace`, `sys-bandlimit`, `sys-ybr`, `sys-ybr-yc`; SystemComponentSetup for sys-ybr; sys-yc-amp also in YBR-YC |
 | `sys/rgb-yc-cv-iq.json`, `sys/rgb-yc-cv.json`, `sys/rgb-yc.json` | `noise-trace`, `sys-bandlimit`, `sys-yc`, SystemYCFilterSetup, luma/chroma filters; sys-yc-amp also in YC |
-| `sys/pce-cv-iq.json`, `sys/rgb-ybr-cv-iq.json`, `sys/rgb-yc-cv-iq.json` | `sys-cv-rf-iq`, `sys-iq-filter`, `noise-txrx-iq`, `display-iq-filter`, `display-cv-rf-iq` |
+| `sys/pce-cv-iq-send.json`, `sys/rgb-ybr-cv-iq.json`, `sys/rgb-yc-cv-iq.json` | `sys-cv-rf-iq`, `sys-iq-filter` with `SystemRFTransmitSetup`, `noise-txrx-iq`, `display-iq-filter`, `display-cv-rf-iq` |
 | `disp/crt-rgb-sd.json` | `display-clamp-rgb`, `display-rgb-filter` |
 | `disp/crt-rgb-vga.json` | `display-clamp-rgb-vga`, `display-rgb-vga-filter`, `beam-vga` |
 
@@ -124,9 +124,11 @@ The PCE RF candidate is `sys/pce-cv-iq-send.json` +
 inputs. It uses `send/sys/rgb-bandlimit.json` instead of the combined DSP-noise
 setup because this graph uses IQ noise; the terminal converted CV pass is
 aliased `InputSignal` for the display consumer. The retained `pce-rf.json`
-reference inputs also select `send/sys/timing.json` before their legacy system
-pipeline because the existing IQ consumers fetch Timing. Other routes add only
-required producers.
+reference inputs also select `send/sys/timing.json` and
+`send/sys/rf-transmit.json` before their legacy system pipeline because the
+existing IQ consumers fetch those contracts. All RF candidates select the
+transmit send, and the non-RF routes omit it. The historical pre-fetch revision
+provides an independent RF comparison reference.
 
 See [Stage 3 evidence](CONTRACT_FETCH_MIGRATION_EVIDENCE.md) for RF and PCE
 troubleshooting, exact commands, results and limitations.

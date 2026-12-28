@@ -125,9 +125,9 @@ void sync_read_timing()
     if (config.TimingSize.x < CFETCH_TIMING_1015_WIDTH
         || config.TimingSize.y != CFETCH_TIMING_HEIGHT)
         return;
-    vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 header = cfetch_timing_header(Timing);
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
-        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+        ? cfetch_timing_exception_layout(Timing) : vec4(0.0);
     if (!cfetch_timing_valid(config.TimingSize.xy, header.x, exception_layout))
         return;
     vec4 geometry = cfetch_timing_frame_geometry(Timing);

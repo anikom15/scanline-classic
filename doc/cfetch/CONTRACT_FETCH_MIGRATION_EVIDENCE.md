@@ -1,8 +1,115 @@
 # Contract Fetch Stage 3 Evidence
 
-These are bounded results for the tested revisions, not family exit or current
-full-suite evidence. The [plan](CONTRACT_FETCH_MIGRATION_PLAN.md) owns progress
-and gates; the [baseline](CONTRACT_FETCH_BASELINE.md) records earlier evidence.
+Each entry records the scope and revision of its results. The
+[plan](CONTRACT_FETCH_MIGRATION_PLAN.md) owns progress and gates. The
+[baseline](CONTRACT_FETCH_BASELINE.md) records earlier evidence.
+
+## System and signal route audit
+
+The system candidates for SFC, PSX, MD, Neo Geo, PCE, generic SD, VGA and TTL
+select `frameh-fetch` and their Timing-backed image passes. The separate PCE
+legacy inputs remain available for comparisons. The route audit matched native
+storage to sync, DAC noise, trace noise and VGA bandlimit, DSP storage to SD
+bandlimit and Y/C modulation and filters, and half-rate IQ raster geometry
+plus packed IQ storage to the RF chain. The CV prefilter follows the converted
+signal; system bandlimit reads the immediately preceding trace or Sum image.
+Famicom remains source-only.
+
+The RF routes select the new 4 x 1 RGBA32F `SystemRFTransmitSetup` before
+`FrameH`. The send precomputes the transmitter design and, when selected,
+Chebyshev alignment at half the Timing working rate. The IQ transmit pass
+retains its actual source/output allocation checks. Y/C modulator imbalance
+and leakage calculations are vertex work. Native and IQ noise compute the same
+dyadic LOD with an integer bit operation instead of a fragment loop.
+
+The stable Vulkan full-preset failure was isolated to `frameh-fetch` by
+compiling consecutive prefixes of the MD RF graph. The pass now declares its
+blanking-color parameters through the shared timing menu and uses an invalid
+fit flag for rejected Timing data. Stable Vulkan then compiled the standalone
+FrameH harness and five full presets (MD RF, Neo Geo RF, PCE RF send, PSX
+S-Video and SFC RF). Logs are in `run-pfj5oph2`, `run-qe7t1uhi` and
+`run-xs0w2aru` under `var/retroarch-test-logs`. The retry used the existing
+stable system directory in the local test driver configs, which also supplies
+the GeoLith BIOS missing from the nightly system directory.
+
+The independent legacy package was generated from `9a0eeb2` with the same
+pinned PresetGen. The comparison manifest under
+`var/stage3-system-verified/comparison-manifest.json` assigns 39
+candidate/reference pairs to 1,610 static-fixture cases across D3D12 and
+Vulkan. Canonical presets use the `generic` fixture directory. Famicom is
+outside the paired matrix. The following completed comparisons used the
+system migration snapshot under `var/stage3-system-final`, before the final
+FrameH and unused-uniform cleanup. PNGs and measurement sidecars are under
+`var/librashader-test-runs`.
+
+| Route | D3D12 cases and max | Vulkan cases and max | Run |
+| --- | --- | --- | --- |
+| Professional PCE RF | 6/6, 0.007005 | 6/6, 0.000000 | `run-xp82x8aa` |
+| Professional Neo Geo RF | 3/3, 0.003778 | 3/3, 0.000000 | `run-my2ru8jb` |
+| Professional MD RF | Pending for this snapshot | 24/24, 0.000000 | `run-e09dheb1` |
+| Professional PSX S-Video | Pending | 30/30, 0.000000 | `run-228ejqty` |
+| Professional SFC RF | Pending | 32/32, 0.000000 | `run-psaitfaa` |
+| Professional generic RF | Pending | 20/20, 0.000000 | `run-7j2xd258` |
+
+The earlier MD RF snapshot at `var/stage3-system-comparison/candidate` also
+passed 24/24 D3D12 cases (max 0.004544) and 24/24 Vulkan cases (max
+0.000000) in `run-exdmrk6c`.
+
+The final system snapshot at `var/stage3-system-verified/candidate` passed these
+matched comparisons against the same pre-fetch reference:
+
+| Route | D3D12 cases and max | Vulkan cases and max | Run |
+| --- | --- | --- | --- |
+| Consumer PCE RF | 6/6, 0.007751 | 6/6, 0.000000 | `run-l6a_xq_b` |
+| Professional PCE RF | 6/6, 0.007005 | 6/6, 0.000000 | `run-fkuj1z_p` |
+| Professional Neo Geo RF | 3/3, 0.003778 | 3/3, 0.000000 | `run-vya3aar_` |
+
+The comparison harness rendered frame 1 at 1920 x 1080, with automatic timing
+selection and the fixture-specific FPS and region remap. The manifest records
+the command for each pair. For example:
+
+```powershell
+$env:PATH = 'C:\msys64\clang64\bin;C:\msys64\mingw64\bin;' + $env:PATH
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var/stage3-system-final/config.json --system neogeo --preset candidate/presets/professional/neogeo-rf.slangp --compare-preset legacy/presets/professional/neogeo-rf.slangp --driver d3d12 --driver vulkan
+```
+
+The same snapshot's Vulkan VGA comparisons failed on PC-KD863G (6 cases,
+max 33.330739) and Teradrive (24 cases, max 33.306482). The PC-KD863G
+prefix renders in `var/stage3-system-final/vga-probe` first show the
+magenta diagnostic in `display-rgb-vga-filter`, before presentation.
+Resolve it in the VGA display work and rerun both backends. The comparison
+runs are `run-1ff6hz3w` and `run-zxmpf8mr`, respectively.
+
+Standalone RetroArch checks passed 36/36 cases for FrameH, trace/pixel/IQ
+noise, CV/IQ conversion in both directions, the IQ receiver, the Y/C amp
+and Famicom RGB. Each stable/nightly and D3D12/Vulkan combination passed
+9/9. Aggregate logs are `var/stage3-system-verified-standalone-*.log`.
+The RF setup, IQ transmit and both modulators also passed the four
+combinations in the earlier standalone run.
+
+The final system snapshot passed all 20 selected full-preset RetroArch
+compilations. Each of the five presets passed D3D12 and Vulkan on stable
+`69a4f0e` and nightly `54b6dcd`. Logs are in `run-sm7dyf6k` under
+`var/retroarch-test-logs`. The strict package build and 11 shader-preset
+tests passed. Eleven focused Vulkan tests also passed on the final shader
+sources, covering the fetch API tests and the FrameH, malformed-transport, IQ
+geometry, bandlimit, component and Y/C filter cases. The Vulkan retry used a
+fresh workspace cache with rename-based publication because the existing
+hard-link cache returned permission errors in this environment. Commands and
+results are in `var/stage3-system-verified/vulkan_discover.py` and
+`var/stage3-system-verified-consumer-vulkan.log`. Full discovery was still
+running at this checkpoint (`var/stage3-system-unittest-final.log`).
+
+```powershell
+.\.venv\Scripts\python.exe build.py --lint-shaders --strict-structure --jobs 1
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_shader_compilation_presets.py -v
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend retroarch --config var/stage3-system-stable-vulkan/retroarch-bios-config.json --preset professional/md-rf.slangp --preset professional/sfc_snes-rf.slangp --preset professional/neogeo-rf.slangp --preset professional/pce-rf-send.slangp --preset professional/psx-svideo.slangp
+```
+
+For the final Famicom RGB source, librashader passed 32/32 on D3D12 in
+`run-qmsdzoij` and 32/32 on Vulkan in `run-k4n3h3ez`. The initial Vulkan run
+`run-g5oqxa9q` recorded one CLI access violation in its first NTSC case;
+the complete Vulkan retry returned zero failures.
 
 ## Pre-FrameH send migration and RGB SD
 

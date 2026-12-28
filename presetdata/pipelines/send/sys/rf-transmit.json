@@ -1,0 +1,11 @@
+{
+    "shaders": {
+        "rf-transmit-setup": "send-system-rf-transmit-setup"
+    },
+    "options": {
+        "rf-transmit-setup": {
+            "scale_type": ["absolute", "absolute"],
+            "scale": [4.0, 1.0]
+        }
+    }
+}

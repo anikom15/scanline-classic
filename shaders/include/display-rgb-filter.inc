@@ -32,6 +32,7 @@
 #include "frameh-state.inc"
 #include "sample-geometry.inc"
 #include "display-raster-timing.inc"
+#include "cfetch-timing.inc"
 
 #ifndef DISPLAY_RGB_FILTER_INC
 #define DISPLAY_RGB_FILTER_INC

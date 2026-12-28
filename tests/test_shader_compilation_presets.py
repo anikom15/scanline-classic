@@ -111,6 +111,7 @@ class ShaderCompilationPresetTests(unittest.TestCase):
     def test_send_pipelines_are_granular(self):
         """Each send pipeline contains only the setup payloads used by its route."""
         expected = {
+            "sys/rf-transmit.json": {"rf-transmit-setup": "send-system-rf-transmit-setup"},
             "sys/timing.json": {"timing": "send-timing"},
             "sys/rgb.json": {"system-setup": "send-system-setup"},
             "sys/rgb-bandlimit.json": {"system-setup": "send-system-bandlimit-setup"},
@@ -216,11 +217,13 @@ class ShaderCompilationPresetTests(unittest.TestCase):
             if system["shaders"]["frame"] != "frameh-fetch":
                 actual_sends = [name for name in pipelines if name.startswith("send/")]
                 expected_sends = (
-                    ["send/sys/timing.json"] if sys_ref == "sys/pce-cv-iq.json" else []
+                    ["send/sys/timing.json", "send/sys/rf-transmit.json"]
+                    if sys_ref == "sys/pce-cv-iq.json" else []
                 )
                 self.assertEqual(actual_sends, expected_sends, path.as_posix())
                 if expected_sends:
-                    self.assertLess(pipelines.index(expected_sends[0]), pipelines.index(sys_ref))
+                    self.assertLess(max(pipelines.index(name) for name in actual_sends),
+                                    pipelines.index(sys_ref))
                 continue
 
             sys_name = Path(sys_ref).stem
@@ -229,6 +232,8 @@ class ShaderCompilationPresetTests(unittest.TestCase):
             expected_sends = ["send/sys/timing.json"]
             if sys_name in system_sends:
                 expected_sends.append(system_sends[sys_name])
+            if "sys-iq-filter" in system["shaders"].values():
+                expected_sends.append("send/sys/rf-transmit.json")
             if disp_name in display_sends:
                 expected_sends.append(display_sends[disp_name])
             actual_sends = [name for name in pipelines if name.startswith("send/")]

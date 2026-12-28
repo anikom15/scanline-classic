@@ -94,15 +94,19 @@ layout(std140, set = 0, binding = 0) uniform UBO
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
+layout(location = 1) flat out vec3 vModulation;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
+    vModulation = vec3(pow(10.0, YC_CARRIER_LEAKAGE / 20.0),
+        pow(10.0, YC_IQ_GAIN_IMBALANCE / 20.0), YC_IQ_PHASE_IMBALANCE * PI / 180.0);
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
+layout(location = 1) flat in vec3 vModulation;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 layout(set = 0, binding = 2) uniform sampler2D Timing;
@@ -115,9 +119,9 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 header = cfetch_timing_header(Timing);
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
-        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+        ? cfetch_timing_exception_layout(Timing) : vec4(0.0);
     if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
@@ -156,9 +160,6 @@ void main()
         raster_exceptions.x = 0;
     }
     float pal_mode = DEBUG_PAL_VALUE > 0.5 ? 1.0 : signal.w;
-    float c_leakage = pow(10.0, YC_CARRIER_LEAKAGE / 20.0);
-    float g_iq = pow(10.0, YC_IQ_GAIN_IMBALANCE / 20.0);
-    float p_iq = YC_IQ_PHASE_IMBALANCE * PI / 180.0;
 
 #ifdef OPTION_DEBUG
     if (DEBUG_SYS_COMPONENT_YC_BYPASS > 0.5) {
@@ -191,7 +192,7 @@ void main()
     }
     vec2 yc = modulate_sys_component_yc(
         component, sample_index, raster.y, frame.fsc, frame.fs, frame.phase,
-        c_leakage, g_iq, p_iq, config.CV_DIFFERENTIAL_GAIN / 100.0,
+        vModulation.x, vModulation.y, vModulation.z, config.CV_DIFFERENTIAL_GAIN / 100.0,
         config.CV_DIFFERENTIAL_PHASE, pal_mode, ENCODER_SETUP, SVIDEO, CARRIER_SHAPE);
     vec2 cv = vec2(yc.r + yc.g, 0.0);
     FragColor = vec4(mix(cv, yc, SVIDEO), 0.0, 0.0);

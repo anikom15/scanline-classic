@@ -65,9 +65,11 @@ its exit evidence is recorded.
 
 - [x] Standardize the PCE composite prototype and establish granular
   pre-`FrameH` send pipelines.
-- [ ] Finish system/signal consumers: sync, pixel/DSP/IQ noise, bandlimit,
-  modulation/demodulation, clamp and filters. Audit the existing SFC, PSX,
-  MD and Neo Geo graph migrations and their precomputations.
+- [ ] Close system/signal verification. The candidate system graphs select
+  Timing-backed sync, noise, bandlimit, modulation/demodulation and filter
+  consumers. The SFC, PSX, MD and Neo Geo route and precomputation audit is
+  recorded in the evidence. Finish the applicable runtime and legacy
+  comparison matrices.
 - [ ] Finish CV/YC and RGB SD display routes and presentation consumers;
   provide migrated candidates for routes still selecting legacy nodes.
   Complete the VGA and other distinct paths, including feedback and fitting.
@@ -89,10 +91,10 @@ its exit evidence is recorded.
 | Family | Current state | Next action |
 | --- | --- | --- |
 | PCE composite | Consumer/professional send routes render and compare on both backends | Complete remaining applicable established and compilation tests |
-| SFC/PSX/MD/Neo Geo system/signal | Timing and system setup routes are implemented | Audit placement and finish family tests, compilation and comparisons |
+| SFC/PSX/MD/Neo Geo system/signal | Timing and setup routes are implemented. The placement and binding audit includes the RF transmit send. | Finish applicable family tests, runtime compilation and matched comparisons |
 | CV/YC SD display | PCE CV and RF send candidates render and compare | Migrate other applicable display routes and test them |
-| RGB SD/VGA | Compact clamp/filter sends implemented; MD RGB, Teradrive and PC-KD863G render on both backends | Complete full runtime compilation and matched legacy comparisons; preserve `RGBFilterInput` |
-| Famicom RGB/YC/TTL | `famicom-rgb` active-left fixed; standalone librashader coverage passed | Complete applicable runtime compilation, without end-to-end comparison |
+| RGB SD/VGA | Compact clamp/filter sends implemented. Vulkan comparisons exposed a magenta display-filter diagnostic in Teradrive and PC-KD863G. | Resolve the VGA display-filter failure and complete full compilation and comparisons. Preserve `RGBFilterInput`. |
+| Famicom RGB/YC/TTL | `famicom-rgb` active-left fixed. The standalone shader passed both RetroArch drivers and releases and both librashader backends. | Record coverage with the final Stage 3 revision |
 | IQ/RF | IQ consumers and PCE RF candidates implemented; PCE comparisons passed | Complete applicable established tests and full compilation coverage |
 | Presentation/post | Fetch-based FrameV, phosphor and beam exist; PCE uses them | Migrate remaining display candidates; validate scan, feedback and comparisons |
 | Timing-independent nodes | No fetch required | Preserve bindings and allocations in migrated graphs |

@@ -15,7 +15,6 @@ struct TestConfig {
     vec4 OutputSize;
 };
 TestConfig config;
-FrameHState vFrameH;
 
 @READ_STATE@
 
@@ -23,7 +22,6 @@ void main()
 {
     config.TimingSize = vec4(vec2(textureSize(Timing, 0)), 0.0, 0.0);
     config.OutputSize = vec4(2048.0, 2048.0, 0.0, 0.0);
-    vFrameH = frameh_legacy_state(-1, vec2(256.0, 240.0), 0u, 0.0);
     FrameHState state = frameh_read_state();
     if (state.texture_fits < 0.5) {
         result = vec4(0.0);

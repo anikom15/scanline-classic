@@ -31,6 +31,7 @@ the deferred performance evaluation are complete.
 | `SystemSetup` (VGA bandlimit only) | `send-system-bandlimit-vga-setup.slang` | `shaders/include/cfetch-system-setup.inc` | `cfetch_system_setup_vga_bandlimit_valid()` | RGBA32F | 3 x 1 |
 | `SystemComponentSetup` | `send-system-component-setup.slang` | `shaders/include/cfetch-system-component-setup.inc` | `cfetch_system_component_setup_valid()` | RGBA32F | 3 x 1 |
 | `SystemYCFilterSetup` | `send-system-yc-filter-setup.slang` | `shaders/include/cfetch-system-yc-filter-setup.inc` | `cfetch_system_yc_filter_setup_valid()` | RGBA32F | 4 x 1 |
+| `SystemRFTransmitSetup` | `send-system-rf-transmit-setup.slang` | `shaders/include/cfetch-system-rf-transmit-setup.inc` | `cfetch_system_rf_transmit_header()` version check | RGBA32F | 4 x 1 |
 | `DisplaySetupYC` | `send-display-setup-yc.slang` | `shaders/include/cfetch-display-setup-yc.inc` | `cfetch_display_setup_yc_valid()` | RGBA32F | 8 x 1 |
 | `DisplayBeamSetup` | `send-display-beam-setup.slang` | `shaders/include/cfetch-display-beam-setup.inc` | `cfetch_display_beam_setup_valid()` | RGBA32F | 3 x 1 |
 | `DisplayClampSetup` (DSP/native RGB variants) | `send-display-clamp-setup.slang`, `send-display-rgb-clamp-setup.slang` | `shaders/include/cfetch-display-clamp-setup.inc` | `cfetch_display_clamp_setup_valid()` | RGBA32F | 7 x 1 |
@@ -186,6 +187,15 @@ parameter, gain, carrier frequencies, taps, delay and optional trap design.
 Trap fields are zero when disabled, and chroma design fields are zero when the
 selected timing has no carrier. Both consumers fetch the selected-rate designs
 instead of recomputing them per output texel.
+
+`SystemRFTransmitSetup` requires valid `Timing` and exact dimensions
+`4 x 1`. Record 0 carries version `1.0` and the whole-sample Chebyshev
+advance. Record 1 carries the transmitter filter design. Records 2 and 3
+carry the two groups of Chebyshev interpolation weights. The producer uses
+the selected carrier and half the selected working sample rate for alignment.
+Invalid producer inputs give a zero version. The header accessor also returns
+zero for incompatible dimensions. `sys-iq-filter` checks the version, reads
+the needed records, and computes IQ storage fit from its actual image sizes.
 
 `DisplaySetupYC` requires valid `Timing` and exact dimensions `8 x 1`, version
 `4.0`, with:

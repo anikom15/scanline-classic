@@ -133,6 +133,25 @@ class VulkanContractFetchApiTests(unittest.TestCase):
         self.assertEqual(results[2][50], 0)
         self.assertEqual(results[2][51], 2)
 
+    def test_system_rf_transmit_setup_public_api(self):
+        """Read exact transmitter records and reject incompatible dimensions."""
+        include = [ROOT / "shaders" / "include"]
+        vertex = vulkan_compute.compile_shader(Path("integration") / "timing-texture.vert", include)
+        writer = vulkan_compute.compile_shader(
+            Path("integration") / "presentation-send-producer.frag", [])
+        reader = vulkan_compute.compile_shader(
+            Path("unit") / "cfetch-system-rf-transmit-reader.frag", include)
+        payload = (
+            1.0, 9.0, 0.0, 0.0,
+            54.0, 0.25, 0.875, 2.0,
+            -0.03125, 0.0625, -0.125, 0.75,
+            0.5, -0.25, 0.125, -0.03125,
+        )
+        data = struct.pack("<16f", *payload) + bytes((44 - 16) * 4)
+        raw, _ = vulkan_compute.execute_fragments(
+            vertex, writer, reader, data, buffer_words=44, source_size=(4, 1))
+        self.assertEqual(struct.unpack_from("<16f", raw), payload)
+
     def test_display_rgb_filter_setup_public_api(self):
         """Check SD/VGA validation and both setup accessors against exact texels."""
         include = [ROOT / "shaders" / "include"]

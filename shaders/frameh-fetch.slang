@@ -36,7 +36,10 @@
 
 #pragma include_optional "../config/options.cfg"
 
+#include "menus/parameters/maa-sys-timing.inc"
+
 #include "include/common.inc"
+#define FRAMEH_STATE_DATA_ONLY
 #include "include/frameh-state.inc"
 #include "include/raster-mapping.inc"
 #include "include/cfetch-timing.inc"
@@ -58,8 +61,6 @@ layout(push_constant) uniform Push
     vec4 OriginalSize;
     vec4 TimingSize;
     vec4 OutputSize;
-    uint FrameCount;
-    float FIELD_ODD;
     float BLANKING_COLOR_R;
     float BLANKING_COLOR_G;
     float BLANKING_COLOR_B;
@@ -78,8 +79,6 @@ layout(push_constant) uniform Push
 #define DEBUG_FRAME_PADDING config.DEBUG_FRAME_PADDING
 #endif  // OPTION_DEBUG
 
-#define FIELD_ODD config.FIELD_ODD
-
 #define BLANKING_COLOR vec3(config.BLANKING_COLOR_R, config.BLANKING_COLOR_G, config.BLANKING_COLOR_B)
 
 layout(std140, set = 0, binding = 0) uniform UBO
@@ -91,18 +90,15 @@ layout(std140, set = 0, binding = 0) uniform UBO
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) flat out FrameHState vFrameH;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    vFrameH = frameh_legacy_state(-1, config.OriginalSize.xy, config.FrameCount, FIELD_ODD);
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) flat in FrameHState vFrameH;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 2) uniform sampler2D Timing;
 layout(set = 0, binding = 3) uniform sampler2D Original;
@@ -125,14 +121,15 @@ FrameHState frameh;
 // The Timing alias supplies the precomputed sideband state.
 FrameHState frameh_read_state()
 {
-    FrameHState state = vFrameH;
+    // Callers read only the fit flag when the transport is invalid.
+    FrameHState state;
     if (config.TimingSize.x < CFETCH_TIMING_1015_WIDTH
         || config.TimingSize.y != CFETCH_TIMING_HEIGHT) {
         state.texture_fits = 0.0;
         return state;
     }
-    vec4 timing_header = texelFetch(Timing, ivec2(0, 0), 0);
-    vec4 timing_layout = texelFetch(Timing, ivec2(5, 0), 0);
+    vec4 timing_header = cfetch_timing_header(Timing);
+    vec4 timing_layout = cfetch_timing_exception_layout(Timing);
     if (!cfetch_timing_valid(config.TimingSize.xy, timing_header.x, timing_layout)) {
         state.texture_fits = 0.0;
         return state;

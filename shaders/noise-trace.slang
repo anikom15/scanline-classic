@@ -62,11 +62,7 @@ layout(push_constant) uniform Push
     vec4 TimingSize;
     float TRACE_NOISE_FEEDBACK_DB;
     float TRACE_NOISE_XTALK_DB;
-    uint FrameCount;
-    uint CurrentSubFrame;
-    uint TotalSubFrames;
     float TRACE_LAYOUT;
-    float PHASE_ZERO;
 #ifdef OPTION_DEBUG
     float TRACE_NOISE_BYPASS;
     float TRACE_NOISE_VIEW_MAG_DELTAV;
@@ -81,47 +77,19 @@ layout(std140, set = 0, binding = 0) uniform UBO
     mat4 MVP;
 } global;
 
-struct NoiseTxRxState
-{
-    float frame_width;
-    float data_length;
-    float storage_width;
-    float texture_fits;
-    float max_lod;
-    float fs;
-    float fsc;
-    float initial_subcarrier_phase_frac;
-};
-
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) flat out NoiseTxRxState vNoiseState;
-layout(location = 11) flat out vec4 vRasterPattern;
-layout(location = 12) flat out ivec2 vRasterExceptions;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    vNoiseState.frame_width = 0.0;
-    vNoiseState.data_length = 1.0;
-    vNoiseState.storage_width = 1.0;
-    vNoiseState.texture_fits = 1.0;
-    vNoiseState.max_lod = 0.0;
-    vNoiseState.fs = 0.0;
-    vNoiseState.fsc = 0.0;
-    vNoiseState.initial_subcarrier_phase_frac = 0.0;
-    vRasterPattern = vec4(0.0);
-    vRasterExceptions = ivec2(0);
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) flat in NoiseTxRxState vNoiseState;
-layout(location = 11) flat in vec4 vRasterPattern;
-layout(location = 12) flat in ivec2 vRasterExceptions;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 layout(set = 0, binding = 2) uniform sampler2D Timing;
@@ -134,9 +102,9 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 header = cfetch_timing_header(Timing);
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
-        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+        ? cfetch_timing_exception_layout(Timing) : vec4(0.0);
     if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;

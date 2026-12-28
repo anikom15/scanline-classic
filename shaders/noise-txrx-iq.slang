@@ -79,41 +79,19 @@ layout(std140, set = 0, binding = 0) uniform UBO
     mat4 MVP;
 } global;
 
-struct NoiseTxRxState
-{
-    float frame_width;
-    float data_length;
-    float storage_width;
-    float texture_fits;
-    float max_lod;
-};
-
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) flat out NoiseTxRxState vNoiseState;
-layout(location = 11) flat out vec4 vRasterPattern;
-layout(location = 12) flat out ivec2 vRasterExceptions;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    vNoiseState.frame_width = 0.0;
-    vNoiseState.data_length = 1.0;
-    vNoiseState.storage_width = 1.0;
-    vNoiseState.texture_fits = 1.0;
-    vNoiseState.max_lod = 0.0;
-    vRasterPattern = vec4(0.0);
-    vRasterExceptions = ivec2(0);
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) flat in NoiseTxRxState vNoiseState;
-layout(location = 11) flat in vec4 vRasterPattern;
-layout(location = 12) flat in ivec2 vRasterExceptions;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 layout(set = 0, binding = 2) uniform sampler2D Timing;
@@ -126,9 +104,9 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 header = cfetch_timing_header(Timing);
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
-        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+        ? cfetch_timing_exception_layout(Timing) : vec4(0.0);
     if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
@@ -151,8 +129,8 @@ void main()
     NoiseRenderParameters p;
     p.frame = NoiseFrame(iq_frame_width, rf.iq_length, rf.iq_width, rf.texture_fits,
         float(dyadic_max_lod(int(rf.iq_length), OPTION_XTALK_SAMPLE_COUNT)));
-    p.trace_state = NoiseTraceSampling(config.SourceSize.xy, vNoiseState.storage_width,
-        vNoiseState.data_length, 0.0, 0.0, 0.0, 0.0);
+    p.trace_state = NoiseTraceSampling(config.SourceSize.xy, p.frame.storage_width,
+        p.frame.data_length, 0.0, 0.0, 0.0, 0.0);
     p.output_size = config.OutputSize.xy;
     p.raster_pattern = raster_pattern;
     p.raster_exceptions = raster_exceptions;

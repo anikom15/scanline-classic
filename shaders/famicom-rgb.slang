@@ -33,19 +33,8 @@ layout(push_constant) uniform Push
     vec4 SourceSize;
     vec4 OutputSize;
     vec4 TimingSize;
-    float OriginalFPS;
-    uint FrameCount;
-    float FIELD_ODD;
-    float TIMING_MODE;
-    float TIMING_PROFILE;
-    float REGION_SELECT_525;
-    float REGION_SELECT_625;
-} config;
-
-layout(std140, set = 0, binding = 0) uniform UBO
-{
     mat4 MVP;
-} global;
+} config;
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
@@ -54,7 +43,7 @@ layout(location = 0) out vec2 vTexCoord;
 
 void main()
 {
-    gl_Position = global.MVP * Position;
+    gl_Position = config.MVP * Position;
     vTexCoord = TexCoord;
 }
 
@@ -104,9 +93,9 @@ layout(set = 0, binding = 2) uniform sampler2D Timing;
 
 void main()
 {
-    vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 header = cfetch_timing_header(Timing);
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
-        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+        ? cfetch_timing_exception_layout(Timing) : vec4(0.0);
     if (!cfetch_timing_valid(config.TimingSize.xy, header.x, exception_layout)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;

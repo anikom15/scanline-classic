@@ -3456,7 +3456,8 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                 selected.setdefault((case[0], case[8], case[3][1]), case)
         self.assertEqual({case[8] for case in selected.values()}, {22, 23})
         self.assertEqual({case[0] for case in selected.values()},
-                         {"consumer/pce-cv-send.json", "professional/pce-cv-send.json"})
+                         {"consumer/pce-cv-send.json", "professional/pce-cv-send.json",
+                          "consumer/pce-rf-send.json", "professional/pce-rf-send.json"})
         data = json.loads((raster.ROOT / "presetdata" / "timing-profiles.json").read_text(
             encoding="utf-8"))
         modes = [mode for profile in data["profiles"] for mode in profile["modes"]]

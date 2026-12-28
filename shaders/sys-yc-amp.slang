@@ -47,13 +47,7 @@
 
 layout(push_constant) uniform Push
 {
-    vec4 OriginalSize;
     vec4 TimingSize;
-    float OriginalFPS;
-    float TIMING_PROFILE;
-    float TIMING_MODE;
-    float REGION_SELECT_525;
-    float REGION_SELECT_625;
     float SYS_BIAS_Y;
     float SYS_BIAS_C;
     float SYS_GAIN_Y;
@@ -63,6 +57,7 @@ layout(push_constant) uniform Push
     float SYS_YC_AMP_BYPASS;
 #endif  // OPTION_DEBUG
 
+    mat4 MVP;
 } config;
 
 #ifdef OPTION_DEBUG
@@ -75,11 +70,6 @@ layout(push_constant) uniform Push
 #define SYS_GAIN_Y config.SYS_GAIN_Y
 #define SYS_GAIN_C config.SYS_GAIN_C
 
-layout(std140, set = 0, binding = 0) uniform UBO
-{
-    mat4 MVP;
-} global;
-
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
@@ -90,7 +80,7 @@ layout(location = 3) flat out float CarrierPresent;
 
 void main()
 {
-    gl_Position = global.MVP * Position;
+    gl_Position = config.MVP * Position;
     vTexCoord = TexCoord;
 
     gain = vec2(
@@ -122,9 +112,9 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 header = cfetch_timing_header(Timing);
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
-        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+        ? cfetch_timing_exception_layout(Timing) : vec4(0.0);
     if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;

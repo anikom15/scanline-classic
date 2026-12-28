@@ -96,13 +96,9 @@ vec4 fetch_input_sample(sampler2D source, vec2 source_size, float sample_index, 
 // Stop at the first span covering the field, 20 levels, or the quality limit.
 int dyadic_max_lod(int data_length, int sample_count)
 {
-    int remaining = max(data_length, 1);
-    int lod = 0;
-    while (remaining > 1 && lod < 20) {
-        remaining = remaining / 2 + remaining % 2;
-        lod += 1;
-    }
-    return min(lod, sample_count - 1);
+    // findMSB(0) is -1, which yields LOD zero for fields of length one.
+    int lod = findMSB(max(data_length, 1) - 1) + 1;
+    return min(lod, min(20, sample_count - 1));
 }
 
 // Reconstructs the absolute wrapped carrier phase at a given sample index

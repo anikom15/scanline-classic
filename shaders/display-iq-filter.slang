@@ -38,30 +38,19 @@
 
 layout(push_constant) uniform Push
 {
-    vec4 OriginalSize;
     vec4 SourceSize;
     vec4 OutputSize;
     vec4 TimingSize;
     float OriginalFPS;
-    uint FrameCount;
-    float FIELD_ODD;
-    float TIMING_PROFILE;
-    float TIMING_MODE;
-    float REGION_SELECT_525;
     float REGION_SELECT_625;
-    float IQ_TX_FILTER_MODE;
     float IQ_RF_TRACKING;
 
 #ifdef OPTION_DEBUG
     float DEBUG_BYPASS_DISPLAY_IQ_FILTER;
 #endif
 
-} config;
-
-layout(std140, set = 0, binding = 0) uniform UBO
-{
     mat4 MVP;
-} global;
+} config;
 
 #include "include/rf-region.inc"
 #include "include/rf-filter-receive.inc"
@@ -75,7 +64,7 @@ layout(location = 2) flat out float FilterDesignValid;
 
 void main()
 {
-    gl_Position = global.MVP * Position;
+    gl_Position = config.MVP * Position;
     vTexCoord = TexCoord;
     FilterDesignValid = 1.0;
     int set = rf_region_filter_set(config.OriginalFPS, config.REGION_SELECT_625);
@@ -106,9 +95,9 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 header = cfetch_timing_header(Timing);
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
-        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+        ? cfetch_timing_exception_layout(Timing) : vec4(0.0);
     if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;

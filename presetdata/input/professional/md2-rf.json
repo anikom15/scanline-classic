@@ -6,6 +6,7 @@
   "pipelines" : [
     "send/sys/timing.json",
     "send/sys/rgb-yc.json",
+    "send/sys/rf-transmit.json",
     "sys/rgb-yc-cv-iq.json",
     "disp/crt-cv-sd.json",
     "misc/post.json"

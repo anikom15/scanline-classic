@@ -35,54 +35,27 @@
 
 layout(push_constant) uniform Push
 {
-    vec4 OriginalSize;
     vec4 SourceSize;
     vec4 OutputSize;
     vec4 TimingSize;
-    float OriginalFPS;
-    uint FrameCount;
-    float FIELD_ODD;
-    float TIMING_PROFILE;
-    float TIMING_MODE;
-    float REGION_SELECT_525;
-    float REGION_SELECT_625;
-} config;
-
-layout(std140, set = 0, binding = 0) uniform UBO
-{
     mat4 MVP;
-} global;
+} config;
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) flat out float CVLength;
-layout(location = 2) flat out float IQLength;
-layout(location = 3) flat out float CVWidth;
-layout(location = 4) flat out float IQWidth;
-layout(location = 5) flat out float TextureFits;
 layout(location = 6) flat out float InterpGain;
 
 void main()
 {
-    gl_Position = global.MVP * Position;
+    gl_Position = config.MVP * Position;
     vTexCoord = TexCoord;
-    CVLength = 0.0;
-    IQLength = 0.0;
-    CVWidth = 0.0;
-    IQWidth = 0.0;
-    TextureFits = 1.0;
     InterpGain = rf_iq_interpolation_gain();
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) flat in float CVLength;
-layout(location = 2) flat in float IQLength;
-layout(location = 3) flat in float CVWidth;
-layout(location = 4) flat in float IQWidth;
-layout(location = 5) flat in float TextureFits;
 layout(location = 6) flat in float InterpGain;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
@@ -96,9 +69,9 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 header = cfetch_timing_header(Timing);
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
-        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+        ? cfetch_timing_exception_layout(Timing) : vec4(0.0);
     if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
