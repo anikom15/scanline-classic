@@ -1,9 +1,8 @@
 # Repository guidance
 
 Read this file and the applicable scoped `AGENTS.md` files before editing;
-look for scoped guidance along the paths to the files being changed. More
-specific guidance supplements this file. Read other documentation as needed
-for the task.
+scoped AGENTS.md files exist in `scripts/`, `shaders/`, and `tests/`. More
+specific guidance supplements this file.
 
 ## Purpose and architecture
 
@@ -44,7 +43,10 @@ presets and shaders to `out/`.
 
 - Read only guidance and source relevant to the task. Search narrowly and use
   existing instructions rather than re-investigating established conventions.
+- Do not re-read a file you have already read in this session.
+- Batch all related edits into a single patch.
 - For local changes, run focused tests and relevant lint.
+- Run tests once after all edits are complete, not after each individual change.
 - For shared contracts or includes, generators, or pipeline wiring, also run
   affected integration tests and build validation.
 - For GPU-dependent numerical behavior, run relevant GPU tests where available.
@@ -59,7 +61,4 @@ presets and shaders to `out/`.
 
 ## Detailed references
 
-- Shader structure and authoring: `doc/SHADER_AUTHORING_CHECKLIST.md`
-- Timing theory and implementation: `doc/TIMING_PROFILES_PLAN.md`
-- Filter tap generation: `doc/filter_taps.md`
 - User usage and installation: `README.md`

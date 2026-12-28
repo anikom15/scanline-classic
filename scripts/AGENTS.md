@@ -1,10 +1,9 @@
 # Script guidance
 
 Scripts generate shader data, lint shader sources, or support the build. Follow
-Python's established conventions (including PEP 8 and standard-library idioms)
-and the workflow in `CONTRIBUTING.md`. Where Python conventions do not decide,
-prefer established GNU/Linux command-line conventions while preserving
-cross-platform operation and existing interfaces.
+Python's established conventions (including PEP 8 and standard-library idioms).
+Where Python conventions do not decide, prefer established GNU/Linux command-line
+conventions while preserving cross-platform operation and existing interfaces.
 
 - Keep generators deterministic and validate input data before emitting output.
   Report invalid input and subprocess failures clearly; do not silently

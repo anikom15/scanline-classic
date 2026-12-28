@@ -1,8 +1,7 @@
 # Shader guidance
 
 Follow `doc/SHADER_AUTHORING_CHECKLIST.md` for the full structure, formatting,
-and lint rules. Make dependencies, processing responsibilities, and outputs
-clear; architectural clarity and efficient execution should reinforce each
+and lint rules. Architectural clarity and efficient execution should reinforce each
 other.
 
 ## Architecture
@@ -34,9 +33,8 @@ other.
 - Use the timing/profile contract API and send textures for shared timing and
   raster data. Do not derive timing from `OriginalFPS` or frame-delta uniforms.
 - Preserve the established precision and exact-arithmetic requirements of
-  timing code. For theory, use
-  [the current timing reference](https://www.scanlineclassic.com/theory/timings.html);
-  for implementation details, see `doc/TIMING_PROFILES_PLAN.md`.
+  timing code. Read `doc/TIMING_PROFILES_PLAN.md` only when modifying timing/profile
+  code.
 - Generated includes and filter/timing constants are runtime build outputs
   under `out/shaders/include/`. Source includes with generated declarations are
   IDE prototypes; keep them aligned with their generators and never treat them
