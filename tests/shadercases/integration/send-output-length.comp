@@ -3,7 +3,7 @@
 #include "timing-test-profile-data.inc"
 #include "timing-test-profiles.inc"
 #define TIMING_SEND_RASTER_INC
-#include "display-ybr-timing.inc"
+#include "display-raster-timing.inc"
 
 layout(local_size_x = 1) in;
 layout(set = 0, binding = 0, std430) buffer Results { uint words[]; } results;
@@ -18,9 +18,9 @@ void main()
                         uintBitsToFloat(results.words[base + 4u]), nominal, height);
     ivec2 exceptions = ivec2(int(results.words[base + 5u]), int(results.words[base + 6u]));
     TIMING_RASTER_EXCEPTIONS[0] = ivec2(2, 1);
-    results.words[base + 8u] = uint(display_ybr_presentation_fits(
+    results.words[base + 8u] = uint(display_raster_presentation_fits(
         height, nominal, width, pattern, exceptions,
         vec2(uintBitsToFloat(results.words[base + 7u]), ceil(height))));
     results.words[base + 9u] = floatBitsToUint(
-        display_ybr_output_length(height, nominal, width, pattern, exceptions));
+        display_raster_output_length(height, nominal, width, pattern, exceptions));
 }

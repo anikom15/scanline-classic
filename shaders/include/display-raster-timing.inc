@@ -1,4 +1,4 @@
-// Filename: display-ybr-timing.inc
+// Filename: display-raster-timing.inc
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -18,10 +18,10 @@
 #include "timing-send-raster.inc"
 #include "raster-mapping.inc"
 
-#ifndef DISPLAY_YBR_TIMING_INC
-#define DISPLAY_YBR_TIMING_INC
+#ifndef DISPLAY_RASTER_TIMING_INC
+#define DISPLAY_RASTER_TIMING_INC
 
-// Computes the output storage length using binary32 arithmetic.
+// Computes output storage length using binary32 arithmetic.
 //
 // Parameters:
 //   - `height`: raster height
@@ -30,8 +30,8 @@
 //   - `pattern`: odd/even/nominal clocks and line count
 //   - `exceptions`: raster exception span; x == -1 selects uniform geometry
 //
-// Returns: max(ceil(raster clocks * width / base width), 1), rounded to binary32
-float display_ybr_output_length(
+// Returns: max(ceil(raster clocks * width / base width), 1), rounded to binary32.
+float display_raster_output_length(
     float height, float base_width, float width, vec4 pattern, ivec2 exceptions)
 {
     precise float clocks = exceptions.x == -1
@@ -41,7 +41,17 @@ float display_ybr_output_length(
     return max(ceil(samples), 1.0);
 }
 
-float display_ybr_max_line_clocks(float height, float base_width, vec4 pattern, ivec2 exceptions)
+// Returns the maximum line width in clocks for the selected raster descriptor.
+//
+// Parameters:
+//   - `height`: raster height
+//   - `base_width`: nominal clocks per line
+//   - `pattern`: odd/even/nominal clocks and line count
+//   - `exceptions`: raster exception span; x == -1 selects uniform geometry
+//
+// Returns: maximum clocks across the raster's lines.
+float display_raster_max_line_clocks(
+    float height, float base_width, vec4 pattern, ivec2 exceptions)
 {
     return raster_max_line_clocks(height, base_width, pattern, exceptions);
 }
@@ -56,14 +66,14 @@ float display_ybr_max_line_clocks(float height, float base_width, vec4 pattern, 
 //   - `exceptions`: raster exception span; x == -1 selects uniform geometry
 //   - `texture_size`: available texture dimensions in samples
 //
-// Returns: true when the texture contains the complete output geometry
-bool display_ybr_presentation_fits(float height, float base_width, float width,
+// Returns: true when the texture contains the complete output geometry.
+bool display_raster_presentation_fits(float height, float base_width, float width,
     vec4 pattern, ivec2 exceptions, vec2 texture_size)
 {
     if (!(width > 0.0) || !(base_width > 0.0) || !(height > 0.0)
         || !(texture_size.y >= ceil(height)))
         return false;
-    float maximum = display_ybr_max_line_clocks(height, base_width, pattern, exceptions);
+    float maximum = display_raster_max_line_clocks(height, base_width, pattern, exceptions);
     if (ceil(height) * maximum <= 16777216.0) {
         float samples;
         return fp32x_ceil_scaled(maximum, width, base_width, samples)
@@ -79,4 +89,4 @@ bool display_ybr_presentation_fits(float height, float base_width, float width,
     return true;
 }
 
-#endif  // DISPLAY_YBR_TIMING_INC
+#endif  // DISPLAY_RASTER_TIMING_INC

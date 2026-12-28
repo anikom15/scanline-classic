@@ -4,6 +4,9 @@
   "title" : "Sega Teradrive shader set (Mega Drive operating mode)",
   "description" : "Computer version of the Mega Drive; for DOS, use a VGA-compatible shader",
   "pipelines" : [
+    "send/sys/timing.json",
+    "send/sys/rgb-vga.json",
+    "send/disp/rgb-vga.json",
     "sys/rgb-vga.json",
     "disp/crt-rgb-vga.json",
     "misc/post.json"

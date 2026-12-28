@@ -5,6 +5,7 @@
 #include "timing-presentation-fast.inc"
 #include "p64-raster.inc"
 #include "generated-filter-taps.inc"
+#include "cfetch-timing.inc"
 @CANDIDATE_INCLUDES@
 #include "presentation-frame.inc"
 layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;

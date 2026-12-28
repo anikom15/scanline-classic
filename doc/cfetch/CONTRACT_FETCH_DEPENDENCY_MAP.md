@@ -61,9 +61,9 @@ producer must compute only values consumed by that graph.
 | `sys-sync`, `noise-dac` | H/G/N/A/R, C for sync | Feed `sync_state_from_timing` / `noise_dac_state_from_timing`; retain `sync-render` / `noise-render`, actual source/output fit and alpha. |
 | `sys-ybr-yc3-pixel` | H/G/N/A/R, Y | Feed existing pixel conversion with transported phase/PAL/native rate; retain `sys-yc3-pixel-render`. |
 | `noise-txrx-dsp` | H/R, S/W/Y, SystemSetup noise LOD when shared | Feed `noise_txrx_frame_from_timing` and `noise-render`; carrier absent is distinct from malformed carrier. Preserve frontend frame/subframe noise inputs. |
-| `sys-bandlimit-cv` | H/N, S/W, SystemSetup SD design | Keep `sys_bandlimit_sample`, using native Sum input and DSP output. Fetch the precomputed design; do not run `sys_bandlimit_design` per output texel. |
-| `sys-bandlimit` | H/N, S/W/Y, SystemSetup SD design | Native input -> 32 MHz output; fetch the SD design. Preserve both packed allocations and the explicit `SystemInput` alias. |
-| `sys-bandlimit-vga` | H/N/Y, SystemSetup VGA design | Native input and output, native rate; fetch the native-domain VGA design. Preserve source-sized allocation and the explicit `SystemInput` alias. |
+| `sys-bandlimit-cv` | H/N, S/W, SystemSetup SD design | Keep `sys_bandlimit_sample`, using the immediately preceding Sum pass as `Source` and DSP output. Fetch the precomputed design; do not run `sys_bandlimit_design` per output texel. |
+| `sys-bandlimit` | H/N, S/W/Y, SystemSetup SD design | Native input -> 32 MHz output; fetch the SD design. Read the immediately preceding `noise-trace` image through `Source`; preserve both packed allocations. |
+| `sys-bandlimit-vga` | H/N/Y, SystemSetup VGA design | Native input and output, native rate; fetch the native-domain VGA design. Read the immediately preceding `noise-trace` image through `Source`; preserve source-sized allocation. |
 | `sys-ybr` | S/W, `SystemComponentSetup` | Fetch the selected component filter design, coefficients and taps; retain W-based storage checks and color conversion. |
 | `sys-yc-luma-filter`, `sys-yc-chroma-filter` | S/W, Y for chroma, `SystemYCFilterSetup` | Fetch the selected-rate Gaussian/Butterworth designs; retain sample convolution, normalize by W.z and use Y.z for carrier. |
 | `sys-ybr-yc`, `sys-yc` | H/R, S/W/Y | Replace `sys_yc_frame` and descriptor/PAL queries with width S.x, length W.x, phase Y.x, rate W.z, carrier Y.z, PAL Y.w. Keep modulation and UI imbalance/leakage work. |
@@ -75,14 +75,14 @@ producer must compute only values consumed by that graph.
 | `display-cv` | H/R, S/W, DisplaySetupYC CV filter/receiver | Retain InputSignal sampling, prefilter/receiver work and source/output DSP fits. |
 | `display-yc-demod` | H/R, S/W, DisplaySetupYC receiver/decoder | Retain raster remap, decoder, PAL decisions, source/output fit and bypass. |
 | `display-yc-sharpen-amp` | W, DisplaySetupYC receiver/sharpen filters/parameters | Retain color lock, sharpening and amplification, with actual source fit. |
-| `display-ybr-filter` | H/G/R, S/W/Y, DisplaySetupYC Y/C filter designs | Retain `display_ybr_output_length`, `display_ybr_presentation_fits`, `display_ycc_sample`; input is DSP-packed, output is presentation rows. |
-| `display-rgb-filter`, `display-rgb-vga-filter` | H/G/R, S/W/Y | Replace profile part of `display_rgb_frame`; keep Kaiser design and sampling. SD input/output widths S.x/S.y; VGA input remains S.x but requested output width/rate uses `sample_geometry_from_values`. |
+| `display-ybr-filter` | H/G/R, S/W/Y, DisplaySetupYC Y/C filter designs | Retain `display_raster_output_length`, `display_raster_presentation_fits`, `display_ycc_sample`; input is DSP-packed, output is presentation rows. |
+| `display-rgb-filter`, `display-rgb-vga-filter` | H/G/R, S/W/Y, matching DisplayRGBFilterSetup | Fetch the versioned compact Kaiser design; retain Timing-based raster state, actual image/output fits and sampling. SD input/output widths S.x/S.y; VGA input remains S.x but requested output width/rate uses `sample_geometry_from_values`. |
 | `display-clamp-yc`, `display-clamp-ybr` | `DisplayClampSetup` | Fetch the shared DSP-domain clamp state, then recheck each actual source/output fit before the existing clamp renderer. |
 | `display-clamp-rgb`, `display-clamp-rgb-vga` | `DisplayClampSetup` | Fetch native-domain state from the RGB setup variant; keep the eight-clock guard and recompute actual native allocation fits. |
 | `famicom-rgb` | H/G/N/A/R | Replace `famicom_raster_state`; retain palette conversion and active-pixel test, native source/output fits and interlace-aware active height. No exact gate record is needed by this active consumer. |
 | `framev` | H/G/N/F | Feed `framev_state`; preserve current-subframe field choice, Source and CRTLinearFeedback sampling. |
 | `phosphor-trichrome` | F | Keep fast bypass, source alpha, persistence and Phosphor3Feedback; respect rate validity. |
-| `beam`, `beam-vga` | H/G/N/A/C, S/W/Y for VGA rate, `DisplayBeamSetup` | Use `beam_frame_from_timing` in a compact send immediately before beam; VGA uses requested width/rate from pure sample geometry. Bind the original image and its automatic size semantic separately from the setup texture. Keep beam geometry and image sampling in the consumer. |
+| `beam`, `beam-vga` | H/G/N/A/C, S/W/Y for VGA rate, `DisplayBeamSetup` | Produce `DisplayBeamSetup` in a pre-FrameH send pipeline; VGA uses requested width/rate from pure sample geometry. The beam fetches the named setup while keeping `BeamInput` and its actual image size on the image path. Supply the eventual beam-input geometry through an explicit contract, not the preceding send's `SourceSize`. Keep beam geometry and image sampling in the consumer. |
 
 ## Pure-helper rules needed during Stage 3
 
@@ -94,7 +94,7 @@ producer must compute only values consumed by that graph.
   `sample_geometry_from_values` with `VGA_OUTPUT_FS`. Zero selects native
   geometry. This does not change the preceding SD RGB input domain.
 - **Output storage:** use the existing descriptor-based
-  `display_ybr_output_length` / presentation-fit procedures for display rows,
+  shared raster output-length / presentation-fit procedures for display rows,
   retaining fractional field height. Do not infer lengths from framebuffer
   size or a rounded sample rate. Native and 32 MHz lengths are already N/W.
 - **Pixel clamp:** populate width/length/packed width from H/N, sync/porch from
@@ -115,30 +115,32 @@ shader name or by rebuilding unrelated stages.
 
 | Topology | Stage 3 graph instruction |
 | --- | --- |
-| Every system graph, including TTL/Famicom/VGA/IQ | Insert Timing before FrameH, RGBA32F 64 x 1; preserve FrameH RGBA16F 2048 x 2048 and its Original image binding. Enable the send path. Retain Timing for every downstream fetch. |
-| PCE composite prototype | Keep `Sum -> SystemSetup -> bandlimit`: RGBA32F 3 x 1 setup; `sys-bandlimit-cv` reads Sum, not setup Source; output remains 1024 x 1024 R16F. Keep the terminal noise output aliased InputSignal. |
-| SD system graphs using DSP noise | Insert combined SystemSetup immediately before bandlimit; alias the displaced image `SystemInput` and bind it explicitly in the bandlimit consumer. Keep 1024 x 1024 output and original format. Bandlimit and DSP noise both consume its transported values. |
-| SD bandlimit graphs using only IQ noise | Insert the SD bandlimit-only setup; do not calculate the unused DSP noise LOD. If DSP noise also appears earlier in the graph, use the combined setup. Preserve the `SystemInput` alias and original bandlimit allocation. |
+| Every system graph, including TTL/Famicom/VGA/IQ | List Timing in the pre-FrameH send phase, RGBA32F 64 x 1; preserve FrameH RGBA16F 2048 x 2048 and its `Original` image binding. Send-based routes select the separate `frameh-fetch.slang`, which reads `Timing`/`TimingSize`; routes not yet migrated retain `frameh.slang`. |
+| PCE composite prototype | List `send/sys/timing.json`, `send/sys/rgb.json`, and `send/disp/cv-sd.json` before the system pipeline. `sys-bandlimit-cv` reads the named SystemSetup and its preceding Sum image through `Source`. Keep the image sequence `Sum -> bandlimit`, output 1024 x 1024 R16F, and terminal noise output aliased InputSignal. |
+| SD system graphs using DSP noise | Put the combined SystemSetup in a pre-FrameH system send pipeline. Bandlimit and DSP noise fetch its transported values by name; keep the image pipeline and its input signal unchanged. |
+| SD bandlimit graphs using only IQ noise | Put the SD bandlimit-only setup in a pre-FrameH system send pipeline; do not calculate the unused DSP noise LOD. If DSP noise also appears in the graph, select the combined setup. |
 | VGA bandlimit | Insert the native-domain VGA bandlimit-only setup; do not calculate the unused DSP noise LOD or SD design. Preserve native rate/geometry and source-sized allocation. |
-| Graphs with `sys-ybr` | Insert `SystemComponentSetup` (RGBA32F 3 x 1) before the component pass; it reads Timing and carries only the selected-rate component filter design. Do not add it to graphs without `sys-ybr`. |
-| Graphs with both system YC filter passes | Insert `SystemYCFilterSetup` (RGBA32F 4 x 1) after the system setup and before bandlimit; it reads Timing and transports only the designs consumed by those filters. Do not add it to other graphs. |
+| Graphs with `sys-ybr` | Produce `SystemComponentSetup` (RGBA32F 3 x 1) in a pre-FrameH system send pipeline; it reads Timing and carries only the selected-rate component filter design. Do not add it to graphs without `sys-ybr`. |
+| Graphs with both system YC filter passes | Produce `SystemYCFilterSetup` (RGBA32F 4 x 1) in the pre-FrameH send phase, ordered after Timing; it transports only the designs consumed by those filters. Do not add it to other graphs. |
 | TTL and other routes without bandlimit or DSP-noise setup consumers | Do not add SystemSetup. |
-| CV display | Alias terminal system image InputSignal, then insert DisplaySetupYC RGBA32F 8 x 1 before prefilter. `display-cv` reads InputSignal, not setup Source, and outputs 1024 x 1024 RG16F. |
-| YC display | Insert DisplaySetupYC before display input; retain terminal system image as InputSignal. Rebind the immediately following `display-input-yc` image and its allocation to that image, not the 8 x 1 setup. Preserve its previous source-sized dimensions (1024 x 1024 for the SD paths). |
-| DSP Y/C clamps | Insert DisplayClampSetup RGBA32F 7 x 1 before the image-producing prefilter/input passes; alias the actual clamp input as ClampInput, and share the setup with the later YBR clamp. Do not let the compact setup determine the clamp image allocation. |
-| RGB SD/VGA clamps | Insert the native RGB DisplayClampSetup RGBA32F 7 x 1 after display-input-rgb and before clamp; alias the actual input as ClampInput. |
+| CV display | Produce DisplaySetupYC RGBA32F 8 x 1 in a pre-FrameH display send pipeline. The later `display-cv` consumes it by name, reads terminal system image InputSignal as its image and outputs 1024 x 1024 RG16F. |
+| YC display | Produce DisplaySetupYC in the pre-FrameH display send phase; keep the terminal system image as InputSignal and preserve the original source-sized `display-input-yc` allocation. |
+| DSP Y/C clamps | Produce DisplayClampSetup RGBA32F 7 x 1 in the pre-FrameH display send phase and share it with the later YBR clamp. Keep the actual clamp input on the image path under ClampInput; the compact send does not define the clamp image allocation. |
+| RGB SD/VGA clamps | Produce native RGB DisplayClampSetup RGBA32F 7 x 1 in the pre-FrameH display send phase. Keep the actual image input under ClampInput. |
 | RGB SD/VGA display | No DisplaySetupYC is needed by RGB-only filter/clamp. Preserve display input Source; keep filter RGBA16F 2048 x 512, native clamp domain, and DSP input/requested output filter domains. |
+| RGB SD/VGA filter setup | Produce the matching DisplayRGBFilterSetup variant in the pre-FrameH display send phase. The later filter fetches it by name while reading the clamp image as RGBFilterInput with its actual size semantic. The setup is RGBA32F 3 x 1 and must not replace the filter image input or its 2048 x 512 output allocation. |
 | CV/IQ subsequences | Keep CV->IQ->filters/noise->CV order and existing source-sized allocations/formats. Each consumer uses actual image SourceSize/OutputSize and CV/IQ length/packed width from `rf_frame_from_cv_length`; no setup texture stands in for CV or IQ. Alias final CV as InputSignal when followed by CV display. |
 | Presentation/post | Retain CRTLinearFeedback and Phosphor3Feedback bindings by shader names and frame lifetime. FrameV remains source-width x 626; beam remains viewport-scaled with linear/mipmap input. Preserve all later Source images. |
-| Beam frame setup | Insert the rate-specific `DisplayBeamSetup` producer (RGBA32F 3 x 1) immediately before beam, after phosphor; preserve the beam input with the `BeamInput` alias and bind its actual size semantic. |
+| Beam frame setup | Produce the rate-specific `DisplayBeamSetup` (RGBA32F 3 x 1) in the pre-FrameH display send phase. Preserve `BeamInput` on the image path and request its future allocation through `BeamInputSize`; do not infer it from the neighboring send pass. |
 
-Setup producers read Timing only, not Sum or InputSignal pixels. Select the
-producer variant from the precomputations consumed by the graph; never compute
-unused filter designs or noise LODs. Their position is a graph/lifetime
-decision, not a data dependency on those images. Preserve
+Setup producers read Timing and explicit sideband inputs, not image pixels from
+Sum or InputSignal. Select producer variants from the precomputations consumed
+by the graph; never compute unused filter designs or noise LODs. Order them in
+the pre-FrameH send phase by their actual data dependencies. Preserve
 shader `#pragma name` aliases (Timing, Sum, SystemSetup, CRTLinear, Phosphor3)
-and explicit overrides (InputSignal, DisplaySetupYC). New SystemInput is a
-planned alias, not claimed to exist in current source.
+and explicit overrides (InputSignal, DisplaySetupYC). When an image pass
+immediately precedes its consumer, use the built-in Source/SourceSize binding;
+do not preserve an alias solely for a setup send that has moved before FrameH.
 
 `SystemComponentSetup` is separate from the bandlimit/noise setup because those
 graphs do not consume the component filter design. The producer reuses the

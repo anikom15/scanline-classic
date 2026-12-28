@@ -1,7 +1,6 @@
 {
     "shaders" : {
         "input" : "display-input-rgb",
-        "clamp-setup" : "send-display-rgb-clamp-setup",
         "clamp" : "display-clamp-rgb-vga",
         "filter" : "display-rgb-vga-filter",
         "amp" : "display-rgb-amp",
@@ -9,7 +8,6 @@
         "linear" : "crt-linear",
         "frame" : "legacy-framev",
         "phosphor" : "legacy-phosphor-trichrome",
-        "beam-setup" : "send-display-beam-vga-setup",
         "beam" : "beam-vga",
         "mask" : "mask",
         "curve" : "crt-curve"
@@ -18,10 +16,8 @@
         "input" : {
             "alias" : "ClampInput"
         },
-        "clamp-setup" : {
-            "alias" : "DisplayClampSetup",
-            "scale_type" : ["absolute", "absolute"],
-            "scale" : [7.0, 1.0]
+        "clamp" : {
+            "alias" : "RGBFilterInput"
         },
         "filter" : {
             "scale_type" : ["absolute", "absolute"],
@@ -33,11 +29,6 @@
         },
         "phosphor" : {
             "alias" : "BeamInput"
-        },
-        "beam-setup" : {
-            "alias" : "DisplayBeamSetup",
-            "scale_type" : ["absolute", "absolute"],
-            "scale" : [3.0, 1.0]
         },
         "beam" : {
             "scale_type" : ["viewport"],

@@ -1,0 +1,17 @@
+{
+    "shaders": {
+        "system-setup": "send-system-setup",
+        "yc-filter-setup": "send-system-yc-filter-setup"
+    },
+    "options": {
+        "system-setup": {
+            "scale_type": ["absolute", "absolute"],
+            "scale": [3.0, 1.0]
+        },
+        "yc-filter-setup": {
+            "alias": "SystemYCFilterSetup",
+            "scale_type": ["absolute", "absolute"],
+            "scale": [4.0, 1.0]
+        }
+    }
+}

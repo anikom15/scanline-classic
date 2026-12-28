@@ -4,6 +4,8 @@
   "title" : "PlayStation S-Video shader set (widescreen stretch)",
   "description" : "Simulates PlayStation connected via S-Video to a widescreen set.  For 4:3 content or 16:9 with widescreen hack; for native 16:9 (e.g. Ghost in the Shell), see psx-ws.",
   "pipelines" : [
+    "send/sys/timing.json",
+    "send/sys/rgb-ybr.json",
     "sys/rgb-ybr-yc.json",
     "disp/crt-yc-sd.json",
     "misc/post.json"

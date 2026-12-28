@@ -4,6 +4,8 @@
   "title" : "PC-KD863G shader set",
   "description" : "All-in-one monitor with built-in PC Engine; could also be used as a MultiSync monitor for NEC PCs (24 kHz).",
   "pipelines" : [
+    "send/sys/timing.json",
+    "send/disp/rgb-vga.json",
     "sys/rgb-ttl.json",
     "disp/crt-rgb-vga.json",
     "misc/post.json"

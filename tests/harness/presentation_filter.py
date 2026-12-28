@@ -21,6 +21,16 @@ def _replace_once(text, old, new):
     return text.replace(old, new, 1)
 
 
+def _replace_once_in_function(text, function_name, old, new):
+    """Replace one expression within a named production frame function."""
+    start = text.index(f"void {function_name}(")
+    end = text.find("\nvoid ", start + 1)
+    if end == -1:
+        end = len(text)
+    function = _replace_once(text[start:end], old, new)
+    return text[:start] + function + text[end:]
+
+
 def _read_shadercase(name):
     """Read source fixtures from the integration shadercase directory."""
     path = vulkan_compute.ROOT / "tests" / "shadercases" / "integration" / name
@@ -81,8 +91,8 @@ def compile_filter(ycc, candidate, fixed_delta=False, reference_vga_raster=False
     if fixed_delta:
         frame = _replace_pattern_once(
             frame,
-            r"float Delta\s*=\s*!vga\s*&&\s*fs_original\s*>\s*0\.0\s*"
-            r"\?\s*0\.5\s*:\s*display_rgb_delta\(OutputFrameWidth,\s*InputFrameWidth\);",
+            r"kfilt\.Delta\s*=\s*!vga\s*&&\s*native_pixel_rate\s*>\s*0\.0\s*"
+            r"\?\s*0\.5\s*:\s*display_rgb_delta\(output_width,\s*input_width\);",
             _read_shadercase("presentation-filter-fixed-delta-statement.inc").strip())
         frame = _read_shadercase("presentation-filter-fixed-delta-include.inc") + frame
     if candidate:
@@ -92,7 +102,8 @@ def compile_filter(ycc, candidate, fixed_delta=False, reference_vga_raster=False
             "presentation-filter-candidate-setup.inc",
             WIDTH_RATES=_read_shadercase(rates).strip())
         marker = "    InputTextureFits = contract_pixel_texture_fits"
-        frame = _replace_once(frame, marker, setup + marker)
+        function_name = "display_ycc_frame" if ycc else "display_rgb_frame"
+        frame = _replace_once_in_function(frame, function_name, marker, setup + marker)
         frame = _replace_pattern_once(
             frame,
             r"timing_profile_presentation_fits_maximum\(\s*OutputFrameWidth,"
@@ -149,7 +160,7 @@ def compile_send_filter(candidate, uniform_fp32=False, uniform_length_fp32=False
     if uniform_length_fp32:
         body = _replace_pattern_once(
             body,
-            r"display_ybr_output_length\(\s*(?:timing\.mode,\s*)?timing\.height,\s*timing\.width,"
+            r"display_raster_output_length\(\s*(?:timing\.mode,\s*)?timing\.height,\s*timing\.width,"
             r"\s*output_width_f32,\s*timing\.pattern,\s*timing\.exceptions\s*\)",
             _read_shadercase("presentation-send-uniform-length.inc").strip())
     if candidate or uniform_fp32:
@@ -157,7 +168,7 @@ def compile_send_filter(candidate, uniform_fp32=False, uniform_length_fp32=False
             "presentation-send-pseudo64-fit.inc"
         body = _replace_pattern_once(
             body,
-            r"display_ybr_presentation_fits\(\s*(?:timing\.mode,\s*)?timing\.height,\s*timing\.width,"
+            r"display_raster_presentation_fits\(\s*(?:timing\.mode,\s*)?timing\.height,\s*timing\.width,"
             r"\s*output_width_f32,\s*timing\.pattern,\s*timing\.exceptions,\s*config\.OutputSize\.xy\s*\)",
             _read_shadercase(replacement).strip())
     if candidate or uniform_fp32 or uniform_length_fp32:

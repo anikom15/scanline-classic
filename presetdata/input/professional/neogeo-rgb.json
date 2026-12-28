@@ -4,6 +4,9 @@
   "title" : "Neo Geo AES RGB shader set",
   "description" : "SNK sold official JP-21 cables in Japan.",
   "pipelines" : [
+    "send/sys/timing.json",
+    "send/sys/rgb.json",
+    "send/disp/rgb-sd.json",
     "sys/rgb.json",
     "disp/crt-rgb-sd.json",
     "misc/post.json"

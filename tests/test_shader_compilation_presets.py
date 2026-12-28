@@ -108,128 +108,222 @@ class ShaderCompilationPresetTests(unittest.TestCase):
                         texture = pipeline["texture_options"]["BORDER"]["source"]
                         self.assertTrue((preset_dir / texture).resolve().is_file())
 
-    def test_system_setup_variants_match_consumed_precomputations(self):
-        """Select only the setup work consumed by each bandlimit/noise route."""
-        pipeline_root = ROOT / "presetdata" / "pipelines" / "sys"
-        paths = sorted(pipeline_root.glob("*.json"))
-        for path in paths:
-            with self.subTest(pipeline=path.name):
+    def test_send_pipelines_are_granular(self):
+        """Each send pipeline contains only the setup payloads used by its route."""
+        expected = {
+            "sys/timing.json": {"timing": "send-timing"},
+            "sys/rgb.json": {"system-setup": "send-system-setup"},
+            "sys/rgb-yc.json": {
+                "system-setup": "send-system-setup",
+                "yc-filter-setup": "send-system-yc-filter-setup",
+            },
+            "sys/rgb-ybr.json": {
+                "system-setup": "send-system-setup",
+                "component-setup": "send-system-component-setup",
+            },
+            "sys/rgb-vga.json": {"system-setup": "send-system-bandlimit-vga-setup"},
+            "disp/cv-sd.json": {
+                "display-setup-yc": "send-display-setup-yc",
+                "clamp-setup": "send-display-clamp-setup",
+                "beam-setup": "send-display-beam-setup",
+            },
+            "disp/rgb-sd.json": {
+                "clamp-setup": "send-display-rgb-clamp-setup",
+                "filter-setup": "send-display-rgb-filter-setup",
+            },
+            "disp/rgb-vga.json": {
+                "clamp-setup": "send-display-rgb-clamp-setup",
+                "filter-setup": "send-display-rgb-vga-filter-setup",
+                "beam-setup": "send-display-beam-vga-setup",
+            },
+        }
+        send_root = ROOT / "presetdata" / "pipelines" / "send"
+        for relative_path, expected_shaders in expected.items():
+            with self.subTest(pipeline=relative_path):
+                pipeline = json.loads((send_root / relative_path).read_text(encoding="utf-8"))
+                self.assertEqual(pipeline["shaders"], expected_shaders)
+
+        system_routes = {
+            "famicom-rgb-ttl.json": None,
+            "famicom-rgb.json": "send/sys/rgb.json",
+            "famicom-yc.json": "send/sys/rgb-ybr.json",
+            "pce-cv-send.json": "send/sys/rgb.json",
+            "rgb-ttl.json": None,
+            "rgb-vga.json": "send/sys/rgb-vga.json",
+            "rgb-ybr-cv-iq.json": "send/sys/rgb-ybr.json",
+            "rgb-ybr-cv.json": "send/sys/rgb-ybr.json",
+            "rgb-ybr-yc.json": "send/sys/rgb-ybr.json",
+            "rgb-yc-cv-iq.json": "send/sys/rgb-yc.json",
+            "rgb-yc-cv.json": "send/sys/rgb-yc.json",
+            "rgb-yc.json": "send/sys/rgb-yc.json",
+            "rgb.json": "send/sys/rgb.json",
+        }
+        for path in sorted((ROOT / "presetdata" / "pipelines" / "sys").glob("*.json")):
+            with self.subTest(system_pipeline=path.name):
                 pipeline = json.loads(path.read_text(encoding="utf-8"))
                 shaders = pipeline["shaders"]
-                component_setup = shaders.get("component-setup")
-                yc_filter_setup = shaders.get("yc-filter-setup")
-                if shaders.get("component") == "sys-ybr":
-                    self.assertEqual(component_setup, "send-system-component-setup")
-                    names = list(shaders)
-                    self.assertLess(names.index("component-setup"), names.index("component"))
-                    self.assertEqual(
-                        pipeline["options"]["component-setup"]["alias"], "SystemComponentSetup")
-                    self.assertEqual(pipeline["options"]["component-setup"]["scale"], [3.0, 1.0])
-                else:
-                    self.assertIsNone(component_setup)
-                has_system_yc_filters = (
-                    shaders.get("filter-c") == "sys-yc-chroma-filter"
-                    and shaders.get("filter-y") == "sys-yc-luma-filter"
-                )
-                if has_system_yc_filters:
-                    self.assertEqual(yc_filter_setup, "send-system-yc-filter-setup")
-                    self.assertEqual(
-                        pipeline["options"]["yc-filter-setup"]["alias"], "SystemYCFilterSetup")
-                    self.assertEqual(pipeline["options"]["yc-filter-setup"]["scale"], [4.0, 1.0])
-                    names = list(shaders)
-                    self.assertLess(names.index("yc-filter-setup"), names.index("filter-c"))
-                    self.assertLess(names.index("yc-filter-setup"), names.index("filter-y"))
-                else:
-                    self.assertIsNone(yc_filter_setup)
-                setup_shader = shaders.get("system-setup")
-                bandlimit_shader = shaders.get("bandlimit")
-                if bandlimit_shader == "sys-bandlimit-vga":
-                    expected_setup = "send-system-bandlimit-vga-setup"
-                elif bandlimit_shader in ("sys-bandlimit", "sys-bandlimit-cv"):
-                    noise_shaders = (shaders.get("noise-cv"), shaders.get("noise-txrx"))
-                    if "noise-txrx-dsp" in noise_shaders:
-                        expected_setup = "send-system-setup"
-                    elif "noise-txrx-iq" in noise_shaders:
-                        expected_setup = "send-system-bandlimit-setup"
-                    else:
-                        self.fail(f"{path.name}: no setup variant for {noise_shaders}")
-                else:
-                    self.assertIsNone(setup_shader)
+                self.assertFalse(any(value.startswith("send-") for value in shaders.values()))
+                if path.name in system_routes:
+                    self.assertEqual(shaders["frame"], "frameh-fetch")
+                    self.assertNotIn("parameters", pipeline)
+                elif shaders.get("frame") == "frameh":
+                    self.assertNotIn("timing", shaders)
+                expected_send = system_routes.get(path.name)
+                if expected_send:
+                    send = json.loads(
+                        (ROOT / "presetdata" / "pipelines" / expected_send).read_text(encoding="utf-8"))
+                    expected_setup = (
+                        "send-system-bandlimit-vga-setup"
+                        if expected_send.endswith("rgb-vga.json")
+                        else "send-system-setup"
+                    )
+                    self.assertIn(expected_setup, send["shaders"].values())
+
+    def test_preset_send_pipelines_precede_frameh_and_match_routes(self):
+        """Every fetch-based FrameH route selects its exact pre-FrameH sidebands."""
+        system_sends = {
+            "famicom-rgb": "send/sys/rgb.json",
+            "famicom-yc": "send/sys/rgb-ybr.json",
+            "pce-cv-send": "send/sys/rgb.json",
+            "rgb-vga": "send/sys/rgb-vga.json",
+            "rgb-ybr-cv-iq": "send/sys/rgb-ybr.json",
+            "rgb-ybr-cv": "send/sys/rgb-ybr.json",
+            "rgb-ybr-yc": "send/sys/rgb-ybr.json",
+            "rgb-yc-cv-iq": "send/sys/rgb-yc.json",
+            "rgb-yc-cv": "send/sys/rgb-yc.json",
+            "rgb-yc": "send/sys/rgb-yc.json",
+            "rgb": "send/sys/rgb.json",
+        }
+        display_sends = {
+            "crt-cv-sd-send": "send/disp/cv-sd.json",
+            "crt-rgb-sd": "send/disp/rgb-sd.json",
+            "crt-rgb-vga": "send/disp/rgb-vga.json",
+        }
+        input_root = ROOT / "presetdata" / "input"
+        for path in sorted(input_root.rglob("*.json")):
+            preset = json.loads(path.read_text(encoding="utf-8"))
+            pipelines = preset.get("pipelines", [])
+            sys_ref = next((name for name in pipelines if name.startswith("sys/")), None)
+            if sys_ref is None:
+                continue
+            system = json.loads(
+                (ROOT / "presetdata" / "pipelines" / sys_ref).read_text(encoding="utf-8"))
+            if system["shaders"]["frame"] != "frameh-fetch":
+                self.assertFalse(any(name.startswith("send/") for name in pipelines))
+                continue
+
+            sys_name = Path(sys_ref).stem
+            disp_ref = next((name for name in pipelines if name.startswith("disp/")), None)
+            disp_name = Path(disp_ref).stem if disp_ref else None
+            expected_sends = ["send/sys/timing.json"]
+            if sys_name in system_sends:
+                expected_sends.append(system_sends[sys_name])
+            if disp_name in display_sends:
+                expected_sends.append(display_sends[disp_name])
+            actual_sends = [name for name in pipelines if name.startswith("send/")]
+            self.assertEqual(actual_sends, expected_sends, path.as_posix())
+            self.assertLess(max(pipelines.index(name) for name in actual_sends),
+                            pipelines.index(sys_ref))
+
+    def test_bandlimit_consumes_the_preceding_image_as_source(self):
+        """Bandlimit image bindings follow the adjacent image pass and need no old sampler alias."""
+        expected_predecessors = {
+            "sys-bandlimit": "noise-trace",
+            "sys-bandlimit-vga": "noise-trace",
+            "sys-bandlimit-cv": "sum",
+        }
+        catalog = harness.load_catalog()
+        for path in sorted((ROOT / "presetdata" / "pipelines" / "sys").glob("*.json")):
+            pipeline = json.loads(path.read_text(encoding="utf-8"))
+            shaders = pipeline["shaders"]
+            for stage, shader in shaders.items():
+                if shader not in expected_predecessors:
                     continue
+                with self.subTest(pipeline=path.name, stage=stage):
+                    names = list(shaders)
+                    self.assertEqual(names[names.index(stage) - 1],
+                                     expected_predecessors[shader])
+                    self.assertEqual(set(catalog[shader + ".slang"]), {"SystemSetup", "Timing"})
+                    self.assertNotIn("SystemInput", {
+                        options.get("alias") for options in pipeline.get("options", {}).values()
+                    })
 
-                self.assertEqual(setup_shader, expected_setup)
-                names = list(shaders)
-                selected_setup = "component-setup" if component_setup else "yc-filter-setup"
-                if selected_setup in shaders:
-                    self.assertEqual(names.index("system-setup") + 1, names.index(selected_setup))
-                    self.assertLess(names.index(selected_setup), names.index("bandlimit"))
-                else:
-                    self.assertEqual(names.index("system-setup") + 1, names.index("bandlimit"))
-                self.assertEqual(pipeline["options"]["system-setup"]["scale"], [3.0, 1.0])
-                if "noise-trace" in shaders:
-                    self.assertEqual(pipeline["options"]["noise-trace"]["alias"], "SystemInput")
+    def test_display_beam_setup_uses_named_future_input_size(self):
+        """Beam sends query the future image alias size, never their previous pass size."""
+        for send_file, image_file, send_shader in (
+                ("cv-sd.json", "crt-cv-sd-send.json", "send-display-beam-setup"),
+                ("rgb-vga.json", "crt-rgb-vga.json", "send-display-beam-vga-setup")):
+            with self.subTest(route=send_file):
+                send = json.loads(
+                    (ROOT / "presetdata" / "pipelines" / "send" / "disp" / send_file).read_text(
+                        encoding="utf-8"))
+                image = json.loads(
+                    (ROOT / "presetdata" / "pipelines" / "disp" / image_file).read_text(
+                        encoding="utf-8"))
+                self.assertEqual(send["shaders"]["beam-setup"], send_shader)
+                self.assertEqual(send["options"]["beam-setup"]["alias"], "DisplayBeamSetup")
+                self.assertEqual(send["options"]["beam-setup"]["scale"], [3.0, 1.0])
+                self.assertNotIn("beam-setup", image["shaders"])
+                self.assertEqual(image["options"]["phosphor"]["alias"], "BeamInput")
+                self.assertTrue(image["options"]["beam"]["mipmap_input"])
+                source = (ROOT / "shaders" / (send_shader + ".slang")).read_text(encoding="utf-8")
+                self.assertIn("vec4 BeamInputSize;", source)
+                self.assertIn("config.BeamInputSize.xy", source)
+                self.assertNotIn("vec4 SourceSize;", source)
 
-    def test_display_beam_setup_preserves_input_and_precedes_beam(self):
-        """The compact beam setup runs after phosphor without replacing its image input."""
-        path = ROOT / "presetdata" / "pipelines" / "disp" / "crt-cv-sd-send.json"
-        pipeline = json.loads(path.read_text(encoding="utf-8"))
-        shaders = pipeline["shaders"]
-        names = list(shaders)
-        self.assertEqual(shaders["beam-setup"], "send-display-beam-setup")
-        self.assertLess(names.index("phosphor"), names.index("beam-setup"))
-        self.assertEqual(names.index("beam-setup") + 1, names.index("beam"))
-        self.assertEqual(pipeline["options"]["phosphor"]["alias"], "BeamInput")
-        self.assertEqual(pipeline["options"]["beam-setup"]["alias"], "DisplayBeamSetup")
-        self.assertEqual(pipeline["options"]["beam-setup"]["scale"], [3.0, 1.0])
-        self.assertTrue(pipeline["options"]["beam"]["mipmap_input"])
-
-    def test_vga_beam_setup_preserves_input_and_precedes_beam(self):
-        """The VGA beam setup transports requested geometry without displacing the image."""
-        path = ROOT / "presetdata" / "pipelines" / "disp" / "crt-rgb-vga.json"
-        pipeline = json.loads(path.read_text(encoding="utf-8"))
-        shaders = pipeline["shaders"]
-        names = list(shaders)
-        self.assertEqual(shaders["beam-setup"], "send-display-beam-vga-setup")
-        self.assertLess(names.index("phosphor"), names.index("beam-setup"))
-        self.assertEqual(names.index("beam-setup") + 1, names.index("beam"))
-        self.assertEqual(pipeline["options"]["phosphor"]["alias"], "BeamInput")
-        self.assertEqual(pipeline["options"]["beam-setup"]["alias"], "DisplayBeamSetup")
-        self.assertEqual(pipeline["options"]["beam-setup"]["scale"], [3.0, 1.0])
-        self.assertTrue(pipeline["options"]["beam"]["mipmap_input"])
-
-    def test_display_clamp_setup_precedes_image_passes_and_feeds_yc_clamps(self):
-        """The setup send must not determine the following clamp image allocation."""
-        path = ROOT / "presetdata" / "pipelines" / "disp" / "crt-cv-sd-send.json"
-        pipeline = json.loads(path.read_text(encoding="utf-8"))
-        shaders = pipeline["shaders"]
-        names = list(shaders)
-        self.assertEqual(shaders["clamp-setup"], "send-display-clamp-setup")
-        self.assertLess(names.index("display-setup-yc"), names.index("clamp-setup"))
-        self.assertLess(names.index("clamp-setup"), names.index("prefilter"))
+    def test_display_setup_sends_are_outside_image_pipeline(self):
+        """CV setup sends retain named outputs while the consumer image stages remain ordered."""
+        send = json.loads(
+            (ROOT / "presetdata" / "pipelines" / "send" / "disp" / "cv-sd.json").read_text(
+                encoding="utf-8"))
+        image = json.loads(
+            (ROOT / "presetdata" / "pipelines" / "disp" / "crt-cv-sd-send.json").read_text(
+                encoding="utf-8"))
+        names = list(image["shaders"])
+        self.assertEqual(send["shaders"]["display-setup-yc"], "send-display-setup-yc")
+        self.assertEqual(send["options"]["display-setup-yc"]["alias"], "DisplaySetupYC")
+        self.assertEqual(send["options"]["display-setup-yc"]["scale"], [8.0, 1.0])
+        self.assertEqual(send["options"]["clamp-setup"]["alias"], "DisplayClampSetup")
+        self.assertEqual(send["options"]["clamp-setup"]["scale"], [7.0, 1.0])
+        self.assertNotIn("display-setup-yc", image["shaders"])
+        self.assertNotIn("clamp-setup", image["shaders"])
         self.assertLess(names.index("prefilter"), names.index("input"))
         self.assertEqual(names.index("input") + 1, names.index("clamp-y"))
         self.assertLess(names.index("clamp-y"), names.index("clamp-br"))
-        self.assertEqual(pipeline["options"]["input"]["alias"], "ClampInput")
-        self.assertEqual(pipeline["options"]["clamp-setup"]["alias"], "DisplayClampSetup")
-        self.assertEqual(pipeline["options"]["clamp-setup"]["scale"], [7.0, 1.0])
+        self.assertEqual(image["options"]["input"]["alias"], "ClampInput")
 
-    def test_rgb_clamp_setup_preserves_input_and_native_geometry(self):
-        """Both RGB routes select the native setup without losing their image binding."""
-        for filename, clamp_shader in (
-                ("crt-rgb-sd.json", "display-clamp-rgb"),
-                ("crt-rgb-vga.json", "display-clamp-rgb-vga")):
-            with self.subTest(pipeline=filename):
-                path = ROOT / "presetdata" / "pipelines" / "disp" / filename
-                pipeline = json.loads(path.read_text(encoding="utf-8"))
-                shaders = pipeline["shaders"]
-                names = list(shaders)
-                self.assertEqual(shaders["clamp-setup"], "send-display-rgb-clamp-setup")
-                self.assertEqual(names.index("input") + 1, names.index("clamp-setup"))
-                self.assertEqual(names.index("clamp-setup") + 1, names.index("clamp"))
-                self.assertEqual(shaders["clamp"], clamp_shader)
-                self.assertEqual(pipeline["options"]["input"]["alias"], "ClampInput")
-                self.assertEqual(pipeline["options"]["clamp-setup"]["alias"], "DisplayClampSetup")
-                self.assertEqual(pipeline["options"]["clamp-setup"]["scale"], [7.0, 1.0])
+    def test_rgb_setup_sends_preserve_clamp_input_and_filter_domain(self):
+        """RGB setup sends are separated from image stages without changing their aliases."""
+        for image_file, send_file, clamp_shader, filter_shader, setup_shader in (
+                ("crt-rgb-sd.json", "rgb-sd.json", "display-clamp-rgb",
+                 "display-rgb-filter", "send-display-rgb-filter-setup"),
+                ("crt-rgb-vga.json", "rgb-vga.json", "display-clamp-rgb-vga",
+                 "display-rgb-vga-filter", "send-display-rgb-vga-filter-setup")):
+            with self.subTest(route=image_file):
+                image = json.loads(
+                    (ROOT / "presetdata" / "pipelines" / "disp" / image_file).read_text(
+                        encoding="utf-8"))
+                send = json.loads(
+                    (ROOT / "presetdata" / "pipelines" / "send" / "disp" / send_file).read_text(
+                        encoding="utf-8"))
+                names = list(image["shaders"])
+                self.assertNotIn("clamp-setup", image["shaders"])
+                self.assertNotIn("filter-setup", image["shaders"])
+                self.assertEqual(image["shaders"]["clamp"], clamp_shader)
+                self.assertEqual(image["shaders"]["filter"], filter_shader)
+                self.assertEqual(names.index("input") + 1, names.index("clamp"))
+                self.assertEqual(names.index("clamp") + 1, names.index("filter"))
+                self.assertEqual(image["options"]["input"]["alias"], "ClampInput")
+                self.assertEqual(image["options"]["clamp"]["alias"], "RGBFilterInput")
+                self.assertEqual(image["options"]["filter"]["scale"], [2048.0, 512.0])
+                self.assertEqual(send["shaders"]["filter-setup"], setup_shader)
+                self.assertEqual(send["options"]["clamp-setup"]["alias"], "DisplayClampSetup")
+                self.assertEqual(send["options"]["filter-setup"]["alias"], "FilterSetup")
+                self.assertEqual(send["options"]["filter-setup"]["scale"], [3.0, 1.0])
+                source = (ROOT / "shaders" / (filter_shader + ".slang")).read_text(encoding="utf-8")
+                self.assertIn("uniform sampler2D RGBFilterInput;", source)
+                self.assertIn("uniform sampler2D FilterSetup;", source)
+                self.assertIn("vec4 RGBFilterInputSize;", source)
 
     def test_presetgen_builds_independent_subjects_and_generated_menu(self):
         """PresetGen produces usable paths and fresh generated includes for representative inputs."""

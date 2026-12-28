@@ -4,6 +4,9 @@
     "title": "PC Engine Composite (Timing Send Prototype)",
     "description": "Experimental timing-send prototype for the PC Engine composite pipeline.",
     "pipelines": [
+        "send/sys/timing.json",
+        "send/sys/rgb.json",
+        "send/disp/cv-sd.json",
         "sys/pce-cv-send.json",
         "disp/crt-cv-sd-send.json",
         "misc/post.json"

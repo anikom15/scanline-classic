@@ -4,6 +4,8 @@
   "title" : "Super Famicom composite shader set",
   "description" : "All models included an A/V cable with the console.",
   "pipelines" : [
+    "send/sys/timing.json",
+    "send/sys/rgb-ybr.json",
     "sys/rgb-ybr-cv.json",
     "disp/crt-cv-sd.json",
     "misc/post.json"

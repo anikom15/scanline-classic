@@ -6,6 +6,23 @@ helper/stage changes, aliases and allocations. This matrix owns source routes,
 valid domains and validation assignments. Stage 2 mapping is complete;
 rows below are not claims of completed Stage 3 migration or end-to-end tests.
 
+## Send pipeline placement
+
+Preset `pipelines` references list all send pipelines before the pipeline that
+contains `FrameH`. Send pipelines live under `presetdata/pipelines/send/` and
+may be split into `sys`, `disp`, or other domain groups. Their outputs are
+named sideband data fetched by downstream consumers; they do not replace the
+image signal. Order sends by their data dependencies, not by consumer proximity.
+Send routes use `frameh-fetch.slang`, which reads the `Timing` alias; legacy
+routes retain the independent `frameh.slang`. `FrameH` reads the original image
+through `Original`.
+
+The source-route rows below describe image consumers and validation routes,
+not insertion points for send passes. For each route, record which pre-`FrameH`
+send pipeline produces each named payload and which downstream consumer fetches
+it. Producers needing eventual consumer image geometry require an explicit
+sideband input; an adjacent pass's `SourceSize` is not that contract.
+
 ## Case and execution contract
 
 - Include active timing/profile/send consumers and audit independent passes.
@@ -86,10 +103,20 @@ Other active modern profile readers:
 | `disp/crt-rgb-sd.json` | `display-clamp-rgb`, `display-rgb-filter` |
 | `disp/crt-rgb-vga.json` | `display-clamp-rgb-vga`, `display-rgb-vga-filter`, `beam-vga` |
 
+The system setup routes select `send/sys/rgb.json`, `send/sys/rgb-yc.json`,
+`send/sys/rgb-ybr.json`, or `send/sys/rgb-vga.json` only when their downstream
+nodes consume those precomputations. RGB SD and VGA display routes select
+`send/disp/rgb-sd.json` or `send/disp/rgb-vga.json`; the filter later fetches
+`FilterSetup` by name while preserving the clamp output as `RGBFilterInput` and
+binding its real size semantic. Reuse Timing from the preset's send phase; do
+not select a second display-side `send-timing`.
+
 Prototype: `sys/pce-cv-send.json` + `disp/crt-cv-sd-send.json`, selected by
-consumer/professional `pce-cv-send.json` inputs. Preserve the actual bindings
-through Timing -> FrameH -> system -> Sum -> SystemSetup -> remaining system
--> DisplaySetupYC -> display. Other routes add only required producers.
+consumer/professional `pce-cv-send.json` inputs, with
+`send/sys/timing.json`, `send/sys/rgb.json`, and `send/disp/cv-sd.json` listed
+before the system pipeline. The image routes preserve the FrameH -> system ->
+Sum -> display order and fetch named send outputs without replacing image
+inputs. Other routes add only required producers.
 
 See [Stage 3 evidence](CONTRACT_FETCH_MIGRATION_EVIDENCE.md) for RF and PCE
 troubleshooting, exact commands, results and limitations.

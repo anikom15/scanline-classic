@@ -4,6 +4,9 @@
   "title" : "Mega Drive 2 RGB shader set",
   "description" : "RGB was officially supported in France, however RGB output is available on most Mega Drives.  An official cable was released for all European Mega Drive IIs.",
   "pipelines" : [
+    "send/sys/timing.json",
+    "send/sys/rgb.json",
+    "send/disp/rgb-sd.json",
     "sys/rgb.json",
     "disp/crt-rgb-sd.json",
     "misc/post.json"

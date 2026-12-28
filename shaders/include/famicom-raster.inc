@@ -68,6 +68,24 @@ FamicomRaster famicom_raster_state(int mode, vec2 original_size, vec2 source_siz
     return state;
 }
 
+FamicomRaster famicom_raster_state_from_timing(vec2 original_size, vec2 source_size, vec2 output_size,
+    vec4 header, vec4 geometry, vec4 storage, vec4 placement, vec4 pattern, ivec2 exceptions)
+{
+    FamicomRaster state;
+    state.frame_width = geometry.z;
+    state.data_length = storage.y;
+    state.storage_width = storage.x;
+    state.texture_fits = storage.z;
+    state.clock_factor = geometry.w;
+    state.active_placement = placement;
+    state.pattern = pattern;
+    state.exceptions = exceptions;
+    state.texture_fits = storage.z > 0.5
+        && contract_pixel_texture_fits(output_size, state.data_length, state.storage_width)
+        && contract_pixel_texture_fits(source_size, state.data_length, state.storage_width) ? 1.0 : 0.0;
+    return state;
+}
+
 bool famicom_raster_active(vec2 raster, float source_width, float frame_width, float clock_factor,
     vec4 active_placement, int mode, vec4 pattern, ivec2 exceptions)
 {

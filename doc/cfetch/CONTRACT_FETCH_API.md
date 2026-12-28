@@ -34,6 +34,7 @@ the deferred performance evaluation are complete.
 | `DisplaySetupYC` | `send-display-setup-yc.slang` | `shaders/include/cfetch-display-setup-yc.inc` | `cfetch_display_setup_yc_valid()` | RGBA32F | 8 x 1 |
 | `DisplayBeamSetup` | `send-display-beam-setup.slang` | `shaders/include/cfetch-display-beam-setup.inc` | `cfetch_display_beam_setup_valid()` | RGBA32F | 3 x 1 |
 | `DisplayClampSetup` (DSP/native RGB variants) | `send-display-clamp-setup.slang`, `send-display-rgb-clamp-setup.slang` | `shaders/include/cfetch-display-clamp-setup.inc` | `cfetch_display_clamp_setup_valid()` | RGBA32F | 7 x 1 |
+| `DisplayRGBFilterSetup` (SD/VGA variants) | `send-display-rgb-filter-setup.slang`, `send-display-rgb-vga-filter-setup.slang` | `shaders/include/cfetch-display-rgb-filter-setup.inc` | `cfetch_display_rgb_filter_setup_valid()` | RGBA32F | 3 x 1 |
 
 The profile selector remains in `send-timing.slang`. No consumer fetch accessor
 selects a profile. Contract functions remain appropriate for
@@ -146,6 +147,13 @@ is permitted in a migrated consumer.
 
 ## Setup contracts
 
+All send pipelines are listed before the `FrameH` pipeline in each preset.
+They may be split by domain under `presetdata/pipelines/send/` (for example
+system and display sends); order them by data dependencies, with `Timing`
+available before any consumer send. Their named outputs are sideband data for
+later consumers and are not substitutes for the image `Source`. `FrameH` reads
+the original image from `Original`.
+
 `SystemSetup` requires valid `Timing` and exact dimensions `3 x 1`. The
 producer is selected for the work consumed by its graph:
 
@@ -189,14 +197,17 @@ instead of recomputing them per output texel.
 - records 6/7: Y and C display-filter designs
 
 `DisplayBeamSetup` requires valid `Timing` and exact dimensions `3 x 1`,
-version `1.0`. Insert it immediately before the beam pass so the producer's
-`SourceSize` describes the actual beam input. The standard producer transports
-16 MHz output geometry; the VGA producer uses the requested VGA sample rate
-and native pixel-clock geometry when that rate is zero. Both transport mask
-aspect, original/full-frame dimensions, interlace state, output frame geometry
-and active-center offset. The beam consumer binds the preserved image as
-`BeamInput` and reads its automatic `BeamInputSize` semantic; it must not use
-the setup texture as an image or infer image fit from the send allocation.
+version `1.0`. Place its producer in the pre-`FrameH` display send pipeline;
+the beam consumer later fetches the named setup and binds the actual image as
+`BeamInput` with its automatic `BeamInputSize` semantic. The standard producer
+transports 16 MHz output geometry; the VGA producer uses the requested VGA
+sample rate and native pixel-clock geometry when that rate is zero. Both
+transport mask aspect, original/full-frame dimensions, interlace state, output
+frame geometry and active-center offset. The producer also needs the eventual
+beam-input dimensions. The current `SourceSize`-based implementation cannot
+use a neighboring send's source dimensions for that value; define an explicit
+sideband input for it before relocating the producer. Do not use the setup
+texture as an image or infer image fit from its send allocation.
 
 `DisplayClampSetup` requires valid `Timing` and exact dimensions `7 x 1`,
 version `1.0`. Its producer variant transports either DSP-domain Y/C clamp
@@ -205,6 +216,16 @@ state (including the DSP porch guard) or native-domain RGB clamp state
 exception and legacy phase. Select only the matching producer in a graph.
 Each consumer must recompute its source/output allocation fit using its actual
 image sizes; the send allocation is not an image-fit input.
+
+`DisplayRGBFilterSetup` requires valid `Timing` and exact dimensions `3 x 1`.
+The SD producer writes version `1.0`; the VGA producer writes version `2.0`.
+Record 1 transports the normalized cutoff, tap count, Kaiser beta and gain.
+Record 2 transports the input/output sample-width ratio. The producer uses the
+selected Timing working rate and, for VGA, the requested output rate and native
+geometry. Select only the matching producer. The full-resolution filter
+consumer fetches and validates this setup, retains its actual RGB image through
+the `RGBFilterInput` alias and size semantic, and performs raster-dependent
+sampling/convolution; it does not redesign the filter per output pixel.
 
 Setup sends use exact texels and `R32G32B32A32_SFLOAT`. Setup producers may
 read `Timing` in a fragment and must validate it before transport. Declare and
@@ -262,12 +283,14 @@ preserve real image inputs, aliases, sizes, output scales and feedback:
 
 Stage 2 is complete for the agreed migration scope. The
 [dependency map](CONTRACT_FETCH_DEPENDENCY_MAP.md) assigns all active consumer
-requirements to existing payloads and pure helpers; no additional layout is
-needed. Existing Vulkan tests establish bounded payload/accessor evidence.
-Implement the mapped state adaptations and graph changes in Stage 3. Audit and
-complete passing unit test coverage of the entire contract fetch API; existing
-bounded evidence does not establish that coverage. Pass established tests and
-full RetroArch and librashader compilation tests on both backends. Matched
-legacy spot comparisons on D3D12 and Vulkan are the graph integration tests.
-A custom real-pass runner and inactive source consumers are excluded. This is
-not a production-cutover claim.
+requirements to existing payloads and pure helpers. Stage 3 may add a
+versioned compact setup when computation placement requires shared
+precomputation; the RGB SD/VGA filter design setup is such a refinement.
+Existing Vulkan tests establish bounded payload/accessor evidence. Implement
+the mapped state adaptations and graph changes in Stage 3. Audit and complete
+passing unit test coverage of the entire contract fetch API; existing bounded
+evidence does not establish that coverage. Pass established tests and full
+RetroArch and librashader compilation tests on both backends. Matched legacy
+spot comparisons on D3D12 and Vulkan are the graph integration tests. A custom
+real-pass runner and inactive source consumers are excluded. This is not a
+production-cutover claim.

@@ -29,6 +29,9 @@
 #include "timing-raster.inc"
 #include "timing-presentation-fast.inc"
 #include "timing-presentation.inc"
+#include "frameh-state.inc"
+#include "sample-geometry.inc"
+#include "display-raster-timing.inc"
 
 #ifndef DISPLAY_RGB_FILTER_INC
 #define DISPLAY_RGB_FILTER_INC
@@ -50,6 +53,63 @@ float display_rgb_delta(float output_width, float input_width)
     precise float residual = fma(-quotient, denominator, output_width);
     precise float correction = residual / denominator;
     return quotient + correction;
+}
+
+KaiserFilter display_rgb_filter_design(float working_sample_rate, float native_pixel_rate,
+    float input_width, float output_width, bool vga, float cutoff_mhz, float stopband_mhz)
+{
+    KaiserFilter kfilt;
+    kfilt.Delta = !vga && native_pixel_rate > 0.0
+        ? 0.5 : display_rgb_delta(output_width, input_width);
+    float cutoff = cutoff_mhz * 1.0e6;
+    float stopband = stopband_mhz * 1.0e6;
+    kfilt.fc_norm = cutoff / max(working_sample_rate, EPS);
+    kfilt.beta = kaiser_beta_from_atten(KAISER_ATTEN_DB);
+    kfilt.taps = display_kaiser_taps(
+        cutoff, stopband, max(working_sample_rate, EPS), KAISER_ATTEN_DB, float(MAX_TAPS));
+    kfilt.gain = kaiser_sinc_gain(kfilt.fc_norm, kfilt.taps, kfilt.beta);
+    return kfilt;
+}
+
+bool display_rgb_filter_design_from_timing(sampler2D timing_texture, vec2 timing_size,
+    float cutoff_mhz, float stopband_mhz, bool vga, float vga_output_fs,
+    out KaiserFilter kfilt)
+{
+    if (timing_size.x < CFETCH_TIMING_1015_WIDTH
+        || timing_size.y != CFETCH_TIMING_HEIGHT)
+        return false;
+    vec4 header = texelFetch(timing_texture, ivec2(0, 0), 0);
+    vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
+        ? texelFetch(timing_texture, ivec2(5, 0), 0) : vec4(0.0);
+    if (!cfetch_timing_valid(timing_size, header.x, exception_layout))
+        return false;
+
+    vec4 geometry = cfetch_timing_frame_geometry(timing_texture);
+    vec4 sample_geometry = cfetch_timing_sample_geometry(timing_texture);
+    vec4 working_geometry = cfetch_timing_working_geometry(timing_texture);
+    vec4 yc_signal = cfetch_timing_yc_signal(timing_texture);
+    if (!(working_geometry.z > 0.0) || isinf(working_geometry.z) || isnan(working_geometry.z)
+        || !(yc_signal.y > 0.0) || isinf(yc_signal.y) || isnan(yc_signal.y))
+        return false;
+
+    vec2 output_geometry = sample_geometry.yz;
+    if (vga) {
+        vec4 vga_input = vec4(sample_geometry.x, working_geometry.z,
+            sample_geometry.y, sample_geometry.z);
+        output_geometry = sample_geometry_from_values(
+            yc_signal.y, geometry.z, vga_input, vga_output_fs);
+    }
+    if (!(sample_geometry.x > 0.0) || !(output_geometry.x > 0.0)
+        || isinf(output_geometry.x) || isnan(output_geometry.x))
+        return false;
+
+    kfilt = display_rgb_filter_design(working_geometry.z, yc_signal.y,
+        sample_geometry.x, output_geometry.x, vga, cutoff_mhz, stopband_mhz);
+    return !(isnan(kfilt.fc_norm) || isinf(kfilt.fc_norm)
+        || isnan(kfilt.taps) || isinf(kfilt.taps)
+        || isnan(kfilt.beta) || isinf(kfilt.beta)
+        || isnan(kfilt.gain) || isinf(kfilt.gain)
+        || isnan(kfilt.Delta) || isinf(kfilt.Delta));
 }
 
 void display_rgb_frame(int mode, vec4 original_size, vec4 source_size, vec4 output_size,
@@ -97,21 +157,52 @@ void display_rgb_frame(int mode, vec4 original_size, vec4 source_size, vec4 outp
     LineCarryClocksOut = LineCarryClocks;
     ClockFactorOut = ClockFactor;
 
-    float Delta = !vga && fs_original > 0.0 ? 0.5
-        : display_rgb_delta(OutputFrameWidth, InputFrameWidth);
-    kfilt.Delta = Delta;
+    kfilt = display_rgb_filter_design(WorkingSampleRate, fs_original,
+        InputFrameWidth, OutputFrameWidth, vga, cutoff_mhz, stopband_mhz);
+}
 
-    // Kaiser window design from cutoff and stopband
-    float cutoff = cutoff_mhz * 1.0e6;
-    float stopband = stopband_mhz * 1.0e6;
+void display_rgb_frame_from_timing(FrameHState timing, vec4 source_size,
+    vec4 output_size, vec4 sample_geometry, vec4 working_geometry, vec4 yc_signal,
+    float output_fs, bool vga, KaiserFilter kfilt,
+    out float OutputFrameHeight, out float InputDataLength,
+    out float OutputDataLength, out float InputFrameWidth, out float OutputFrameWidth,
+    out float InputPackedWidth, out float InputTextureFits, out float BaseFrameWidthOut,
+    out float DeskewSampleRatio, out float LineCarryClocksOut, out float ClockFactorOut,
+    out vec4 vRasterPattern, out ivec2 vRasterExceptions)
+{
+    vRasterPattern = timing.pattern;
+    vRasterExceptions = timing.exceptions;
 
-    // FIR cutoff is the user cutoff
-    kfilt.fc_norm = cutoff / WorkingSampleRate;
+    float line_count = timing.height;
+    float base_frame_width = timing.width;
+    float native_pixel_rate = yc_signal.y;
+    float output_sample_rate = sample_geometry.z;
+    if (vga && output_fs <= 0.0)
+        output_sample_rate = native_pixel_rate;
 
-    kfilt.beta = kaiser_beta_from_atten(KAISER_ATTEN_DB);
-    kfilt.taps = display_kaiser_taps(
-        cutoff, stopband, WorkingSampleRate, KAISER_ATTEN_DB, float(MAX_TAPS));
-    kfilt.gain = kaiser_sinc_gain(kfilt.fc_norm, kfilt.taps, kfilt.beta);
+    OutputFrameHeight = line_count;
+    InputFrameWidth = sample_geometry.x;
+    OutputFrameWidth = vga ? sample_geometry.y : sample_geometry.y;
+    InputDataLength = working_geometry.x;
+    InputPackedWidth = working_geometry.y;
+    OutputDataLength = display_raster_output_length(
+        line_count, base_frame_width, OutputFrameWidth, vRasterPattern, vRasterExceptions);
+    if (OutputDataLength < 1.0)
+        OutputDataLength = 1.0;
+
+    InputTextureFits = contract_pixel_texture_fits(source_size.xy,
+        InputDataLength, InputPackedWidth)
+        && timing_profile_presentation_fits_maximum(
+            OutputFrameWidth, base_frame_width, OutputFrameHeight,
+            output_size.xy,
+            raster_max_line_clocks(OutputFrameHeight, base_frame_width,
+                vRasterPattern, vRasterExceptions))
+        ? 1.0 : 0.0;
+    BaseFrameWidthOut = base_frame_width;
+    DeskewSampleRatio = output_sample_rate / max(native_pixel_rate, EPS);
+    LineCarryClocksOut = 0.0;
+    ClockFactorOut = timing.factor;
+
 }
 
 vec4 display_rgb_sample(

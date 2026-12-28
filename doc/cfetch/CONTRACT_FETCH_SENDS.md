@@ -8,6 +8,10 @@ Use the [API](CONTRACT_FETCH_API.md) for 1016 transport and validation,
 the [dependency map](CONTRACT_FETCH_DEPENDENCY_MAP.md) for Stage 3 graph changes,
 and the [handoff](CONTRACT_FETCH_MIGRATION_DISCUSSION.md) for resolved blockers.
 The [baseline](CONTRACT_FETCH_BASELINE.md) owns environment/submodule provenance.
+The inline send positions and `Source` transitions recorded below are historical
+prototype behavior, not the target layout. The current contract places all
+domain send pipelines before `FrameH`; see the
+[migration plan](CONTRACT_FETCH_MIGRATION_PLAN.md#send-pipeline-placement-contract).
 
 ## Prototype payloads and consumers
 

@@ -4,6 +4,9 @@
   "title" : "Sega Mega 6 / Mega-Tech / Mega Play shader set",
   "description" : "Arcade variant of the Mega Drive / Genesis",
   "pipelines" : [
+    "send/sys/timing.json",
+    "send/sys/rgb.json",
+    "send/disp/rgb-sd.json",
     "sys/rgb.json",
     "disp/crt-rgb-sd.json",
     "misc/post.json"

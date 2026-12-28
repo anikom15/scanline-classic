@@ -5,7 +5,7 @@
 #include "generated-filter-taps.inc"
 #include "cfetch-timing.inc"
 #include "cfetch-display-setup-yc.inc"
-#include "display-ybr-timing.inc"
+#include "display-raster-timing.inc"
 @SAMPLING_REFERENCE@
 #include "display-ybr-filter.inc"
 @EXPERIMENT_INCLUDES@

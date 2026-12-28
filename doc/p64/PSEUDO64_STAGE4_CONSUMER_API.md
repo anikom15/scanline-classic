@@ -72,7 +72,7 @@ width declarations and promoted pixel-width raster calls were counted earlier.
 |---|---|---:|
 | `contract-storage.inc` | 25-26 | 2 |
 | `clamp-render.inc` | 99-101 | 3 |
-| `display-ybr-timing.inc` | 28-30, 60, 65, 68 | 6 |
+| `display-raster-timing.inc` (formerly `display-ybr-timing.inc`) | 28-30, 60, 65, 68 | 6 |
 | `generate_timing_profiles.py` presentation templates | 788, 792-794 | 4 |
 
 ### Filter design and sampling audit

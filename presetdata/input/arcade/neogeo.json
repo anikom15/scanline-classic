@@ -4,6 +4,9 @@
   "title" : "Neo Geo MVS shader set",
   "description" : "Arcade version of the Neo Geo",
   "pipelines" : [
+    "send/sys/timing.json",
+    "send/sys/rgb.json",
+    "send/disp/rgb-sd.json",
     "sys/rgb.json",
     "disp/crt-rgb-sd.json",
     "misc/post.json"

@@ -1,0 +1,24 @@
+{
+    "shaders": {
+        "display-setup-yc": "send-display-setup-yc",
+        "clamp-setup": "send-display-clamp-setup",
+        "beam-setup": "send-display-beam-setup"
+    },
+    "options": {
+        "display-setup-yc": {
+            "alias": "DisplaySetupYC",
+            "scale_type": ["absolute", "absolute"],
+            "scale": [8.0, 1.0]
+        },
+        "clamp-setup": {
+            "alias": "DisplayClampSetup",
+            "scale_type": ["absolute", "absolute"],
+            "scale": [7.0, 1.0]
+        },
+        "beam-setup": {
+            "alias": "DisplayBeamSetup",
+            "scale_type": ["absolute", "absolute"],
+            "scale": [3.0, 1.0]
+        }
+    }
+}

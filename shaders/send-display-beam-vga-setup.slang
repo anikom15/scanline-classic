@@ -32,7 +32,7 @@
 
 layout(push_constant) uniform Push
 {
-    vec4 SourceSize;
+    vec4 BeamInputSize;
     vec4 OriginalSize;
     vec4 OutputSize;
     vec4 TimingSize;
@@ -65,7 +65,7 @@ void main()
 {
     DisplayBeamFrame frame;
     if (!display_beam_frame_from_timing_texture(Timing, config.TimingSize.xy,
-        config.OriginalSize, config.SourceSize.xy, config.ASPECT, config.VGA_OUTPUT_FS, frame)) {
+        config.OriginalSize, config.BeamInputSize.xy, config.ASPECT, config.VGA_OUTPUT_FS, frame)) {
         FragColor = vec4(0.0);
         return;
     }

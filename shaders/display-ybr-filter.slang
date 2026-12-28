@@ -32,7 +32,7 @@
 #include "include/filter-taps.inc"
 #include "include/cfetch-timing.inc"
 #include "include/cfetch-display-setup-yc.inc"
-#include "include/display-ybr-timing.inc"
+#include "include/display-raster-timing.inc"
 #include "include/display-ybr-filter.inc"
 #include "include/contract-storage-api.inc"
 #include "include/timing-raster.inc"
@@ -131,14 +131,14 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    float output_length = display_ybr_output_length(timing.height,
+    float output_length = display_raster_output_length(timing.height,
         timing.width, output_width_f32, timing.pattern, timing.exceptions);
     if (!(output_length >= 1.0 && output_length < 2147483648.0)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
     float fits = contract_pixel_texture_fits(config.SourceSize.xy, geometry.x, geometry.y)
-        && display_ybr_presentation_fits(timing.height, timing.width,
+        && display_raster_presentation_fits(timing.height, timing.width,
             output_width_f32, timing.pattern, timing.exceptions, config.OutputSize.xy) ? 1.0 : 0.0;
     vec4 y_design = cfetch_display_setup_yc_y_filter(DisplaySetupYC);
     vec4 c_design = cfetch_display_setup_yc_c_filter(DisplaySetupYC);

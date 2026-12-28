@@ -1,7 +1,5 @@
 {
     "shaders" : {
-        "display-setup-yc" : "send-display-setup-yc",
-        "clamp-setup" : "send-display-clamp-setup",
         "prefilter" : "display-cv",
         "input" : "display-input-yc",
         "clamp-y" : "display-clamp-yc",
@@ -15,28 +13,17 @@
         "linear" : "crt-linear",
         "frame" : "framev",
         "phosphor" : "phosphor-trichrome",
-        "beam-setup" : "send-display-beam-setup",
         "beam" : "beam",
         "mask" : "mask",
         "curve" : "crt-curve"
     },
     "options" : {
-        "display-setup-yc" : {
-            "alias" : "DisplaySetupYC",
-            "scale_type" : ["absolute", "absolute"],
-            "scale" : [8.0, 1.0]
-        },
         "prefilter" : {
             "scale_type" : ["absolute", "absolute"],
             "scale" : [1024.0, 1024.0]
         },
         "input" : {
             "alias" : "ClampInput"
-        },
-        "clamp-setup" : {
-            "alias" : "DisplayClampSetup",
-            "scale_type" : ["absolute", "absolute"],
-            "scale" : [7.0, 1.0]
         },
         "filter" : {
             "scale_type" : ["absolute", "absolute"],
@@ -48,11 +35,6 @@
         },
         "phosphor" : {
             "alias" : "BeamInput"
-        },
-        "beam-setup" : {
-            "alias" : "DisplayBeamSetup",
-            "scale_type" : ["absolute", "absolute"],
-            "scale" : [3.0, 1.0]
         },
         "beam" : {
             "scale_type" : ["viewport"],

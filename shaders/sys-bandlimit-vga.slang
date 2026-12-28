@@ -33,7 +33,7 @@
 
 layout(push_constant) uniform Push
 {
-    vec4 SystemInputSize;
+    vec4 SourceSize;
     vec4 OutputSize;
     vec4 TimingSize;
     vec4 SystemSetupSize;
@@ -61,7 +61,7 @@ void main()
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 0) out vec4 FragColor;
-layout(set = 0, binding = 2) uniform sampler2D SystemInput;
+layout(set = 0, binding = 2) uniform sampler2D Source;
 layout(set = 0, binding = 3) uniform sampler2D Timing;
 layout(set = 0, binding = 4) uniform sampler2D SystemSetup;
 
@@ -88,7 +88,7 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    float fits = contract_pixel_texture_fits(config.SystemInputSize.xy, storage.y, storage.x)
+    float fits = contract_pixel_texture_fits(config.SourceSize.xy, storage.y, storage.x)
         && contract_pixel_texture_fits(config.OutputSize.xy, storage.y, storage.x) ? 1.0 : 0.0;
     vec4 filter_state = cfetch_system_setup_bandlimit_vga(SystemSetup);
     GaussianFilter gfilt = GaussianFilter(
@@ -99,7 +99,7 @@ void main()
     bypass = config.SYS_RGB_BANDLIMIT_BYPASS > 0.5;
 #endif
 
-    FragColor = sys_bandlimit_sample(SystemInput, config.SystemInputSize.xy,
+    FragColor = sys_bandlimit_sample(Source, config.SourceSize.xy,
         vTexCoord * config.OutputSize.xy,
         storage.x, storage.x, storage.y, storage.y,
         header.z, header.z, fits, gfilt, filter_type,

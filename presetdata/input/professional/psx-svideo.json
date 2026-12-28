@@ -4,6 +4,8 @@
   "title" : "PlayStation S-Video shader set",
   "description" : "S-Video was available on all PSX models.",
   "pipelines" : [
+    "send/sys/timing.json",
+    "send/sys/rgb-ybr.json",
     "sys/rgb-ybr-yc.json",
     "disp/crt-yc-sd.json",
     "misc/post.json"

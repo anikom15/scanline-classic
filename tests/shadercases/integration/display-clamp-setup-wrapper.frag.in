@@ -11,11 +11,14 @@ layout(location = 0) out vec4 FragColor;
 
 struct TestConfig {
     vec4 TimingSize;
+    vec4 OutputSize;
 };
 
 void main()
 {
     TestConfig config = TestConfig(vec4(
-        uintBitsToFloat(input_data.words[41]), uintBitsToFloat(input_data.words[42]), 0.0, 0.0));
+        uintBitsToFloat(input_data.words[41]), uintBitsToFloat(input_data.words[42]), 0.0, 0.0),
+        vec4(7.0, 1.0, 0.0, 0.0));
+    vec2 vTexCoord = vec2(gl_FragCoord.x / config.OutputSize.x, 0.5);
 @PRODUCTION_FRAGMENT_BODY@
 }

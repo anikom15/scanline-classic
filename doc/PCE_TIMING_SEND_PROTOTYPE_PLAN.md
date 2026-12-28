@@ -14,19 +14,27 @@ This is a prototype, not a change to all presets. The consumer and professional
 pass graph but different display parameter sets; validate both. Keep the
 existing presets available until the prototype is proven.
 
+The pass placement below documents the first prototype only. The current target
+is defined by the
+[contract-fetch migration plan](cfetch/CONTRACT_FETCH_MIGRATION_PLAN.md#send-pipeline-placement-contract):
+list all send pipelines before `FrameH`, allowing separate domain send
+pipelines, and let downstream consumers fetch their outputs by name. Do not use
+the prototype's inline setup positions as placement guidance for new migration
+work.
+
 ## Initial prototype
 
 The `pceav-send` consumer and professional presets insert `send-timing`
 immediately before the existing `frameh` shader. `Timing` publishes an
 11-texel RGBA32F snapshot. FrameH reads it from `Source` and samples image content from
-`Original`. A three-texel `SystemSetup` send immediately before bandlimit
+`Original`. A three-texel `SystemSetup` send in the pre-FrameH send phase
 reads the `Timing` alias and publishes a validity header and bandlimit filter
-design plus the DSP noise LOD limit without copying timing records. Bandlimit reads the `Timing`,
-`SystemSetup` and `Sum` aliases, including the actual `SumSize` for its image
-capacity check. Invalid send
+design plus the DSP noise LOD limit without copying timing records.
+`sys-bandlimit-cv` reads `Timing` and `SystemSetup` by name and samples the
+immediately preceding Sum image through `Source`/`SourceSize`. Invalid send
 dimensions or version produce the existing magenta error output. Other
-presets use the clearly separated `frameh_legacy_state` path, which also
-supplies the timing send. The prototype `sys-sync`, `noise-dac`, and
+presets use the clearly separated `frameh_legacy_state` path. The prototype
+`sys-sync`, `noise-dac`, and
 `sys-ybr-yc3-pixel`, and working-domain `noise-txrx-dsp` read `Timing`;
 `sys-bandlimit-cv` reads both sends.
 Existing presets use the corresponding `legacy-*` shaders.
@@ -46,6 +54,13 @@ The current catalog needs at most one exception per field;
 the new sync shader reports unsupported larger spans in magenta rather than
 misreading them. Regenerate the prototype preset and shaders together.
 
+The current refactor keeps `frameh.slang` as the independent legacy shader and
+uses `frameh-fetch.slang` for send-based routes. The fetch variant reads the
+named `Timing` alias and its `TimingSize`; it does not use `Source` for the
+sideband or retain the legacy profile-selection fallback. The PCE send inputs
+list `send/sys/timing.json`, `send/sys/rgb.json`, and
+`send/disp/cv-sd.json` before the system pipeline containing FrameH.
+
 `Timing` uses the existing profile selector, including `OriginalFPS` for
 automatic selection and region resolution; explicit `TIMING_MODE` overrides
 it. The tested delivery delta was too volatile for reliable mode selection,
@@ -60,11 +75,10 @@ importing the generated catalog; regional encoder setup remains based on
 descriptor from `Timing`, reads its LOD limit from `SystemSetup`, and checks
 the actual input and output allocations.
 
-This is scaffolding, not the finished timing system: the single FrameH shader
-still compiles its legacy profile path and raster helpers. Other prototype
-image passes no longer include the generated
-profile catalog. The target below describes later work, not functionality
-already delivered.
+The initial prototype was scaffolding, not the finished timing system: it used
+one FrameH shader with a parameter-gated legacy profile path. The current
+migration separates the legacy shader from the fetch-based variant. Other
+prototype image passes no longer include the generated profile catalog.
 
 ## Baseline and feasibility gate
 
@@ -78,7 +92,10 @@ set selects timing profile 6.
 The experimental timing-send variants use
 [`sys/pce-cv-send.json`](../presetdata/pipelines/sys/pce-cv-send.json) and
 [`disp/crt-cv-sd-send.json`](../presetdata/pipelines/disp/crt-cv-sd-send.json)
-so the existing presets retain their original pass graphs.
+as image pipelines, and add [`send/sys/timing.json`](../presetdata/pipelines/send/sys/timing.json),
+[`send/sys/rgb.json`](../presetdata/pipelines/send/sys/rgb.json), and
+[`send/disp/cv-sd.json`](../presetdata/pipelines/send/disp/cv-sd.json) before
+FrameH. Existing presets retain their original pass graphs.
 
 In the current [profile data](../presetdata/timing-profiles.json), both PC
 Engine modes have the same clock, 1,365 clocks per line and no line overrides:
@@ -101,11 +118,14 @@ assumed when the frontend does not expose a reliable mode signal.
 
 ## Performance comparison
 
-The prototype adds three draws and render targets: `Timing` (11 x 1),
+The initial prototype added three draws and render targets: `Timing` (11 x 1),
 `SystemSetup` (3 x 1), and `DisplaySetupYC` (8 x 1). Their RGBA32F payloads
 total 320 bytes before allocation and alignment overhead. The extra pass
 boundaries, resource dependencies and per-fragment texture reads and
-validation have GPU- and driver-dependent costs.
+validation have GPU- and driver-dependent costs. Later setup sends, including
+`DisplayClampSetup` and `DisplayBeamSetup`, make this count historical rather
+than a current total; performance evidence must measure the actual migrated
+route.
 
 The sends centralize profile-derived state and some filter designs, reducing
 catalog use in consumers and potentially shader compilation complexity.
@@ -123,7 +143,7 @@ shader compilation on representative hardware before drawing conclusions.
 
 ## Pipeline and texture semantics
 
-Current prototype topology:
+Initial inline prototype topology (historical):
 
 ```text
 Original -> Menu -> Timing -> FrameH -> ... -> Sum -> SystemSetup -> Bandlimit
@@ -136,37 +156,35 @@ Original -> Menu -> Timing -> FrameH -> ... -> Sum -> SystemSetup -> Bandlimit
 fallback for presets without a timing alias. Bandlimit uses the `Sum` alias
 because its immediately preceding `Source` is the setup send.
 
-Proposed later topology:
+Current sideband target:
 
 ```text
-Original -> Menu -> send-timing -> send-system-setup -> send-display-setup-yc
-  \                                      -> send-presentation-setup -> FrameH -> ... -> output
-   \-------------------------------------------------------------------^
-                                      timing/setup textures -> consumers
+Original -> Menu -> send/sys/timing -> send/sys/* -> send/disp/* -> FrameH -> ... -> output
+                  |                  |             |
+                  Timing             SystemSetup   DisplaySetupYC/DisplayClampSetup/DisplayBeamSetup
 ```
 
-The three setup sends are a proposed **initial grouping**, not a claim that
-each needs a separate pass. They have different parameter and computation
-groups; consolidate or split them only after checking uniform limits, actual
-dependencies, and measurements. Each is a small, absolute-size render target
-using nearest, exact-coordinate access. All outputs are read only after the
-producing pass. A pass cannot read its own current render target: its feedback
-is prior state, not same-pass communication.
+System and display send pipelines are separate and only included when their
+graph consumes their outputs. The current files group only passes needed by
+their route; every send pipeline precedes FrameH, and consumers fetch named
+outputs. Each is a small, absolute-size render target using nearest,
+exact-coordinate access. All outputs are read only after the producing pass.
+A pass cannot read its own current render target: its feedback is prior state,
+not same-pass communication.
 
-`Source` and `SourceSize` refer to the immediately preceding pass. Inserting a
-small send immediately before an image pass therefore changes both and can
-also change any source-relative output scale. `frameh` uses
-`Original`/`OriginalSize` for image input rather than the last send.
-Keep `frameh`'s 2048 x 2048 output and all
-subsequent source-relative and absolute scaling unchanged.
+In this prototype's inline-pass arrangement, `Source` and `SourceSize` refer
+to the immediately preceding pass; the observation explains why send outputs
+must not be treated as image inputs. The target sideband layout keeps the image
+signal distinct: `FrameH` reads it through `Original`/`OriginalSize`, while
+downstream image consumers retain their actual `Source` bindings. Setup data is
+fetched by name from the pre-`FrameH` send pipelines.
 
-If a later preparation send becomes necessary, explicitly retain the preceding
-image using its named pass and matching size uniform, and restore the
-consumer's intended output scale. Do not assume its `SourceSize` or
-`OutputSize` describes the image it is preparing. Verify alias and feedback
-reflection, shader-stage sampler restrictions, allocation, and format support
-in the target RetroArch drivers. Preserve existing `CRTLinearFeedback` and
-`Phosphor3Feedback` behavior.
+Any send producer that needs dimensions of a later image must receive them from
+an explicit contract, not infer them from the preceding send's `SourceSize`.
+The beam producers now request `BeamInputSize` for the future `BeamInput`
+alias. Preserve the existing `CRTLinearFeedback` and `Phosphor3Feedback`
+behavior and verify alias/feedback reflection, shader-stage sampler
+restrictions, allocation and format support in the target RetroArch drivers.
 
 ## Sends to build
 

@@ -4,6 +4,9 @@
   "title" : "PlayStation RGB shader set",
   "description" : "RGB was available on all PSX models.  The JP-21 cable was sold in Japan and a SCART cable was sold in Europe.  For 16:9, hdtv/psx",
   "pipelines" : [
+    "send/sys/timing.json",
+    "send/sys/rgb.json",
+    "send/disp/rgb-sd.json",
     "sys/rgb.json",
     "disp/crt-rgb-sd.json",
     "misc/post.json"

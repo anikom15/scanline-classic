@@ -4,6 +4,8 @@
   "title" : "PlayStation S-Video shader set (widescreen)",
   "description" : "Simulates PlayStation connected via S-Video to a widescreen set.  For native 16:9 content only.  For widescreen hack, see psx.",
   "pipelines" : [
+    "send/sys/timing.json",
+    "send/sys/rgb-ybr.json",
     "sys/rgb-ybr-yc.json",
     "disp/crt-yc-sd.json",
     "misc/post.json"

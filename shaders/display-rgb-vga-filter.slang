@@ -29,8 +29,9 @@
 #include "menus/parameters/ada-user-input-common.inc"
 #include "menus/parameters/zzz-vga-dsp.inc"
 
+#include "include/cfetch-timing.inc"
+#include "include/cfetch-display-rgb-filter-setup.inc"
 #include "include/display-rgb-filter.inc"
-#include "include/timing-selection.inc"
 
 #pragma parameter DEBUG_DISPLAY_RGB_BANDLIMIT_HEADER " —— Debug Display RGB Bandlimit —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_RGB_FILTER_BYPASS "Bypass display RGB filter" 0.0 0.0 1.0 1.0
@@ -39,8 +40,10 @@
 layout(push_constant) uniform Push
 {
     vec4 OriginalSize;
-    vec4 SourceSize;
+    vec4 RGBFilterInputSize;
     vec4 OutputSize;
+    vec4 TimingSize;
+    vec4 FilterSetupSize;
     float OriginalFPS;
     uint FrameCount;
 
@@ -70,60 +73,77 @@ layout(std140, set = 0, binding = 0) uniform UBO
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 2) flat out KaiserFilter kfilt;
-layout(location = 8) flat out float OutputFrameHeight;
-layout(location = 9) flat out float InputDataLength;
-layout(location = 10) flat out float OutputDataLength;
-layout(location = 11) flat out float InputFrameWidth;
-layout(location = 12) flat out float OutputFrameWidth;
-layout(location = 16) flat out float InputPackedWidth;
-layout(location = 17) flat out float InputTextureFits;
-layout(location = 18) flat out float BaseFrameWidthOut;
-layout(location = 13) flat out float DeskewSampleRatio;
-layout(location = 14) flat out float LineCarryClocksOut;
-layout(location = 15) flat out float ClockFactorOut;
-layout(location = 19) flat out vec4 vRasterPattern;
-layout(location = 20) flat out ivec2 vRasterExceptions;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int mode = timing_profile_select(
-        config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS,
-        config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE
-    );
-    display_rgb_frame(
-        mode, config.OriginalSize, config.SourceSize, config.OutputSize,
-        config.FrameCount, config.FIELD_ODD, 0.0, config.VGA_OUTPUT_FS, true,
-        config.DISPLAY_CUTOFF, config.DISPLAY_STOPBAND, kfilt, OutputFrameHeight,
-        InputDataLength, OutputDataLength, InputFrameWidth, OutputFrameWidth, InputPackedWidth,
-        InputTextureFits, BaseFrameWidthOut, DeskewSampleRatio, LineCarryClocksOut, ClockFactorOut,
-        vRasterPattern, vRasterExceptions
-    );
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 2) flat in KaiserFilter kfilt;
-layout(location = 8) flat in float OutputFrameHeight;
-layout(location = 9) flat in float InputDataLength;
-layout(location = 10) flat in float OutputDataLength;
-layout(location = 11) flat in float InputFrameWidth;
-layout(location = 12) flat in float OutputFrameWidth;
-layout(location = 16) flat in float InputPackedWidth;
-layout(location = 17) flat in float InputTextureFits;
-layout(location = 18) flat in float BaseFrameWidthOut;
-layout(location = 13) flat in float DeskewSampleRatio;
-layout(location = 14) flat in float LineCarryClocksOut;
-layout(location = 15) flat in float ClockFactorOut;
-layout(location = 19) flat in vec4 vRasterPattern;
-layout(location = 20) flat in ivec2 vRasterExceptions;
 layout(location = 0) out vec4 FragColor;
-layout(set = 0, binding = 2) uniform sampler2D Source;
+layout(set = 0, binding = 2) uniform sampler2D RGBFilterInput;
+layout(set = 0, binding = 3) uniform sampler2D Timing;
+layout(set = 0, binding = 4) uniform sampler2D FilterSetup;
 
 void main()
 {
+    KaiserFilter kfilt;
+    if (!cfetch_display_rgb_filter_setup_valid(
+        FilterSetup, config.FilterSetupSize.xy, true)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec4 filter_design = cfetch_display_rgb_filter_setup_design(FilterSetup);
+    kfilt.fc_norm = filter_design.x;
+    kfilt.taps = filter_design.y;
+    kfilt.beta = filter_design.z;
+    kfilt.gain = filter_design.w;
+    kfilt.Delta = cfetch_display_rgb_filter_setup_delta(FilterSetup);
+    float OutputFrameHeight;
+    float InputDataLength;
+    float OutputDataLength;
+    float InputFrameWidth;
+    float OutputFrameWidth;
+    float InputPackedWidth;
+    float InputTextureFits;
+    float BaseFrameWidthOut;
+    float DeskewSampleRatio;
+    float LineCarryClocksOut;
+    float ClockFactorOut;
+    vec4 vRasterPattern;
+    ivec2 vRasterExceptions;
+    vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
+        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+    if (!cfetch_timing_valid(config.TimingSize.xy, header.x, exception_layout)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec4 geometry = cfetch_timing_frame_geometry(Timing);
+    vec4 storage = cfetch_timing_frame_storage(Timing);
+    vec4 placement = cfetch_timing_active_placement(Timing);
+    vec4 pattern = cfetch_timing_raster_pattern(Timing);
+    FrameHState timing = cfetch_timing_frameh_state(header.x, header, geometry,
+        storage, placement, pattern, exception_layout);
+    if (timing.exceptions.y == 1 && timing.exceptions.x >= 0)
+        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_raster_exception(Timing, header.x);
+    vec4 sample_geometry = cfetch_timing_sample_geometry(Timing);
+    vec4 working_geometry = cfetch_timing_working_geometry(Timing);
+    vec4 yc_signal = cfetch_timing_yc_signal(Timing);
+    vec2 vga_output_geometry = sample_geometry_from_values(
+        yc_signal.y, timing.clocks, vec4(sample_geometry.x, working_geometry.z,
+            sample_geometry.y, sample_geometry.z), config.VGA_OUTPUT_FS);
+    vec4 vga_geometry = vec4(sample_geometry.x, vga_output_geometry.x,
+        vga_output_geometry.y, sample_geometry.w);
+    display_rgb_frame_from_timing(
+        timing, config.RGBFilterInputSize, config.OutputSize, vga_geometry,
+        working_geometry, yc_signal, config.VGA_OUTPUT_FS, true, kfilt,
+        OutputFrameHeight,
+        InputDataLength, OutputDataLength, InputFrameWidth, OutputFrameWidth, InputPackedWidth,
+        InputTextureFits, BaseFrameWidthOut, DeskewSampleRatio, LineCarryClocksOut, ClockFactorOut,
+        vRasterPattern, vRasterExceptions);
     float filter_bypass = 0.0;
     float deskew_bypass = 0.0;
 
@@ -133,7 +153,7 @@ void main()
 #endif
 
     FragColor = display_rgb_sample(
-        Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
+        RGBFilterInput, config.RGBFilterInputSize.xy, vTexCoord * config.OutputSize.xy,
         kfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
         InputFrameWidth, OutputFrameWidth,
         InputPackedWidth, InputTextureFits, BaseFrameWidthOut,

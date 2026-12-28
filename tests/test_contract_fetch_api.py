@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @unittest.skipUnless(os.environ.get("SCANLINE_VULKAN_TESTS") == "1", "GPU test not requested")
 class VulkanContractFetchApiTests(unittest.TestCase):
-    """Execute pure cfetch timing helpers on the selected Vulkan device."""
+    """Execute pure cfetch helpers on the selected Vulkan device."""
 
     def run_cases(self, cases):
         """Pack, execute and unpack one complete 55-word result record per case."""
@@ -132,3 +132,29 @@ class VulkanContractFetchApiTests(unittest.TestCase):
         self.assertEqual(results[1][51], 4)
         self.assertEqual(results[2][50], 0)
         self.assertEqual(results[2][51], 2)
+
+    def test_display_rgb_filter_setup_public_api(self):
+        """Check SD/VGA validation and both setup accessors against exact texels."""
+        include = [ROOT / "shaders" / "include"]
+        vertex = vulkan_compute.compile_shader(Path("integration") / "timing-texture.vert", include)
+        writer = vulkan_compute.compile_shader(
+            Path("integration") / "presentation-send-producer.frag", [])
+        reader = vulkan_compute.compile_shader(
+            Path("unit") / "cfetch-display-rgb-filter-setup-reader.frag", include)
+
+        for version, expected_valid in ((1.0, (1.0, 0.0, 0.0, 0.0)),
+                                        (2.0, (0.0, 1.0, 0.0, 0.0))):
+            with self.subTest(version=version):
+                payload = (
+                    version, 0.0, 0.0, 0.0,
+                    0.125, 19.0, 5.75, 0.875,
+                    1.375, 0.0, 0.0, 0.0,
+                )
+                data = struct.pack("<12f", *payload) + bytes((44 - 12) * 4)
+                raw, _ = vulkan_compute.execute_fragments(
+                    vertex, writer, reader, data, buffer_words=44, source_size=(3, 1))
+                values = struct.unpack("<44f", raw)
+                texels = [values[index:index + 4] for index in range(0, 44, 4)]
+                self.assertEqual(texels[0], expected_valid)
+                self.assertEqual(texels[1], payload[4:8])
+                self.assertEqual(texels[2], (payload[8], 0.0, 0.0, 0.0))

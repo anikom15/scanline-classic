@@ -1,1 +1,1 @@
-float Delta = experiment_sd_filter_delta();
+kfilt.Delta = experiment_sd_filter_delta();

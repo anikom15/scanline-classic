@@ -45,7 +45,7 @@ deskew and real sampled RGBA32F images. Production and candidate outputs
 matched bit-for-bit; records are padded to the harness's 11-pixel row size.
 
 The two shipped PC Engine timing-send presets use a different
-`display_ybr_presentation_fits` path. A separate
+`display_raster_presentation_fits` path. A separate
 [FP64-free descriptor candidate](../../tests/experiments/shadercases/integration/pseudo64-send-presentation.inc)
 uses the transported width components, exact half-width scaling and maximum
 line clocks. Its supported valid-descriptor domain has positive integral

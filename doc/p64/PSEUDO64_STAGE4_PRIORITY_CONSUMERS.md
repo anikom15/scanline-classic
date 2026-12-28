@@ -5,7 +5,7 @@ Historical evidence; see [current status](FP32X_API_IMPLEMENTATION_PLAN.md).
 
 ## PC Engine timing-send fit resolution
 
-The only production caller of `display_ybr_presentation_fits` is the
+The only production caller of `display_raster_presentation_fits` is the
 send-based YBR filter used by the consumer and professional PC Engine send
 presets. Their intended modes 22 and 23 have uniform 1,365-clock lines, no
 exceptions, a fixed 32 MHz working rate and field heights 262 or 263. The
@@ -40,7 +40,7 @@ tests pass; production RetroArch compiler validation remains open.
 
 ## PC Engine timing-send output length resolution
 
-The only caller of `display_ybr_output_length` is the same PC Engine
+The only caller of `display_raster_output_length` is the same PC Engine
 send filter and has the [uniform caller domain](#pc-engine-timing-send-fit-resolution)
 described above. Its output is a binary32 integer length, not an exact
 binary64 width. The reference forms `height * nominal` in binary64, then

@@ -4,6 +4,8 @@
   "title" : "Neo Geo AES Composite shader set",
   "description" : "A/V was included in all consoles.",
   "pipelines" : [
+    "send/sys/timing.json",
+    "send/sys/rgb-yc.json",
     "sys/rgb-yc-cv.json",
     "disp/crt-cv-sd.json",
     "misc/post.json"

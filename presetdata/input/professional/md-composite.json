@@ -4,6 +4,8 @@
   "title" : "Mega Drive composite shader set",
   "description" : "A/V was included for all NTSC consoles.",
   "pipelines" : [
+    "send/sys/timing.json",
+    "send/sys/rgb-yc.json",
     "sys/rgb-yc-cv.json",
     "disp/crt-cv-sd.json",
     "misc/post.json"
