@@ -321,6 +321,106 @@ class ShaderLintTests(unittest.TestCase):
         self.assertTrue(any("stage declaration" in issue.message for issue in issues))
         self.assertTrue(any("main declaration" in issue.message for issue in issues))
 
+    def test_shader_coordinate_convention(self):
+        """Require stage coordinate declarations and data flow; ignore comments and substrings."""
+        source = (
+            "#version 450\n"
+            "// gl_FragCoord in a comment is ignored\n"
+            "/* gl_FragCoord\n"
+            "   is ignored across lines */\n"
+            "#pragma stage vertex\n"
+            "layout(location = 1) in vec2 TexCoord;\n"
+            "layout(location = 0) out vec2 vTexCoord;\n"
+            "void main() {\n"
+            "    gl_Position = vec4(0.0);\n"
+            "    vTexCoord = TexCoord;\n"
+            "}\n"
+            "#pragma stage fragment\n"
+            "layout(location = 0) in vec2 vTexCoord;\n"
+            "layout(location = 0) out vec4 FragColor;\n"
+            "void main() {\n"
+            "    float my_gl_FragCoord = 0.0;\n"
+            "    float gl_FragCoordCache = 0.0;\n"
+            "    FragColor = vec4(vTexCoord, 0.0, 1.0);\n"
+            "}\n"
+        )
+        prefix = "Shader coordinate convention violation:"
+
+        def convention_messages(shader_source):
+            """Run the regular linter and return only coordinate diagnostics."""
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "coordinates.slang"
+                path.write_text(shader_source, encoding="utf-8")
+                issues, _ = lint.lint_one_file(path, False, True, False, False)
+            return [issue.message for issue in issues if issue.message.startswith(prefix)]
+
+        self.assertEqual(convention_messages(source), [])
+
+        invalid_cases = (
+            (
+                "missing vertex TexCoord input",
+                source.replace("layout(location = 1) in vec2 TexCoord;\n", ""),
+                "vertex stage must declare 'TexCoord' as a vec2 input",
+            ),
+            (
+                "missing vertex varying output",
+                source.replace("layout(location = 0) out vec2 vTexCoord;\n", ""),
+                "vertex stage must declare 'vTexCoord' as a vec2 output",
+            ),
+            (
+                "missing fragment varying input",
+                source.replace(
+                    "layout(location = 0) in vec2 vTexCoord;\n",
+                    "",
+                ),
+                "fragment stage must declare 'vTexCoord' as a vec2 input",
+            ),
+            (
+                "wrong-stage TexCoord declaration",
+                source.replace("in vec2 TexCoord;", "out vec2 TexCoord;"),
+                "vertex stage must declare 'TexCoord' as a vec2 input",
+            ),
+            (
+                "wrong-stage vertex varying declaration",
+                source.replace(
+                    "layout(location = 0) out vec2 vTexCoord;",
+                    "layout(location = 0) in vec2 vTexCoord;",
+                ),
+                "vertex stage must declare 'vTexCoord' as a vec2 output",
+            ),
+            (
+                "wrong-stage fragment varying declaration",
+                source.replace(
+                    "layout(location = 0) in vec2 vTexCoord;",
+                    "layout(location = 0) out vec2 vTexCoord;",
+                ),
+                "fragment stage must declare 'vTexCoord' as a vec2 input",
+            ),
+            (
+                "missing vertex assignment",
+                source.replace("vTexCoord = TexCoord;", "vTexCoord = vec2(0.0);"),
+                "vertex stage must assign 'vTexCoord' from 'TexCoord'",
+            ),
+            (
+                "unused fragment varying",
+                source.replace("vec4(vTexCoord, 0.0, 1.0)", "vec4(0.0)"),
+                "fragment stage must consume 'vTexCoord'",
+            ),
+            (
+                "gl_FragCoord in executable code",
+                source.replace(
+                    "vec4(vTexCoord, 0.0, 1.0)",
+                    "vec4(vTexCoord, gl_FragCoord.x, 1.0)",
+                ),
+                "gl_FragCoord is prohibited",
+            ),
+        )
+        for name, invalid_source, expected in invalid_cases:
+            with self.subTest(name=name):
+                self.assertTrue(
+                    any(expected in message for message in convention_messages(invalid_source))
+                )
+
     def test_shader_wrappers_follow_includes_and_reject_duplicate_stages(self):
         """Included stages count toward a wrapper's effective shader flow."""
         with tempfile.TemporaryDirectory() as directory:

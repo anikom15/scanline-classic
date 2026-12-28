@@ -104,6 +104,27 @@ COMMENT_BLOCK_PATTERN = re.compile(r"/\*.*?\*/", re.DOTALL)
 STAGE_PATTERN = re.compile(r"^\s*#pragma\s+stage\s+(vertex|fragment)\b")
 INCLUDE_STAGE_PATTERN = re.compile(r"^\s*#\s*pragma\s+stage\b")
 INCLUDE_PATTERN = re.compile(r'^\s*#include\s+"([^"]+)"')
+FRAG_COORD_PATTERN = re.compile(r"\bgl_FragCoord\b")
+TEXCOORD_INPUT_PATTERN = re.compile(
+    r"^\s*(?:layout\s*\([^)]*\)\s*)?(?:(?:flat|smooth|noperspective)\s+)?"
+    r"in\s+vec2\s+TexCoord\s*;\s*$",
+    re.MULTILINE,
+)
+VTEXCOORD_OUTPUT_PATTERN = re.compile(
+    r"^\s*(?:layout\s*\([^)]*\)\s*)?(?:(?:flat|smooth|noperspective)\s+)?"
+    r"out\s+vec2\s+vTexCoord\s*;\s*$",
+    re.MULTILINE,
+)
+VTEXCOORD_INPUT_PATTERN = re.compile(
+    r"^\s*(?:layout\s*\([^)]*\)\s*)?(?:(?:flat|smooth|noperspective)\s+)?"
+    r"in\s+vec2\s+vTexCoord\s*;\s*$",
+    re.MULTILINE,
+)
+VTEXCOORD_DECLARATION_PATTERN = re.compile(
+    r"^\s*(?:layout\s*\([^)]*\)\s*)?(?:(?:flat|smooth|noperspective)\s+)?"
+    r"(?:in|out)\s+\w+\s+vTexCoord\s*;\s*$",
+    re.MULTILINE,
+)
 MAIN_FUNCTION_PATTERN = re.compile(r"\bvoid\s+main\s*\([^;{}]*\)\s*\{", re.DOTALL)
 MAIN_DECLARATION_PATTERN = re.compile(r"\bvoid\s+main\s*\([^;{}]*\)\s*(?:\{|;)", re.DOTALL)
 COMMENT_OR_STRING_PATTERN = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"', re.DOTALL)
@@ -647,6 +668,73 @@ def check_vertex_position(path: Path, lines: list[str], issues: list[LintIssue])
             ))
 
 
+def check_shader_coordinate_convention(
+    path: Path, lines: list[str], issues: list[LintIssue],
+) -> None:
+    """Require the standard stage coordinate varying and reject gl_FragCoord."""
+    ext = path.suffix.lower()
+    if ext not in {".slang", ".inc"}:
+        return
+
+    cleaned_lines = strip_comments_lines(lines)
+    for idx, line in enumerate(cleaned_lines, 1):
+        if FRAG_COORD_PATTERN.search(line):
+            issues.append(LintIssue(
+                path=path,
+                line=idx,
+                message="Shader coordinate convention violation: gl_FragCoord is prohibited",
+            ))
+
+    if ext != ".slang":
+        return
+
+    stage_markers: list[tuple[int, str]] = []
+    for idx, line in enumerate(cleaned_lines):
+        match = STAGE_PATTERN.match(line)
+        if match:
+            stage_markers.append((idx + 1, match.group(1)))
+    vertex_lines = [line for line, stage in stage_markers if stage == "vertex"]
+    fragment_lines = [line for line, stage in stage_markers if stage == "fragment"]
+    if len(vertex_lines) != 1 or len(fragment_lines) != 1:
+        return
+
+    vertex_line = vertex_lines[0]
+    fragment_line = fragment_lines[0]
+    if vertex_line >= fragment_line:
+        return
+
+    vertex_text = "\n".join(cleaned_lines[vertex_line:fragment_line])
+    fragment_text = "\n".join(cleaned_lines[fragment_line:])
+    requirements = (
+        (TEXCOORD_INPUT_PATTERN, vertex_text, vertex_line, "vertex stage must declare 'TexCoord' as a vec2 input"),
+        (VTEXCOORD_OUTPUT_PATTERN, vertex_text, vertex_line, "vertex stage must declare 'vTexCoord' as a vec2 output"),
+        (VTEXCOORD_INPUT_PATTERN, fragment_text, fragment_line, "fragment stage must declare 'vTexCoord' as a vec2 input"),
+    )
+    for pattern, source, line, message in requirements:
+        if not pattern.search(source):
+            issues.append(LintIssue(
+                path=path,
+                line=line,
+                message=f"Shader coordinate convention violation: {message}",
+            ))
+
+    assignments = re.finditer(r"\bvTexCoord\s*=\s*([^;]*);", vertex_text, re.DOTALL)
+    if not any(has_word(match.group(1), "TexCoord") for match in assignments):
+        issues.append(LintIssue(
+            path=path,
+            line=vertex_line,
+            message="Shader coordinate convention violation: vertex stage must assign 'vTexCoord' from 'TexCoord'",
+        ))
+
+    fragment_code = VTEXCOORD_DECLARATION_PATTERN.sub("", fragment_text)
+    if not has_word(fragment_code, "vTexCoord"):
+        issues.append(LintIssue(
+            path=path,
+            line=fragment_line,
+            message="Shader coordinate convention violation: fragment stage must consume 'vTexCoord'",
+        ))
+
+
 def check_shader_stage_flow(path: Path, lines: list[str], issues: list[LintIssue]) -> None:
     """Check stage structure and append findings to ``issues``.
 
@@ -762,7 +850,7 @@ def check_shader_stage_flow(path: Path, lines: list[str], issues: list[LintIssue
         )
         return
 
-    vertex_text = "\n".join(cleaned_lines[vertex_line: fragment_line - 1])
+    vertex_text = "\n".join(cleaned_lines[vertex_line: fragment_line])
     fragment_text = "\n".join(cleaned_lines[fragment_line:])
 
     universal_symbols = collect_universal_symbols(lines, universal_end_idx=vertex_line - 1)
@@ -1115,7 +1203,7 @@ def extract_stage_texts(lines: list[str]) -> tuple[str, str]:
         return "", ""
 
     cleaned = strip_comments_lines(lines)
-    vertex_text = "\n".join(cleaned[vertex_line : fragment_line - 1])
+    vertex_text = "\n".join(cleaned[vertex_line : fragment_line])
     fragment_text = "\n".join(cleaned[fragment_line:])
     return vertex_text, fragment_text
 
@@ -2481,6 +2569,7 @@ def lint_one_file(
     check_unconditional_preprocessor_directives(path, lines, issues)
     if strict_structure or path.suffix.lower() == ".inc":
         check_shader_stage_flow(path, lines, issues)
+    check_shader_coordinate_convention(path, lines, issues)
     if strict_structure:
         check_transitive_options_order(path, lines, issues)
         check_header_section_order(path, lines, issues)
