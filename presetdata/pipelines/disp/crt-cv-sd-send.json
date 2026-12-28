@@ -1,9 +1,9 @@
 {
     "shaders" : {
         "display-setup-yc" : "send-display-setup-yc",
+        "clamp-setup" : "send-display-clamp-setup",
         "prefilter" : "display-cv",
         "input" : "display-input-yc",
-        "clamp-setup" : "send-display-clamp-setup",
         "clamp-y" : "display-clamp-yc",
         "sharpen" : "display-yc-sharpen-amp",
         "limiter-yc" : "limiter-yc",

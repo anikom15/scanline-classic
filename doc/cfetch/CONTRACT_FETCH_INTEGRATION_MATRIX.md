@@ -109,26 +109,50 @@ the exact modes, sizes, FPS and overrides. Results are retained under
 visual acceptance or matched comparisons; the migration work owns diagnosis
 of the dark outputs.
 
-### Current PCE composite check
+### PCE composite check and reflection regression
 
-With the same build and MSYS2 runtime paths, run the following for each of
-`consumer\pceav.slangp`, `consumer\pceav-send.slangp`,
-`professional\pceav.slangp` and `professional\pceav-send.slangp`:
+The send presets initially failed all six cases on both librashader backends
+with `InvalidInputCount(1)`. Librashader validates exactly two vertex inputs;
+the new display clamp and beam setup shaders declared only `Position`.
+`send-display-clamp-setup` (pass 15) and `send-display-beam-setup` (pass 27)
+were the failing PCE passes. The RGB clamp and VGA beam setup shaders had the
+same incomplete interface. Each now forwards `TexCoord` to the fragment stage
+and uses it to select the setup record.
+
+Intermediate renders then exposed a separate graph-lifetime issue: placing
+the 7x1 clamp setup after `input` made `clamp-y` inherit that setup allocation.
+The clamp rejected the undersized output and rendered its magenta invalid-state
+marker. The setup now precedes the image-producing prefilter; the prefilter and
+input restore the image allocation before the clamp. A focused pipeline test
+guards this ordering.
+
+With the documented MSYS2 runtime DLL directories on `PATH`, the updated
+source was rebuilt and both consumer/professional send presets were exercised
+over the six PCE mode/size cases on D3D12 and Vulkan:
 
 ```powershell
-python tests\harness\compile-retroarch.py --backend librashader --system pce --preset <preset> --driver d3d12 --driver vulkan
+$env:PATH = "C:\msys64\clang64\bin;C:\msys64\mingw64\bin;$env:PATH"
+.\.venv\Scripts\python.exe build.py
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --system pce --preset consumer\pceav-send.slangp --compare-preset consumer\pceav.slangp --driver d3d12
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --system pce --preset consumer\pceav-send.slangp --driver vulkan
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --system pce --preset professional\pceav-send.slangp --compare-preset professional\pceav.slangp --driver d3d12
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --system pce --preset professional\pceav-send.slangp --driver vulkan
 ```
 
-Both legacy presets passed all six cases on each backend. Both send presets
-failed all six cases on each backend before rendering with
-`InvalidInputCount(1)` in vertex reflection. Individual CLI reflection
-identified the new `send-display-clamp-setup` (pass 15) and
-`send-display-beam-setup` (pass 27) shaders as exhibiting that error.
-Consumer legacy/send logs are in `var/librashader-test-runs/run-c3aof6w6/`
-and `var/librashader-test-runs/run-hvjeyvjj/`; professional legacy/send logs
-are in `var/librashader-test-runs/run-rpvjqc10/` and
-`var/librashader-test-runs/run-ew4c48ny/`. The prior prototype comparison is
-historical evidence, not a pass for this revision.
+All rendering cases passed. Both D3D12 comparison runs passed all six matched
+center-spot checks (threshold <= 1):
+
+| Preset | 282x242 line262/line263 | 376x242 line262/line263 | 564x242 line262/line263 | Max |
+| --- | ---: | ---: | ---: | ---: |
+| Consumer | 0.035947 / 0.033142 | 0.034157 / 0.033091 | 0.034299 / 0.032868 | 0.035947 |
+| Professional | 0.089052 / 0.088361 | 0.089286 / 0.082315 | 0.088456 / 0.081852 | 0.089286 |
+
+Consumer comparison/render logs are in
+`var/librashader-test-runs/run-8ujpes02/` and
+`var/librashader-test-runs/run-qvcdijtj/`; professional logs are in
+`var/librashader-test-runs/run-2u666smr/` and
+`var/librashader-test-runs/run-w5g5njwf/`. This pilot does not close the
+remaining PCE family regressions or broader Stage 4 gates.
 
 Inactive source-only readers `agc`, `display-ypbpr`, `famicom-special` and
 `sys-clamp` have no current pipeline node and are excluded. Famicom graphs

@@ -96,7 +96,7 @@ exit criteria below are met and its exact evidence is recorded.
 
 | Family | Current status | Implementation scope | Remaining evidence |
 | --- | --- | --- | --- |
-| PCE composite | Prototype previously accepted; current revision fails librashader reflection | System/send, PCE bandlimit/pixel, CV display/setup, clamps, FrameV/beam/post and retained legacy pairs | Fix current reflection failures and rerun D3D12 and Vulkan rendering and comparisons |
+| PCE composite | Consumer and professional send routes pass librashader D3D12/Vulkan rendering and matched D3D12 center-spot comparisons (max CIEDE2000 0.089286) | System/send, PCE bandlimit/pixel, CV display/setup, clamps, FrameV/beam/post and retained legacy pairs | Complete family-focused GPU regressions and remaining Stage 4 evidence; pilot comparisons do not close Stage 4 |
 | SFC/PSX/MD/Neo Geo system and signal | In progress | Sync/DAC, noise, bandlimit, YC/YBR modulation, pixel, IQ/RF and source-relative aliases; selected component- and YC-filter precompute sends | Complete graph review and focused discrete/boundary regressions for each applicable consumer route |
 | CV/YC SD display | In progress | CV/YC setup, DSP clamp setup send, demodulation, sharpen/amplification and YBR filtering | Complete clamp output/boundary regressions and compile/render representative CV/YC graphs |
 | RGB SD/VGA display | In progress | Native/DSP RGB filters, native RGB clamp setup, requested VGA geometry and beam/beam-vga setup paths | Complete allocation/sampler review and direct same-GPU RGB/VGA fit boundaries |

@@ -34,13 +34,17 @@ layout(push_constant) uniform Push
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
+layout(location = 1) in vec2 TexCoord;
+layout(location = 0) out vec2 vTexCoord;
 
 void main()
 {
     gl_Position = config.MVP * Position;
+    vTexCoord = TexCoord;
 }
 
 #pragma stage fragment
+layout(location = 0) in vec2 vTexCoord;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Timing;
 
@@ -56,5 +60,5 @@ void main()
     }
 
     FragColor = display_clamp_setup_record(state, mode, raster_exception,
-        int(gl_FragCoord.x));
+        int(vTexCoord.x * CFETCH_DISPLAY_CLAMP_SETUP_WIDTH));
 }

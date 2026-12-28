@@ -197,15 +197,17 @@ class ShaderCompilationPresetTests(unittest.TestCase):
         self.assertEqual(pipeline["options"]["beam-setup"]["scale"], [3.0, 1.0])
         self.assertTrue(pipeline["options"]["beam"]["mipmap_input"])
 
-    def test_display_clamp_setup_is_shared_by_yc_clamp_passes(self):
-        """One DSP clamp setup feeds both clamps without replacing the first image."""
+    def test_display_clamp_setup_precedes_image_passes_and_feeds_yc_clamps(self):
+        """The setup send must not determine the following clamp image allocation."""
         path = ROOT / "presetdata" / "pipelines" / "disp" / "crt-cv-sd-send.json"
         pipeline = json.loads(path.read_text(encoding="utf-8"))
         shaders = pipeline["shaders"]
         names = list(shaders)
         self.assertEqual(shaders["clamp-setup"], "send-display-clamp-setup")
-        self.assertEqual(names.index("input") + 1, names.index("clamp-setup"))
-        self.assertEqual(names.index("clamp-setup") + 1, names.index("clamp-y"))
+        self.assertLess(names.index("display-setup-yc"), names.index("clamp-setup"))
+        self.assertLess(names.index("clamp-setup"), names.index("prefilter"))
+        self.assertLess(names.index("prefilter"), names.index("input"))
+        self.assertEqual(names.index("input") + 1, names.index("clamp-y"))
         self.assertLess(names.index("clamp-y"), names.index("clamp-br"))
         self.assertEqual(pipeline["options"]["input"]["alias"], "ClampInput")
         self.assertEqual(pipeline["options"]["clamp-setup"]["alias"], "DisplayClampSetup")
