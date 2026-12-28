@@ -29,10 +29,6 @@ other.
 
 ## Shader invariants
 
-- A `.slang` file is a complete pass: keep `#version 450` first and define
-  exactly one vertex stage and one fragment stage. An `.inc` file is
-  include-only; it must not declare stages or `main`.
-- Include dependencies before include guards and outside conditional blocks.
 - Document globally scoped declarations and preserve the established signal
   representations, pipeline domains, and timing conventions.
 - Use the timing/profile contract API and send textures for shared timing and
@@ -45,10 +41,8 @@ other.
   under `out/shaders/include/`. Source includes with generated declarations are
   IDE prototypes; keep them aligned with their generators and never treat them
   as runtime output.
-- Preserve the established stage flow, push/UBO limits, and RetroArch Slang
-  compatibility. Target RetroArch Vulkan on stable and nightly; also target
-  D3D12 when running on Windows. Validate shader edits with
-  `python scripts/lint_shaders.py --strict-structure` or
-  `python build.py --lint-shaders --strict-structure`.
+- Preserve RetroArch Slang compatibility. Select focused validation as described
+  in `CONTRIBUTING.md`; use Vulkan on stable and nightly and D3D12 on Windows
+  when the change requires those compilation targets.
 
 For filter caps and generation see `doc/filter_taps.md`.

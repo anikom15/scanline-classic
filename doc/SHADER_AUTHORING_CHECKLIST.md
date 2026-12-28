@@ -14,6 +14,7 @@ Use this checklist for both human edits and Copilot-generated edits.
 - [ ] Place variant macros before the includes that consume them and preserve helper dependency order. Strict lint does not infer these dependencies or reorder headers.
 - [ ] Use generated filter-tap caps and coefficient arrays from `include/filter-taps.inc` and the relevant filter-design helpers for runtime tap counts; do not hardcode filter tap counts or loop limits. Update the generator and IDE prototype together when their API changes.
 - [ ] Use fixed standard luma weights from `include/color.inc` rather than hardcoding them; define any additional standard there.
+- [ ] Give independent noise and dither effects distinct stream salts; coordinate offsets alone reuse another pixel's random values. Use one salt for neighboring samples of a spatially filtered field. Hashes are deterministic pseudorandom values, not a guarantee of independence or collision-free values.
 
 ## Required section flow in `.slang`
 - [ ] Universal declarations appear first.
@@ -47,4 +48,4 @@ Use this checklist for both human edits and Copilot-generated edits.
 
 ## Validation commands
 - [ ] Run `python scripts/lint_shaders.py`.
-- [ ] For build validation, run `python build.py` (or `python build.py --lint-shaders` when shader lint gating is desired).
+- [ ] Run focused tests for changed behavior; use the build gate when the change requires build validation. See [CONTRIBUTING.md](../CONTRIBUTING.md).

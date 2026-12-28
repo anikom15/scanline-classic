@@ -1,8 +1,9 @@
 # Repository guidance
 
-Read this file first, then the nearest `AGENTS.md` for the files being changed.
-More specific guidance supplements this file; human-facing usage and
-contribution details belong in `README.md` and `CONTRIBUTING.md`.
+Read this file and the applicable scoped `AGENTS.md` files before editing;
+look for scoped guidance along the paths to the files being changed. More
+specific guidance supplements this file. Read other documentation as needed
+for the task.
 
 ## Purpose and architecture
 
@@ -21,8 +22,7 @@ presets and shaders to `out/`.
 - `external/presetgen/`: PresetGen git submodule; preserve its pinned revision
   and schemas. Make dependency changes only when required by the task, and keep
   them coordinated with the upstream project.
-- `tests/`: automated tests and test harnesses. Check the actual tree before
-  assuming a suite or harness exists.
+- `tests/`: automated tests and test harnesses.
 - `tools/`: standalone analysis and plotting utilities.
 - `.github/`, `.githooks/`: CI, contribution templates, and optional local hooks.
 - `doc/`: detailed shader, timing, filter, parameter, and design references.
@@ -40,29 +40,26 @@ presets and shaders to `out/`.
 - Update the relevant human-facing documentation when contributor workflows,
   user behavior, or build commands change.
 
-## Build and validation
+## Efficient work and validation
 
-Run commands from the repository root. `build.py` uses `.venv` when available,
-otherwise it falls back to `python`.
-
-- Full build: `python build.py`
-- Shader lint and strict structural checks: `python build.py --lint-shaders --strict-structure`
-- Shader lint only: `python scripts/lint_shaders.py --strict-structure`
-- Python lint: `python scripts/lint_py.py`
-- Trimmed distribution (after a full build): `python build-trim.py`
-- Python test discovery, when `test_*.py` files are present:
-  `python -m unittest discover -s tests -p "test_*.py" -v`
-
-CI runs unittest discovery before the shader-lint build gate. Consult
-`CONTRIBUTING.md` for environment setup, RetroArch compilation testing, and
-submission checks.
+- Read only guidance and source relevant to the task. Search narrowly and use
+  existing instructions rather than re-investigating established conventions.
+- For local changes, run focused tests and relevant lint.
+- For shared contracts or includes, generators, or pipeline wiring, also run
+  affected integration tests and build validation.
+- For GPU-dependent numerical behavior, run relevant GPU tests where available.
+- For release or explicit review gates, run the required broader validation.
+  Failures may also warrant broader checks; do not run full suites or GPU
+  matrices by default for unrelated changes.
+- Use `CONTRIBUTING.md` for setup and task-specific validation commands. Report
+  commands and outcomes, including relevant checks not run.
+- On Windows, command shells may not inherit the workspace terminal settings
+  or a PowerShell profile. Use the PowerShell and `.venv` setup in
+  `CONTRIBUTING.md`; enable GPU tests only when relevant.
 
 ## Detailed references
 
 - Shader structure and authoring: `doc/SHADER_AUTHORING_CHECKLIST.md`
-- Current timing theory reference:
-  [scanlineclassic.com/theory/timings.html](https://www.scanlineclassic.com/theory/timings.html)
-- Timing profile implementation: `doc/TIMING_PROFILES_PLAN.md` and
-  `doc/TIMING_CONTRACT_IMPLEMENTATION_PLAN.md`
+- Timing theory and implementation: `doc/TIMING_PROFILES_PLAN.md`
 - Filter tap generation: `doc/filter_taps.md`
 - User usage and installation: `README.md`
