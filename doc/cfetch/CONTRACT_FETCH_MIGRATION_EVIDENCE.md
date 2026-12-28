@@ -92,6 +92,54 @@ matched comparisons against the same pre-fetch reference:
 | Professional PCE RF | 6/6, 0.007005 | 6/6, 0.000000 | `run-fkuj1z_p` |
 | Professional Neo Geo RF | 3/3, 0.003778 | 3/3, 0.000000 | `run-vya3aar_` |
 
+## System/signal verification closure
+
+The system/signal-specific runtime and matched comparison set is complete for the identified
+candidate snapshot `stage3-system-verified/candidate` (379 files, SHA-256
+`52cdd799f0306b7135c06d23f3e95a5f38d7c0efc71f3a9c4b384d6abe7427c4`). The
+snapshot was built from source commit `0cbfdd4026d7ff993eb59d15ac244bdf3015f47b`
+plus the tracked patch identified above, with PresetGen
+`c6e69606f4f3eded603e4626a11d82868b3b6f59`. RetroArch full-preset compilation
+passed all 20 selected cases across stable/nightly and D3D12/Vulkan (logs in
+`var/retroarch-test-logs/run-sm7dyf6k`). The librashader matched runs below use
+static fixtures, automatic timing selection and frame 1 at 1920 x 1080; the
+acceptance threshold is central-10% mean-sRGB CIEDE2000 <= 1.
+
+| Route | D3D12 cases / max | Vulkan cases / max | D3D12 run | Vulkan run |
+| --- | ---: | ---: | --- | --- |
+| Professional MD RF | 24/24, 0.004544 | 24/24, 0.000000 | `run-vki8ytia` | `run-vki8ytia` |
+| Professional PSX S-Video | 30/30, 0.001171 | 30/30, 0.000000 | `run-5iu42gou` | `run-nmlhbv0r` |
+| Professional SFC RF | 32/32, 0.006379 | 32/32, 0.000000 | `run-7yuv8fek` | `run-65ouev7r` |
+| Professional generic RF | 20/20, 0.003843 | 20/20, 0.000000 | `run-w1xqxupj` | `run-uqx4fusb` |
+
+Together with the consumer/professional PCE RF and professional Neo Geo RF
+rows above, all seven targeted system/signal route comparisons passed on both
+backends. Candidate and reference PNGs, logs and measurement sidecars are
+retained under `var/librashader-test-runs/<run-id>/`.
+
+Exact commands for the completed reruns (the librashader DLL directories were
+prepended to `PATH`) were:
+
+```powershell
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var/stage3-system-verified/config.json --system md --preset candidate/presets/professional/md-rf.slangp --compare-preset legacy/presets/professional/md-rf.slangp --driver d3d12 --driver vulkan
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var/stage3-system-verified/config.json --system psx --preset candidate/presets/professional/psx-svideo.slangp --compare-preset legacy/presets/professional/psx-svideo.slangp --driver d3d12
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var/stage3-system-verified/config.json --system sfc --preset candidate/presets/professional/sfc_snes-rf.slangp --compare-preset legacy/presets/professional/sfc_snes-rf.slangp --driver d3d12
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var/stage3-system-verified/config.json --system generic --preset candidate/presets/professional/aaa-generic-rf.slangp --compare-preset legacy/presets/professional/aaa-generic-rf.slangp --driver d3d12
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var/stage3-system-verified/config.json --system psx --preset candidate/presets/professional/psx-svideo.slangp --compare-preset legacy/presets/professional/psx-svideo.slangp --driver vulkan
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var/stage3-system-verified/config.json --system sfc --preset candidate/presets/professional/sfc_snes-rf.slangp --compare-preset legacy/presets/professional/sfc_snes-rf.slangp --driver vulkan
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var/stage3-system-verified/config.json --system generic --preset candidate/presets/professional/aaa-generic-rf.slangp --compare-preset legacy/presets/professional/aaa-generic-rf.slangp --driver vulkan
+```
+
+The system/signal family gate is closed for this snapshot. A probe of the
+broader 39-pair manifest also rendered candidate/legacy `m6` graphs. Its first
+eight D3D12 comparison cases failed (maximum CIEDE2000 34.012887), while both
+candidate and reference renders completed. That candidate graph also selects
+the open RGB SD clamp/filter route, so the result is recorded for the next
+display-family checkpoint: isolate that route's output, correct the mismatch
+and rerun its applicable comparisons. It does not close the broader 39-pair
+Stage 3 matrix. Complete API unit coverage, the generated-preset sampler-
+binding test and remaining family matrices also remain tracked separately.
+
 The comparison harness rendered frame 1 at 1920 x 1080, with automatic timing
 selection and the fixture-specific FPS and region remap. The manifest records
 the command for each pair. For example:

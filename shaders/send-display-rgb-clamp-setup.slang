@@ -53,7 +53,7 @@ void main()
     ClampState state;
     int mode;
     ivec2 raster_exception;
-    if (!display_clamp_setup_from_timing(Timing, config.TimingSize.xy, true,
+    if (!display_clamp_setup_from_timing(Timing, config.TimingSize.xy, false,
         state, mode, raster_exception)) {
         FragColor = vec4(0.0);
         return;

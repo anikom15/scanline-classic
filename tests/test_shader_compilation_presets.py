@@ -134,7 +134,7 @@ class ShaderCompilationPresetTests(unittest.TestCase):
                 "filter-setup": "send-display-rgb-filter-setup",
             },
             "disp/rgb-vga.json": {
-                "clamp-setup": "send-display-rgb-clamp-setup",
+                "clamp-setup": "send-display-rgb-vga-clamp-setup",
                 "filter-setup": "send-display-rgb-vga-filter-setup",
                 "beam-setup": "send-display-beam-vga-setup",
             },
@@ -341,6 +341,18 @@ class ShaderCompilationPresetTests(unittest.TestCase):
                 self.assertEqual(send["options"]["clamp-setup"]["alias"], "DisplayClampSetup")
                 self.assertEqual(send["options"]["filter-setup"]["alias"], "FilterSetup")
                 self.assertEqual(send["options"]["filter-setup"]["scale"], [3.0, 1.0])
+                expected_clamp_setup = (
+                    "send-display-rgb-vga-clamp-setup"
+                    if image_file == "crt-rgb-vga.json"
+                    else "send-display-rgb-clamp-setup")
+                self.assertEqual(send["shaders"]["clamp-setup"], expected_clamp_setup)
+                clamp_source = (ROOT / "shaders" / (expected_clamp_setup + ".slang")).read_text(
+                    encoding="utf-8")
+                expected_native_domain = (
+                    "Timing, config.TimingSize.xy, true,"
+                    if image_file == "crt-rgb-vga.json"
+                    else "Timing, config.TimingSize.xy, false,")
+                self.assertIn(expected_native_domain, clamp_source)
                 source = (ROOT / "shaders" / (filter_shader + ".slang")).read_text(encoding="utf-8")
                 self.assertIn("uniform sampler2D RGBFilterInput;", source)
                 self.assertIn("uniform sampler2D FilterSetup;", source)

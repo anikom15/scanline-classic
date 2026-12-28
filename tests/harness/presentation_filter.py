@@ -276,7 +276,7 @@ def compile_display_clamp_setup():
 
 
 def compile_display_rgb_clamp_setup():
-    """Compile the production native RGB clamp setup fragment with Timing input."""
+    """Compile the production SD RGB clamp setup fragment with Timing input."""
     root = vulkan_compute.ROOT
     shader = (root / "shaders" / "send-display-rgb-clamp-setup.slang").read_text(encoding="utf-8")
     fragment = shader.split("#pragma stage fragment\n", 1)[1]
@@ -285,6 +285,21 @@ def compile_display_rgb_clamp_setup():
         "display-clamp-setup-wrapper.frag.in", PRODUCTION_FRAGMENT_BODY=body)
     digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
     path = vulkan_compute.CACHE / ("display-rgb-clamp-setup-" + digest) / "display-clamp-setup.frag"
+    timing_texture.cache_text(path, source)
+    return vulkan_compute.compile_shader(
+        path, [vulkan_compute.generate_timing_include(), root / "shaders" / "include"])
+
+
+def compile_display_rgb_vga_clamp_setup():
+    """Compile the production native VGA RGB clamp setup fragment with Timing input."""
+    root = vulkan_compute.ROOT
+    shader = (root / "shaders" / "send-display-rgb-vga-clamp-setup.slang").read_text(encoding="utf-8")
+    fragment = shader.split("#pragma stage fragment\n", 1)[1]
+    body = fragment.split("void main()\n{\n", 1)[1].rsplit("\n}", 1)[0]
+    source = _render_template(
+        "display-clamp-setup-wrapper.frag.in", PRODUCTION_FRAGMENT_BODY=body)
+    digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
+    path = vulkan_compute.CACHE / ("display-rgb-vga-clamp-setup-" + digest) / "display-clamp-setup.frag"
     timing_texture.cache_text(path, source)
     return vulkan_compute.compile_shader(
         path, [vulkan_compute.generate_timing_include(), root / "shaders" / "include"])

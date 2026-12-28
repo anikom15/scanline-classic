@@ -685,7 +685,7 @@ class VulkanTimingTextureTests(unittest.TestCase):
 
     def test_display_rgb_clamp_setup_transports_native_pixel_state(self):
         """Check RGB clamp native geometry, raster state and eight-clock guard on Vulkan."""
-        setup = presentation_filter.compile_display_rgb_clamp_setup()
+        setup = presentation_filter.compile_display_rgb_vga_clamp_setup()
         for mode, height, field in ((1, 240, 0.0), (4, 480, 1.0)):
             with self.subTest(mode=mode, height=height):
                 words = [0] * 44

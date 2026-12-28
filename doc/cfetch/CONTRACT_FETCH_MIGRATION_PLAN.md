@@ -65,17 +65,19 @@ its exit evidence is recorded.
 
 - [x] Standardize the PCE composite prototype and establish granular
   pre-`FrameH` send pipelines.
-- [ ] Close system/signal verification. The candidate system graphs select
+- [x] Close system/signal verification. The candidate system graphs select
   Timing-backed sync, noise, bandlimit, modulation/demodulation and filter
   consumers. The SFC, PSX, MD and Neo Geo route and precomputation audit is
-  recorded in the evidence. Finish the applicable runtime and legacy
-  comparison matrices.
+  recorded in the evidence. The targeted family runtime and matched legacy
+  comparison set passes; see [system/signal verification closure](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#system-signal-verification-closure).
 - [ ] Finish CV/YC and RGB SD display routes and presentation consumers;
   provide migrated candidates for routes still selecting legacy nodes.
   Complete the VGA and other distinct paths, including feedback and fitting.
 - [ ] Complete applicable Famicom standalone/runtime compilation coverage.
   No production input selects a Famicom graph, so Famicom end-to-end
   comparison is out of scope; do not create a production graph for it.
+- [ ] Audit consumers for heavy texel-static computations that can be done in
+  vertex shaders or send shaders. Migrate to the appropriate shaders.
 - [ ] Inventory every public contract fetch API entry point against unit tests;
   add and pass tests for uncovered behavior. Prior bounded tests do not
   establish complete API coverage.
@@ -173,7 +175,8 @@ is recorded by family; Famicom end-to-end comparison remains excluded.
   settings, tests, runtime/backend/release outcomes and paired PNG results.
 - [ ] Confirm the Stage 3 tests and all applicable comparisons pass at the
   agreed threshold; exceptions need dispositions and do not close Stage 4.
-  Live captures and stronger visual gates remain out of scope.
+  Live captures and stronger visual gates remain out of scope. Do not rerun
+  tests if sufficient evidence is already available.
 
 **Stage 4 exit:** established and complete API unit tests, sampler graph test,
 full runtime compilation and applicable matched legacy comparisons pass on
