@@ -1,8 +1,8 @@
 # Shader guidance
 
-Follow `doc/SHADER_AUTHORING_CHECKLIST.md` for the full structure, formatting,
-and lint rules. Architectural clarity and efficient execution should reinforce each
-other.
+Follow `doc/SHADER_AUTHORING_CHECKLIST.md` for manual shader authoring invariants.
+Run the shader lint rules described there before review. Architectural clarity
+and efficient execution should reinforce each other.
 
 ## Architecture
 
