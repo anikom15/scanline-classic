@@ -47,6 +47,10 @@ See the [migration plan](doc/cfetch/CONTRACT_FETCH_MIGRATION_PLAN.md).
 
   * Work deemed complete; will reopen if fix PRs are denied
 
+## Local Test Parallelization
+
+  * Implement and profile local test concurrency following the [plan](doc/TEST_PARALLELIZATION_PLAN.md); CI changes are deferred.
+
 ## Pseudo64 Migration
 
   * Evaluate whether native FP64 improves runtime or compile-time performance over production FP32X, using production use cases only; see [the evaluation plan](doc/p64/PSEUDO64_EVALUATION_PLAN.md).
