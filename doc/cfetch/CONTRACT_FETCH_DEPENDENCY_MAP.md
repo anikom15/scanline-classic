@@ -1,360 +1,145 @@
 # Contract Fetch Dependency Map
 
-Supporting the [migration plan](CONTRACT_FETCH_MIGRATION_PLAN.md), [API
-draft](CONTRACT_FETCH_API.md), [send inventory](CONTRACT_FETCH_SENDS.md), and
-[handoff discussion](CONTRACT_FETCH_MIGRATION_DISCUSSION.md).
+Stage 2 is closed for the implementation mapping below. This specifies Stage 3
+changes, not completed consumer migration. See the [API](CONTRACT_FETCH_API.md),
+[source routes](CONTRACT_FETCH_INTEGRATION_MATRIX.md), and
+[plan](CONTRACT_FETCH_MIGRATION_PLAN.md).
 
-This document maps the current send-aware consumers and helpers only. It does
-not migrate consumers or declare a send implementation complete.
+## Scope and data ownership
 
-## Scope and bounds
+The source pipeline audit finds 53 distinct modern targets after replacing
+legacy node names: 36 timing consumers, three send producers and 14
+timing-independent passes. Included but unused functions are not dependencies.
+Inactive `agc`, `display-ypbpr`, `famicom-special` and `sys-clamp` are excluded
+from this migration gate; do not add pipelines to justify their migration.
 
-Implementation checks for this API are bounded to:
+Timing selects the profile once. Consumers do not reselect it or read generated
+profile properties. Fetches remain independent, fragment-only and exact-texel;
+pure helpers compose fetched values before dependent rendering. Parameter-only
+design work, MVP, coordinates and allocation-independent setup stay in vertex
+when practical. Keep discrete varyings flat; preserve existing FP32 arithmetic,
+precision acceptance, bypasses and diagnostics.
 
-- UI parameter domains:
-  `TIMING_PROFILE` 1 through 6, `TIMING_MODE` 0 through 8,
-  `REGION_SELECT_525` 0 through 3, `REGION_SELECT_625` 0 through 6,
-  `PHASE_ZERO` -180 through 180 degrees in 1-degree UI steps, and
-  `FIELD_ODD` 0 or 1.
-- valid values obtained from the source catalog and real production preset
-  inputs;
-- frontend fields used by real presets: `OriginalSize`, `OriginalFPS`,
-  `FrameCount`, `CurrentSubFrame`, `TotalSubFrames`, and `FIELD_ODD`;
-- profile 0 behavior that does not crash; profile 0 has no migration precision
-  acceptance and is not a required payload case;
-- manually configured parameter values finer than the UI step or outside the
-  enumerated UI ranges are not in scope;
-- current raster catalog behavior and full-catalog exception-tail construction;
-- 1015 compatibility and canonical 1016 payloads.
+The following shorthand identifies public accessor results, not consumer-owned
+texture offsets. Use `cfetch_timing_*` accessors; validate dimensions/version
+once at the boundary before accessing records.
 
-The current source catalog has 23 named modes. The current exception catalog
-contains four SFC descriptor cases with one override each: SFC NTSC/PALM
-progressive odd line 259 and SFC PAL/PALN interlaced odd line 18. 1016 must
-also be testable with synthetic multiple-exception tails because the API
-requires more than one exception to be representable even if no current
-production profile uses that case.
+| Key | Accessor suffix / contents |
+| --- | --- |
+| H | `header`: version, mode, native width, field height |
+| G | `frame_geometry`: interlace, parity, native clocks, clock factor |
+| N | `frame_storage`: native packed width/length, validity, full height |
+| A | `active_placement`: left/top/active height/line tracking |
+| R | `raster_pattern`, `exception_layout`, `exception`: descriptor and selected tail |
+| C | `sync_dimensions`, `clamp_porch_end`, `beam_active_top` |
+| Y | `yc_signal`: initial phase, native rate, carrier, PAL |
+| S | `sample_geometry`: 32 MHz width, 16 MHz width/effective rate |
+| W | `working_geometry`: 32 MHz length/packed width/effective rate, horizontal frequency |
+| F | `field_rates`: field/subframe rates and validity |
 
-## Fetch graph
+`cfetch_timing_frameh_state()` is a fetch-free aggregate of H/G/N/A/R.
+Fetch a record once when several fields are used. Repeated fetches are preferable
+to costly computation or branching introduced solely to avoid them.
 
-The current send graph is acyclic:
+## Per-consumer implementation map
 
-```text
-Timing producer
-  -> FrameH
-  -> system/DSP consumers
-  -> SystemSetup producer
-       -> system/DSP consumers
-  -> DisplaySetupYC producer
-       -> display consumers
-  -> presentation consumers
-```
+All data in this table is constructed in fragment before rendering. The
+existing parameter-only parts of the named procedures remain local; a new
+setup send is not required for a single-use filter or RF design.
 
-`Timing` is selected once by `send-timing.slang`. Its producer owns profile
-selection and snapshot construction. `SystemSetup` follows `Sum` and consumes
-`Timing`. `DisplaySetupYC` consumes `Timing` and publishes display filter/
-decoder setup. Both setup sends become `Source` for their immediately following
-consumers according to the actual generated graph.
-
-## Producer lifetime and texel ownership
-
-### Timing
-
-1. `send-timing.slang` validates its frontend/profile inputs and snapshot state.
-2. It allocates one 64 x 1 RGBA32F texture in the PCE send graph.
-3. It publishes fixed records 0-10, then the complete selected exception tail
-   beginning at texel 11.
-4. `frameh.slang` consumes that texture while `TIMING_SEND_ENABLE` selects the
-   send path. The timing texture is also available to system, display and
-   presentation consumers through the graph's pass bindings.
-5. Once inserted, the timing texture becomes `Source` for the pass that follows
-   it. Its 64 x 1 `SourceSize` must not be assumed to describe original or
-   feedback image dimensions.
-
-The Timing producer does not own consumer framebuffer allocations. Each
-consumer validates its actual `SourceSize`, `OutputSize`, packed storage and
-display fit. The producer never substitutes a timing texture's width for an
-image allocation.
-
-### SystemSetup
-
-1. `send-system-setup.slang` follows `Sum` in the PCE send graph.
-2. It validates the 1015/1016 Timing texture and allocates an exact 3 x 1
-   RGBA32F send.
-3. Record 0 contains setup version 2. Records 1-2 contain bandlimit and noise
-   data.
-4. The setup send becomes `Source` only for consumers that the generated graph
-   binds as the immediately following pass. Its 3 x 1 size is setup state, not
-   `SumSize`, `SourceSize` or `OutputSize`.
-
-`noise-txrx-dsp.slang` and `sys-bandlimit-cv.slang` validate both Timing and
-SystemSetup. Invalid setup data is a consumer-owned diagnostic, not a legacy
-retry or producer fallback.
-
-### DisplaySetupYC
-
-1. `send-display-setup-yc.slang` validates Timing and allocates an exact 8 x 1
-   RGBA32F send.
-2. Record 0 contains setup version 4. Records 1-7 contain receiver, decoder,
-   sharpening and Y/C filter state.
-3. The send is aliased `DisplaySetupYC` and becomes the Source seen by the
-   following display graph pass.
-4. Every display consumer validates setup size/version, actual Timing state and
-   its own source/output/storage allocations.
-
-The producer must not infer framebuffer fit from setup width or the preceding
-Timing send.
-
-## Exact texel reads
-
-Timing fixed and variable records are documented in
-[CONTRACT_FETCH_API.md](CONTRACT_FETCH_API.md). Consumers do not read private
-payload offsets outside public accessors except where a producer itself writes
-the fixed records.
-
-Setup exact texel reads:
-
-| Send | Record | Public accessor |
+| Consumer(s) | Fetch inputs | Procedure replacement / retained behavior |
 | --- | --- | --- |
-| `SystemSetup` | 0 | `cfetch_system_setup_valid()` |
-| `SystemSetup` | 1 | `cfetch_system_setup_bandlimit()` |
-| `SystemSetup` | 2 | `cfetch_system_setup_noise_max_lod()` |
-| `DisplaySetupYC` | 0 | `cfetch_display_setup_yc_valid()` |
-| `DisplaySetupYC` | 1 | `cfetch_display_setup_yc_cv_filter()` |
-| `DisplaySetupYC` | 2 | `cfetch_display_setup_yc_cv_receiver()` |
-| `DisplaySetupYC` | 3 | `cfetch_display_setup_yc_sharpen_filters()` |
-| `DisplaySetupYC` | 4 | `cfetch_display_setup_yc_sharpen_params()` |
-| `DisplaySetupYC` | 5 | `cfetch_display_setup_yc_decoder()` |
-| `DisplaySetupYC` | 6 | `cfetch_display_setup_yc_y_filter()` |
-| `DisplaySetupYC` | 7 | `cfetch_display_setup_yc_c_filter()` |
+| `frameh` | H/G/N/A/R | Keep `frameh_read_state` and native image mapping; remove migrated-path property lookup using the active-left rule below. Original remains the image; Timing is not an image allocation. |
+| `sys-sync`, `noise-dac` | H/G/N/A/R, C for sync | Feed `sync_state_from_timing` / `noise_dac_state_from_timing`; retain `sync-render` / `noise-render`, actual source/output fit and alpha. |
+| `sys-ybr-yc3-pixel` | H/G/N/A/R, Y | Feed existing pixel conversion with transported phase/PAL/native rate; retain `sys-yc3-pixel-render`. |
+| `noise-txrx-dsp` | H/R, S/W/Y, SystemSetup noise LOD when shared | Feed `noise_txrx_frame_from_timing` and `noise-render`; carrier absent is distinct from malformed carrier. Preserve frontend frame/subframe noise inputs. |
+| `sys-bandlimit-cv` | H/N, S/W, SystemSetup bandlimit when shared | Keep `sys_bandlimit_sample`, using native Sum input and DSP output. Otherwise compute the same `sys_bandlimit_design` locally from Y.y/W.z and UI parameters. |
+| `sys-bandlimit` | H/N, S/W/Y | Native input -> 32 MHz output; reuse shared SystemSetup design when available, otherwise `sys_bandlimit_design(Y.y,W.z,...)`. Preserve both packed allocations. |
+| `sys-bandlimit-vga` | H/N/Y | Native input and output, native rate; design locally with `sys_bandlimit_design(Y.y,Y.y,...)`. Do not use the SD setup design or SD width. |
+| `sys-ybr` | S/W | Replace profile-derived length/rate with W; retain component filter design, coefficients, taps and color conversion. |
+| `sys-yc-luma-filter`, `sys-yc-chroma-filter` | S/W, Y for chroma | Retain Gaussian/Butterworth design and rendering; normalize by W.z and use Y.z for carrier. |
+| `sys-ybr-yc`, `sys-yc` | H/R, S/W/Y | Replace `sys_yc_frame` and descriptor/PAL queries with width S.x, length W.x, phase Y.x, rate W.z, carrier Y.z, PAL Y.w. Keep modulation and UI imbalance/leakage work. |
+| `sys-yc-amp` | Y | Replace carrier lookup with Y.z; keep `region_color_lock`, frontend region/FPS inputs, amplitude and bias. |
+| `noise-trace`, `noise-txrx-pixel` | H/N/R; Y for trace | Replace `noise_frame` with native width/length/packed width. Derive `dyadic_max_lod` from that length and sample count; retain native phase/carrier for trace. |
+| `noise-txrx-iq` | R, S/W | IQ length `ceil(W.x * 0.5)`, width `S.x * 0.5`; repack and recompute IQ LOD. Keep IQ noise rendering and its lack of carrier gating. |
+| `sys-cv-rf-iq`, `display-cv-rf-iq` | W | `rf_frame_from_cv_length(W.x,...)`, respectively CV->IQ and IQ->CV; preserve modulation/interpolation and domain-specific fits. |
+| `sys-iq-filter`, `display-iq-filter` | W; Y for transmit alignment | Same helper with IQ->IQ. Keep region/tracking/filter design local; transmit Chebyshev alignment uses `0.5 * W.z` and Y.z, not nominal 16 MHz. |
+| `display-cv` | H/R, S/W, DisplaySetupYC CV filter/receiver | Retain InputSignal sampling, prefilter/receiver work and source/output DSP fits. |
+| `display-yc-demod` | H/R, S/W, DisplaySetupYC receiver/decoder | Retain raster remap, decoder, PAL decisions, source/output fit and bypass. |
+| `display-yc-sharpen-amp` | W, DisplaySetupYC receiver/sharpen filters/parameters | Retain color lock, sharpening and amplification, with actual source fit. |
+| `display-ybr-filter` | H/G/R, S/W/Y, DisplaySetupYC Y/C filter designs | Retain `display_ybr_output_length`, `display_ybr_presentation_fits`, `display_ycc_sample`; input is DSP-packed, output is presentation rows. |
+| `display-rgb-filter`, `display-rgb-vga-filter` | H/G/R, S/W/Y | Replace profile part of `display_rgb_frame`; keep Kaiser design and sampling. SD input/output widths S.x/S.y; VGA input remains S.x but requested output width/rate uses `sample_geometry_from_values`. |
+| `display-clamp-yc`, `display-clamp-ybr` | H/G/N/A/R/C, S/W/Y | Replace composed `clamp_read_timing` fetches; feed `clamp_state_from_timing` and existing clamp renderer in DSP domain. |
+| `display-clamp-rgb`, `display-clamp-rgb-vga` | H/G/N/A/R/C, Y | Replace `clamp_state` profile work with native-domain state; keep eight-clock guard and actual native allocation fits, not the DSP guard. |
+| `famicom-rgb` | H/G/N/A/R | Replace `famicom_raster_state`; retain palette conversion and active-pixel test, native source/output fits and interlace-aware active height. No exact gate record is needed by this active consumer. |
+| `framev` | H/G/N/F | Feed `framev_state`; preserve current-subframe field choice, Source and CRTLinearFeedback sampling. |
+| `phosphor-trichrome` | F | Keep fast bypass, source alpha, persistence and Phosphor3Feedback; respect rate validity. |
+| `beam`, `beam-vga` | H/G/N/A/C, S/W/Y for VGA rate | Use `beam_frame_from_timing`; VGA uses requested width/rate from pure sample geometry. Keep beam geometry, active-center calculation, aspect, source scaling and image sampling. |
 
-## Invalid data behavior
+## Pure-helper rules needed during Stage 3
 
-`cfetch_timing_valid()` rejects wrong height, unknown versions, invalid 1015
-width, and malformed 1016 count/offset/width. Setup validators reject wrong
-height/width or header version.
+- **Active left:** when A.w enables line tracking, use
+  `A.x + (line_width - H.z)`, as `clamp_active_left` already does. The generator
+  enables this only for front-porch modes without alternating line clocks;
+  otherwise keep A.x. Do not rediscover profile properties in FrameH/Famicom.
+- **VGA geometry:** pass Y.y/H.z and `vec4(S.x,W.z,S.y,S.z)` to
+  `sample_geometry_from_values` with `VGA_OUTPUT_FS`. Zero selects native
+  geometry. This does not change the preceding SD RGB input domain.
+- **Output storage:** use the existing descriptor-based
+  `display_ybr_output_length` / presentation-fit procedures for display rows,
+  retaining fractional field height. Do not infer lengths from framebuffer
+  size or a rounded sample rate. Native and 32 MHz lengths are already N/W.
+- **Pixel clamp:** populate width/length/packed width from H/N, sync/porch from
+  C, placement from A, raster from R and porch maximum from Y.y; preserve the
+  native guard of 8 clocks. DSP clamps retain Y.y * 0.1 microseconds.
+- **Exception state:** build local selected state once before raster helpers.
+  Current valid catalog descriptors have zero or one exception; retain that
+  fast path. Transport tests cover multiple entries, but extending every
+  renderer to hypothetical future descriptors is not a Stage 2/3 requirement.
+- **Famicom optional gate:** retain the existing API/operand proof; its source
+  consumer is inactive and is not a migration prerequisite.
 
-The contract returns no uniform presentation for a failed consumer. Consumers
-may use a bypass or a magenta/NaN diagnostic, but they must fail explicitly
-and must not retry a legacy profile calculation. The timing producer must not
-crash for profile 0 or invalid scalar profile inputs. Invalid payload data
-that is rejected by a consumer must not be interpreted as legacy data.
+## Producer, alias and allocation map
 
-No contract fetch may call another contract fetch. The current timing
-accessors include such call chains, including `cfetch_timing_exception()`;
-they must be corrected and audited as described in the
-[Stage 2 review blockers](CONTRACT_FETCH_MIGRATION_DISCUSSION.md#stage-2-review-blockers).
-State structures may compose focused fetch results outside the fetch include.
+The [source-route matrix](CONTRACT_FETCH_INTEGRATION_MATRIX.md) identifies every
+affected pipeline. Apply these rules at its existing nodes, not by guessed
+shader name or by rebuilding unrelated stages.
 
-## Timing fetch dependencies
+| Topology | Stage 3 graph instruction |
+| --- | --- |
+| Every system graph, including TTL/Famicom/VGA/IQ | Insert Timing before FrameH, RGBA32F 64 x 1; preserve FrameH RGBA16F 2048 x 2048 and its Original image binding. Enable the send path. Retain Timing for every downstream fetch. |
+| PCE composite prototype | Keep `Sum -> SystemSetup -> bandlimit`: RGBA32F 3 x 1 setup; `sys-bandlimit-cv` reads Sum, not setup Source; output remains 1024 x 1024 R16F. Keep the terminal noise output aliased InputSignal. |
+| Other SD system graphs sharing bandlimit/noise setup | Insert SystemSetup immediately before bandlimit; alias the displaced image `SystemInput` and bind it explicitly in the bandlimit consumer. Keep 1024 x 1024 output and original format. Noise uses retained SystemSetup and its unchanged real Source later. |
+| Single-use setup / VGA / TTL | Do not add SystemSetup solely for uniformity. Use pure local design/LOD with fetched inputs. In particular VGA bandlimit retains native rate/geometry and its source-sized allocation. |
+| CV display | Alias terminal system image InputSignal, then insert DisplaySetupYC RGBA32F 8 x 1 before prefilter. `display-cv` reads InputSignal, not setup Source, and outputs 1024 x 1024 RG16F. |
+| YC display | Insert DisplaySetupYC before display input; retain terminal system image as InputSignal. Rebind the immediately following `display-input-yc` image and its allocation to that image, not the 8 x 1 setup. Preserve its previous source-sized dimensions (1024 x 1024 for the SD paths). |
+| RGB SD/VGA display | No DisplaySetupYC is needed by RGB-only filter/clamp. Preserve display input Source; keep filter RGBA16F 2048 x 512, native clamp domain, and DSP input/requested output filter domains. |
+| CV/IQ subsequences | Keep CV->IQ->filters/noise->CV order and existing source-sized allocations/formats. Each consumer uses actual image SourceSize/OutputSize and CV/IQ length/packed width from `rf_frame_from_cv_length`; no setup texture stands in for CV or IQ. Alias final CV as InputSignal when followed by CV display. |
+| Presentation/post | Retain CRTLinearFeedback and Phosphor3Feedback bindings by shader names and frame lifetime. FrameV remains source-width x 626; beam remains viewport-scaled with linear/mipmap input. Preserve all later Source images. |
 
-| Consumer or helper | Fetches and direct state | Stage | Fetch-independent work |
-| --- | --- | --- | --- |
-| `frameh.slang` | complete FrameH state; exact timing size; 1015/1016 compatibility | fragment | legacy fallback and legacy profile selection in vertex; consumer texture-fit check |
-| `sys-sync.slang` | FrameH state, sync dimensions, raster pattern/exceptions | fragment | source/output texture-fit and sync state construction |
-| `noise-dac.slang` | FrameH state, raster pattern/exceptions | fragment | source/output texture-fit and DAC noise state |
-| `noise-txrx-dsp.slang` | FrameH state, working/storage geometry, working width, YC subcarrier, raster exceptions; `SystemSetup` | fragment | storage/texture-fit, carrier and setup state |
-| `sys-ybr-yc3-pixel.slang` | FrameH state, YC signal, raster exceptions | fragment | output state, raster remapping and pixel conversion |
-| `sys-bandlimit-cv.slang` | FrameH state, working/storage geometry, working width; `SystemSetup` | fragment | output texture-fit and Gaussian filter state |
-| `display-cv.slang` | working width, working/storage geometry, FrameH state, raster exceptions; `DisplaySetupYC` | fragment | output source fit, receiver/filter state and raster remapping |
-| `display-clamp-yc.slang` | timing validity, FrameH state, working width/geometry, sync/clamp porch, YC pixel rate | fragment | clamp state and actual source/output fit |
-| `display-clamp-ybr.slang` | same timing/clamp dependencies as YC clamp | fragment | YB/R clamp state and actual source/output fit |
-| `display-yc-demod.slang` | working/storage geometry, working width, FrameH state, raster exceptions, decoder setup | fragment | storage fit, bypass, demodulation state |
-| `display-yc-sharpen-amp.slang` | working/storage geometry, YC setup records | fragment | source fit, color lock and sharpen/amplification state |
-| `display-ybr-filter.slang` | FrameH state, working/output widths, storage geometry, pixel/output rates, raster exceptions; Y/C setup | fragment | texture-fit and Y/B/R filter state |
-| `framev.slang` | header, frame geometry, field/subframe rates | fragment | presentation interlace/refresh/subframe state |
-| `phosphor-trichrome.slang` | valid timing, field/subframe rates | fragment | bypasses, feedback, persistence and luma state |
-| `beam.slang` | header/geometry/placement, output geometry, active beam top, working sample rate | fragment | beam geometry and presentation; no profile lookup |
+Setup producers read Timing only, not Sum or InputSignal pixels. Their position
+is a graph/lifetime decision, not a data dependency on those images. Preserve
+shader `#pragma name` aliases (Timing, Sum, SystemSetup, CRTLinear, Phosphor3)
+and explicit overrides (InputSignal, DisplaySetupYC). New SystemInput is a
+planned alias, not claimed to exist in current source.
 
-The table is deliberately producer-oriented. A consumer may add allocation,
-bypass or scale validation that cannot be known by `send-timing.slang`.
+Actual allocation checks remain in consumers: packed lengths never come from
+send dimensions. The first image consumer after a setup must restore both its
+sampler and source-relative scaling; restoring only the sampler is insufficient.
+For nonstandard topology sizes, preserve the pre-insertion image allocation,
+not a blanket 1024 default. Check each generated graph during Stage 3.
 
-## Setup fetch dependencies
+## Exclusions and exit
 
-### SystemSetup
+Keep these 14 timing-independent nodes unchanged: color, bezel, crt-linear,
+crt-curve, mask, display-input-rgb, display-input-yc, display-rgb-amp,
+limiter-rgb, limiter-yc, special-pce, sum-pce, sys-cv-amp and sys-rgb-amp.
+Only their image bindings/scaling need adjustment if an upstream send displaces
+Source. Region-only color processing is not timing profile transport.
 
-`send-system-setup.slang` validates `Timing` in the fragment, derives bandlimit
-filter data and noise maximum LOD, and publishes:
-
-- a 3 x 1 RGBA32F texture;
-- record 0: version 2;
-- record 1: Gaussian filter state;
-- record 2: maximum dyadic noise LOD.
-
-Consumers:
-
-| Consumer | Timing dependencies | Setup dependencies | Stage |
-| --- | --- | --- | --- |
-| `noise-txrx-dsp.slang` | FrameH, storage/working geometry, working width, YC subcarrier and raster exceptions | exact setup size/version, bandlimit-independent noise LOD | fragment |
-| `sys-bandlimit-cv.slang` | FrameH, working/storage geometry and working width | exact setup size/version and bandlimit design | fragment |
-
-No setup consumer should infer setup or source size from a neighboring pass.
-
-### DisplaySetupYC
-
-`send-display-setup-yc.slang` validates `Timing`, derives receiver/decoder,
-sharpening and Y/C filter state, and publishes an 8 x 1 RGBA32F texture.
-
-Consumers:
-
-| Consumer | Timing dependencies | Setup dependencies | Stage |
-| --- | --- | --- | --- |
-| `display-cv.slang` | FrameH, working widths/geometry, raster | CV filter/receiver records | fragment |
-| `display-yc-demod.slang` | storage/working geometry, FrameH/raster, working width | receiver and decoder records | fragment |
-| `display-yc-sharpen-amp.slang` | working/storage geometry | CV receiver, sharpening filter/parameter records | fragment |
-| `display-ybr-filter.slang` | FrameH, widths/geometry/rates and raster | Y and C filter records | fragment |
-
-## Composed helpers
-
-The following composed reads are the migration surfaces that must be replaced
-or intentionally retained:
-
-- `timing_send_read_frameh()` repeatedly performs validation, reads the fixed
-  header records and reconstructs `FrameHState`. It is a compatibility
-  aggregate, not an independent fetch chain.
-- `timing_send_sample_geometry()` composes a direct record fetch and is called
-  by the working/output width accessors. Migrated consumers should call one
-  focused accessor or fetch the record once and reuse it.
-- `timing_send_working_geometry()` and `timing_send_working_width()` expose
-  separate fields from one coherent record. Consumers should cache the record
-  or use the focused scalar only when no other field is needed.
-- `timing_send_sync_dimensions()`, clamp porch and beam active top are direct
-  fields and have no profile lookup in the consumer.
-- setup accessors compose no other fetches. Their public API may remain small
-  direct texel accessors.
-- `TIMING_RASTER_EXCEPTIONS` is the only exception array currently available
-  to rendering helpers. A 1016 consumer must build a local exception state from
-  the count and offset, then provide that state to subsequent raster/deskew
-  helpers. It must not index `cfetch` exception texture records more than once
-  when a local state can be reused.
-
-## Stage placement
-
-### Vertex stage
-
-Vertex stages may compute contract values that need neither texture reads nor
-raster/fragments:
-
-- `FrameH` legacy fallback state and profile selection while legacy presets
-  remain comparison paths;
-- MVP and normalized coordinate/state shared by all fragments;
-- selected profile mode or flat field state only when already supplied by a
-  producer contract, never by direct profile lookup in a migrated consumer;
-- fetch-independent size and texture-fit setup.
-
-Vertex stages must not call contract fetches. Send-derived 1016 exception tails
-and setup texture contents belong only in fragments.
-
-### Fragment stage
-
-Fragments own:
-
-- Timing, SystemSetup and DisplaySetupYC validation;
-- direct texel fetches;
-- exception-state construction;
-- setup state construction;
-- consumer-specific texture-fit and allocation checks;
-- fast exits and bypasses.
-
-For each consumer, validation and fast exits precede expensive rendering.
-Fetch-independent state should be built by the vertex stage or pure state
-helpers before the fragment fetch when that preserves required precision.
-
-Flat varyings preserve exact integer mode, parity, raster decisions and
-selection flags. Float varyings preserve existing P64/binary32 precision
-requirements and must not round a discrete decision where exact integers are
-required. Interpolation is not used for exact exception, mode or parity fields.
-
-## Independent-fetch rule
-
-Fetches are independent of call order. The following are forbidden:
-
-- a contract fetch calling another contract fetch;
-- a helper-hidden fetch chain in a public accessor;
-- a consumer depending on private texel offsets or packing;
-- vertex-stage fetches;
-- direct consumer profile lookup in place of a migrated send.
-
-Allowed composition:
-
-- fetch a data record once;
-- build a state structure from the focused fetch results;
-- pass that state to rendering procedures;
-- reuse that state for all dependent raster and sampling decisions.
-
-## Raster exception state
-
-Version 1015 compatibility:
-
-- `cfetch_timing_exception_count()` and `cfetch_timing_exception_offset()`
-  describe the compatibility pair;
-- consumers may continue to set local entry zero while retaining 1015 support;
-- full-catalog consumers must not silently treat 1015 as 1016.
-
-Canonical 1016:
-
-- texel 5 declares exception count and offset;
-- texel 11 onward contains `(line, delta)` records;
-- the consumer builds the exception array/state once in the fragment;
-- every exception index is bounds-checked before it is passed to raster
-  helpers;
-- no exception is inferred from generated profile arrays in the consumer.
-
-## Direct profile lookup surfaces
-
-The following profile-reading consumers are in the broader migration surface
-but do not automatically justify sends or existing fetch contracts:
-
-- timing-independent or mixed-purpose VGA/presentation paths:
-  `beam-vga.slang`, `agc.slang`, `framev`, `phosphor-trichrome`, `beam`;
-- system/DSP:
-  `sys-ybr.slang`, `sys-ybr-yc.slang`, `sys-yc.slang`,
-  `sys-yc-luma-filter.slang`, `sys-yc-chroma-filter.slang`,
-  `sys-bandlimit.slang`, `sys-bandlimit-vga.slang`, `sys-iq-filter.slang`,
-  `noise-trace.slang`, `noise-txrx-pixel.slang`, `noise-txrx-iq.slang`;
-- display:
-  `display-rgb-filter.slang`, `display-rgb-vga-filter.slang`,
-  `display-iq-filter.slang`, `display-ypbpr.slang`,
-  `display-cv-rf-iq.slang`, `display-clamp-rgb-vga.slang`,
-  `display-clamp-rgb.slang`;
-- family-specific:
-  `famicom-rgb.slang`, `famicom-special.slang`.
-
-Each remains a Stage 3 migration decision. A pass that is timing-independent
-must not gain a send merely to normalize the graph. Where no shared send value
-is needed, the existing contract function or pure local computation remains
-appropriate.
-
-## Validation matrix
-
-Vulkan implementation checks are bounded to:
-
-- both 1015 and 1016 dimension/version validation;
-- exact texel 0 through 10 fixed records and fixed 1016 allocation capacity;
-- zero, one and synthetic multiple-exception tails;
-- all four current exceptional descriptor cases;
-- profile/mode combinations and real source sizes used by production presets;
-- 525/625 region UI values and 0/1 field parity;
-- `PHASE_ZERO` -180 through 180 degrees;
-- progressive/interlaced parity and subframe fields;
-- setup 1015/1016 predecessor dependencies and setup version/size checks;
-- consumer actual `SourceSize`, `OutputSize`, packed width, storage and feedback
-  allocations;
-- invalid profile/mode, NaN/infinite scalar, malformed exception count/offset,
-  and unsupported 1015 full-catalog reads.
-
-Focused Stage 2 additions already implemented (not complete proof):
-
-- one public-API exception-tail test for the two SFC exceptional profiles and
-  one non-exception PCE profile;
-- one real `send-system-setup` texture producer test for valid 1016 Timing and
-  an old 1014 Timing rejection;
-- the existing real `send-display-setup-yc` working-rate and old-Timing tests
-  remain the setup-send display coverage.
-
-The review blockers require additional multi-exception and 1015 coverage,
-short-texture validation, FrameH raster verification and repaired existing PCE
-GPU regressions. See the [resolution steps](CONTRACT_FETCH_MIGRATION_DISCUSSION.md#stage-2-review-blockers).
-
-Checks should use independent profile/catalog references rather than copying
-generated arrays used by the producer. D3D12 numerical equivalence is not
-claimed by Vulkan evidence.
+All 36 active consumer targets have data, stage, image and allocation ownership
+above. No additional payload layout is required for them. Implement the pure
+state adaptations and graph changes in Stage 3; add focused regressions for
+changed procedures there. Existing Vulkan texture/procedure evidence is the
+Stage 2 gate. Librashader production-graph compilation and matched PNG checks
+are post-migration work, not custom-runner prerequisites.

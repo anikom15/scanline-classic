@@ -25,7 +25,7 @@ struct TestConfig {
 
 void main()
 {
-    TestConfig config = TestConfig(vec4(64.0, 1.0, 0.0, 0.0), vec4(3.0, 1.0, 0.0, 0.0),
+    TestConfig config = TestConfig(vec4(vec2(textureSize(Timing, 0)), 0.0, 0.0), vec4(3.0, 1.0, 0.0, 0.0),
         0.0, 0.0, 0.0);
     vec2 vTexCoord = vec2(gl_FragCoord.x / config.OutputSize.x, 0.0);
 @PRODUCTION_FRAGMENT_BODY@

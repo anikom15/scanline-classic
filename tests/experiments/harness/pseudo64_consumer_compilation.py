@@ -261,7 +261,7 @@ def generated_frame_caller_fp32_include():
         (vulkan_compute.generate_timing_include() / "timing-properties.inc",
          ("float timing_profile_pixel_clock_hz(", "float timing_profile_subcarrier_hz(",
           "float timing_profile_initial_phase(", "float timing_profile_clocks_per_line(")),
-        (root / "sample-geometry.inc", ("vec2 sample_geometry(",)),
+        (root / "sample-geometry.inc", ("vec2 sample_geometry_from_values(", "vec2 sample_geometry(")),
         (root / "contract-storage-api.inc", ("float contract_pixel_packed_width(",)),
         (root / "contract-timing.inc",
          ("float contract_fs_original(", "float contract_subcarrier_freq_hz(")),

@@ -10,6 +10,8 @@
 #include "frameh-state.inc"
 #include "timing-send.inc"
 #include "cfetch-timing.inc"
+#include "sample-geometry.inc"
+#include "rf-frame.inc"
 #include "sys-yc-modulate.inc"
 #include "noise-trace.inc"
 #include "famicom-phase-test.inc"
@@ -27,9 +29,77 @@ layout(location = 0) out vec4 result;
 void main()
 {
     int record = int(gl_FragCoord.x);
+    if (input_data.words[12] == 7u) {
+        result = cfetch_timing_field_rates(timing);
+        return;
+    }
+    if (input_data.words[12] == 8u) {
+        vec4 header = cfetch_timing_header(timing);
+        vec4 signal = cfetch_timing_yc_signal(timing);
+        vec4 sample_data = cfetch_timing_sample_geometry(timing);
+        vec4 working_data = cfetch_timing_working_geometry(timing);
+        vec4 sd = vec4(sample_data.x, working_data.z, sample_data.y, sample_data.z);
+        float rate = uintBitsToFloat(input_data.words[10]);
+        result = vec4(sample_geometry_from_values(signal.y, header.z, sd, rate),
+            sample_geometry(int(input_data.words[0]), rate));
+        return;
+    }
+    if (input_data.words[12] == 9u) {
+        vec2 size = vec2(textureSize(timing, 0));
+        float version = cfetch_timing_version(timing);
+        int count = cfetch_timing_exception_count(timing, version);
+        result = cfetch_timing_famicom_available(size, version, count)
+            ? vec4(cfetch_timing_famicom_state(timing, count)) : vec4(0.0);
+        return;
+    }
+    if (input_data.words[12] == 10u) {
+        vec4 geometry = cfetch_timing_working_geometry(timing);
+        vec4 signal = cfetch_timing_yc_signal(timing);
+        vec2 source_size = vec2(input_data.words[34], input_data.words[35]);
+        vec2 output_size = vec2(input_data.words[36], input_data.words[37]);
+        bool source_is_iq = input_data.words[38] != 0u;
+        bool output_is_iq = input_data.words[39] != 0u;
+        int mode = int(input_data.words[0]);
+        RfFrame fetched = rf_frame_from_cv_length(geometry.x, source_size, output_size, source_is_iq, output_is_iq);
+        RfFrame direct = rf_frame(int(input_data.words[0]), vec2(256.0, uintBitsToFloat(input_data.words[1])),
+            source_size, output_size, input_data.words[2], uintBitsToFloat(input_data.words[3]),
+            source_is_iq, output_is_iq);
+        if (record == 0)
+            result = vec4(fetched.cv_length, fetched.iq_length, fetched.cv_width, fetched.iq_width);
+        else if (record == 1)
+            result = vec4(direct.cv_length, direct.iq_length, direct.cv_width, direct.iq_width);
+        else if (record == 2)
+            result = vec4(fetched.texture_fits, direct.texture_fits, 0.5 * geometry.z, signal.z);
+        else
+            result = vec4(0.5 * contract_working_sample_rate(mode, DSP_SD_WORKING_FS / 1.0e6),
+                contract_subcarrier_freq_hz(mode), 0.0, 0.0);
+        return;
+    }
     FrameHState fallback = frameh_legacy_state(int(input_data.words[0]),
         vec2(256.0, uintBitsToFloat(input_data.words[1])), input_data.words[2], uintBitsToFloat(input_data.words[3]));
     FrameHState state = timing_send_read_frameh(timing, vec2(textureSize(timing, 0)), fallback);
+    float timing_version = texelFetch(timing, ivec2(0, 0), 0).x;
+    if (timing_version == 1016.0) {
+        vec4 timing_header = texelFetch(timing, ivec2(0, 0), 0);
+        vec4 geometry = texelFetch(timing, ivec2(1, 0), 0);
+        vec4 storage = texelFetch(timing, ivec2(2, 0), 0);
+        vec4 placement = texelFetch(timing, ivec2(3, 0), 0);
+        vec4 pattern = texelFetch(timing, ivec2(4, 0), 0);
+        vec4 exception_header = texelFetch(timing, ivec2(5, 0), 0);
+        state = cfetch_timing_frameh_state(timing_header.x, timing_header, geometry,
+            storage, placement, pattern, exception_header);
+        int count = int(exception_header.x);
+        if (count > 1) {
+            state.texture_fits = 0.0;
+            state.exceptions = ivec2(0, count);
+        } else if (count == 1) {
+            TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_exception(
+                timing, 1016.0, count, int(exception_header.y), 0);
+            state.exceptions = ivec2(0, 1);
+        } else {
+            state.exceptions = ivec2(0, 0);
+        }
+    }
     if (state.exceptions.y == 1) {
         TIMING_RASTER_EXCEPTIONS[0] = timing_send_raster_exception(timing);
         state.exceptions.x = 0;
@@ -104,15 +174,23 @@ void main()
     else if (record == 5) {
         if (input_data.words[12] == 6u) {
             vec2 sync = cfetch_timing_sync_dimensions(timing);
-            result = vec4(float(cfetch_timing_exception_count(timing)),
-                float(cfetch_timing_exception_offset(timing)), sync);
+            vec4 exception_header = texelFetch(timing, ivec2(5, 0), 0);
+            float version = texelFetch(timing, ivec2(0, 0), 0).x;
+            result = vec4(float(cfetch_timing_exception_count(timing, version)),
+                float(cfetch_timing_exception_offset(version)), sync);
         } else {
             result = vec4(vec2(state.exceptions), timing_send_sync_dimensions(timing));
         }
     }
     else if (record == 6) {
         if (input_data.words[12] == 6u) {
-            ivec2 exception = cfetch_timing_exception(timing, 0);
+            vec4 exception_header = texelFetch(timing, ivec2(5, 0), 0);
+            float version = texelFetch(timing, ivec2(0, 0), 0).x;
+            int count = int(exception_header.x);
+            int index = int(uintBitsToFloat(input_data.words[10]));
+            ivec2 exception = ivec2(0);
+            if (index >= 0 && index < count)
+                exception = cfetch_timing_exception(timing, version, count, int(exception_header.y), index);
             vec2 sync = cfetch_timing_sync_dimensions(timing);
             result = vec4(vec2(exception), sync);
         } else if (input_data.words[12] != 0u) {

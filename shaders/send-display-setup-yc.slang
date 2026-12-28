@@ -72,11 +72,17 @@ layout(set = 0, binding = 1) uniform sampler2D Timing;
 void main()
 {
     vec2 timing_size = vec2(textureSize(Timing, 0));
-    if (!cfetch_timing_valid(Timing, timing_size)) {
+    if (timing_size.x < CFETCH_TIMING_1015_WIDTH || timing_size.y != CFETCH_TIMING_HEIGHT) {
         FragColor = vec4(0.0);
         return;
     }
     vec4 timing_header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 timing_layout = timing_header.x == 1016.0
+        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+    if (!cfetch_timing_valid(timing_size, timing_header.x, timing_layout)) {
+        FragColor = vec4(0.0);
+        return;
+    }
     vec4 signal = cfetch_timing_yc_signal(Timing);
     vec4 geometry = cfetch_timing_working_geometry(Timing);
     if (timing_header.y < 0.0 || !(geometry.z > EPS) || isinf(geometry.z)

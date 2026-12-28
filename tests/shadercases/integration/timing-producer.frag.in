@@ -18,16 +18,32 @@ void main()
     config.OutputSize = vec4(64.0, 1.0, 0.0, 0.0);
     config.OriginalFPS = input_data.words[17] != 0u ? uintBitsToFloat(input_data.words[17]) : 59.94;
     config.FrameCount = input_data.words[2];
-    config.TotalSubFrames = 1u;
+    config.TotalSubFrames = input_data.words[24] == 0u ? 1u : input_data.words[24] - 1u;
     config.FIELD_ODD = uintBitsToFloat(input_data.words[3]);
     config.PHASE_ZERO = uintBitsToFloat(input_data.words[4]);
-    FrameHState vFrameH = frameh_legacy_state(int(input_data.words[0]), config.OriginalSize.xy,
+    config.TIMING_PROFILE = uintBitsToFloat(input_data.words[26]);
+    config.TIMING_MODE = uintBitsToFloat(input_data.words[27]);
+    config.REGION_SELECT_525 = uintBitsToFloat(input_data.words[28]);
+    config.REGION_SELECT_625 = uintBitsToFloat(input_data.words[29]);
+    int mode = input_data.words[25] == 0u ? int(input_data.words[0]) :
+        timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy,
+            config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
+    FrameHState vFrameH = frameh_legacy_state(mode, config.OriginalSize.xy,
         config.FrameCount, config.FIELD_ODD);
+    if (input_data.words[43] != 0u) {
+        vFrameH.exceptions = ivec2(0, int(input_data.words[43]));
+        for (int i = 0; i < vFrameH.exceptions.y; ++i)
+            TIMING_RASTER_EXCEPTIONS[i] = ivec2(int(input_data.words[20 + i * 2]),
+                int(uintBitsToFloat(input_data.words[21 + i * 2])));
+    }
     ivec2 exception = vFrameH.exceptions.y > 0 ? TIMING_RASTER_EXCEPTIONS[vFrameH.exceptions.x] : ivec2(0);
+    vec4 vFamicomGate = timing_famicom_gate_state(vFrameH.mode, vFrameH.interlaced);
     vec4 vRasterSync = vec4(timing_profile_horizontal_sync_cycles(vFrameH.mode, 0.0),
         timing_profile_vertical_sync_lines(vFrameH.mode, 0.0), vec2(exception));
     vec2 vTexCoord = vec2(gl_FragCoord.x / 64.0, 0.0);
 @BODY@
+    if (record == 5 && uintBitsToFloat(input_data.words[9]) == 1015.0)
+        FragColor = vec4(vec2(vFrameH.exceptions), vRasterSync.xy);
     if (record == 0 && input_data.words[9] != 0u)
         FragColor.x = uintBitsToFloat(input_data.words[9]);
     if (record == 7 && input_data.words[11] != 0u)

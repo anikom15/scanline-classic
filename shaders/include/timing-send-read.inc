@@ -26,7 +26,7 @@
 // DEPRECATED: Use cfetch_timing_valid() for new consumers.
 bool timing_send_valid(sampler2D timing, vec2 size)
 {
-    if (size.y != 1.0)
+    if (size.x < 11.0 || size.y != 1.0)
         return false;
     float version = texelFetch(timing, ivec2(0, 0), 0).x;
     if (version == 1015.0)

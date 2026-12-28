@@ -205,8 +205,8 @@ def execute_fragments(vertex, writer, reader, data, rows=1, timestamps=False, bu
             raise ValueError("A positive source image size requires an extended input buffer")
         command.extend(str(value) for value in source_size)
     if timing_copy:
-        if source_size is None or source_size[0] < 11:
-            raise ValueError("A timing copy requires a source image at least 11 texels wide")
+        if source_size is None or source_size[0] < 64:
+            raise ValueError("A timing copy requires a source image at least 64 texels wide")
         command.append("1")
     result = run_checked(
         command, input=data if buffer_words is not None else padded,

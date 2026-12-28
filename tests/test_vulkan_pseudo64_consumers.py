@@ -3537,7 +3537,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                 timing, device = vulkan_compute.execute_fragments(
                     vertex, timing_producer, copy, timing_data)
                 header = struct.unpack("<44I", timing)
-                self.assertEqual(raster.float_from_bits(header[0]), 1015.0)
+                self.assertEqual(raster.float_from_bits(header[0]), 1016.0)
                 self.assertEqual(raster.float_from_bits(header[1]), float(mode))
                 records = []
                 for case in presets:
@@ -3626,7 +3626,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                 timing, device = vulkan_compute.execute_fragments(
                     vertex, timing_producer, copy, struct.pack("<44I", *timing_words))
                 header = struct.unpack("<44I", timing)
-                self.assertEqual(raster.float_from_bits(header[0]), 1015.0)
+                self.assertEqual(raster.float_from_bits(header[0]), 1016.0)
                 self.assertEqual(raster.float_from_bits(header[1]), float(mode))
                 records = [tuple(raster.float_bits(value)
                                  for value in (200.0 + lane * 40, 18.0 + lane * 15, *values))
@@ -4238,7 +4238,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                     vertex, timing_writer, copy, struct.pack("<44I", *timing_words))
                 header = struct.unpack("<44I", timing_data)
                 header_values = struct.unpack("<44f", timing_data)
-                self.assertEqual(header_values[:2], (1015.0, float(mode)))
+                self.assertEqual(header_values[:2], (1016.0, float(mode)))
                 actual_width = header_values[32]
                 expected_width = f32(width.oracle(width.Case(mode, raster.float_bits(32.0), 0, False, 0)))
                 self.assertEqual(actual_width, expected_width)

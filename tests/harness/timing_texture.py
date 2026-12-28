@@ -67,6 +67,20 @@ def compile_reader():
     )
 
 
+def compile_frameh_reader():
+    """Compile the production FrameH timing-state reader with a raster probe."""
+    root = vulkan_compute.ROOT
+    shader = (root / "shaders" / "frameh.slang").read_text(encoding="utf-8")
+    function = "FrameHState frameh_read_state()\n" + shader.split(
+        "FrameHState frameh_read_state()\n", 1)[1].split("\nfloat current_field_parity()", 1)[0]
+    source = render_shader_template("frameh-timing-wrapper.frag.in", READ_STATE=function)
+    digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
+    path = vulkan_compute.CACHE / f"frameh-timing-{digest}" / "frameh-timing.frag"
+    cache_text(path, source)
+    return vulkan_compute.compile_shader(
+        path, [vulkan_compute.generate_timing_include(), root / "shaders" / "include"])
+
+
 def compile_producer():
     """Compile the real send-timing fragment with test-provided vertex inputs."""
     root = vulkan_compute.ROOT

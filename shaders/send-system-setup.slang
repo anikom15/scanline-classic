@@ -66,7 +66,15 @@ layout(set = 0, binding = 1) uniform sampler2D Timing;
 
 void main()
 {
-    if (!cfetch_timing_valid(Timing, config.TimingSize.xy)) {
+    if (config.TimingSize.x < CFETCH_TIMING_1015_WIDTH
+        || config.TimingSize.y != CFETCH_TIMING_HEIGHT) {
+        FragColor = vec4(0.0);
+        return;
+    }
+    vec4 timing_header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 timing_layout = timing_header.x == CFETCH_TIMING_VERSION_1016
+        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+    if (!cfetch_timing_valid(config.TimingSize.xy, timing_header.x, timing_layout)) {
         FragColor = vec4(0.0);
         return;
     }

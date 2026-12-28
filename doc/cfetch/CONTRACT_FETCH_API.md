@@ -1,10 +1,10 @@
-# Contract Fetch API Draft
+# Contract Fetch API
 
 Supporting the [migration plan](CONTRACT_FETCH_MIGRATION_PLAN.md), [send
 inventory](CONTRACT_FETCH_SENDS.md), and [handoff
 discussion](CONTRACT_FETCH_MIGRATION_DISCUSSION.md).
 
-This is a Stage 2 API draft, not a Stage 3 consumer migration. The public
+This is the completed Stage 2 API specification, not a Stage 3 consumer migration. The public
 names use the `cfetch_` prefix. Existing `timing_send_*`, `system_setup_*`,
 and direct setup texel reads remain compatibility surfaces until migrated
 consumers are replaced.
@@ -18,8 +18,8 @@ The old timing transport includes are deprecated compatibility APIs:
 They are superseded by `cfetch-timing.inc` and the `cfetch_timing_*`
 accessors. They remain allowed only for retained migration consumers and
 baseline/Vulkan comparisons. Do not add new consumers or extend their layouts.
-They must be removed after Stage 3 migration and Stage 4 validation are
-complete.
+Retain them as needed for comparison until Stage 4 visual verification and
+the deferred performance evaluation are complete.
 
 ## API ownership and implementation
 
@@ -44,8 +44,8 @@ The canonical timing send has version `1016.0` and
 `R32G32B32A32_SFLOAT` format. Version `1015.0` remains a compatibility
 payload with exact dimensions `11 x 1`. A 1016 payload has a fixed allocated
 width at least `11 + exception_count` texels and is valid only when texel 5
-declares a nonnegative integer count and exception offset `11`. Records after
-the declared tail may be unused and are zero.
+declares a nonnegative integer count and exception offset `11`. The optional
+Famicom record immediately follows the tail; later records are zero.
 
 | Record | Public data |
 | --- | --- |
@@ -61,19 +61,27 @@ the declared tail may be unused and are zero.
 | 9 | data length, packed width, working sample rate, horizontal frequency |
 | 10 | field/subframe rates and validity flags |
 | 11+ | exception line/delta pairs for the complete selected raster catalog |
+| 11 + exception count | optional Famicom carrier numerator/denominator and even/odd field clocks |
 
 Focused accessors:
 
-- `cfetch_timing_valid`
+- `cfetch_timing_valid` (caller-supplied size, version and exception header)
 - `cfetch_timing_version`
+- `cfetch_timing_header`
+- `cfetch_timing_frame_geometry`
+- `cfetch_timing_frame_storage`
+- `cfetch_timing_active_placement`
+- `cfetch_timing_raster_pattern`
+- `cfetch_timing_exception_layout`
 - `cfetch_timing_sync_dimensions`
 - `cfetch_timing_raster_exception`
 - `cfetch_timing_exception_count`
 - `cfetch_timing_exception_offset`
 - `cfetch_timing_exception`
+- `cfetch_timing_famicom_available`
+- `cfetch_timing_famicom_state`
 - `cfetch_timing_clamp_porch_end`
 - `cfetch_timing_beam_active_top`
-- `cfetch_timing_frameh_state`
 - `cfetch_timing_yc_signal`
 - `cfetch_timing_sample_geometry`
 - `cfetch_timing_working_width`
@@ -83,24 +91,46 @@ Focused accessors:
 - `cfetch_timing_horizontal_frequency`
 - `cfetch_timing_field_rates`
 
-`cfetch_timing_frameh_state()` is a compatibility aggregation for consumers
-that need FrameH geometry. It must read the records independently, without
-calling another fetch. The current implementation does not yet satisfy this
-rule; see the [Stage 2 review blockers](CONTRACT_FETCH_MIGRATION_DISCUSSION.md#stage-2-review-blockers).
-Migrated code should prefer focused accessors unless it genuinely consumes
-the complete state.
+`cfetch_timing_frameh_state()` is fetch-free: callers fetch the fixed records
+and pass them as values. It does not call `texelFetch` or another cfetch
+function. Migrated code should prefer focused accessors unless it genuinely
+consumes the complete state.
 
 ### Timing coordinate and validation boundary
 
 Coordinates are exact texel coordinates: record `n` is
 `ivec2(n, 0)`. `x` and `y` return values are not normalized UV coordinates.
 Consumers validate with `textureSize()` or the actual `*Size` semantic at the
-allocation boundary, then pass a texture and its `vec2` dimensions to
-`cfetch_timing_valid()`. Accessors require a validated 1015 or 1016 timing
-texture. Version 1015 is compatibility-only and may not represent a full
-raster exception catalog.
+allocation boundary. Before reading any records, reject widths below 11 or
+heights other than 1. Then read version from record 0 and, for 1016, the
+actual exception header from record 5; pass dimensions, version and header to
+`cfetch_timing_valid(size, version, exception_header)`. The header is unused
+for 1015. Accessors require a validated 1015 or 1016 timing texture.
+`cfetch_timing_raster_exception()` returns zero if no exception is present;
+indexed reads require an index below the declared count. Version 1015 is
+compatibility-only and may not represent a full raster exception catalog.
 The sender does not validate the consumer's `SourceSize`, `OutputSize`,
 framebuffer allocation or aliasing.
+
+Famicom gate consumers additionally require 1016 with at least
+`12 + exception_count` texels. After validating Timing, call
+`cfetch_timing_famicom_available(size, version, count)` before reading the
+optional record. This checks capacity only: reject zero carrier numerator or
+denominator as unavailable, rather than falling back to rounded rates. Older
+1016 textures may have zero in that slot; 1015 cannot provide it. Producers
+write zero for non-Famicom or unsupported state. The four values are exact
+binary32 integers no larger than 2^24, for the selected scan type. Current
+field parity is in `cfetch_timing_frame_geometry().y`; recover first-field
+parity by XOR with `FrameCount & 1`. Famicom consumers must validate their
+state before use. The current 64-texel producer accommodates the existing
+catalog; any new allocation must reserve the extra record.
+
+For VGA, `sample_geometry_from_values()` combines the uniform requested rate
+with the native clock and width from Timing and the precomputed SD geometry;
+no separate VGA send is required for these values. For IQ,
+`rf_frame_from_cv_length()` derives packed lengths and checks the actual
+source/output allocations from Timing's CV working-domain length. These are
+pure helpers, not fetch accessors; consumers fetch their inputs in fragments.
 
 Version `1015.0` and `1016.0` are exact float data. Version 1013/1014 and
 unknown payloads fail validation. Invalid profile or scalar profile inputs must not
@@ -142,10 +172,11 @@ recorded by the specific consumer and package test.
 Supported invalid data also includes out-of-domain profile/mode, invalid
 storage geometry, nonpositive or infinite rates where the contract requires
 finite positive values, inconsistent exception counts/offsets, and malformed
-raster records. Invalid supported-profile data fails explicitly. Version 1015
-is compatibility state and may carry only one exception pair; version 1016
-is the canonical payload and carries the complete selected exception catalog
-at a documented offset.
+raster records. The timing validator checks dimensions, version, and 1016
+count/offset/capacity, not every semantic value in the payload; producers and
+consumers own the remaining checks. Version 1015 is compatibility state and
+may carry only one exception pair; version 1016 is the canonical payload and
+carries the complete selected exception catalog at a documented offset.
 
 ## Precision
 
@@ -174,11 +205,13 @@ preserve real image inputs, aliases, sizes, output scales and feedback:
 - pass ordering and lifetime use the actual generated graph, not filename
   inclusion alone
 
-## Draft status
+## Stage 2 status
 
-This draft is the first-checkbox API specification and include-surface result.
-It resolves names, texture ownership, exact texel units, payload dimensions,
-versions, setup record fields and caller validation boundaries. It is not yet
-complete contract proof: the remaining Stage 2 checkboxes own dependency
-mapping, producer implementation, graph ordering and Vulkan tests.
-No migration claim is made for these include files alone.
+Stage 2 is complete for the agreed migration scope. The
+[dependency map](CONTRACT_FETCH_DEPENDENCY_MAP.md) assigns all active consumer
+requirements to existing payloads and pure helpers; no additional layout is
+needed. Existing Vulkan tests establish bounded payload/accessor evidence.
+Implement the mapped state adaptations and graph changes in Stage 3, with
+focused regressions. Production-graph librashader compilation and visual
+comparisons remain post-migration checks. A custom real-pass runner and
+inactive source consumers are excluded. This is not a production-cutover claim.

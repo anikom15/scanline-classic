@@ -21,26 +21,26 @@
 #ifndef SAMPLE_GEOMETRY_INC
 #define SAMPLE_GEOMETRY_INC
 
-// Computes the adjusted scalar width and its effective sample rate.
+// Computes sample geometry from caller-provided clock and precomputed SD data.
 //
 // Parameters:
-//   - `mode`: generated timing mode; zero selects the legacy profile
+//   - `clock`: native pixel clock in Hz
+//   - `nominal`: native clocks per line
+//   - `sd_geometry`: width/rate pairs at 32 and 16 MHz, respectively
 //   - `working_mhz`: requested sample rate in MHz
 //
 // Returns: width and effective Hz; invalid modes or finite-rate intermediate
 //   overflow return NaNs
-vec2 sample_geometry(int mode, float working_mhz)
+vec2 sample_geometry_from_values(float clock, float nominal, vec4 sd_geometry, float working_mhz)
 {
-    float clock = timing_profile_pixel_clock_hz(mode);
     if (!(clock > 0.0))
         return vec2(uintBitsToFloat(0x7fc00000u));
-    float nominal = timing_profile_clocks_per_line(mode);
     if (!(working_mhz > 0.0))
         return vec2(nominal, clock);
     if (working_mhz == 32.0)
-        return timing_profile_sd_sample_geometry(mode).xy;
+        return sd_geometry.xy;
     if (working_mhz == 16.0)
-        return timing_profile_sd_sample_geometry(mode).zw;
+        return sd_geometry.zw;
     precise float requested_hz = working_mhz * 1.0e6;
     precise float product = nominal * requested_hz;
     if (isinf(product) && !isinf(requested_hz))
@@ -51,6 +51,17 @@ vec2 sample_geometry(int mode, float working_mhz)
     precise float ratio = width / nominal;
     precise float effective_hz = ratio * clock;
     return vec2(width, effective_hz);
+}
+
+// Computes the adjusted scalar width and its effective sample rate.
+vec2 sample_geometry(int mode, float working_mhz)
+{
+    float clock = timing_profile_pixel_clock_hz(mode);
+    float nominal = timing_profile_clocks_per_line(mode);
+    vec4 sd_geometry = vec4(0.0);
+    if (working_mhz == 32.0 || working_mhz == 16.0)
+        sd_geometry = timing_profile_sd_sample_geometry(mode);
+    return sample_geometry_from_values(clock, nominal, sd_geometry, working_mhz);
 }
 
 #endif  // SAMPLE_GEOMETRY_INC

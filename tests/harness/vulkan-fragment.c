@@ -107,8 +107,8 @@ int main(int argc, char **argv)
                       || !parse_uint(argv[8], &source_rows) || !source_rows)) {
         fprintf(stderr, "Invalid source image size\n"); return 1;
     }
-    if (timing_copy && source_width < 11) {
-        fprintf(stderr, "Timing copy requires at least 11 source texels\n"); return 1;
+    if (timing_copy && source_width < 64) {
+        fprintf(stderr, "Timing copy requires at least 64 source texels\n"); return 1;
     }
 #ifdef _WIN32
     if (_setmode(_fileno(stdin), _O_BINARY) == -1 || _setmode(_fileno(stdout), _O_BINARY) == -1) {
@@ -244,7 +244,7 @@ int main(int argc, char **argv)
     if (timing_copy) {
         VkImageCreateInfo image_info = { .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
             .imageType = VK_IMAGE_TYPE_2D, .format = VK_FORMAT_R32G32B32A32_SFLOAT,
-            .extent = {11, 1, 1}, .mipLevels = 1, .arrayLayers = 1,
+            .extent = {64, 1, 1}, .mipLevels = 1, .arrayLayers = 1,
             .samples = VK_SAMPLE_COUNT_1_BIT, .tiling = VK_IMAGE_TILING_OPTIMAL,
             .usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
             .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED };
@@ -371,7 +371,7 @@ int main(int argc, char **argv)
             vkCmdPipelineBarrier(command, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
                 0, 0, NULL, 0, NULL, 2, barriers);
             VkImageCopy timing_region = { .srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
-                .dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, .extent = {11, 1, 1} };
+                .dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, .extent = {64, 1, 1} };
             vkCmdCopyImage(command, image[0], VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                 image[2], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &timing_region);
             for (int j = 0; j < 2; ++j) {

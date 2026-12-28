@@ -42,7 +42,7 @@
 #include "include/common.inc"
 #include "include/frameh-state.inc"
 #include "include/raster-mapping.inc"
-#include "include/timing-send.inc"
+#include "include/cfetch-timing.inc"
 #include "include/timing-properties.inc"
 #include "include/contract-storage-api.inc"
 #include "include/timing-selection.inc"
@@ -155,7 +155,32 @@ FrameHState frameh_read_state()
     FrameHState state = vFrameH;
     if (config.TIMING_SEND_ENABLE <= 0.5)
         return state;
-    state = timing_send_read_frameh(Source, config.SourceSize.xy, state);
+    if (config.SourceSize.x < CFETCH_TIMING_1015_WIDTH
+        || config.SourceSize.y != CFETCH_TIMING_HEIGHT) {
+        state.texture_fits = 0.0;
+        return state;
+    }
+    vec4 timing_header = texelFetch(Source, ivec2(0, 0), 0);
+    vec4 timing_layout = texelFetch(Source, ivec2(5, 0), 0);
+    if (!cfetch_timing_valid(config.SourceSize.xy, timing_header.x, timing_layout)) {
+        state.texture_fits = 0.0;
+        return state;
+    }
+    vec4 geometry = cfetch_timing_frame_geometry(Source);
+    vec4 storage = cfetch_timing_frame_storage(Source);
+    vec4 placement = cfetch_timing_active_placement(Source);
+    vec4 pattern = cfetch_timing_raster_pattern(Source);
+    state = cfetch_timing_frameh_state(timing_header.x, timing_header, geometry,
+        storage, placement, pattern, timing_layout);
+    if (state.exceptions.y < 0 || state.exceptions.y > 1
+        || (state.exceptions.y == 1 && state.exceptions.x < 0)) {
+        state.texture_fits = 0.0;
+    } else if (state.exceptions.y == 1) {
+        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_exception(
+            Source, timing_header.x, 1,
+            timing_header.x == CFETCH_TIMING_VERSION_1015 ? 6 : int(timing_layout.y), 0);
+        state.exceptions = ivec2(0, 1);
+    }
     state.texture_fits *= contract_pixel_texture_fits(
         config.OutputSize.xy, state.data_length, state.packed_width) ? 1.0 : 0.0;
     return state;

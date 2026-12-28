@@ -37,6 +37,7 @@
 #include "include/contract-sampling.inc"
 #include "include/timing-selection.inc"
 #include "include/timing-raster.inc"
+#include "include/timing-famicom-state.inc"
 
 layout(push_constant) uniform Push
 {
@@ -64,6 +65,7 @@ layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
 layout(location = 1) flat out FrameHState vFrameH;
 layout(location = 15) flat out vec4 vRasterSync;
+layout(location = 16) flat out vec4 vFamicomGate;
 
 void main()
 {
@@ -72,6 +74,7 @@ void main()
     int mode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy,
         config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
     vFrameH = frameh_legacy_state(mode, config.OriginalSize.xy, config.FrameCount, config.FIELD_ODD);
+    vFamicomGate = timing_famicom_gate_state(mode, vFrameH.interlaced);
     ivec2 exception = vFrameH.exceptions.y > 0
         ? TIMING_RASTER_EXCEPTIONS[vFrameH.exceptions.x] : ivec2(0);
     vRasterSync = vec4(timing_profile_horizontal_sync_cycles(mode, 0.0),
@@ -82,6 +85,7 @@ void main()
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 1) flat in FrameHState vFrameH;
 layout(location = 15) flat in vec4 vRasterSync;
+layout(location = 16) flat in vec4 vFamicomGate;
 layout(location = 0) out vec4 FragColor;
 
 void main()
@@ -89,7 +93,9 @@ void main()
     int record = int(vTexCoord.x * config.OutputSize.x);
     if (record >= 11) {
         int exception_index = record - 11;
-        if (exception_index >= vFrameH.exceptions.y)
+        if (exception_index == vFrameH.exceptions.y)
+            FragColor = vFamicomGate;
+        else if (exception_index > vFrameH.exceptions.y)
             FragColor = vec4(0.0);
         else
             FragColor = vec4(vec2(TIMING_RASTER_EXCEPTIONS[

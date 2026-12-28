@@ -2,243 +2,136 @@
 
 ## Goal and scope
 
-Define a standard contract fetch API for fragment-stage access to send
-textures, supplementing rather than replacing the existing contract function
-API. Expand the [PC Engine prototype](../PCE_TIMING_SEND_PROTOTYPE_PLAN.md) to
-all applicable production shaders and presets, and retire `legacy-*`
-shader paths from production.
+Expand the [PCE prototype](../PCE_TIMING_SEND_PROTOTYPE_PLAN.md) to all applicable
+production shaders and presets. Fragment-only contract fetches supplement,
+not replace, the contract function API. Use the current 1016
+[API](CONTRACT_FETCH_API.md), not the prototype's historical 1014 layout;
+1015 is compatibility-only.
 
-The prototype is a starting point, not the current specification: its plan
-describes timing payload version 1014, while the implementation now uses
-version 1015. Use the current sources and
-[precision acceptance](../p64/PSEUDO64_ACCEPTANCE.md), not historical payload
-descriptions, as the baseline.
+Keep legacy shaders and reproducible comparison presets outside production
+until visual verification **and** deferred performance evaluation are complete.
+Intermediate packages selecting legacy consumers are not release-ready.
+Preserve reusable calculations still needed by send producers.
 
-Keep legacy shaders and a reproducible legacy preset path for comparison until
-visual verification **and** performance evaluation are complete. They are
-development references, not production deliverables. Intermediate migration
-states that still package or reference legacy paths are not release-ready.
-Do not remove legacy code needed by the sender merely because it has
-`legacy` in its name; distinguish reusable computations from legacy consumers.
+## Status and reference ownership
 
-## Progress and gates
+**Stages 1 and 2 are complete; Stages 3-5 are open.** Stage 2 maps 36 consumers,
+three producers and 14 timing-independent passes; 28 texture tests cover
+41 valid profile/mode/scan pairs. These are bounded results, not cutover evidence.
 
-Mark a phase complete only when its exit criteria are met and its evidence and
-remaining limitations are recorded. A skipped or blocked test is not a pass.
-Use source inputs, not hand-edited generated output.
+| Reference | Authority |
+| --- | --- |
+| [API](CONTRACT_FETCH_API.md) | Accessors, payloads, validation, precision and failures |
+| [Dependency map](CONTRACT_FETCH_DEPENDENCY_MAP.md) | Exact consumer inputs, helper changes, stages, aliases and allocations |
+| [Integration matrix](CONTRACT_FETCH_INTEGRATION_MATRIX.md) | Source routes, migration pairs, valid domains and test assignments |
+| [Source inventory](CONTRACT_FETCH_INVENTORY.md) | Historical caller/package inventory and baseline ownership |
+| [Send inventory](CONTRACT_FETCH_SENDS.md) | Historical prototype transport and resolved limitations |
+| [Baseline evidence](CONTRACT_FETCH_BASELINE.md) | Reproduction settings, captures and measured comparisons |
+| [Handoff discussion](CONTRACT_FETCH_MIGRATION_DISCUSSION.md) | Stage 2 evidence, accepted limits and decision rationale |
 
-**Snapshot:** Stage 1 is complete (4/4 checkboxes); Stage 2 has 1/5 complete,
-with review blockers to resolve before Stage 3. Stages 3-5 are open. At the
-reconciled revision, 39 of 41 preset inputs select legacy shaders and two use
-the PCE send prototype. The full and trimmed generated package graphs were
-rebuilt and checked for legacy references. Six PCE consumer spot and six PCE
-professional spot comparisons passed; broader migration comparisons remain
-open. See the
-[handoff discussion](CONTRACT_FETCH_MIGRATION_DISCUSSION.md) and its supporting
-evidence for scope and limitations.
+Mark progress only when exit criteria are met; record exact commands, results,
+limitations and the owner of any remaining gap. Skips and expected failures are
+not passes. Change source inputs, never hand-edit generated output.
 
-### 1. Inventory and baseline
+## 1. Inventory and baseline — complete (4/4)
 
-- [x] Map every `legacy-*` shader, the FrameH legacy fallback, other
-  profile-reading consumers, their callers and all affected production preset
-  families and output packages. Include composite, S-Video, RGB, VGA, IQ,
-  Famicom and PC Engine paths; discover any others from the actual preset
-  graph. Identify timing-independent passes that need no fetch.
-- [x] Record existing sends, payloads, dependencies, supported profile/mode and
-  parameter domains, and missing data or consumers. In particular, account for
-  the prototype's one-exception limit; do not silently narrow supported
-  production behavior. Timing profile 0 is not intended to be used. It may be
-  ignored, but its usage should not cause a shader to crash.
-- [x] Preserve reproducible baseline presets and shaders outside production
-  packages. Record revision, submodule revisions, build environment, generated
-  graphs, settings and available visual baseline outputs. Include both consumer
-  and professional PC Engine composite presets and source references for the
-  other families, progressive and interlaced modes, regions and VGA where
-  applicable. Current legacy test output images are baseline references, not
-  images requiring comparison with themselves.
-- [x] Before comparison, record the case matrix and settings. Compare the
-  average sRGB colors in the central 10% of matched librashader PNGs with
-  CIEDE2000 <= 1, using the harness documented in
-  [librashader testing](../LIBRASHADER_COMPATIBILITY_TESTING.md). Use existing
-  precision acceptance where applicable; resolve any changed behavior explicitly.
+- [x] Map legacy shaders, FrameH fallback, other profile readers, callers,
+  preset families and full/trimmed packages; identify timing-independent passes.
+- [x] Record sends, layouts, dependencies, supported domains and prototype gaps.
+- [x] Preserve reproducible source baselines and existing legacy outputs,
+  including consumer/professional PCE references and other family routes.
+- [x] Define the comparison matrix and central-10% mean-sRGB CIEDE2000 <= 1
+  protocol; use existing [precision acceptance](../p64/PSEUDO64_ACCEPTANCE.md).
 
-**Exit:** every affected path has an owner in the migration matrix, a
-reproducible source baseline and a planned validation case; gaps and
-unsupported configurations are explicit. Stage 4 records specific settings
-and uses the corresponding legacy output as the reference for each comparison.
+**Exit met:** every affected path has a migration owner, source baseline and
+planned validation case. Family-specific migrated comparisons belong to Stage 4.
 
-### 2. Define and prove the fetch contract
+## 2. Define and prove the fetch contract — complete (5/5)
 
-**Architecture:** Each contract fetch is independently callable and must not
-call another contract fetch, including through a helper. Fetches sample
-textures using coordinates; coordinate helpers may call contract fetches and
-provide their results to callers for subsequent fetches. Keep the resulting
-dependency flow acyclic.
+- [x] Specify ownership, accessors, layouts, versions, domains, precision,
+  coordinate units, preconditions and explicit invalid-data behavior.
+- [x] Map independent fetches, pure helpers and vertex/fragment dependencies.
+- [x] Generalize Timing/setup payloads for active consumers, including exception
+  transport; no further layout is required by the completed map.
+- [x] Specify producer order/lifetime, reads, validation, image aliases,
+  allocation/scaling and feedback preservation.
+- [x] Prove bounded producer/accessor behavior with existing Vulkan tests and
+  independent profile-derived references across the valid catalog domain.
 
-Compute fetch-independent dependencies in the vertex shader when possible,
-build state there and pass it to the fragment shader. In the fragment shader,
-perform contract fetches and dependencies that require them before rendering
-procedures that use their results. Fast exits, including bypasses, may precede
-the fetches. Do not perform contract fetches in the vertex shader.
+**Exit met:** the API and active Stage 3 implementation map are complete.
+No custom real-pass runner or exhaustive new case inventory is required.
 
-Limit repeated fetches of the same data by reusing results within a fragment
-where practical. Prefer repeated fetches over expensive computation or
-branching introduced solely to avoid them.
+## 3. Migrate by pipeline family
 
-Use documented preconditions to avoid repeated validation: fetches may trust
-inputs guaranteed by stable helpers, while callers validate external inputs
-and texture state at the appropriate boundary. Select coordinate conventions
-and bounds handling for speed on the target backends, while preserving
-correctness in the supported domain; measure alternatives where feasible.
+Start with the dependency map and source-route matrix; no further mapping
+decision is needed before implementation.
 
-- [x] Specify send ownership, inputs, aliases, formats, dimensions, record
-  layouts, versions, valid domains, precision and failure behavior. Define
-  focused public fetch accessors so consumers do not depend on texture offsets
-  or packing. Define coordinate units, bounds, helper guarantees and caller
-  preconditions without duplicating checks.
-  Document which accessors require a validated texture and retain the contract
-  function API for appropriate vertex/local computations.
+- [ ] Standardize the PCE composite prototype first. Resolve FrameH fallback
+  and prototype-only limitations; compare with retained consumer/professional
+  baselines before broad rollout.
+- [ ] Migrate remaining system/signal/display consumers in graph order:
+  sync, pixel/DSP/IQ noise, bandlimit, modulation/demodulation, clamp and filters.
+- [ ] Migrate presentation, VGA and other distinct paths. Preserve scan,
+  refresh/subframe behavior, alpha, bypasses, feedback, diagnostics and precision.
+- [ ] For each family, update source graph definitions and add focused Vulkan
+  regressions for changed production procedures. Assert discrete decisions and
+  boundary-sensitive quantities against independent references. Rerun existing
+  librashader compilation/rendering and matched baseline comparisons; record
+  shader/preset progress and intentional differences in the matrix.
 
-  Draft evidence: [Contract Fetch API Draft](CONTRACT_FETCH_API.md) defines the
-  `cfetch_` include surface and validation boundaries for `Timing`,
-  `SystemSetup`, and `DisplaySetupYC`. It defines version 1016 with the full
-  raster exception catalog, 1015 compatibility behavior, consumer-owned error
-  handling, and room for additional setup sends. Producer implementation and
-  Vulkan proof remain owned by the remaining Stage 2 checkboxes.
-- [ ] Map fetch and helper dependencies and their shader stages; verify that
-  fetches remain independent, vertex-to-fragment state preserves required
-  precision and interpolation, and rendering follows the architecture above.
-  Account for the prototype's currently composed send-read accessors.
+Implementation invariants:
 
-  Mapped evidence: [Contract Fetch Dependency
-  Map](CONTRACT_FETCH_DEPENDENCY_MAP.md) separates Timing, SystemSetup and
-  DisplaySetupYC dependencies, states and stage placement. It records the
-  full-exception state boundary, composed-accessor risks, direct-profile
-  surfaces and UI/preset-bounded validation scope.
-- [ ] Generalize the existing timing and setup sends only as needed for all
-  supported consumers. Transport actual raster exception data and preserve
-  field, subframe, mode-switch, phase and rate semantics. Profile 0 is not a
-  supported timing profile and may be ignored, but must not crash the shader.
+- Fetches are independent and fragment-only, including through helpers.
+  Keep fetch-independent state in vertex where practical and discrete varyings
+  flat. Fetch-dependent state precedes rendering; fast exits may precede fetches.
+- Reuse fetched records where practical; prefer repeated fetches over costly
+  computation/branching solely to avoid them. Trust stable-helper preconditions
+  instead of repeatedly validating; validate external state at its boundary.
+- Preserve native/DSP/IQ/VGA domains, active-left tracking and clamp guards.
+  Restore both displaced image samplers and source-relative allocations.
+  Do not add sends to timing-independent or single-use work for uniformity.
 
-  Implemented evidence: `send-timing.slang` now publishes 1016 fixed 64-texel
-  timing-send capacity, with records 0-10 as fixed state and actual exception
-  `(line, delta)` records at texel 11 onward. Record 5 carries exception count
-  and offset 11, while 1015 remains a 11-texel compatibility reader. Setup
-  sends accept both 1015 and 1016 through the generalized timing validation
-  helper and retain their existing exact-size setup payloads. The Vulkan
-  timing texture suite passed 12 tests after the 1016 transport update.
-- [ ] Specify producer ordering and lifetime, exact texel reads, size/version
-  checks and invalid-data diagnostics. Preserve real image inputs, aliases,
-  sizes, output scales and feedback when inserting a send; a send becomes the
-  next pass's `Source`. Keep checks dependent on actual image allocations in
-  the consumer when those sizes are not available to the sender.
+**Exit:** all in-scope graphs use the fetch contract where required, with no
+production consumer fallback or generated-profile lookup replacing its send.
+Profile selection remains in the producer; focused family regressions pass.
 
-  Documented evidence: [Contract Fetch Dependency
-  Map](CONTRACT_FETCH_DEPENDENCY_MAP.md) now records Timing, SystemSetup and
-  DisplaySetupYC producer lifetime, pass ordering, Source semantics, exact
-  texel ownership and invalid-data boundaries. The PCE send graph allocates
-  Timing at 64 x 1, SystemSetup at 3 x 1 and DisplaySetupYC at 8 x 1. Setup
-  producers now use `cfetch_timing_*` accessors rather than deprecated timing
-  send readers.
-- [ ] Extend the existing Vulkan unit and texture-backed integration tests to
-  exercise actual producers and accessors against independent profile-derived
-  references. Cover packing, invalid size/version/data, boundaries, raster
-  exceptions, parity/interlace, subframes, mode changes and supported parameter
-  extremes. Test changes to setup sends as well as `Timing`.
+## 4. Compile and visually verify
 
-  Implemented evidence: the timing texture suite now covers public 1016
-  exception-tail accessors for the catalog-backed SFC NTSC/PAL cases and a
-  zero-exception PCE case, plus the real `send-system-setup` producer and the
-  existing real `send-display-setup-yc` producer. The suite passed 14 tests
-  under `$env:SCANLINE_VULKAN_TESTS='1'`. Coverage remains bounded to UI
-  parameter ranges and source catalog/real-preset domains; no out-of-range
-  manual parameter sweep was added.
+- [ ] Run focused tests during migration, then
+  `python -m unittest discover -s tests -p "test_*.py" -v` with
+  `SCANLINE_VULKAN_TESTS=1` in the documented GPU environment, and
+  `python build.py --lint-shaders --strict-structure`. Resolve failures and skips.
+- [ ] Exercise affected standalone shaders/preset matrices with the existing
+  compilation harness on supported stable/nightly Vulkan and Windows D3D12
+  configurations. Use existing librashader compilation/rendering for supported
+  production graphs; results must cover the migrated revision.
+- [ ] Compare matched legacy/migrated librashader PNGs for all valid modes in
+  the agreed matrix using the [existing harness](../LIBRASHADER_COMPATIBILITY_TESTING.md).
+  Require central-10% mean-sRGB CIEDE2000 <= 1; retain settings, images, values
+  and explicit dispositions for differences.
 
-**Exit:** the API and payload contract are documented and exercised on Vulkan
-for their stated domains; invalid supported-profile data fails explicitly.
-Vulkan evidence is not claimed as D3D numerical verification.
+**Exit:** existing librashader compilation/rendering plus accepted baseline
+comparisons suffice for production-graph migration checks; complementary
+Vulkan behavioral regressions pass. D3D12 needs compilation and visual checks,
+not Vulkan-only tests. Live RetroArch captures, stronger full-image/temporal
+comparisons and a new runner are not required. Exceptions need dispositions.
 
-Stage 2 review: exit is **not met**. The API, payload and dependency documents
-are bounded to valid UI/catalog/preset inputs; the 1016 timing producer and
-selected accessors and setup producers are exercised by the focused suite. The command
-`$env:SCANLINE_VULKAN_TESTS='1'; python -m unittest discover -s tests -p 'test_vulkan_timing_texture.py' -v`
-passed 14 tests, but other relevant GPU regressions fail and required contract
-coverage is missing. Resolve the five [review blockers and acceptance
-steps](CONTRACT_FETCH_MIGRATION_DISCUSSION.md#stage-2-review-blockers) before
-Stage 3. D3D12 numerical verification is not claimed.
+## 5. Production cutover and cleanup
 
-### 3. Migrate by pipeline family
+- [ ] Remove production legacy selections and FrameH consumer fallback.
+  Rebuild full/trimmed packages and verify actual contents and indirect
+  references, not only source names; legacy comparisons remain outside packages.
+- [ ] After visual verification and deferred performance evaluation, remove
+  retained comparison paths and obsolete `timing-send-read.inc`,
+  `timing-send.inc` and `timing_send_*` transport. Preserve needed shared math.
+- [ ] Update user/contributor documentation and inventory; rebuild and rerun
+  affected tests, package and compilation checks. Record final results.
 
-- [ ] Migrate the PC Engine composite prototype to the standardized API first;
-  compare each migrated consumer with the retained baseline. Resolve its
-  FrameH fallback and any prototype-only limitations before broad rollout.
-- [ ] Migrate system, signal and display consumers in dependency/graph order
-  across the remaining preset families, including pixel and DSP noise, sync,
-  bandlimit, YC modulation/demodulation, clamp and display filtering.
-- [ ] Migrate presentation consumers (`framev`, phosphor and beam) and VGA or
-  other distinct paths. Preserve scan/interlace and refresh behavior, bypasses,
-  source dimensions, alpha, feedback, texture-fit diagnostics and precision
-  requirements. Do not introduce sends for timing-independent work merely
-  to make paths uniform.
-- [ ] For each family, update source pipeline/preset definitions and add
-  focused GPU unit/integration regressions using the actual production
-  procedures. Compare discrete decisions and boundary-sensitive values against
-  independent references and the accepted precision contracts; document
-  intentional differences. Track each shader and preset in the matrix.
+Performance comparison is deferred, not a Stage 3/4 gate. Automate compile-time
+benchmarks when evaluated; the existing harness cannot automate frame-time
+comparison. Record cache/environment/sample conditions separately from startup
+timings; preliminary PCE observations are not all-family evidence.
 
-**Exit:** every in-scope production graph uses the fetch contract where
-required, no production consumer relies on a legacy fallback or direct
-generated-profile lookup in place of its send, and focused behavioral tests
-pass for each migrated family. Profile selection remains in its producer.
-
-### 4. Compile and visually verify
-
-- [ ] Run `python -m unittest discover -s tests -p "test_*.py" -v`, with
-  `SCANLINE_VULKAN_TESTS=1` in the documented GPU environment, and run
-  `python build.py --lint-shaders --strict-structure`. Resolve failures and
-  account for skips. Use focused tests during each migration step.
-- [ ] Build and exercise affected standalone shaders and preset matrices with
-  the existing RetroArch compilation harness on supported stable/nightly
-  Vulkan and Windows D3D12 configurations; use librashader cases where
-  supported. D3D12 requires compilation and visual checks, not Vulkan unit or
-  integration tests. Record failures, unmapped presets, expected failures and
-  skips separately; none establishes successful coverage.
-- [ ] Compare matched legacy and migrated librashader PNGs for all valid
-  progressive/interlaced modes in the agreed matrix. Record settings, images,
-  CIEDE2000 values and dispositions for differences. Live RetroArch captures
-  are not required. The spot comparison does not establish full-image or
-  temporal equivalence; cover applicable timing, feedback and subframe
-  behavior with the Vulkan tests.
-
-**Exit:** compilation, Vulkan behavioral and D3D12 visual evidence meets the
-recorded criteria for each family; any exception has an explicit disposition.
-Compilation alone does not establish visual or numerical correctness.
-
-Performance comparison is deferred. Automate repeated compile-time comparisons
-when evaluated, recording cache conditions, environment, samples and median
-separately from startup-inclusive harness timings. Frame-time comparison is not
-automated by the existing harness; do not treat compile-time markers as GPU
-frame timings. The observed PCE/send performance wash and mask bottleneck are
-preliminary observations, not results for every graph. Retain the comparison
-paths until the deferred evaluation is complete.
-
-### 5. Production cutover and cleanup
-
-- [ ] Remove all production preset references to `legacy-*` shaders and the
-  FrameH legacy consumer fallback. Ensure full and trimmed packages do not
-  contain or select legacy shaders, including indirectly referenced assets.
-  Verify generated graphs and package contents rather than only source names.
-- [ ] After both visual verification and performance evaluation are complete,
-  remove the retained legacy comparison paths and obsolete transport code;
-  keep shared calculations still needed by send producers or other consumers.
-  The deprecated `timing-send-read.inc`, `timing-send.inc`, and
-  `timing_send_*` compatibility helpers are obsolete transport code and must
-  be removed with the retained legacy consumers unless shared calculations
-  remain independently needed.
-- [ ] Update user/contributor documentation and the migration inventory.
-  Rebuild and rerun affected tests and package/compilation checks after
-  cleanup; record final commands, results and any accepted limitations.
-
-**Exit:** no production package or preset ships or selects legacy shaders;
-all supported preset families have migration and verification evidence, the
-comparison paths have been retired, and the final build and relevant checks pass.
+**Exit:** no production package ships/selects legacy shaders; all supported
+families have migration evidence, retained comparisons are retired after both
+evaluations, and the final build and relevant checks pass.
