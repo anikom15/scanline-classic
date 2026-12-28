@@ -20,6 +20,12 @@ design work, MVP, coordinates and allocation-independent setup stay in vertex
 when practical. Keep discrete varyings flat; preserve existing FP32 arithmetic,
 precision acceptance, bypasses and diagnostics.
 
+Fetch-dependent state precedes rendering, though fast exits may precede
+fetches. Trust stable-helper preconditions instead of repeatedly validating;
+validate external state at its boundary. Split compact producers when graphs
+need different precomputations, including clamp, beam and presentation state;
+do not add sends solely for uniformity.
+
 The following shorthand identifies public accessor results, not consumer-owned
 texture offsets. Use `cfetch_timing_*` accessors; validate dimensions/version
 once at the boundary before accessing records.
@@ -63,7 +69,7 @@ producer must compute only values consumed by that graph.
 | `sys-ybr-yc`, `sys-yc` | H/R, S/W/Y | Replace `sys_yc_frame` and descriptor/PAL queries with width S.x, length W.x, phase Y.x, rate W.z, carrier Y.z, PAL Y.w. Keep modulation and UI imbalance/leakage work. |
 | `sys-yc-amp` | Y | Replace carrier lookup with Y.z; keep `region_color_lock`, frontend region/FPS inputs, amplitude and bias. |
 | `noise-trace`, `noise-txrx-pixel` | H/N/R; Y for trace | Replace `noise_frame` with native width/length/packed width. Derive `dyadic_max_lod` from that length and sample count; retain native phase/carrier for trace. |
-| `noise-txrx-iq` | R, S/W | IQ length `ceil(W.x * 0.5)`, width `S.x * 0.5`; repack and recompute IQ LOD. Keep IQ noise rendering and its lack of carrier gating. |
+| `noise-txrx-iq` | R, S/W | IQ raster width `S.x * 0.5`; derive IQ length and packed storage width from `W.x` with `rf_frame_from_cv_length`. Keep IQ noise rendering and its lack of carrier gating. |
 | `sys-cv-rf-iq`, `display-cv-rf-iq` | W | `rf_frame_from_cv_length(W.x,...)`, respectively CV->IQ and IQ->CV; preserve modulation/interpolation and domain-specific fits. |
 | `sys-iq-filter`, `display-iq-filter` | W; Y for transmit alignment | Same helper with IQ->IQ. Keep region/tracking/filter design local; transmit Chebyshev alignment uses `0.5 * W.z` and Y.z, not nominal 16 MHz. |
 | `display-cv` | H/R, S/W, DisplaySetupYC CV filter/receiver | Retain InputSignal sampling, prefilter/receiver work and source/output DSP fits. |
@@ -112,14 +118,14 @@ shader name or by rebuilding unrelated stages.
 | Every system graph, including TTL/Famicom/VGA/IQ | Insert Timing before FrameH, RGBA32F 64 x 1; preserve FrameH RGBA16F 2048 x 2048 and its Original image binding. Enable the send path. Retain Timing for every downstream fetch. |
 | PCE composite prototype | Keep `Sum -> SystemSetup -> bandlimit`: RGBA32F 3 x 1 setup; `sys-bandlimit-cv` reads Sum, not setup Source; output remains 1024 x 1024 R16F. Keep the terminal noise output aliased InputSignal. |
 | SD system graphs using DSP noise | Insert combined SystemSetup immediately before bandlimit; alias the displaced image `SystemInput` and bind it explicitly in the bandlimit consumer. Keep 1024 x 1024 output and original format. Bandlimit and DSP noise both consume its transported values. |
-| SD bandlimit graphs using IQ noise | Insert the SD bandlimit-only setup; do not calculate the unused DSP noise LOD. Preserve the `SystemInput` alias and original bandlimit allocation. |
+| SD bandlimit graphs using only IQ noise | Insert the SD bandlimit-only setup; do not calculate the unused DSP noise LOD. If DSP noise also appears earlier in the graph, use the combined setup. Preserve the `SystemInput` alias and original bandlimit allocation. |
 | VGA bandlimit | Insert the native-domain VGA bandlimit-only setup; do not calculate the unused DSP noise LOD or SD design. Preserve native rate/geometry and source-sized allocation. |
 | Graphs with `sys-ybr` | Insert `SystemComponentSetup` (RGBA32F 3 x 1) before the component pass; it reads Timing and carries only the selected-rate component filter design. Do not add it to graphs without `sys-ybr`. |
 | Graphs with both system YC filter passes | Insert `SystemYCFilterSetup` (RGBA32F 4 x 1) after the system setup and before bandlimit; it reads Timing and transports only the designs consumed by those filters. Do not add it to other graphs. |
 | TTL and other routes without bandlimit or DSP-noise setup consumers | Do not add SystemSetup. |
 | CV display | Alias terminal system image InputSignal, then insert DisplaySetupYC RGBA32F 8 x 1 before prefilter. `display-cv` reads InputSignal, not setup Source, and outputs 1024 x 1024 RG16F. |
 | YC display | Insert DisplaySetupYC before display input; retain terminal system image as InputSignal. Rebind the immediately following `display-input-yc` image and its allocation to that image, not the 8 x 1 setup. Preserve its previous source-sized dimensions (1024 x 1024 for the SD paths). |
-| DSP Y/C clamps | Insert DisplayClampSetup RGBA32F 7 x 1 after display-input-yc and before the first Y/C clamp; alias the actual input as ClampInput, and share the setup with the later YBR clamp. |
+| DSP Y/C clamps | Insert DisplayClampSetup RGBA32F 7 x 1 before the image-producing prefilter/input passes; alias the actual clamp input as ClampInput, and share the setup with the later YBR clamp. Do not let the compact setup determine the clamp image allocation. |
 | RGB SD/VGA clamps | Insert the native RGB DisplayClampSetup RGBA32F 7 x 1 after display-input-rgb and before clamp; alias the actual input as ClampInput. |
 | RGB SD/VGA display | No DisplaySetupYC is needed by RGB-only filter/clamp. Preserve display input Source; keep filter RGBA16F 2048 x 512, native clamp domain, and DSP input/requested output filter domains. |
 | CV/IQ subsequences | Keep CV->IQ->filters/noise->CV order and existing source-sized allocations/formats. Each consumer uses actual image SourceSize/OutputSize and CV/IQ length/packed width from `rf_frame_from_cv_length`; no setup texture stands in for CV or IQ. Alias final CV as InputSignal when followed by CV display. |
@@ -148,7 +154,7 @@ Actual allocation checks remain in consumers: packed lengths never come from
 send dimensions. The first image consumer after a setup must restore both its
 sampler and source-relative scaling; restoring only the sampler is insufficient.
 For nonstandard topology sizes, preserve the pre-insertion image allocation,
-not a blanket 1024 default. Check each generated graph during Stage 3.
+not a blanket 1024 default.
 
 ## Exclusions and exit
 
@@ -160,7 +166,8 @@ Source. Region-only color processing is not timing profile transport.
 
 All 36 active consumer targets have data, stage, image and allocation ownership
 above. No additional payload layout is required for them. Implement the pure
-state adaptations and graph changes in Stage 3; add focused regressions for
-changed procedures there. Existing Vulkan texture/procedure evidence is the
-Stage 2 gate. Librashader production-graph compilation and matched PNG checks
-are post-migration work, not custom-runner prerequisites.
+state adaptations and graph changes in Stage 3. Pass established tests, all
+RetroArch and librashader compilation tests on both backends, and contract
+fetch API unit coverage. Matched legacy PNG comparisons on both backends are
+the graph integration tests; the plan also requires one targeted source graph
+test for sampler bindings, but no other graph-regression suite.

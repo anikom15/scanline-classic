@@ -146,13 +146,13 @@ class ShaderCompilationPresetTests(unittest.TestCase):
                 if bandlimit_shader == "sys-bandlimit-vga":
                     expected_setup = "send-system-bandlimit-vga-setup"
                 elif bandlimit_shader in ("sys-bandlimit", "sys-bandlimit-cv"):
-                    noise_shader = shaders.get("noise-txrx")
-                    if noise_shader == "noise-txrx-dsp":
+                    noise_shaders = (shaders.get("noise-cv"), shaders.get("noise-txrx"))
+                    if "noise-txrx-dsp" in noise_shaders:
                         expected_setup = "send-system-setup"
-                    elif noise_shader == "noise-txrx-iq":
+                    elif "noise-txrx-iq" in noise_shaders:
                         expected_setup = "send-system-bandlimit-setup"
                     else:
-                        self.fail(f"{path.name}: no setup variant for {noise_shader}")
+                        self.fail(f"{path.name}: no setup variant for {noise_shaders}")
                 else:
                     self.assertIsNone(setup_shader)
                     continue

@@ -105,7 +105,7 @@ The completed map now classifies 36 consumer targets, three producers and
 Prototype inputs are `consumer/pce-cv-send.json` and
 `professional/pce-cv-send.json`; they select `sys/pce-cv-send.json` and
 `disp/crt-cv-sd-send.json`, which contain no legacy nodes. Standardizing their
-consumer API remains Stage 3 work.
+consumer API was Stage 3 work; see the plan for current status.
 
 Legacy input categories include arcade, computer, consumer, HDTV and
 professional. Famicom pipelines have no directly selecting preset input;

@@ -97,7 +97,7 @@ Neo Geo/PCE interlacing is not supported.
 | 1015 carries only one exception pair | 1016 transports the full tail; current renderers retain the zero/one fast path and reject excess capacity. |
 | Direct texel offsets/composed fetches | Independent public `cfetch_` accessors and fetch-free state builders specified; consumers migrate in Stage 3. |
 | Nonuniform invalid-state presentation | API defines boundary ownership; preserve each consumer's explicit diagnostic, never legacy retry. |
-| Incomplete parameter/catalog evidence | 28 texture tests include all 41 valid mode/scan pairs; focused consumer boundaries remain Stage 3. |
+| Incomplete parameter/catalog evidence | 28 texture tests include all 41 valid mode/scan pairs; audit and complete unit coverage of the entire fetch API. |
 | Actual image allocations/aliases/feedback | Completed dependency map assigns graph changes and consumer fit checks. |
 | Setup reuse outside PCE | Select combined, SD-only, or VGA-only producers according to consumed precomputations; avoid unused noise LODs and filter designs. |
 | Package indirect references | Stage 5 checks actual full/trimmed products. |

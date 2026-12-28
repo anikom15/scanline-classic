@@ -5,7 +5,7 @@
         "sync" : "sys-sync",
         "noise-dac" : "noise-dac",
         "noise-trace" : "noise-trace",
-        "system-setup" : "send-system-bandlimit-setup",
+        "system-setup" : "send-system-setup",
         "yc-filter-setup" : "send-system-yc-filter-setup",
         "bandlimit" : "sys-bandlimit",
         "mod" : "sys-yc",

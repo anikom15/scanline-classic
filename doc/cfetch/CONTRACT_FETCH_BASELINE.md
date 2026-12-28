@@ -91,7 +91,7 @@ the handoff records the expanded 28-test Stage 2 suite.
 ## Accepted visual protocol and remaining comparisons
 
 - Matched static input, settings, driver, FPS, overrides and output dimensions.
-- Viewport 1920 x 1080; native librashader D3D12; frame 1.
+- Viewport 1920 x 1080; native librashader D3D12 and Vulkan; frame 1.
 - TIMING_MODE=0; REGION_SELECT_525=1 and REGION_SELECT_625=1.
 - FPS is the selected profile field-rate average rounded to two decimals.
 - Average encoded sRGB channels in central 10% width/height, ignore alpha,
@@ -99,14 +99,16 @@ the handoff records the expanded 28-test Stage 2 suite.
 - Retain paired PNGs, logs, unrounded metric and settings. Apply existing
   precision acceptance and explicitly disposition intentional differences.
 
-Existing librashader compilation/rendering plus this comparison suffices for
-the agreed migration check. Spot/full-image/temporal limitations are accepted;
-live RetroArch captures and stronger visual comparisons are not required.
+The matched legacy comparison is the graph integration test. Pass it on both
+backends alongside the established tests, full RetroArch and librashader
+compilation tests, and contract fetch API unit coverage. Spot/full-image/temporal
+limitations are accepted; live RetroArch captures and stronger visual
+comparisons are out of scope.
 See [harness usage](../LIBRASHADER_COMPATIBILITY_TESTING.md).
 
 | Family | Case assignment / disposition |
 | --- | --- |
-| Consumer/professional PCE composite | line262/line263, 282/376/564 x 242; six cases each passed |
+| Consumer/professional PCE composite | line262/line263, 282/376/564 x 242; six D3D12 cases each passed; Vulkan comparisons remain |
 | SFC composite/RGB/S-Video | NTSC/PAL/PALM/PALN progressive/interlaced; migrated comparisons Stage 4 |
 | PSX RGB/S-Video | NTSC/PAL progressive/interlaced; migrated comparisons Stage 4 |
 | MD composite/RGB | NTSC/PAL/PALM/PALN 256/320; migrated comparisons Stage 4 |
@@ -121,6 +123,13 @@ but remains crash-safe. Record representative S-Video/IQ/Famicom/VGA settings
 before collecting their Stage 4 outputs.
 
 ## PCE measured visual comparison
+
+The standardized PCE system and display consumers use the 1016 fetch API.
+Historical verification passed `python scripts/lint_shaders.py --strict-structure`,
+`python build.py --lint-shaders --strict-structure`, and
+`SCANLINE_VULKAN_TESTS=1 python -m unittest discover -s tests -p "test_*.py" -v`
+(289 tests). The PCE send and legacy presets also passed all six
+line262/line263 size/mode render cases on Vulkan and D3D12.
 
 At the reconciled revision, normal PCE settings and matching static inputs
 were rendered on native D3D12 with the documented MSYS2 runtime DLLs on PATH:

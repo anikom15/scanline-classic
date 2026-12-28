@@ -27,6 +27,7 @@
 #include "menus/parameters/maa-sys-timing.inc"
 
 #include "include/noise-frame.inc"
+#include "include/rf-frame.inc"
 #include "include/noise-render.inc"
 #include "include/noise-render-debug.inc"
 #include "include/cfetch-timing.inc"
@@ -134,11 +135,10 @@ void main()
     }
     vec4 sample_geometry = cfetch_timing_sample_geometry(Timing);
     vec4 working_geometry = cfetch_timing_working_geometry(Timing);
-    float iq_width = sample_geometry.x * 0.5;
-    float iq_length = ceil(working_geometry.x * 0.5);
-    float texture_fits = contract_pixel_texture_fits(
-        config.SourceSize.xy, iq_length, iq_width)
-        && contract_pixel_texture_fits(config.OutputSize.xy, iq_length, iq_width) ? 1.0 : 0.0;
+    RfFrame rf = rf_frame_from_cv_length(
+        working_geometry.x, config.SourceSize.xy, config.OutputSize.xy, true, true);
+    float iq_frame_width = sample_geometry.x
+        * (DSP_SD_IQ_WORKING_FS / DSP_SD_WORKING_FS);
     vec4 raster_pattern = cfetch_timing_raster_pattern(Timing);
     ivec2 raster_exceptions = cfetch_timing_frameh_state(header.x, header,
         cfetch_timing_frame_geometry(Timing), cfetch_timing_frame_storage(Timing),
@@ -149,8 +149,8 @@ void main()
     }
 
     NoiseRenderParameters p;
-    p.frame = NoiseFrame(cfetch_timing_working_width(Timing), iq_length,
-        iq_width, texture_fits, float(dyadic_max_lod(int(iq_length), OPTION_XTALK_SAMPLE_COUNT)));
+    p.frame = NoiseFrame(iq_frame_width, rf.iq_length, rf.iq_width, rf.texture_fits,
+        float(dyadic_max_lod(int(rf.iq_length), OPTION_XTALK_SAMPLE_COUNT)));
     p.trace_state = NoiseTraceSampling(config.SourceSize.xy, vNoiseState.storage_width,
         vNoiseState.data_length, 0.0, 0.0, 0.0, 0.0);
     p.output_size = config.OutputSize.xy;

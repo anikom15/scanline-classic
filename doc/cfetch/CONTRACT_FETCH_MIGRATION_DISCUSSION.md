@@ -12,12 +12,16 @@ three producers and 14 timing-independent passes. Every target has fetched
 inputs, stage placement, pure-state adaptations, image bindings and allocations.
 No additional payload layout or user mapping decision is needed.
 
-1. Standardize PCE first, preserving consumer/professional legacy references.
-2. Apply the mapped pure-helper and graph changes to remaining families.
-3. Add focused Vulkan regressions for changed procedures, not a new runner.
-4. Rerun existing librashader compilation/rendering and accepted PNG comparisons
-   on each migrated family. Complete Stage 4 coverage before production cutover.
-5. Keep comparison paths outside production until visual verification and the
+The PCE prototype was standardized first; preserve its consumer/professional
+legacy references. Remaining actions are tracked in the plan:
+
+1. Apply the mapped pure-helper and graph changes to remaining families.
+2. Audit and complete passing unit test coverage for the entire fetch API;
+   pass established tests and full RetroArch and librashader compilation tests
+   on D3D12 and Vulkan.
+3. Run accepted legacy PNG spot comparisons on D3D12 and Vulkan as the graph
+   integration tests. Complete Stage 4 coverage before production cutover.
+4. Keep comparison paths outside production until visual verification and the
    deferred performance evaluation are complete.
 
 Particular implementation risks are active-left line tracking, native/DSP/IQ/
@@ -28,10 +32,10 @@ the exact rules; do not duplicate or infer them from send dimensions.
 
 ## Accepted validation scope
 
-- Existing librashader tests compile **and render actual presets**. Together
-  with matched legacy PNG comparisons at central-10% mean-sRGB CIEDE2000 <= 1,
-  they satisfy the agreed production-graph migration checks. Existing results
-  cover their tested revision; rerun the same mechanism after migration.
+- Existing librashader tests compile **and render actual presets**. Matched
+  legacy PNG spot comparisons on D3D12 and Vulkan at central-10% mean-sRGB
+  CIEDE2000 <= 1 are the graph integration tests. Existing results cover their
+  tested revision; rerun the same mechanism after migration.
 - Spot averages do not prove full-image or temporal equivalence. This is an
   accepted limitation, not a reason to impose stronger visual gates. Live
   RetroArch progressive/interlaced captures are not required.
@@ -39,9 +43,9 @@ the exact rules; do not duplicate or infer them from send dimensions.
   vertex state. They provide bounded payload, accessor and boundary evidence,
   not native full-pass or persistent multi-frame execution. The custom real-pass
   runner proposal was discarded; its absence is not a Stage 2 blocker.
-- Existing/focused Vulkan regressions complement visual comparisons for timing,
-  feedback, subframes and exact discrete decisions. D3D12 requires compilation
-  and visual checks only, not Vulkan numerical/unit/integration tests.
+- Pass established tests and unit tests covering the entire contract fetch API.
+  Add the single sampler-binding source graph test specified in the plan;
+  other consumer-procedure or graph-regression gates are out of scope.
 - Cases follow profile `output_modes`, not a Cartesian product of menu values.
   Neo Geo and PCE are progressive-only; duplicated Neo Geo interlaced catalog
   rates do not create a hardware mode. Profile 0 is unused but must not crash.
@@ -127,6 +131,26 @@ not every-pipeline evidence. Compile-time benchmarking can be automated;
 frame-time benchmarking needs additional APIs to automate. Record cache
 conditions, environment, samples and median, separately from startup-inclusive
 harness timings. Do not interpret compile markers as GPU frame times.
+
+### Deferred performance evaluation
+
+This is not a Stage 3 or Stage 4 gate, but is required before final cutover and
+comparison cleanup. Define and record:
+
+- representative production graphs and one or more stable system presets;
+- cold versus warm cache state, with the cache environment cleared consistently;
+- unchanged clock, resolution, backend, driver, preset settings and input fixture;
+- compile-time benchmarks when automation is available, and frame-time
+  benchmarks when a supported harness can measure steady-state rendering;
+- enough repeated samples to report median and spread, plus environment,
+  cache, GPU, driver, revision and startup-inclusive versus steady-state timing;
+- no pass/fail threshold from startup or compile-marker timings alone.
+
+A performance result is acceptable for cutover only when it has a disposition:
+no meaningful regression, a measured bounded regression accepted as intentional,
+or a blocking regression with a named owner and follow-up. The existing harness
+cannot automate frame-time comparison. Preliminary PCE observations are not
+all-family evidence and do not settle later graphs.
 
 For each handoff update, record evidence scope, exact commands/results, missing
 artifacts or skipped/expected failures, accepted limitations, and the next

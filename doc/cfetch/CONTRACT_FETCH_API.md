@@ -264,7 +264,10 @@ Stage 2 is complete for the agreed migration scope. The
 [dependency map](CONTRACT_FETCH_DEPENDENCY_MAP.md) assigns all active consumer
 requirements to existing payloads and pure helpers; no additional layout is
 needed. Existing Vulkan tests establish bounded payload/accessor evidence.
-Implement the mapped state adaptations and graph changes in Stage 3, with
-focused regressions. Production-graph librashader compilation and visual
-comparisons remain post-migration checks. A custom real-pass runner and
-inactive source consumers are excluded. This is not a production-cutover claim.
+Implement the mapped state adaptations and graph changes in Stage 3. Audit and
+complete passing unit test coverage of the entire contract fetch API; existing
+bounded evidence does not establish that coverage. Pass established tests and
+full RetroArch and librashader compilation tests on both backends. Matched
+legacy spot comparisons on D3D12 and Vulkan are the graph integration tests.
+A custom real-pass runner and inactive source consumers are excluded. This is
+not a production-cutover claim.
