@@ -181,10 +181,11 @@ fetched by name from the pre-`FrameH` send pipelines.
 
 Any send producer that needs dimensions of a later image must receive them from
 an explicit contract, not infer them from the preceding send's `SourceSize`.
-The beam producers now request `BeamInputSize` for the future `BeamInput`
-alias. Preserve the existing `CRTLinearFeedback` and `Phosphor3Feedback`
-behavior and verify alias/feedback reflection, shader-stage sampler
-restrictions, allocation and format support in the target RetroArch drivers.
+Beam image consumers use the preceding image through `Source`/`SourceSize`;
+send producers do not query future image dimensions. Preserve the existing
+`CRTLinearFeedback` and `Phosphor3Feedback` behavior and verify sampler
+reflection, shader-stage restrictions, allocation and format support in the
+target RetroArch drivers.
 
 ## Sends to build
 

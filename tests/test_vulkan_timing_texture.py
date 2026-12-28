@@ -482,7 +482,7 @@ class VulkanTimingTextureTests(unittest.TestCase):
         writer = vulkan_compute.compile_shader(Path("integration") / "presentation-send-producer.frag", [])
         for system, size, version in (
                 (1, 3, 2), (0, 8, 4), (2, 3, 1), (3, 4, 1),
-                (4, 3, 1), (5, 7, 1)):
+                (4, 3, 2), (5, 7, 1)):
             for actual_size, rows, actual_version, valid in (
                     (size, 1, version, True), (size - 1, 1, version, False),
                     (size + 1, 1, version, False), (size, 2, version, False),
@@ -523,6 +523,54 @@ class VulkanTimingTextureTests(unittest.TestCase):
                     elif system == 3:
                         self.assertEqual(texels[4], (1.25, 0.0, 0.0, 0.0))
 
+    def test_display_beam_setup_output_height_uses_consumer_image_size(self):
+        """Fit presentation height to the beam's actual input allocation."""
+        include = [vulkan_compute.ROOT / "shaders" / "include"]
+        reader = vulkan_compute.compile_shader(
+            Path("integration") / "setup-fetch-reader.frag", include)
+        writer = vulkan_compute.compile_shader(
+            Path("integration") / "presentation-send-producer.frag", [])
+        presentation_height = 240.0
+
+        for beam_input_height, expected in ((239.0, 240.0), (480.0, 480.0), (626.0, 480.0)):
+            with self.subTest(beam_input_height=beam_input_height):
+                values = [0.0] * 44
+                values[0] = 2.0
+                values[4:8] = (0.0, 0.0, 640.0, presentation_height)
+                values[40] = beam_input_height
+                values[41:43] = (3.0, 1.0)
+                words = list(struct.unpack("<44I", struct.pack("<44f", *values)))
+                words[43] = 4
+                data = struct.pack("<44I", *words)
+                output, _ = vulkan_compute.execute_fragments(
+                    self.shaders[0], writer, reader, data,
+                    buffer_words=44, source_size=(64, 1))
+                texels = list(struct.iter_unpack("<4f", output))
+                self.assertEqual(texels[4][0], expected)
+
+    def test_famicom_active_left_uses_transported_placement(self):
+        """Adjust tracked Famicom placement by the line width delta, not profile lookups."""
+        shader = vulkan_compute.compile_shader(
+            Path("unit") / "famicom-active-left.comp",
+            [vulkan_compute.generate_timing_include(), vulkan_compute.ROOT / "shaders" / "include"],
+        )
+        cases = (
+            (128.0, 1.0, 1365.0, 1364.0, 129.0),
+            (128.0, 0.0, 1365.0, 1364.0, 128.0),
+            (128.0, 1.0, 1363.0, 1364.0, 127.0),
+        )
+        words = [
+            raster.float_bits(value)
+            for case in cases
+            for value in case[:4]
+        ]
+        output, _ = vulkan_compute.execute(
+            shader, struct.pack(f"<{len(words)}I", *words), len(cases))
+        actual = struct.unpack(f"<{len(words)}I", output)
+        for index, case in enumerate(cases):
+            with self.subTest(case=case):
+                self.assertEqual(raster.float_from_bits(actual[index * 4 + 3]), case[4])
+
     def test_display_beam_setup_precomputes_frame_state(self):
         """Check the compact beam frame setup against GPU timing records."""
         setup = presentation_filter.compile_display_beam_setup()
@@ -544,14 +592,12 @@ class VulkanTimingTextureTests(unittest.TestCase):
                 interlaced = timing[1][0]
                 original_height = frame_height * 0.5 if interlaced > 0.5 else timing[0][2]
                 presentation_height = frame_height if interlaced > 0.5 else original_height
-                expected_output_height = presentation_height * max(
-                    math.floor(626.0 / max(presentation_height, 1.0)), 1)
-                self.assertEqual(actual[0][0], 1.0)
+                self.assertEqual(actual[0][0], 2.0)
                 self.assertAlmostEqual(actual[0][1], 4.0 / 3.0, places=7)
                 self.assertEqual(actual[0][2], timing[1][2] / timing[1][3])
                 self.assertEqual(actual[0][3], original_height)
                 self.assertEqual(actual[1], (
-                    frame_height, interlaced, timing[8][1], expected_output_height))
+                    frame_height, interlaced, timing[8][1], presentation_height))
                 self.assertTrue(all(math.isfinite(value) for value in actual[2][:2]))
 
         words = [0] * 44
@@ -590,9 +636,7 @@ class VulkanTimingTextureTests(unittest.TestCase):
                 interlaced = timing[1][0]
                 original_height = timing[2][2] * 0.5 if interlaced > 0.5 else timing[0][2]
                 presentation_height = timing[2][2] if interlaced > 0.5 else original_height
-                expected_height = presentation_height * max(
-                    math.floor(626.0 / max(presentation_height, 1.0)), 1)
-                self.assertEqual(actual[1][3], expected_height)
+                self.assertEqual(actual[1][3], presentation_height)
 
     def test_display_clamp_setup_precomputes_shared_state(self):
         """Check DSP clamp state and raster metadata are transported on GPU."""

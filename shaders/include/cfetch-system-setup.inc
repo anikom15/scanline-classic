@@ -22,10 +22,13 @@
 #define CFETCH_SYSTEM_SETUP_WIDTH 3.0
 // Exact texture height required by a valid system setup send.
 #define CFETCH_SYSTEM_SETUP_HEIGHT 1.0
-// System setup payload versions accepted by the public fetch API.
+// Compatibility version for legacy combined system setup payloads.
 #define CFETCH_SYSTEM_SETUP_LEGACY_VERSION 2.0
+// Version for combined SD bandlimit and DSP noise setup payloads.
 #define CFETCH_SYSTEM_SETUP_COMBINED_VERSION 3.0
+// Version for SD bandlimit-only setup payloads.
 #define CFETCH_SYSTEM_SETUP_BANDLIMIT_VERSION 4.0
+// Version for native-domain VGA bandlimit-only setup payloads.
 #define CFETCH_SYSTEM_SETUP_VGA_BANDLIMIT_VERSION 5.0
 
 // Returns true for a supported exact 3 x 1 system setup texture.

@@ -113,6 +113,7 @@ class ShaderCompilationPresetTests(unittest.TestCase):
         expected = {
             "sys/timing.json": {"timing": "send-timing"},
             "sys/rgb.json": {"system-setup": "send-system-setup"},
+            "sys/rgb-bandlimit.json": {"system-setup": "send-system-bandlimit-setup"},
             "sys/rgb-yc.json": {
                 "system-setup": "send-system-setup",
                 "yc-filter-setup": "send-system-yc-filter-setup",
@@ -148,6 +149,7 @@ class ShaderCompilationPresetTests(unittest.TestCase):
             "famicom-rgb.json": "send/sys/rgb.json",
             "famicom-yc.json": "send/sys/rgb-ybr.json",
             "pce-cv-send.json": "send/sys/rgb.json",
+            "pce-cv-iq-send.json": "send/sys/rgb-bandlimit.json",
             "rgb-ttl.json": None,
             "rgb-vga.json": "send/sys/rgb-vga.json",
             "rgb-ybr-cv-iq.json": "send/sys/rgb-ybr.json",
@@ -175,6 +177,8 @@ class ShaderCompilationPresetTests(unittest.TestCase):
                     expected_setup = (
                         "send-system-bandlimit-vga-setup"
                         if expected_send.endswith("rgb-vga.json")
+                        else "send-system-bandlimit-setup"
+                        if expected_send.endswith("rgb-bandlimit.json")
                         else "send-system-setup"
                     )
                     self.assertIn(expected_setup, send["shaders"].values())
@@ -185,6 +189,7 @@ class ShaderCompilationPresetTests(unittest.TestCase):
             "famicom-rgb": "send/sys/rgb.json",
             "famicom-yc": "send/sys/rgb-ybr.json",
             "pce-cv-send": "send/sys/rgb.json",
+            "pce-cv-iq-send": "send/sys/rgb-bandlimit.json",
             "rgb-vga": "send/sys/rgb-vga.json",
             "rgb-ybr-cv-iq": "send/sys/rgb-ybr.json",
             "rgb-ybr-cv": "send/sys/rgb-ybr.json",
@@ -209,7 +214,13 @@ class ShaderCompilationPresetTests(unittest.TestCase):
             system = json.loads(
                 (ROOT / "presetdata" / "pipelines" / sys_ref).read_text(encoding="utf-8"))
             if system["shaders"]["frame"] != "frameh-fetch":
-                self.assertFalse(any(name.startswith("send/") for name in pipelines))
+                actual_sends = [name for name in pipelines if name.startswith("send/")]
+                expected_sends = (
+                    ["send/sys/timing.json"] if sys_ref == "sys/pce-cv-iq.json" else []
+                )
+                self.assertEqual(actual_sends, expected_sends, path.as_posix())
+                if expected_sends:
+                    self.assertLess(pipelines.index(expected_sends[0]), pipelines.index(sys_ref))
                 continue
 
             sys_name = Path(sys_ref).stem
@@ -224,6 +235,8 @@ class ShaderCompilationPresetTests(unittest.TestCase):
             self.assertEqual(actual_sends, expected_sends, path.as_posix())
             self.assertLess(max(pipelines.index(name) for name in actual_sends),
                             pipelines.index(sys_ref))
+            if sys_name == "pce-cv-iq-send":
+                self.assertEqual(system["options"]["iq-cv"]["alias"], "InputSignal")
 
     def test_bandlimit_consumes_the_preceding_image_as_source(self):
         """Bandlimit image bindings follow the adjacent image pass and need no old sampler alias."""
@@ -248,11 +261,11 @@ class ShaderCompilationPresetTests(unittest.TestCase):
                         options.get("alias") for options in pipeline.get("options", {}).values()
                     })
 
-    def test_display_beam_setup_uses_named_future_input_size(self):
-        """Beam sends query the future image alias size, never their previous pass size."""
-        for send_file, image_file, send_shader in (
-                ("cv-sd.json", "crt-cv-sd-send.json", "send-display-beam-setup"),
-                ("rgb-vga.json", "crt-rgb-vga.json", "send-display-beam-vga-setup")):
+    def test_display_beam_setup_does_not_query_future_image_size(self):
+        """Beam setup sends stay independent of image passes that run after FrameH."""
+        for send_file, image_file, send_shader, beam_shader in (
+                ("cv-sd.json", "crt-cv-sd-send.json", "send-display-beam-setup", "beam"),
+                ("rgb-vga.json", "crt-rgb-vga.json", "send-display-beam-vga-setup", "beam-vga")):
             with self.subTest(route=send_file):
                 send = json.loads(
                     (ROOT / "presetdata" / "pipelines" / "send" / "disp" / send_file).read_text(
@@ -264,12 +277,15 @@ class ShaderCompilationPresetTests(unittest.TestCase):
                 self.assertEqual(send["options"]["beam-setup"]["alias"], "DisplayBeamSetup")
                 self.assertEqual(send["options"]["beam-setup"]["scale"], [3.0, 1.0])
                 self.assertNotIn("beam-setup", image["shaders"])
-                self.assertEqual(image["options"]["phosphor"]["alias"], "BeamInput")
+                self.assertNotIn("alias", image.get("options", {}).get("phosphor", {}))
                 self.assertTrue(image["options"]["beam"]["mipmap_input"])
                 source = (ROOT / "shaders" / (send_shader + ".slang")).read_text(encoding="utf-8")
-                self.assertIn("vec4 BeamInputSize;", source)
-                self.assertIn("config.BeamInputSize.xy", source)
+                self.assertNotIn("BeamInputSize", source)
                 self.assertNotIn("vec4 SourceSize;", source)
+                beam_source = (ROOT / "shaders" / (beam_shader + ".slang")).read_text(encoding="utf-8")
+                self.assertIn("uniform sampler2D Source;", beam_source)
+                self.assertIn("vec4 SourceSize;", beam_source)
+                self.assertNotIn("BeamInput", beam_source)
 
     def test_display_setup_sends_are_outside_image_pipeline(self):
         """CV setup sends retain named outputs while the consumer image stages remain ordered."""

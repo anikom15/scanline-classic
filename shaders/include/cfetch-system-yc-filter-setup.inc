@@ -18,10 +18,20 @@
 #ifndef CFETCH_SYSTEM_YC_FILTER_SETUP_INC
 #define CFETCH_SYSTEM_YC_FILTER_SETUP_INC
 
+// Exact width required by a valid system Y/C filter setup send.
 #define CFETCH_SYSTEM_YC_FILTER_SETUP_WIDTH 4.0
+// Exact height required by a valid system Y/C filter setup send.
 #define CFETCH_SYSTEM_YC_FILTER_SETUP_HEIGHT 1.0
+// Payload version accepted by the system Y/C filter fetch API.
 #define CFETCH_SYSTEM_YC_FILTER_SETUP_VERSION 1.0
 
+// Returns true for an exact 4 x 1 version-1 Y/C filter setup texture.
+//
+// Parameters:
+//   - `setup`: system Y/C filter setup texture to validate
+//   - `size`: actual system Y/C filter setup texture dimensions
+//
+// Returns: true for a valid setup texture, false otherwise.
 bool cfetch_system_yc_filter_setup_valid(sampler2D setup, vec2 size)
 {
     return size.x == CFETCH_SYSTEM_YC_FILTER_SETUP_WIDTH
@@ -29,21 +39,47 @@ bool cfetch_system_yc_filter_setup_valid(sampler2D setup, vec2 size)
         && texelFetch(setup, ivec2(0, 0), 0).x == CFETCH_SYSTEM_YC_FILTER_SETUP_VERSION;
 }
 
+// Returns the filter type used to generate the transported designs.
+//
+// Parameters:
+//   - `setup`: validated system Y/C filter setup texture
+//
+// Returns: 0 for Gaussian or 1 for Butterworth.
 float cfetch_system_yc_filter_type(sampler2D setup)
 {
     return texelFetch(setup, ivec2(0, 0), 0).y;
 }
 
+// Returns the transported system Y/luma filter design.
+//
+// Parameters:
+//   - `setup`: validated system Y/C filter setup texture
+//
+// Returns: filter parameter in x, tap count in y, gain in z and delay in w.
 vec4 cfetch_system_yc_luma_filter_design(sampler2D setup)
 {
     return texelFetch(setup, ivec2(1, 0), 0);
 }
 
+// Returns the transported system C/chroma filter design.
+//
+// Parameters:
+//   - `setup`: validated system Y/C filter setup texture
+//
+// Returns: filter parameter in x, gain in y, chroma frequency in z and trap
+//   frequency in w.
 vec4 cfetch_system_yc_chroma_filter_design(sampler2D setup)
 {
     return texelFetch(setup, ivec2(2, 0), 0);
 }
 
+// Returns the timing state for the transported chroma filter.
+//
+// Parameters:
+//   - `setup`: validated system Y/C filter setup texture
+//
+// Returns: tap count in x, chroma delay in y, trap filter parameter in z and
+//   trap tap count in w.
 vec4 cfetch_system_yc_chroma_filter_timing(sampler2D setup)
 {
     return texelFetch(setup, ivec2(3, 0), 0);

@@ -32,18 +32,13 @@
 
 layout(push_constant) uniform Push
 {
-    vec4 BeamInputSize;
     vec4 OriginalSize;
     vec4 OutputSize;
     vec4 TimingSize;
     float ASPECT;
     float VGA_OUTPUT_FS;
-} config;
-
-layout(std140, set = 0, binding = 0) uniform UBO
-{
     mat4 MVP;
-} global;
+} config;
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
@@ -52,7 +47,7 @@ layout(location = 0) out vec2 vTexCoord;
 
 void main()
 {
-    gl_Position = global.MVP * Position;
+    gl_Position = config.MVP * Position;
     vTexCoord = TexCoord;
 }
 
@@ -65,7 +60,7 @@ void main()
 {
     DisplayBeamFrame frame;
     if (!display_beam_frame_from_timing_texture(Timing, config.TimingSize.xy,
-        config.OriginalSize, config.BeamInputSize.xy, config.ASPECT, config.VGA_OUTPUT_FS, frame)) {
+        config.OriginalSize, config.ASPECT, config.VGA_OUTPUT_FS, frame)) {
         FragColor = vec4(0.0);
         return;
     }

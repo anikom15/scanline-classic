@@ -69,37 +69,73 @@ float cfetch_timing_version(sampler2D timing)
     return texelFetch(timing, ivec2(0, 0), 0).x;
 }
 
-// Returns version, mode, frame width and field height from a validated texture.
+// Returns the timing payload header.
+//
+// Parameters:
+//   - `timing`: validated timing texture
+//
+// Returns: version in x, mode in y, native frame width in z, and field height
+//   in w.
 vec4 cfetch_timing_header(sampler2D timing)
 {
     return texelFetch(timing, ivec2(0, 0), 0);
 }
 
-// Returns interlace, field, clock width and clock factor from a validated texture.
+// Returns the native frame geometry.
+//
+// Parameters:
+//   - `timing`: validated timing texture
+//
+// Returns: interlace flag in x, field selection in y, native clocks in z,
+//   and clock factor in w.
 vec4 cfetch_timing_frame_geometry(sampler2D timing)
 {
     return texelFetch(timing, ivec2(1, 0), 0);
 }
 
-// Returns packed width, data length, fit flag and full height.
+// Returns native frame storage and fit state.
+//
+// Parameters:
+//   - `timing`: validated timing texture
+//
+// Returns: packed width in x, data length in y, texture-fit flag in z, and
+//   full frame height in w.
 vec4 cfetch_timing_frame_storage(sampler2D timing)
 {
     return texelFetch(timing, ivec2(2, 0), 0);
 }
 
-// Returns active left, top, height and line-tracking state.
+// Returns active-image placement.
+//
+// Parameters:
+//   - `timing`: validated timing texture
+//
+// Returns: active left in x, top in y, active height in z, and line-tracking
+//   flag in w.
 vec4 cfetch_timing_active_placement(sampler2D timing)
 {
     return texelFetch(timing, ivec2(3, 0), 0);
 }
 
-// Returns the raster line pattern and field-line count.
+// Returns the raster line pattern.
+//
+// Parameters:
+//   - `timing`: validated timing texture
+//
+// Returns: odd-line clocks in x, even-line clocks in y, nominal line clocks
+//   in z, and field-line count in w.
 vec4 cfetch_timing_raster_pattern(sampler2D timing)
 {
     return texelFetch(timing, ivec2(4, 0), 0);
 }
 
-// Returns version-specific exception metadata and horizontal/vertical sync.
+// Returns version-specific exception metadata and sync dimensions.
+//
+// Parameters:
+//   - `timing`: validated timing texture
+//
+// Returns: exception count and offset in x and y, horizontal sync in z, and
+//   vertical sync in w.
 vec4 cfetch_timing_exception_layout(sampler2D timing)
 {
     return texelFetch(timing, ivec2(5, 0), 0);
@@ -136,6 +172,7 @@ ivec2 cfetch_timing_raster_exception(sampler2D timing, float version)
 //
 // Parameters:
 //   - `timing`: validated timing texture
+//   - `version`: version from that validated texture
 //
 // Returns: number of raster exception records. Version 1015 supplies at most
 //   one; version 1016 supplies the complete selected-descriptor catalog.
@@ -151,7 +188,7 @@ int cfetch_timing_exception_count(sampler2D timing, float version)
 // Returns the texel offset of the first raster exception record.
 //
 // Parameters:
-//   - `timing`: validated timing texture
+//   - `version`: version from the validated timing texture
 //
 // Returns: first exception texel offset, 6 for version 1015 or 11 for
 //   version 1016. Invalid payloads return -1.
@@ -168,11 +205,14 @@ int cfetch_timing_exception_offset(float version)
 //
 // Parameters:
 //   - `timing`: validated timing texture
+//   - `version`: version from that validated texture
+//   - `count`: number of exception records in the validated texture
+//   - `offset`: first exception texel offset for the validated version
 //   - `index`: zero-based exception index
 //
 // Returns: exception line in x and clock delta in y.
 //
-// Precondition: `index` is within `[0, cfetch_timing_exception_count(timing))`.
+// Precondition: `timing` is validated, and `index` is within `[0, count)`.
 ivec2 cfetch_timing_exception(sampler2D timing, float version, int count, int offset, int index)
 {
     if (version == CFETCH_TIMING_VERSION_1015)
@@ -185,8 +225,16 @@ ivec2 cfetch_timing_exception(sampler2D timing, float version, int count, int of
     return ivec2(0);
 }
 
-// Checks whether a validated 1016 texture has room for the optional Famicom
+// Returns whether a version-1016 texture has capacity for the optional Famicom
 // state immediately after its exception tail. This checks capacity only.
+//
+// Parameters:
+//   - `size`: actual timing texture dimensions
+//   - `version`: version from the validated timing texture
+//   - `count`: exception count from the validated timing texture
+//
+// Returns: true when the texture has room for the optional state, false
+//   otherwise.
 bool cfetch_timing_famicom_available(vec2 size, float version, int count)
 {
     return version == CFETCH_TIMING_VERSION_1016 && count >= 0
@@ -194,8 +242,16 @@ bool cfetch_timing_famicom_available(vec2 size, float version, int count)
         && size.x >= CFETCH_TIMING_1016_RECORD_COUNT + float(count) + 1.0;
 }
 
-// Returns exact carrier numerator, denominator and even/odd field clocks.
-// The caller must establish cfetch_timing_famicom_available first and reject
+// Returns the optional exact Famicom carrier and field-clock state.
+//
+// Parameters:
+//   - `timing`: validated version-1016 timing texture with Famicom capacity
+//   - `count`: exception count from the validated timing texture
+//
+// Returns: carrier numerator and denominator in x and y, and even/odd field
+//   clocks in z and w.
+//
+// Precondition: `cfetch_timing_famicom_available` is true; callers must reject
 // zero numerator or denominator before using this state.
 uvec4 cfetch_timing_famicom_state(sampler2D timing, int count)
 {
@@ -316,8 +372,19 @@ vec4 cfetch_timing_field_rates(sampler2D timing)
     return texelFetch(timing, ivec2(10, 0), 0);
 }
 
-// Builds FrameH state from caller-fetched records. This function performs no
-// texelFetch and does not call another cfetch function.
+// Builds FrameH state from caller-fetched timing records without fetching.
+//
+// Parameters:
+//   - `version`: version from the validated timing texture
+//   - `header`: timing header record
+//   - `geometry`: native frame geometry record
+//   - `storage`: native frame storage record
+//   - `placement`: active-image placement record
+//   - `pattern`: raster line pattern record
+//   - `exception_header`: version-specific exception metadata record
+//
+// Returns: FrameH state assembled from the supplied records. No `texelFetch`
+//   or other cfetch accessor is called.
 FrameHState cfetch_timing_frameh_state(float version, vec4 header, vec4 geometry,
     vec4 storage, vec4 placement, vec4 pattern, vec4 exception_header)
 {

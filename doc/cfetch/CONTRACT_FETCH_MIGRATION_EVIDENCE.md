@@ -4,6 +4,32 @@ These are bounded results for the tested revisions, not family exit or current
 full-suite evidence. The [plan](CONTRACT_FETCH_MIGRATION_PLAN.md) owns progress
 and gates; the [baseline](CONTRACT_FETCH_BASELINE.md) records earlier evidence.
 
+## Pre-FrameH send migration and RGB SD
+
+The pre-FrameH layout moved setup sends into granular system/display pipelines
+and updated 37 input presets. Migrated routes use `frameh-fetch.slang` and
+named Timing data; legacy routes keep `frameh.slang`. System bandlimit image
+consumers use adjacent `Source`/`SourceSize`, without the old `SystemInput` or
+`Sum` sampler dependency. RGB SD/VGA filter design moved into compact setup
+sends; RGB and YBR share `display-raster-timing.inc`. RGB filters still use
+the clamped image through `RGBFilterInput`.
+
+The MD RGB preset passed 48/48 librashader D3D12/Vulkan render cases, not a
+matched legacy comparison. Logs and PNGs are in
+`var/librashader-test-runs/run-5qzsa189/`:
+
+```powershell
+$env:PATH = "C:\msys64\clang64\bin;C:\msys64\mingw64\bin;$env:PATH"
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system md --preset consumer/md-rgb.slangp --driver d3d12 --driver vulkan --timings
+```
+
+Previous targeted runs passed 11 preset graph tests, four Vulkan contract API
+tests, two send-output-length tests, one RGB/YBR presentation-filter comparison
+and one YBR send-filter comparison. Strict shader lint/build passed and Python
+lint passed. A prior full discovery run with global Python failed to import
+`jsonschema` and `matplotlib` and skipped GPU tests; that run is not passing
+full-suite evidence. Use the project environment and GPU opt-in for reruns.
+
 ## Incremental RF render evidence
 
 `display-cv-rf-iq` and `display-iq-filter` fetch CV working length from Timing
@@ -100,3 +126,118 @@ Consumer comparison/render logs are in
 `var/librashader-test-runs/run-2u666smr/` and
 `var/librashader-test-runs/run-w5g5njwf/`. This pilot does not close the
 remaining applicable tests or broader Stage 4 gates.
+
+## Beam input-size causality and current PCE routes
+
+A recheck of the generated 33-pass consumer PCE graph disproved the assumption
+that a send can query the source size of a later image pass. Librashader failed
+all 12 D3D12/Vulkan cases at send pass 5 with
+`filter chain is non causal: tried to access target 27`. The size-dependent
+output-height fit is now performed by the beam consumer using its actual
+`SourceSize.y`; pre-`FrameH` `DisplayBeamSetup` v2 carries only
+size-independent frame geometry. The producer does not substitute a neighboring
+send's `SourceSize` or hardcode the later image dimensions.
+
+The retained PCE RF input was also missing `Timing` even though its existing IQ
+consumers require `TimingSize`. Both consumer and professional `pce-rf.json`
+inputs now include `send/sys/timing.json` before the legacy system pipeline.
+This keeps legacy `FrameH` and image stages as the reference while making that
+reference renderable.
+
+Focused validation and the serial package build:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_shader_compilation_presets.py -v
+$env:SCANLINE_VULKAN_TESTS = "1"
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_vulkan_timing_texture.py -k display_beam_setup -v
+.\.venv\Scripts\python.exe build.py --lint-shaders --strict-structure --jobs 1
+```
+
+The graph suite passed 11/11, the focused Vulkan beam setup tests passed 2/2,
+and strict lint/build passed (245 shaders). Matched librashader comparisons
+then passed all six cases for each tier/backend; each harness command reported
+18/18 (candidate render, reference render, comparison). The maximum
+center-spot CIEDE2000 values were:
+
+| Route | Tier | D3D12 max | Vulkan max | Logs |
+| --- | --- | ---: | ---: | --- |
+| PCE composite | Consumer | 0.035947 | 0.035196 | `run-q6dh39g_`, `run-8579khz9` |
+| PCE composite | Professional | 0.089286 | 0.089394 | `run-fru37ave`, `run-v9nif1av` |
+| PCE RF | Consumer | 0.035664 | 0.034966 | `run-r1ejlc2q`, `run-ejdbzvj_` |
+| PCE RF | Professional | 0.087976 | 0.086017 | `run-ja5b_kwk`, `run-agm0ifi8` |
+
+Exact comparison commands:
+
+```powershell
+$env:PATH = "C:\msys64\clang64\bin;C:\msys64\mingw64\bin;$env:PATH"
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system pce --preset consumer\pceav-send.slangp --compare-preset consumer\pceav.slangp --driver d3d12
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system pce --preset consumer\pceav-send.slangp --compare-preset consumer\pceav.slangp --driver vulkan
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system pce --preset professional\pceav-send.slangp --compare-preset professional\pceav.slangp --driver d3d12
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system pce --preset professional\pceav-send.slangp --compare-preset professional\pceav.slangp --driver vulkan
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system pce --preset consumer\pce-rf-send.slangp --compare-preset consumer\pce.slangp --driver d3d12
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system pce --preset consumer\pce-rf-send.slangp --compare-preset consumer\pce.slangp --driver vulkan
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system pce --preset professional\pce-rf-send.slangp --compare-preset professional\pce.slangp --driver d3d12
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system pce --preset professional\pce-rf-send.slangp --compare-preset professional\pce.slangp --driver vulkan
+```
+
+These are bounded route checks, not full catalog coverage, RetroArch stable/
+nightly compilation, performance evidence, or Stage 4 family closure.
+
+## Beam `Source` binding and VGA feedback verification
+
+The beam stages now read their adjacent phosphor image through RetroArch's
+`Source`/`SourceSize` bindings. The explicit `BeamInput` alias was removed from
+the phosphor pass, so its `Phosphor3` name remains available to the feedback
+lookup. This resolves the earlier `Phosphor3Feedback` missing-input failure on
+the tested VGA preset graphs; it does not establish matched visual equivalence.
+
+With the MSYS2 runtime DLL directories on `PATH`, the full Teradrive and
+PC-KD863G presets passed their VGA render matrices. Teradrive passed 24/24 cases
+on each backend. PC-KD863G passed 6/6 cases on each backend, covering both PCE
+line modes at 282, 376 and 564 pixels wide. There were no failed, skipped,
+timed-out or error cases. Logs and rendered PNGs are in
+`var/librashader-test-runs/run-txa8o1qs/` (Teradrive) and
+`var/librashader-test-runs/run-lnokx0mu/` (PC-KD863G).
+
+```powershell
+$env:PATH = 'C:\msys64\clang64\bin;C:\msys64\mingw64\bin;' + $env:PATH
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system md --preset computer/teradrive.slangp --driver d3d12 --driver vulkan --timings
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system pce --preset computer/pckd863g.slangp --driver d3d12 --driver vulkan --timings
+```
+
+These are full-preset render/compile checks, not matched legacy comparisons or
+RetroArch stable/nightly compilation. The RGB SD/VGA family remains in progress.
+
+## Famicom line-tracked active-left correction
+
+The `famicom-rgb` Timing-backed consumer now applies the dependency-map rule
+`A.x + (line_width - H.z)` when the transported placement enables line
+tracking. It no longer reselects profile properties in the fragment. The
+separate `famicom-special` legacy consumer keeps its original helper. The GPU
+test covers both tracked and fixed-left placement, including positive and
+negative line-width deltas.
+
+```powershell
+$env:SCANLINE_VULKAN_TESTS = "1"
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_vulkan_timing_texture.py -v
+.\.venv\Scripts\python.exe build.py --lint-shaders --strict-structure --jobs 1
+.\.venv\Scripts\python.exe scripts\lint_py.py
+```
+
+The timing/setup suite passed 39/39, strict shader lint/build passed (245
+shaders), and Python lint passed (60 files). No production input selects a
+Famicom graph, so this is not a render-comparison or family-exit claim.
+
+The standalone `famicom-rgb.slang` harness also rendered all 32 fixture cases
+on each stable librashader backend (D3D12 and Vulkan), with no failures,
+timeouts or errors. This verifies the actual shader source in the established
+single-shader harness, not an end-to-end Famicom production graph. Run logs are
+in `var/librashader-test-runs/run-6d6jr3uz/` (D3D12) and
+`var/librashader-test-runs/run-3xmudnri/` (Vulkan).
+
+```powershell
+.\.venv\Scripts\python.exe tests\harness\build-shader-presets.py --shader famicom-rgb.slang
+$env:PATH = "C:\msys64\clang64\bin;C:\msys64\mingw64\bin;$env:PATH"
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config .vscode\retroarch.shaders-stable-d3d12.json --system sfc --release stable --driver d3d12 --preset shaders/aaa-generic-famicom-rgb.slangp
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config .vscode\retroarch.shaders-stable-vulkan.json --system sfc --release stable --driver vulkan --preset shaders/aaa-generic-famicom-rgb.slangp
+```

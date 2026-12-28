@@ -197,17 +197,16 @@ instead of recomputing them per output texel.
 - records 6/7: Y and C display-filter designs
 
 `DisplayBeamSetup` requires valid `Timing` and exact dimensions `3 x 1`,
-version `1.0`. Place its producer in the pre-`FrameH` display send pipeline;
-the beam consumer later fetches the named setup and binds the actual image as
-`BeamInput` with its automatic `BeamInputSize` semantic. The standard producer
-transports 16 MHz output geometry; the VGA producer uses the requested VGA
-sample rate and native pixel-clock geometry when that rate is zero. Both
-transport mask aspect, original/full-frame dimensions, interlace state, output
-frame geometry and active-center offset. The producer also needs the eventual
-beam-input dimensions. The current `SourceSize`-based implementation cannot
-use a neighboring send's source dimensions for that value; define an explicit
-sideband input for it before relocating the producer. Do not use the setup
-texture as an image or infer image fit from its send allocation.
+version `2.0`. Place its producer in the pre-`FrameH` display send pipeline.
+The standard producer transports 16 MHz output geometry; the VGA producer uses
+the requested VGA sample rate and native pixel-clock geometry when that rate is
+zero. Both transport mask aspect, original/full-frame dimensions, interlace
+state, source-independent presentation height and active-center offset. The
+beam consumer fetches this setup while binding the actual image through `Source`;
+`cfetch_display_beam_setup_output_height()` combines its presentation height
+with the consumer's actual `SourceSize.y`. Do not query a future pass's size
+from the send producer, use the setup texture as an image, or infer image fit
+from the setup's allocation.
 
 `DisplayClampSetup` requires valid `Timing` and exact dimensions `7 x 1`,
 version `1.0`. Its producer variant transports either DSP-domain Y/C clamp

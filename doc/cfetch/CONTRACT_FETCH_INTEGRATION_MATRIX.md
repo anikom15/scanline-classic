@@ -20,8 +20,9 @@ through `Original`.
 The source-route rows below describe image consumers and validation routes,
 not insertion points for send passes. For each route, record which pre-`FrameH`
 send pipeline produces each named payload and which downstream consumer fetches
-it. Producers needing eventual consumer image geometry require an explicit
-sideband input; an adjacent pass's `SourceSize` is not that contract.
+it. Do not query a future image pass's `*Size` semantic from a pre-`FrameH` send;
+some backends reject it as non-causal. Keep the actual size with its image
+consumer and limit sends to size-independent precomputation.
 
 ## Case and execution contract
 
@@ -116,7 +117,16 @@ consumer/professional `pce-cv-send.json` inputs, with
 `send/sys/timing.json`, `send/sys/rgb.json`, and `send/disp/cv-sd.json` listed
 before the system pipeline. The image routes preserve the FrameH -> system ->
 Sum -> display order and fetch named send outputs without replacing image
-inputs. Other routes add only required producers.
+inputs.
+
+The PCE RF candidate is `sys/pce-cv-iq-send.json` +
+`disp/crt-cv-sd-send.json`, selected by consumer/professional `pce-rf-send.json`
+inputs. It uses `send/sys/rgb-bandlimit.json` instead of the combined DSP-noise
+setup because this graph uses IQ noise; the terminal converted CV pass is
+aliased `InputSignal` for the display consumer. The retained `pce-rf.json`
+reference inputs also select `send/sys/timing.json` before their legacy system
+pipeline because the existing IQ consumers fetch Timing. Other routes add only
+required producers.
 
 See [Stage 3 evidence](CONTRACT_FETCH_MIGRATION_EVIDENCE.md) for RF and PCE
 troubleshooting, exact commands, results and limitations.

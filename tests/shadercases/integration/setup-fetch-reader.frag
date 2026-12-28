@@ -39,6 +39,9 @@ void main()
         result = cfetch_display_beam_setup_output(Setup);
     else if (beam_setup && record == 3)
         result = vec4(cfetch_display_beam_setup_active_center(Setup), 0.0, 0.0);
+    else if (beam_setup && record == 4)
+        result.x = cfetch_display_beam_setup_output_height(
+            Setup, uintBitsToFloat(input_data.words[40]));
     else if (clamp_setup && record == 1)
         result = cfetch_display_clamp_setup_frame(Setup);
     else if (clamp_setup && record == 2)

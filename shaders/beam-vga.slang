@@ -35,7 +35,7 @@
 
 layout(push_constant) uniform Push
 {
-    vec4 BeamInputSize;  // xy = input size in pixels
+    vec4 SourceSize;     // xy = input size in pixels
     vec4 OriginalSize;   // xy = input size in pixels
     vec4 DisplayBeamSetupSize;
     float OriginalAspect;
@@ -102,7 +102,7 @@ void main()
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 0) out vec4 FragColor;
-layout(set = 0, binding = 1) uniform sampler2D BeamInput;
+layout(set = 0, binding = 1) uniform sampler2D Source;
 layout(set = 0, binding = 2) uniform sampler2D DisplayBeamSetup;
 
 void main()
@@ -121,6 +121,12 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
+    float output_height = cfetch_display_beam_setup_output_height(
+        DisplayBeamSetup, config.SourceSize.y);
+    if (!(output_height > 0.0) || isnan(output_height) || isinf(output_height)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
     BeamGeometry geometry = BeamGeometry(
         DEFLECTION_ANGLE, MAGNETIC_CORRECTION, USER_H_SIZE, USER_V_SIZE,
         USER_H_POS, USER_V_POS, USER_UNDERSCAN_TOGGLE, UNDERSCAN,
@@ -131,8 +137,8 @@ void main()
     geometry_bypass = GEOMETRY_BYPASS;
     beam_filter_type = BEAM_FILTER_TYPE;
 #endif
-    FragColor = beam_render(BeamInput, config.BeamInputSize, config.OriginalSize, config.OriginalAspect,
+    FragColor = beam_render(Source, config.SourceSize, config.OriginalSize, config.OriginalAspect,
         vTexCoord, dimensions.y, dimensions.z, dimensions.w, bout.x,
-        bout.y, bout.z, bout.w, active_center, geometry,
+        bout.y, bout.z, output_height, active_center, geometry,
         BEAM_BLOOM, BEAM_FOCUS, geometry_bypass, beam_filter_type);
 }

@@ -33,9 +33,6 @@
             "scale_type" : ["source", "absolute"],
             "scale" : [1.0, 626.0]
         },
-        "phosphor" : {
-            "alias" : "BeamInput"
-        },
         "beam" : {
             "scale_type" : ["viewport"],
             "filter_linear" : true,

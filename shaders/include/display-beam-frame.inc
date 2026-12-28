@@ -35,7 +35,7 @@ struct DisplayBeamFrame {
 
 DisplayBeamFrame display_beam_frame_from_timing(vec4 header, vec4 geometry,
     vec4 storage, vec4 placement, float output_width, float active_top,
-    vec4 original_size, vec4 source_size, float aspect)
+    vec4 original_size, float aspect)
 {
     DisplayBeamFrame frame;
     frame.mask_aspect = (aspect < 0.5) ? (4.0 / 3.0)
@@ -47,9 +47,8 @@ DisplayBeamFrame display_beam_frame_from_timing(vec4 header, vec4 geometry,
         ? frame.full_height * 0.5 : header.w;
     float presentation_height = frame.interlaced > 0.5
         ? frame.full_height : frame.original_height;
-    float scale = max(floor(source_size.y / max(presentation_height, 1.0)), 1.0);
     frame.output_width = output_width;
-    frame.output_height = presentation_height * scale;
+    frame.output_height = presentation_height;
     frame.original_width = 1.0;
     frame.active_center = vec2(0.0);
     if (header.y > 0.0) {
@@ -62,7 +61,7 @@ DisplayBeamFrame display_beam_frame_from_timing(vec4 header, vec4 geometry,
 }
 
 bool display_beam_frame_from_timing_texture(sampler2D timing, vec2 timing_size,
-    vec4 original_size, vec2 source_size, float aspect, float output_fs,
+    vec4 original_size, float aspect, float output_fs,
     out DisplayBeamFrame frame)
 {
     if (timing_size.x < CFETCH_TIMING_1015_WIDTH
@@ -101,12 +100,11 @@ bool display_beam_frame_from_timing_texture(sampler2D timing, vec2 timing_size,
         || any(isnan(output_geometry)) || any(isinf(output_geometry))
         || !(working_geometry.z > 0.0) || isinf(working_geometry.z)
         || !(original_size.x > 0.0) || isinf(original_size.x)
-        || !(original_size.y > 0.0) || isinf(original_size.y)
-        || !(source_size.y > 0.0) || isinf(source_size.y))
+        || !(original_size.y > 0.0) || isinf(original_size.y))
         return false;
 
     frame = display_beam_frame_from_timing(header, geometry, storage, placement,
-        output_geometry.x, active_top, original_size, vec4(source_size, 0.0, 0.0), aspect);
+        output_geometry.x, active_top, original_size, aspect);
     return true;
 }
 
