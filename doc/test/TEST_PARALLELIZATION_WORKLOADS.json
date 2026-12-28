@@ -1,0 +1,14 @@
+{
+  "source": "TEST_PARALLELIZATION_PLAN.md",
+  "serial": true,
+  "worker_count": 1,
+  "workloads": [
+    {"id": "cpu-generators", "kind": "unittest", "description": "Generator and filter CPU coverage", "selector": "test_generators"},
+    {"id": "cpu-retroarch-harness", "kind": "unittest", "description": "RetroArch harness configuration and result parsing", "selector": "test_retroarch_harness"},
+    {"id": "gpu-compute-consumer", "kind": "unittest", "gpu": true, "description": "GPU compute profile lookup", "selector": "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_integer_lookups"},
+    {"id": "gpu-fragment-timing", "kind": "unittest", "gpu": true, "description": "GPU fragment timing transport and consumer setup", "selector": "test_vulkan_timing_texture.VulkanTimingTextureTests.test_profile_send_matches_legacy_and_phase_reference"},
+    {"id": "retroarch-stable-vulkan", "kind": "retroarch", "description": "Stable RetroArch Vulkan preset compilation", "selector": "consumer/sfc_snes.slangp", "release": "stable", "driver": "vulkan"},
+    {"id": "retroarch-nightly-vulkan", "kind": "retroarch", "description": "Nightly RetroArch Vulkan preset compilation", "selector": "consumer/sfc_snes.slangp", "release": "nightly", "driver": "vulkan"},
+    {"id": "librashader-vulkan", "kind": "librashader", "description": "librashader Vulkan preset render", "selector": "consumer/sfc_snes.slangp", "driver": "vulkan"}
+  ]
+}

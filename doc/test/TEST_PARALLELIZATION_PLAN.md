@@ -20,20 +20,24 @@ Defer CI changes. Do not modify production shaders, numerical thresholds,
 PresetGen's pinned dependency, or build algorithms. Do not introduce a general
 workflow scheduler, automatic hardware tuning, or a persistent GPU service.
 Do not increase timeouts merely to make an overloaded configuration pass.
+Use Vulkan only for intermediate RetroArch and librashader validation and
+profiling. Defer comprehensive D3D12 validation to the final gate, after the
+parallel schedulers are implemented. This changes neither backend coverage nor
+the release-lane limits.
 
 ## Existing boundaries
 
 - Tests currently use `unittest` discovery. Retain that framework and the
-  existing serial commands; see [contributor instructions](../CONTRIBUTING.md).
-- [Vulkan execution](../tests/harness/vulkan_compute.py) launches native
+  existing serial commands; see [contributor instructions](../../CONTRIBUTING.md).
+- [Vulkan execution](../../tests/harness/vulkan_compute.py) launches native
   subprocesses and uses content-addressed caches with atomic publication.
   Review all directly used cache writers before treating parallel use as safe.
-- [Compilation testing](../tests/harness/compile-retroarch.py) currently loops
+- [Compilation testing](../../tests/harness/compile-retroarch.py) currently loops
   serially over RetroArch and librashader cases, with separate run directories.
-- [The full build](../build.py) already runs PresetGen concurrently.
+- [The full build](../../build.py) already runs PresetGen concurrently.
   Independent output trees may be built in parallel, but do not generate into
   the same output or rebuild a tree while tests read it.
-- [Trim packaging](../build-trim.py) depends on a completed full build.
+- [Trim packaging](../../build-trim.py) depends on a completed full build.
   Different output names alone do not remove that dependency.
 
 ## Milestones
@@ -48,25 +52,81 @@ Milestones 3 and 4 can be implemented independently after milestone 1.
 2. Capture discovered unittest IDs, skips, outcomes, and per-unit elapsed time.
    Capture compilation case identities and outcomes, including expected failures.
 3. Select fixed workloads covering CPU tests, GPU compute, GPU fragment
-   readback, stable/nightly RetroArch, and librashader Vulkan/D3D12.
+   readback, stable/nightly RetroArch Vulkan, and librashader Vulkan.
    Include both expensive and short cases; retain the exact selectors.
-4. Run each workload serially three times for each applicable cold/warm cache
-   condition. Record existing failures rather than accepting them as new behavior.
+4. Run unittest workloads serially three times for each applicable cold/warm
+   cache condition. Run each RetroArch or librashader workload once; retain its
+   case identities and verdicts, including expected failures. Record existing
+   failures rather than accepting them as new behavior.
 5. Record the cache condition precisely. Use only dedicated, explicitly scoped
    benchmark cache locations for cold runs; never clear another run's cache.
    Keep RetroArch's per-case empty shader cache unchanged.
 
 **Exit:** A reproducible workload manifest, coverage inventory, serial result
-baseline, and three timing samples per workload/cache condition. Missing
-prerequisites or unstable baseline cases are explicitly identified; those
-cases cannot support a speedup claim.
+baseline, three timing samples per unittest workload/cache condition, and one
+sample per RetroArch or librashader workload. Missing prerequisites or unstable
+baseline cases are explicitly identified; those cases cannot support a speedup
+claim. D3D12 is deferred to the final gate.
+
+The reference inventory, workload selectors, measurements, and limitations are
+recorded in [the Milestone 1 baseline](TEST_PARALLELIZATION_BASELINE.md).
+
+#### Reference worktree handoff
+
+The recorded baseline was collected on Windows from source revision
+`eb86c7b4737b5f495f87fcc7cff920ab46ee9931` with uncommitted Milestone 1
+changes. The detailed CPU, GPU, OS, driver, compiler, and backend versions are
+in the [baseline](TEST_PARALLELIZATION_BASELINE.md). Paths below are relative
+to the repository root. Resources under `var\`, `out\`, the local VS Code
+configuration, and the built CLI are ignored worktree resources; recreate them
+when absent.
+
+- Use `var\test-baseline-venv\Scripts\python.exe` (CPython 3.14.2) for the
+  recorder, tests, and build. The MSYS Python 3.14.11 interpreter is a different
+  ABI; use CPython wheels for NumPy, SciPy, and Matplotlib. See the
+  [Python setup](../../CONTRIBUTING.md) to install the repository requirements
+  into this dedicated environment.
+- The [baseline recorder](../../scripts/test_parallelization_baseline.py)
+  reads [the workload manifest](TEST_PARALLELIZATION_WORKLOADS.json).
+  Its exact PowerShell commands and cache conditions are in the baseline.
+  Use the recorded serial runs as the reference controls. Unrelated GPU activity
+  was not independently monitored, so report that limitation with comparisons;
+  run future measurements serially with no unrelated GPU activity.
+- Set `VULKAN_SDK` to the installed SDK and put its tools and the MSYS2
+  compiler on `PATH`; this reference machine used Vulkan SDK 1.4.370.0,
+  `glslangValidator`, `spirv-val`, and GCC 16.2.0. GPU tests require
+  `SCANLINE_VULKAN_TESTS=1`; the recorder sets it for its GPU workloads.
+  The selected Vulkan device was the sole eligible GPU, index 0. Override with
+  `SCANLINE_VULKAN_DEVICE` only when device selection is needed. See the
+  [Vulkan setup](../VULKAN_SHADER_TESTING.md).
+- `var\emu\RetroArch.stable\retroarch.exe` and
+  `var\emu\RetroArch.nightly\retroarch.exe` are the supplied releases.
+  `.vscode\retroarch.local.json` maps them, the Vulkan configuration, SFC core,
+  and SFC 240p content under `var\emu\RetroArch\`; it is local and ignored.
+  Logs are written to `var\retroarch-test-logs\`. Never terminate processes
+  that the current invocation did not start. See the
+  [RetroArch setup](../RETROARCH_COMPILATION_TESTING.md).
+- `external\librashader\target\release\librashader-cli.exe` is the CLI built
+  from the pinned submodule; `magick` is required for image checks and
+  `C:\msys64\clang64\bin` and `C:\msys64\mingw64\bin` must be on the child
+  process `PATH`. Follow the [librashader build instructions](../LIBRASHADER_COMPATIBILITY_TESTING.md)
+  if it needs rebuilding. Outputs are under `var\librashader-test-runs\`.
+- `out\presets\consumer\sfc_snes.slangp` and its packaged shaders are generated
+  by `build.py`; the baseline build used `--jobs 1`. Prepend the dedicated
+  venv's `Scripts` directory to `PATH` when building. `build.py` prefers
+  `.venv\Scripts\python.exe` if present, so ensure that interpreter is suitable
+  or absent. Do not edit generated output or rebuild the tree while tests use it.
+- The recorder creates uniquely scoped temporary caches under
+  `var\test-baselines\`; warm samples are prewarmed and cold samples each start
+  with an empty harness cache. OS, driver, and librashader caches were not
+  controlled. RetroArch's per-case shader cache remains empty.
 
 ### 2. Split large tests and add bounded unittest scheduling
 
-1. Split [consumer precision tests](../tests/test_vulkan_pseudo64_consumers.py)
+1. Split [consumer precision tests](../../tests/test_vulkan_pseudo64_consumers.py)
    by actual dependencies and subject: storage/raster, Famicom phase/gates,
    field rates, presentation/beam, deskew/clamp, and display/bandlimit sampling.
-   Split [timing texture tests](../tests/test_vulkan_timing_texture.py) where
+   Split [timing texture tests](../../tests/test_vulkan_timing_texture.py) where
    transport, setup contracts, and phase/raster consumers form distinct groups.
    Refine these boundaries from the code; do not split by line count.
 2. Keep related cases together. Move shared support to existing harnesses or a
@@ -142,29 +202,36 @@ and verdicts; numerical comparisons meet the existing thresholds.
 2. For unittest and librashader, start with 1, 2, and 4 workers; test higher
    counts only if throughput improves without correctness or resource issues.
    For RetroArch compare serial with the two release lanes.
-3. Run three trials per candidate/cache condition in varied order. Measure
+3. Run three unittest trials per candidate/cache condition in varied order.
+   Run each RetroArch or librashader candidate/cache condition once. Measure
    end-to-end wall time, per-case latency, verdicts, CPU/RAM, peak GPU memory,
    and timeout/error counts. Include discovery, launch, reporting, and cleanup
    overhead rather than reporting only dispatch timestamps.
-4. Choose the lowest concurrency within 5% of the fastest valid median.
-   Confirm the selected setting with five repeated runs and a serial control.
-   Verify the entire affected test inventory and selected compilation matrix,
-   not only the short profiling subset.
-5. Recommend concurrency only when median wall time improves by at least 10%
-   over the serial control for the stated workload/cache condition. This is a
-   project selection gate, not a predicted speedup. Otherwise retain serial
-   guidance and report the measured result.
+4. For unittest, choose the lowest concurrency within 5% of the fastest valid
+   median, and confirm it with five repeated runs and a serial control. For
+   RetroArch and librashader, compare their single serial and candidate samples,
+   choose the lowest concurrency within 5% of the fastest valid sample, and
+   report the lack of repeated timing evidence. Verify the entire affected test
+   inventory and selected Vulkan compilation matrix, not only the profiling subset.
+5. Recommend concurrency only when unittest median, or the single RetroArch or
+   librashader sample, improves by at least 10% over its serial control for the
+   stated workload/cache condition. A single-sample comparison is preliminary,
+   not a reliable general speedup claim. Otherwise retain serial guidance.
 6. Document separate controls, exact commands, reference hardware/software,
    cold/warm results, and smaller-memory/slower-CPU guidance in the existing
-   [contributor](../CONTRIBUTING.md),
-   [Vulkan](VULKAN_SHADER_TESTING.md),
-   [RetroArch](RETROARCH_COMPILATION_TESTING.md), and
-   [librashader](LIBRASHADER_COMPATIBILITY_TESTING.md) instructions as applicable.
+   [contributor](../../CONTRIBUTING.md),
+   [Vulkan](../VULKAN_SHADER_TESTING.md),
+   [RetroArch](../RETROARCH_COMPILATION_TESTING.md), and
+   [librashader](../LIBRASHADER_COMPATIBILITY_TESTING.md) instructions as applicable.
    Do not extrapolate one backend's optimum to another or promise gains on
    untested machines.
 
-**Exit:** Five confirmation runs introduce zero new failures, skips, missing
-cases, or timeouts and leave no owned processes running. Published settings
+**Exit:** Five unittest confirmation runs and the single RetroArch and
+librashader validation runs introduce zero new failures, skips, missing cases,
+or timeouts and leave no owned processes running. Perform comprehensive D3D12
+validation once at this final gate for both compilation backends; record case
+identities and verdicts, and investigate failures rather than treating Vulkan
+success as D3D12 evidence. Published settings
 meet the speedup gate, or explicitly retain serial recommendations. Numerical
 GPU checks pass on the actual GPU; compilation alone is not rendering evidence.
 Run relevant Python lint and affected focused/integration tests, recording
@@ -182,8 +249,8 @@ manually updated counters in this plan:
 | New failures, skips, and timeouts | 0 |
 | Observed active workers / configured limit | Never exceeds limit |
 | RetroArch active processes per release | Never exceeds 1 |
-| Median wall time and serial/parallel speedup | Reported per workload and cache condition |
-| Reference confirmation runs | 5 per recommended setting |
+| Wall time and serial/parallel comparison | Unittest medians; one sample per compilation setting/cache condition |
+| Reference confirmation runs | 5 for unittest; 1 for each compilation setting |
 | Owned processes after completion/interruption | 0 |
 
 ## Traps to review before acceptance

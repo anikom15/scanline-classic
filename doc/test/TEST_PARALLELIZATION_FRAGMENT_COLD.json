@@ -1,0 +1,44 @@
+{
+  "manifest": "C:\\Users\\Westley\\source\\repos\\scanline-classic.worktrees\\test-parallelization-plan-milestone1\\doc\\TEST_PARALLELIZATION_WORKLOADS.json",
+  "revision": "eb86c7b4737b5f495f87fcc7cff920ab46ee9931",
+  "cache_condition": "cold",
+  "workloads": [
+    {
+      "id": "gpu-fragment-timing",
+      "selector": "test_vulkan_timing_texture.VulkanTimingTextureTests.test_profile_send_matches_legacy_and_phase_reference",
+      "kind": "unittest",
+      "command": [
+        "C:\\Users\\Westley\\source\\repos\\scanline-classic.worktrees\\test-parallelization-plan-milestone1\\var\\test-baseline-venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "-v",
+        "test_vulkan_timing_texture.VulkanTimingTextureTests.test_profile_send_matches_legacy_and_phase_reference"
+      ],
+      "cwd": "C:\\Users\\Westley\\source\\repos\\scanline-classic.worktrees\\test-parallelization-plan-milestone1\\tests",
+      "warmup": null,
+      "samples": [
+        {
+          "elapsed_seconds": 3.165829,
+          "returncode": 0,
+          "output": "test_profile_send_matches_legacy_and_phase_reference (test_vulkan_timing_texture.VulkanTimingTextureTests.test_profile_send_matches_legacy_and_phase_reference)\nCompare descriptor and signal transport with legacy and JSON phase oracle. ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 3.067s\n\nOK\n",
+          "trial": 1,
+          "cache_condition": "cold"
+        },
+        {
+          "elapsed_seconds": 3.128448,
+          "returncode": 0,
+          "output": "test_profile_send_matches_legacy_and_phase_reference (test_vulkan_timing_texture.VulkanTimingTextureTests.test_profile_send_matches_legacy_and_phase_reference)\nCompare descriptor and signal transport with legacy and JSON phase oracle. ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 3.033s\n\nOK\n",
+          "trial": 2,
+          "cache_condition": "cold"
+        },
+        {
+          "elapsed_seconds": 3.319495,
+          "returncode": 0,
+          "output": "test_profile_send_matches_legacy_and_phase_reference (test_vulkan_timing_texture.VulkanTimingTextureTests.test_profile_send_matches_legacy_and_phase_reference)\nCompare descriptor and signal transport with legacy and JSON phase oracle. ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 3.229s\n\nOK\n",
+          "trial": 3,
+          "cache_condition": "cold"
+        }
+      ]
+    }
+  ]
+}
