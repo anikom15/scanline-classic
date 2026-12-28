@@ -1,15 +1,18 @@
 {
     "shaders" : {
+        "timing": "send-timing",
         "frame" : "frameh",
-        "sync" : "legacy-sys-sync",
-        "noise-dac" : "legacy-noise-dac",
+        "sync" : "sys-sync",
+        "noise-dac" : "noise-dac",
         "noise-trace" : "noise-trace",
+        "system-setup" : "send-system-bandlimit-setup",
+        "yc-filter-setup" : "send-system-yc-filter-setup",
         "bandlimit" : "sys-bandlimit",
         "mod" : "sys-yc",
         "filter-c" : "sys-yc-chroma-filter",
         "filter-y" : "sys-yc-luma-filter",
         "amp" : "sys-cv-amp",
-        "noise-cv" : "legacy-noise-txrx-dsp",
+        "noise-cv" : "noise-txrx-dsp",
         "cv-iq" : "sys-cv-rf-iq",
         "iq-tx-filter" : "sys-iq-filter",
         "noise-txrx" : "noise-txrx-iq",
@@ -17,6 +20,22 @@
         "iq-cv" : "display-cv-rf-iq"
     },
     "options" : {
+        "timing": {
+            "scale_type": ["absolute", "absolute"],
+            "scale": [64.0, 1.0]
+        },
+        "noise-trace": {
+            "alias": "SystemInput"
+        },
+        "system-setup": {
+            "scale_type": ["absolute", "absolute"],
+            "scale": [3.0, 1.0]
+        },
+        "yc-filter-setup": {
+            "alias": "SystemYCFilterSetup",
+            "scale_type": ["absolute", "absolute"],
+            "scale": [4.0, 1.0]
+        },
         "frame" : {
             "scale_type" : ["absolute", "absolute"],
             "scale" : [2048.0, 2048.0]
@@ -25,5 +44,8 @@
             "scale_type" : ["absolute", "absolute"],
             "scale" : [1024.0, 1024.0]
         }
+    },
+    "parameters": {
+        "TIMING_SEND_ENABLE": 1.0
     }
 }

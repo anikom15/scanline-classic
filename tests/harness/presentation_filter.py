@@ -132,14 +132,15 @@ def compile_send_filter(candidate, uniform_fp32=False, uniform_length_fp32=False
     fragment = shader.split("#pragma stage fragment\n", 1)[1]
     body = fragment.split("void main()\n{\n", 1)[1].rsplit("\n}", 1)[0]
     body = _replace_pattern_once(
-        body, r"vec2 timing_size\s*=\s*vec2\(textureSize\(Timing, 0\)\);",
+        body, r"vec2 timing_size\s*=\s*config\.TimingSize\.xy;",
         _read_shadercase("presentation-send-fixed-timing-size.inc").strip())
-    body = _replace_once(body, "vec2 setup_size = vec2(textureSize(DisplaySetupYC, 0));",
+    body = _replace_once(body, "vec2 setup_size = config.DisplaySetupYCSize.xy;",
                          "vec2 setup_size = vec2(8.0, 1.0);")
-    body = _replace_once(body, "texelFetch(DisplaySetupYC, ivec2(0, 0), 0).x", "4.0")
-    body = _replace_once(body, "texelFetch(DisplaySetupYC, ivec2(6, 0), 0)",
+    body = _replace_once(body, "!cfetch_display_setup_yc_valid(DisplaySetupYC, setup_size)",
+                         "false")
+    body = _replace_once(body, "cfetch_display_setup_yc_y_filter(DisplaySetupYC)",
                          "vec4(yfilt.fc_norm, yfilt.taps, yfilt.beta, yfilt.gain)")
-    body = _replace_once(body, "texelFetch(DisplaySetupYC, ivec2(7, 0), 0)",
+    body = _replace_once(body, "cfetch_display_setup_yc_c_filter(DisplaySetupYC)",
                          "vec4(cfilt.fc_norm, cfilt.taps, cfilt.beta, cfilt.gain)")
     body = _replace_pattern_once(
         body, r"vTexCoord\s*\*\s*config\.OutputSize\.xy",
@@ -189,15 +190,90 @@ def compile_display_setup():
     return vulkan_compute.compile_shader(path, [_filter_taps(), root / "shaders" / "include"])
 
 
-def compile_system_setup():
-    """Compile the real system setup fragment with test-provided uniforms."""
+def compile_system_setup(shader_name="send-system-setup.slang"):
+    """Compile a system setup fragment with test-provided uniforms."""
     root = vulkan_compute.ROOT
-    shader = (root / "shaders" / "send-system-setup.slang").read_text(encoding="utf-8")
+    shader = (root / "shaders" / shader_name).read_text(encoding="utf-8")
     fragment = shader.split("#pragma stage fragment\n", 1)[1]
     body = fragment.split("void main()\n{\n", 1)[1].rsplit("\n}", 1)[0]
     source = _render_template("system-setup-wrapper.frag.in", PRODUCTION_FRAGMENT_BODY=body)
     digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
-    path = vulkan_compute.CACHE / ("system-setup-" + digest) / "system-setup.frag"
+    path = vulkan_compute.CACHE / (Path(shader_name).stem + "-" + digest) / "system-setup.frag"
     timing_texture.cache_text(path, source)
     return vulkan_compute.compile_shader(
         path, [_filter_taps(), root / "shaders", root / "shaders" / "include"])
+
+
+def compile_system_yc_filter_setup():
+    """Compile the production system Y/C filter setup fragment."""
+    root = vulkan_compute.ROOT
+    shader = (root / "shaders" / "send-system-yc-filter-setup.slang").read_text(encoding="utf-8")
+    fragment = shader.split("#pragma stage fragment\n", 1)[1]
+    body = fragment.split("void main()\n{\n", 1)[1].rsplit("\n}", 1)[0]
+    source = _render_template(
+        "system-yc-filter-setup-wrapper.frag.in", PRODUCTION_FRAGMENT_BODY=body)
+    digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
+    path = vulkan_compute.CACHE / ("system-yc-filter-setup-" + digest) / "system-yc-filter-setup.frag"
+    timing_texture.cache_text(path, source)
+    return vulkan_compute.compile_shader(
+        path, [_filter_taps(), root / "shaders", root / "shaders" / "include"])
+
+
+def compile_display_beam_setup():
+    """Compile the production beam setup fragment with generated Timing input."""
+    root = vulkan_compute.ROOT
+    shader = (root / "shaders" / "send-display-beam-setup.slang").read_text(encoding="utf-8")
+    fragment = shader.split("#pragma stage fragment\n", 1)[1]
+    body = fragment.split("void main()\n{\n", 1)[1].rsplit("\n}", 1)[0]
+    source = _render_template(
+        "display-beam-setup-wrapper.frag.in", PRODUCTION_FRAGMENT_BODY=body)
+    digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
+    path = vulkan_compute.CACHE / ("display-beam-setup-" + digest) / "display-beam-setup.frag"
+    timing_texture.cache_text(path, source)
+    return vulkan_compute.compile_shader(
+        path, [vulkan_compute.generate_timing_include(), root / "shaders" / "include"])
+
+
+def compile_display_beam_vga_setup():
+    """Compile the production VGA beam setup fragment with generated Timing input."""
+    root = vulkan_compute.ROOT
+    shader = (root / "shaders" / "send-display-beam-vga-setup.slang").read_text(encoding="utf-8")
+    fragment = shader.split("#pragma stage fragment\n", 1)[1]
+    body = fragment.split("void main()\n{\n", 1)[1].rsplit("\n}", 1)[0]
+    source = _render_template(
+        "display-beam-setup-wrapper.frag.in", PRODUCTION_FRAGMENT_BODY=body)
+    digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
+    path = vulkan_compute.CACHE / ("display-beam-vga-setup-" + digest) / "display-beam-setup.frag"
+    timing_texture.cache_text(path, source)
+    return vulkan_compute.compile_shader(
+        path, [vulkan_compute.generate_timing_include(), root / "shaders" / "include"])
+
+
+def compile_display_clamp_setup():
+    """Compile the production DSP clamp setup fragment with generated Timing input."""
+    root = vulkan_compute.ROOT
+    shader = (root / "shaders" / "send-display-clamp-setup.slang").read_text(encoding="utf-8")
+    fragment = shader.split("#pragma stage fragment\n", 1)[1]
+    body = fragment.split("void main()\n{\n", 1)[1].rsplit("\n}", 1)[0]
+    source = _render_template(
+        "display-clamp-setup-wrapper.frag.in", PRODUCTION_FRAGMENT_BODY=body)
+    digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
+    path = vulkan_compute.CACHE / ("display-clamp-setup-" + digest) / "display-clamp-setup.frag"
+    timing_texture.cache_text(path, source)
+    return vulkan_compute.compile_shader(
+        path, [vulkan_compute.generate_timing_include(), root / "shaders" / "include"])
+
+
+def compile_display_rgb_clamp_setup():
+    """Compile the production native RGB clamp setup fragment with Timing input."""
+    root = vulkan_compute.ROOT
+    shader = (root / "shaders" / "send-display-rgb-clamp-setup.slang").read_text(encoding="utf-8")
+    fragment = shader.split("#pragma stage fragment\n", 1)[1]
+    body = fragment.split("void main()\n{\n", 1)[1].rsplit("\n}", 1)[0]
+    source = _render_template(
+        "display-clamp-setup-wrapper.frag.in", PRODUCTION_FRAGMENT_BODY=body)
+    digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
+    path = vulkan_compute.CACHE / ("display-rgb-clamp-setup-" + digest) / "display-clamp-setup.frag"
+    timing_texture.cache_text(path, source)
+    return vulkan_compute.compile_shader(
+        path, [vulkan_compute.generate_timing_include(), root / "shaders" / "include"])

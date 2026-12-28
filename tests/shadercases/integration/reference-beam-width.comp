@@ -20,7 +20,7 @@ void main()
     float height = uintBitsToFloat(results.words[base + 1u]);
     float width = contract_output_frame_width_f32(mode, 32.0, 16.0);
     vec4 header = vec4(1015.0, float(mode), contract_frame_width(mode), height);
-    BeamFrame frame = beam_frame_from_timing(header, vec4(0.0, 0.0, 0.0, 1.0),
+    DisplayBeamFrame frame = display_beam_frame_from_timing(header, vec4(0.0, 0.0, 0.0, 1.0),
         vec4(0.0, 0.0, 0.0, height), vec4(0.0), width, 0.0,
         vec4(256.0, height, 0.0, 0.0), vec4(1024.0), 0.0);
     results.words[base + 3u] = floatBitsToUint(frame.output_width);

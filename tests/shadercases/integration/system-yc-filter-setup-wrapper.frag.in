@@ -1,0 +1,34 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "generated-filter-taps.inc"
+#include "common.inc"
+#include "cfetch-timing.inc"
+#include "sys-yc-filter-design.inc"
+#include "cfetch-system-yc-filter-setup.inc"
+
+layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
+layout(set = 0, binding = 1) uniform sampler2D Timing;
+layout(location = 0) out vec4 FragColor;
+
+struct TestConfig {
+    vec4 OutputSize;
+    vec4 TimingSize;
+    float SYS_YC_FILTER_TYPE;
+    float SYS_BANDWIDTH_Y;
+    float SYS_BANDWIDTH_BR;
+    float SYS_YC_TRAP;
+    float SYS_YC_TRAP_WIDTH;
+    float SYS_YC_FILTER_TRACKING_E;
+    float SYS_YC_TRAP_E;
+};
+
+void main()
+{
+    vec2 provided_size = vec2(
+        uintBitsToFloat(input_data.words[41]),
+        uintBitsToFloat(input_data.words[42]));
+    TestConfig config = TestConfig(vec4(4.0, 1.0, 0.0, 0.0),
+        vec4(provided_size, 0.0, 0.0), 1.0, 5.4, 1.3, 0.0, 0.0, 0.0, 0.0);
+    vec2 vTexCoord = vec2(gl_FragCoord.x / config.OutputSize.x, 0.0);
+@PRODUCTION_FRAGMENT_BODY@
+}

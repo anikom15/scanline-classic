@@ -3,7 +3,8 @@
 #define FRAMEH_STATE_DATA_ONLY
 #include "timing-test-profile-data.inc"
 #include "generated-filter-taps.inc"
-#include "timing-send.inc"
+#include "cfetch-timing.inc"
+#include "cfetch-display-setup-yc.inc"
 #include "display-ybr-timing.inc"
 @SAMPLING_REFERENCE@
 #include "display-ybr-filter.inc"
@@ -20,7 +21,7 @@ void main()
     TestConfig config = TestConfig(vec4(vec2(textureSize(Source, 0)), 0.0, 0.0),
                                    vec4(2048.0, 512.0, 0.0, 0.0), 0.0);
     vec2 pixel = vec2(uintBitsToFloat(input_data.words[base]), uintBitsToFloat(input_data.words[base + 1u]));
-    float working_rate = timing_send_working_geometry(Timing).z;
+    float working_rate = cfetch_timing_working_geometry(Timing).z;
     KaiserFilter yfilt = design_kaiser_filter(uintBitsToFloat(input_data.words[base + 2u]),
         uintBitsToFloat(input_data.words[base + 3u]), working_rate, 1.0);
     KaiserFilter cfilt = design_kaiser_filter(uintBitsToFloat(input_data.words[base + 4u]),

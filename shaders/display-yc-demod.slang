@@ -40,8 +40,8 @@
 #include "include/dsp.inc"
 #include "include/comb.inc"
 #include "include/contract-storage.inc"
-#include "include/timing-send.inc"
-#include "include/timing-send-raster.inc"
+#include "include/cfetch-timing.inc"
+#include "include/cfetch-display-setup-yc.inc"
 #include "include/raster-mapping.inc"
 #include "include/display-yc-demod.inc"
 #include "include/contract-storage-api.inc"
@@ -56,6 +56,8 @@
 layout(push_constant) uniform Push
 {
     vec4 OutputSize;
+    vec4 TimingSize;
+    vec4 DisplaySetupYCSize;
     float PAL_DECODER_MODE;
     float USER_COLOR;
     float USER_TINT;
@@ -64,8 +66,12 @@ layout(push_constant) uniform Push
     float CORRELATION;
     float COMB_ADJUST_X;
 #endif
-    mat4 MVP;
 } config;
+
+layout(std140, set = 0, binding = 0) uniform UBO
+{
+    mat4 MVP;
+} global;
 
 
 #pragma stage vertex
@@ -75,7 +81,7 @@ layout(location = 0) out vec2 vTexCoord;
 
 void main()
 {
-    gl_Position = config.MVP * Position;
+    gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
 }
 
@@ -88,15 +94,22 @@ layout(set = 0, binding = 3) uniform sampler2D DisplaySetupYC;
 
 void main()
 {
-    vec2 timing_size = vec2(textureSize(Timing, 0));
-    vec2 setup_size = vec2(textureSize(DisplaySetupYC, 0));
-    if (!timing_send_valid(Timing, timing_size)
-        || setup_size.x != 8.0 || setup_size.y != 1.0
-        || texelFetch(DisplaySetupYC, ivec2(0, 0), 0).x != 4.0) {
+    vec2 timing_size = config.TimingSize.xy;
+    vec2 setup_size = config.DisplaySetupYCSize.xy;
+    if (timing_size.x < CFETCH_TIMING_1015_WIDTH
+        || timing_size.y != CFETCH_TIMING_HEIGHT
+        || !cfetch_display_setup_yc_valid(DisplaySetupYC, setup_size)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    vec3 geometry = timing_send_working_geometry(Timing);
+    vec4 timing_header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 timing_layout = timing_header.x == CFETCH_TIMING_VERSION_1016
+        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+    if (!cfetch_timing_valid(timing_size, timing_header.x, timing_layout)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec3 geometry = cfetch_timing_working_geometry(Timing).xyz;
     float DataLength = geometry.x;
     float StorageWidth = geometry.y;
     float Fs = geometry.z;
@@ -117,25 +130,28 @@ void main()
     float correlation_threshold = 0.5;
     float comb_adjust_x = 0.0;
 #endif
-    vec4 decoder = texelFetch(DisplaySetupYC, ivec2(5, 0), 0);
-    vec4 receiver = texelFetch(DisplaySetupYC, ivec2(2, 0), 0);
-    float FrameWidth = timing_send_working_width(Timing);
+    vec4 decoder = cfetch_display_setup_yc_decoder(DisplaySetupYC);
+    vec4 receiver = cfetch_display_setup_yc_cv_receiver(DisplaySetupYC);
+    float FrameWidth = cfetch_timing_working_width(Timing);
     if (any(isnan(decoder)) || any(isinf(decoder))
         || isnan(receiver.y) || isinf(receiver.y) || isnan(receiver.z) || isinf(receiver.z)
         || !(FrameWidth > 0.0) || isinf(FrameWidth) || !(Fs > 0.0) || isinf(Fs)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    FrameHState empty = FrameHState(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-        vec4(0.0), 0, vec4(0.0), ivec2(0));
-    FrameHState timing = timing_send_read_frameh(Timing, timing_size, empty);
+    vec4 frame_geometry = cfetch_timing_frame_geometry(Timing);
+    vec4 frame_storage = cfetch_timing_frame_storage(Timing);
+    vec4 placement = cfetch_timing_active_placement(Timing);
+    vec4 raster_pattern = cfetch_timing_raster_pattern(Timing);
+    FrameHState timing = cfetch_timing_frameh_state(timing_header.x, timing_header,
+        frame_geometry, frame_storage, placement, raster_pattern, timing_layout);
     if (timing.mode < 0 || timing.exceptions.y < 0 || timing.exceptions.y > 1) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
     ivec2 exceptions = timing.exceptions;
     if (exceptions.y == 1) {
-        TIMING_RASTER_EXCEPTIONS[0] = timing_send_raster_exception(Timing);
+        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_raster_exception(Timing, timing_header.x);
         exceptions.x = 0;
     }
     float InitialSubcarrierPhaseFrac = decoder.x;

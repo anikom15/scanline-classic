@@ -16,8 +16,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #include "contract-storage.inc"
-#include "timing-send.inc"
-#include "timing-send-raster.inc"
+#include "cfetch-timing.inc"
+#include "cfetch-display-clamp-setup.inc"
 #include "clamp-render.inc"
 #include "contract-storage-api.inc"
 #include "timing-raster.inc"
@@ -26,7 +26,7 @@
 #define CLAMP_TIMING_INC
 
 ClampState clamp_state_from_timing(FrameHState timing, float width, vec3 geometry,
-    vec2 sync, float porch_end, float pixel_rate, vec2 source_size, vec2 output_size)
+    vec2 sync, float porch_end, float pixel_rate, float guard_clocks)
 {
     ClampState state;
     state.width = width;
@@ -42,7 +42,7 @@ ClampState clamp_state_from_timing(FrameHState timing, float width, vec3 geometr
     state.vertical_sync = timing.mode == 0 ? ceil(timing.height * 0.07) : sync.y;
     state.horizontal_porch_end = porch_end;
     state.maximum_porch_clocks = pixel_rate * 6.0e-6;
-    state.guard_clocks = pixel_rate * 0.1e-6;
+    state.guard_clocks = guard_clocks;
     state.pattern = timing.pattern;
     state.exceptions = timing.exceptions;
     state.texture_fits = 0.0;
@@ -63,33 +63,65 @@ ClampState clamp_state_from_timing(FrameHState timing, float width, vec3 geometr
 
     int factor = max(int(floor(state.clock_factor + 0.5)), 1);
     state.legacy_phase = ivec2(factor, int(floor(state.base_width + 0.5)) % factor);
-    state.texture_fits = contract_pixel_texture_fits(source_size, state.data_length, state.packed_width)
-        && contract_pixel_texture_fits(output_size, state.data_length, state.packed_width) ? 1.0 : 0.0;
-    state.valid = state.texture_fits;
+    state.valid = 1.0;
     return state;
 }
 
-bool clamp_read_timing(sampler2D timing_texture, vec2 source_size, vec2 output_size,
+void clamp_state_set_texture_fit(inout ClampState state, vec2 source_size, vec2 output_size)
+{
+    state.texture_fits = contract_pixel_texture_fits(source_size, state.data_length, state.packed_width)
+        && contract_pixel_texture_fits(output_size, state.data_length, state.packed_width) ? 1.0 : 0.0;
+    state.valid = state.valid > 0.5 && state.texture_fits > 0.5 ? 1.0 : 0.0;
+}
+
+bool clamp_read_setup(sampler2D setup, vec2 setup_size, vec2 source_size, vec2 output_size,
     out ClampState state, out int mode)
 {
-    vec2 timing_size = vec2(textureSize(timing_texture, 0));
-    if (!timing_send_valid(timing_texture, timing_size))
+    if (!cfetch_display_clamp_setup_valid(setup, setup_size))
         return false;
-    vec4 header = texelFetch(timing_texture, ivec2(0, 0), 0);
-    if (!(header.y >= 0.0 && header.y < 2147483648.0))
+
+    vec4 frame = cfetch_display_clamp_setup_frame(setup);
+    vec4 dimensions = cfetch_display_clamp_setup_dimensions(setup);
+    vec4 active_data = cfetch_display_clamp_setup_active(setup);
+    vec4 limits = cfetch_display_clamp_setup_limits(setup);
+    vec4 pattern = cfetch_display_clamp_setup_pattern(setup);
+    vec4 raster = cfetch_display_clamp_setup_raster(setup);
+    vec4 legacy_phase = cfetch_display_clamp_setup_legacy_phase(setup);
+    if (!(frame.y >= 0.0 && frame.y < 2147483648.0 && frame.y == floor(frame.y))
+        || !(frame.z > 0.0) || !(frame.w > 0.0)
+        || !(dimensions.x >= 1.0 && dimensions.x < 2147483648.0)
+        || !(dimensions.y > 0.0) || !(dimensions.z > 0.0)
+        || any(isnan(frame)) || any(isinf(frame))
+        || any(isnan(dimensions)) || any(isinf(dimensions))
+        || any(isnan(active_data)) || any(isinf(active_data))
+        || any(isnan(limits)) || any(isinf(limits))
+        || any(isnan(pattern)) || any(isinf(pattern))
+        || any(isnan(raster)) || any(isinf(raster))
+        || any(isnan(legacy_phase)) || any(isinf(legacy_phase)))
         return false;
-    FrameHState empty = FrameHState(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-        vec4(0.0), 0, vec4(0.0), ivec2(0));
-    FrameHState timing = timing_send_read_frameh(timing_texture, timing_size, empty);
-    if (timing.exceptions.y == 1 && timing.exceptions.x >= 0) {
-        TIMING_RASTER_EXCEPTIONS[0] = timing_send_raster_exception(timing_texture);
-        timing.exceptions.x = 0;
-    }
-    state = clamp_state_from_timing(timing, timing_send_working_width(timing_texture),
-        timing_send_working_geometry(timing_texture), timing_send_sync_dimensions(timing_texture),
-        timing_send_clamp_porch_end(timing_texture), timing_send_yc_signal(timing_texture).y,
-        source_size, output_size);
-    mode = timing.mode;
+
+    state.width = frame.z;
+    state.base_width = frame.w;
+    state.data_length = dimensions.x;
+    state.packed_width = dimensions.y;
+    state.clock_factor = dimensions.z;
+    state.active_left_tracks_line = dimensions.w;
+    state.active_left = active_data.x;
+    state.active_top = active_data.y;
+    state.active_height = active_data.z;
+    state.horizontal_sync = active_data.w;
+    state.vertical_sync = limits.x;
+    state.horizontal_porch_end = limits.y;
+    state.maximum_porch_clocks = limits.z;
+    state.guard_clocks = limits.w;
+    state.texture_fits = 0.0;
+    state.valid = 1.0;
+    state.legacy_phase = ivec2(legacy_phase.xy);
+    state.pattern = pattern;
+    state.exceptions = ivec2(raster.xy);
+    TIMING_RASTER_EXCEPTIONS[0] = ivec2(raster.zw);
+    mode = int(frame.y);
+    clamp_state_set_texture_fit(state, source_size, output_size);
     return true;
 }
 

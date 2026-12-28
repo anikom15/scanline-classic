@@ -41,6 +41,7 @@
 #include "include/noise-frame.inc"
 #include "include/noise-render.inc"
 #include "include/noise-render-debug.inc"
+#include "include/cfetch-timing.inc"
 #include "include/timing-properties.inc"
 #include "include/contract-timing.inc"
 #include "include/contract-phase.inc"
@@ -56,18 +57,12 @@
 
 layout(push_constant) uniform Push
 {
-    vec4 OriginalSize;
     vec4 SourceSize;
     vec4 OutputSize;
-    float OriginalFPS;
+    vec4 TimingSize;
     float TRACE_NOISE_FEEDBACK_DB;
     float TRACE_NOISE_XTALK_DB;
     uint FrameCount;
-    float FIELD_ODD;
-    float TIMING_PROFILE;
-    float TIMING_MODE;
-    float REGION_SELECT_525;
-    float REGION_SELECT_625;
     uint CurrentSubFrame;
     uint TotalSubFrames;
     float TRACE_LAYOUT;
@@ -110,23 +105,16 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int mode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS,
-        config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-    timing_profile_raster_descriptor(mode, config.OriginalSize.y, config.FrameCount,
-        config.FIELD_ODD, vRasterPattern, vRasterExceptions);
-    NoiseFrame frame = noise_frame(mode, config.OriginalSize.xy, config.SourceSize.xy,
-        config.OutputSize.xy, config.FrameCount, config.FIELD_ODD, true,
-        false, OPTION_XTALK_SAMPLE_COUNT);
-    vNoiseState.frame_width = contract_frame_width(mode);
-    vNoiseState.data_length = frame.data_length;
-    vNoiseState.storage_width = frame.storage_width;
-    vNoiseState.texture_fits = frame.texture_fits;
-    vNoiseState.max_lod = frame.max_lod;
-    vNoiseState.fs = contract_fs_original(mode);
-    vNoiseState.fsc = contract_subcarrier_freq_hz(mode);
-    vNoiseState.initial_subcarrier_phase_frac = contract_initial_subcarrier_phase_frac(
-        mode, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD,
-        config.PHASE_ZERO + timing_profile_initial_phase(mode, 0.0), vec3(-1.0));
+    vNoiseState.frame_width = 0.0;
+    vNoiseState.data_length = 1.0;
+    vNoiseState.storage_width = 1.0;
+    vNoiseState.texture_fits = 1.0;
+    vNoiseState.max_lod = 0.0;
+    vNoiseState.fs = 0.0;
+    vNoiseState.fsc = 0.0;
+    vNoiseState.initial_subcarrier_phase_frac = 0.0;
+    vRasterPattern = vec4(0.0);
+    vRasterExceptions = ivec2(0);
 }
 
 #pragma stage fragment
@@ -136,17 +124,50 @@ layout(location = 11) flat in vec4 vRasterPattern;
 layout(location = 12) flat in ivec2 vRasterExceptions;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
+layout(set = 0, binding = 2) uniform sampler2D Timing;
 
 void main()
 {
+    vec2 timing_size = config.TimingSize.xy;
+    if (timing_size.x < CFETCH_TIMING_1015_WIDTH
+        || timing_size.y != CFETCH_TIMING_HEIGHT) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
+        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+    if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec4 geometry = cfetch_timing_frame_geometry(Timing);
+    vec4 storage = cfetch_timing_frame_storage(Timing);
+    vec4 placement = cfetch_timing_active_placement(Timing);
+    vec4 pattern = cfetch_timing_raster_pattern(Timing);
+    FrameHState timing = cfetch_timing_frameh_state(header.x, header, geometry,
+        storage, placement, pattern, exception_layout);
+    ivec2 exceptions = timing.exceptions;
+    if (exceptions.y == 1) {
+        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_raster_exception(Timing, header.x);
+        exceptions.x = 0;
+    }
+    vec4 yc = cfetch_timing_yc_signal(Timing);
+    float fs = yc.y;
+    float fsc = yc.z;
+    float texture_fits = contract_pixel_texture_fits(
+        config.SourceSize.xy, timing.data_length, timing.packed_width)
+        && contract_pixel_texture_fits(config.OutputSize.xy, timing.data_length, timing.packed_width) ? 1.0 : 0.0;
+    float max_lod = float(dyadic_max_lod(int(timing.data_length), OPTION_XTALK_SAMPLE_COUNT));
+
     NoiseRenderParameters p;
-    p.frame = NoiseFrame(vNoiseState.frame_width, vNoiseState.data_length,
-        vNoiseState.storage_width, vNoiseState.texture_fits, vNoiseState.max_lod);
-    p.trace_state = NoiseTraceSampling(config.SourceSize.xy, vNoiseState.storage_width,
-        vNoiseState.data_length, config.TRACE_LAYOUT, vNoiseState.fs, vNoiseState.fsc, vNoiseState.initial_subcarrier_phase_frac);
+    p.frame = NoiseFrame(timing.width, timing.data_length,
+        timing.packed_width, texture_fits, max_lod);
+    p.trace_state = NoiseTraceSampling(config.SourceSize.xy, timing.packed_width,
+        timing.data_length, config.TRACE_LAYOUT, fs, fsc, yc.x);
     p.output_size = config.OutputSize.xy;
-    p.raster_pattern = vRasterPattern;
-    p.raster_exceptions = vRasterExceptions;
+    p.raster_pattern = pattern;
+    p.raster_exceptions = exceptions;
     p.carrier_present = 1.0;
     p.feedback_db = config.TRACE_NOISE_FEEDBACK_DB;
     p.crosstalk_db = config.TRACE_NOISE_XTALK_DB;

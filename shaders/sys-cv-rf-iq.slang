@@ -28,6 +28,7 @@
 #include "include/common.inc"
 #include "include/dsp.inc"
 #include "include/rf-frame.inc"
+#include "include/cfetch-timing.inc"
 #include "include/rf-interpolation.inc"
 #include "include/rf-modulation.inc"
 #include "include/timing-selection.inc"
@@ -37,6 +38,7 @@ layout(push_constant) uniform Push
     vec4 OriginalSize;
     vec4 SourceSize;
     vec4 OutputSize;
+    vec4 TimingSize;
     float OriginalFPS;
     uint FrameCount;
     float FIELD_ODD;
@@ -66,15 +68,11 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int mode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS,
-        config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-    RfFrame frame = rf_frame(mode, config.OriginalSize.xy, config.SourceSize.xy,
-        config.OutputSize.xy, config.FrameCount, config.FIELD_ODD, false, true);
-    CVLength = frame.cv_length;
-    IQLength = frame.iq_length;
-    CVWidth = frame.cv_width;
-    IQWidth = frame.iq_width;
-    TextureFits = frame.texture_fits;
+    CVLength = 0.0;
+    IQLength = 0.0;
+    CVWidth = 0.0;
+    IQWidth = 0.0;
+    TextureFits = 1.0;
     InterpGain = rf_iq_interpolation_gain();
 }
 
@@ -88,26 +86,49 @@ layout(location = 5) flat in float TextureFits;
 layout(location = 6) flat in float InterpGain;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
+layout(set = 0, binding = 2) uniform sampler2D Timing;
 
 void main()
 {
-    vec2 pixel = floor(vTexCoord * config.OutputSize.xy);
-    float index = pixel.y * IQWidth + pixel.x;
-    if (TextureFits < 0.5) {
+    vec2 timing_size = config.TimingSize.xy;
+    if (timing_size.x < CFETCH_TIMING_1015_WIDTH
+        || timing_size.y != CFETCH_TIMING_HEIGHT) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    if (pixel.x >= IQWidth || index >= IQLength) {
+    vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
+        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+    if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec3 working_geometry = cfetch_timing_working_geometry(Timing).xyz;
+    RfFrame frame = rf_frame_from_cv_length(
+        working_geometry.x, config.SourceSize.xy, config.OutputSize.xy, false, true);
+    float cv_width = frame.cv_width;
+    float iq_width = frame.iq_width;
+    float iq_length = frame.iq_length;
+    float cv_length = frame.cv_length;
+    float texture_fits = frame.texture_fits;
+
+    vec2 pixel = floor(vTexCoord * config.OutputSize.xy);
+    float index = pixel.y * iq_width + pixel.x;
+    if (texture_fits < 0.5) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    if (pixel.x >= iq_width || index >= iq_length) {
         FragColor = vec4(0.0);
         return;
     }
     float center = 2.0 * index;
-    float even = fetch_input_sample(Source, config.SourceSize.xy, center, CVWidth, CVLength - 1.0).r;
+    float even = fetch_input_sample(Source, config.SourceSize.xy, center, cv_width, cv_length - 1.0).r;
     float odd = 0.0;
     for (int k = 0; k < CV_IQ_MAX_TAPS; ++k) {
         float offset = float(2 * k - (CV_IQ_MAX_TAPS - 1));
         odd += rf_iq_interpolation_tap(k) * fetch_input_sample(
-            Source, config.SourceSize.xy, center - offset, CVWidth, CVLength - 1.0).r;
+            Source, config.SourceSize.xy, center - offset, cv_width, cv_length - 1.0).r;
     }
     float cv = 0.5 * (even + odd / InterpGain);
     FragColor = vec4(rf_cv_modulation_amplitude(cv), 0.0, 0.0, 1.0);

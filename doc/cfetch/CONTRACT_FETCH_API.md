@@ -26,8 +26,14 @@ the deferred performance evaluation are complete.
 | Send | Producer | Contract include | Public validation | Format | Allocation |
 | --- | --- | --- | --- | --- | --- |
 | `Timing` | `send-timing.slang` | `shaders/include/cfetch-timing.inc` | `cfetch_timing_valid()` | RGBA32F | 11 x 1 for 1015; fixed capacity at least 11 + exception count for 1016 |
-| `SystemSetup` | `send-system-setup.slang` | `shaders/include/cfetch-system-setup.inc` | `cfetch_system_setup_valid()` | RGBA32F | 3 x 1 |
+| `SystemSetup` (combined) | `send-system-setup.slang` | `shaders/include/cfetch-system-setup.inc` | `cfetch_system_setup_valid()` | RGBA32F | 3 x 1 |
+| `SystemSetup` (SD bandlimit only) | `send-system-bandlimit-setup.slang` | `shaders/include/cfetch-system-setup.inc` | `cfetch_system_setup_sd_bandlimit_valid()` | RGBA32F | 3 x 1 |
+| `SystemSetup` (VGA bandlimit only) | `send-system-bandlimit-vga-setup.slang` | `shaders/include/cfetch-system-setup.inc` | `cfetch_system_setup_vga_bandlimit_valid()` | RGBA32F | 3 x 1 |
+| `SystemComponentSetup` | `send-system-component-setup.slang` | `shaders/include/cfetch-system-component-setup.inc` | `cfetch_system_component_setup_valid()` | RGBA32F | 3 x 1 |
+| `SystemYCFilterSetup` | `send-system-yc-filter-setup.slang` | `shaders/include/cfetch-system-yc-filter-setup.inc` | `cfetch_system_yc_filter_setup_valid()` | RGBA32F | 4 x 1 |
 | `DisplaySetupYC` | `send-display-setup-yc.slang` | `shaders/include/cfetch-display-setup-yc.inc` | `cfetch_display_setup_yc_valid()` | RGBA32F | 8 x 1 |
+| `DisplayBeamSetup` | `send-display-beam-setup.slang` | `shaders/include/cfetch-display-beam-setup.inc` | `cfetch_display_beam_setup_valid()` | RGBA32F | 3 x 1 |
+| `DisplayClampSetup` (DSP/native RGB variants) | `send-display-clamp-setup.slang`, `send-display-rgb-clamp-setup.slang` | `shaders/include/cfetch-display-clamp-setup.inc` | `cfetch_display_clamp_setup_valid()` | RGBA32F | 7 x 1 |
 
 The profile selector remains in `send-timing.slang`. No consumer fetch accessor
 selects a profile. Contract functions remain appropriate for
@@ -140,11 +146,38 @@ is permitted in a migrated consumer.
 
 ## Setup contracts
 
-`SystemSetup` requires valid `Timing` and exact dimensions `3 x 1`, version
-`2.0`, with:
+`SystemSetup` requires valid `Timing` and exact dimensions `3 x 1`. The
+producer is selected for the work consumed by its graph:
 
-- record 1: Gaussian sigma, limit, gain, tap count
-- record 2: maximum noise LOD
+- version `3.0`, `send-system-setup`: record 0 carries the filter type; record
+  1 carries the SD bandlimit design; record 2 carries the DSP noise maximum LOD
+- version `4.0`, `send-system-bandlimit-setup`: record 0 carries the filter
+  type; record 1 carries the SD bandlimit design; no noise LOD is produced
+- version `5.0`, `send-system-bandlimit-vga-setup`: record 0 carries the filter
+  type; record 1 carries the native-domain VGA bandlimit design; no noise LOD
+  is produced
+- version `2.0` remains accepted for existing combined setup textures; its
+  filter type defaults to Gaussian
+
+Use `cfetch_system_setup_noise_valid` before reading record 2 as a noise LOD.
+Bandlimit consumers validate the corresponding SD or VGA design variant.
+
+`SystemComponentSetup` requires valid `Timing` and exact dimensions `3 x 1`,
+version `1.0`. It is selected only for graphs containing `sys-ybr`; record 0
+carries the filter type, record 1 carries the three sample-domain sigmas and
+tap count, and record 2 carries the three kernel gains. `sys-ybr` validates
+the setup and fetches this design rather than recomputing it per output texel.
+It is separate from `SystemSetup` because bandlimit/noise routes do not consume
+the component design.
+
+`SystemYCFilterSetup` requires valid `Timing` and exact dimensions `4 x 1`,
+version `1.0`. Select it only for graphs containing both system YC filter
+passes. Record 0 carries the filter type; record 1 carries the luma filter
+parameter, taps, gain and delay; records 2 and 3 carry the chroma filter
+parameter, gain, carrier frequencies, taps, delay and optional trap design.
+Trap fields are zero when disabled, and chroma design fields are zero when the
+selected timing has no carrier. Both consumers fetch the selected-rate designs
+instead of recomputing them per output texel.
 
 `DisplaySetupYC` requires valid `Timing` and exact dimensions `8 x 1`, version
 `4.0`, with:
@@ -155,8 +188,28 @@ is permitted in a migrated consumer.
 - record 5: decoder phase, receiver state, PAL selection, decoder setup
 - records 6/7: Y and C display-filter designs
 
+`DisplayBeamSetup` requires valid `Timing` and exact dimensions `3 x 1`,
+version `1.0`. Insert it immediately before the beam pass so the producer's
+`SourceSize` describes the actual beam input. The standard producer transports
+16 MHz output geometry; the VGA producer uses the requested VGA sample rate
+and native pixel-clock geometry when that rate is zero. Both transport mask
+aspect, original/full-frame dimensions, interlace state, output frame geometry
+and active-center offset. The beam consumer binds the preserved image as
+`BeamInput` and reads its automatic `BeamInputSize` semantic; it must not use
+the setup texture as an image or infer image fit from the send allocation.
+
+`DisplayClampSetup` requires valid `Timing` and exact dimensions `7 x 1`,
+version `1.0`. Its producer variant transports either DSP-domain Y/C clamp
+state (including the DSP porch guard) or native-domain RGB clamp state
+(including the eight-clock guard), with limits, raster descriptor, selected
+exception and legacy phase. Select only the matching producer in a graph.
+Each consumer must recompute its source/output allocation fit using its actual
+image sizes; the send allocation is not an image-fit input.
+
 Setup sends use exact texels and `R32G32B32A32_SFLOAT`. Setup producers may
-read `Timing` in a fragment and must validate it before transport. Setup
+read `Timing` in a fragment and must validate it before transport. Declare and
+use the frontend-provided `TimingSize` semantic for sampler dimensions; do not
+query sampler dimensions with `textureSize`. Setup
 consumers validate both their setup texture and `Timing` when their computation
 requires a timing dependency.
 

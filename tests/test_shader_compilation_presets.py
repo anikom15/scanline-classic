@@ -108,6 +108,127 @@ class ShaderCompilationPresetTests(unittest.TestCase):
                         texture = pipeline["texture_options"]["BORDER"]["source"]
                         self.assertTrue((preset_dir / texture).resolve().is_file())
 
+    def test_system_setup_variants_match_consumed_precomputations(self):
+        """Select only the setup work consumed by each bandlimit/noise route."""
+        pipeline_root = ROOT / "presetdata" / "pipelines" / "sys"
+        paths = sorted(pipeline_root.glob("*.json"))
+        for path in paths:
+            with self.subTest(pipeline=path.name):
+                pipeline = json.loads(path.read_text(encoding="utf-8"))
+                shaders = pipeline["shaders"]
+                component_setup = shaders.get("component-setup")
+                yc_filter_setup = shaders.get("yc-filter-setup")
+                if shaders.get("component") == "sys-ybr":
+                    self.assertEqual(component_setup, "send-system-component-setup")
+                    names = list(shaders)
+                    self.assertLess(names.index("component-setup"), names.index("component"))
+                    self.assertEqual(
+                        pipeline["options"]["component-setup"]["alias"], "SystemComponentSetup")
+                    self.assertEqual(pipeline["options"]["component-setup"]["scale"], [3.0, 1.0])
+                else:
+                    self.assertIsNone(component_setup)
+                has_system_yc_filters = (
+                    shaders.get("filter-c") == "sys-yc-chroma-filter"
+                    and shaders.get("filter-y") == "sys-yc-luma-filter"
+                )
+                if has_system_yc_filters:
+                    self.assertEqual(yc_filter_setup, "send-system-yc-filter-setup")
+                    self.assertEqual(
+                        pipeline["options"]["yc-filter-setup"]["alias"], "SystemYCFilterSetup")
+                    self.assertEqual(pipeline["options"]["yc-filter-setup"]["scale"], [4.0, 1.0])
+                    names = list(shaders)
+                    self.assertLess(names.index("yc-filter-setup"), names.index("filter-c"))
+                    self.assertLess(names.index("yc-filter-setup"), names.index("filter-y"))
+                else:
+                    self.assertIsNone(yc_filter_setup)
+                setup_shader = shaders.get("system-setup")
+                bandlimit_shader = shaders.get("bandlimit")
+                if bandlimit_shader == "sys-bandlimit-vga":
+                    expected_setup = "send-system-bandlimit-vga-setup"
+                elif bandlimit_shader in ("sys-bandlimit", "sys-bandlimit-cv"):
+                    noise_shader = shaders.get("noise-txrx")
+                    if noise_shader == "noise-txrx-dsp":
+                        expected_setup = "send-system-setup"
+                    elif noise_shader == "noise-txrx-iq":
+                        expected_setup = "send-system-bandlimit-setup"
+                    else:
+                        self.fail(f"{path.name}: no setup variant for {noise_shader}")
+                else:
+                    self.assertIsNone(setup_shader)
+                    continue
+
+                self.assertEqual(setup_shader, expected_setup)
+                names = list(shaders)
+                selected_setup = "component-setup" if component_setup else "yc-filter-setup"
+                if selected_setup in shaders:
+                    self.assertEqual(names.index("system-setup") + 1, names.index(selected_setup))
+                    self.assertLess(names.index(selected_setup), names.index("bandlimit"))
+                else:
+                    self.assertEqual(names.index("system-setup") + 1, names.index("bandlimit"))
+                self.assertEqual(pipeline["options"]["system-setup"]["scale"], [3.0, 1.0])
+                if "noise-trace" in shaders:
+                    self.assertEqual(pipeline["options"]["noise-trace"]["alias"], "SystemInput")
+
+    def test_display_beam_setup_preserves_input_and_precedes_beam(self):
+        """The compact beam setup runs after phosphor without replacing its image input."""
+        path = ROOT / "presetdata" / "pipelines" / "disp" / "crt-cv-sd-send.json"
+        pipeline = json.loads(path.read_text(encoding="utf-8"))
+        shaders = pipeline["shaders"]
+        names = list(shaders)
+        self.assertEqual(shaders["beam-setup"], "send-display-beam-setup")
+        self.assertLess(names.index("phosphor"), names.index("beam-setup"))
+        self.assertEqual(names.index("beam-setup") + 1, names.index("beam"))
+        self.assertEqual(pipeline["options"]["phosphor"]["alias"], "BeamInput")
+        self.assertEqual(pipeline["options"]["beam-setup"]["alias"], "DisplayBeamSetup")
+        self.assertEqual(pipeline["options"]["beam-setup"]["scale"], [3.0, 1.0])
+        self.assertTrue(pipeline["options"]["beam"]["mipmap_input"])
+
+    def test_vga_beam_setup_preserves_input_and_precedes_beam(self):
+        """The VGA beam setup transports requested geometry without displacing the image."""
+        path = ROOT / "presetdata" / "pipelines" / "disp" / "crt-rgb-vga.json"
+        pipeline = json.loads(path.read_text(encoding="utf-8"))
+        shaders = pipeline["shaders"]
+        names = list(shaders)
+        self.assertEqual(shaders["beam-setup"], "send-display-beam-vga-setup")
+        self.assertLess(names.index("phosphor"), names.index("beam-setup"))
+        self.assertEqual(names.index("beam-setup") + 1, names.index("beam"))
+        self.assertEqual(pipeline["options"]["phosphor"]["alias"], "BeamInput")
+        self.assertEqual(pipeline["options"]["beam-setup"]["alias"], "DisplayBeamSetup")
+        self.assertEqual(pipeline["options"]["beam-setup"]["scale"], [3.0, 1.0])
+        self.assertTrue(pipeline["options"]["beam"]["mipmap_input"])
+
+    def test_display_clamp_setup_is_shared_by_yc_clamp_passes(self):
+        """One DSP clamp setup feeds both clamps without replacing the first image."""
+        path = ROOT / "presetdata" / "pipelines" / "disp" / "crt-cv-sd-send.json"
+        pipeline = json.loads(path.read_text(encoding="utf-8"))
+        shaders = pipeline["shaders"]
+        names = list(shaders)
+        self.assertEqual(shaders["clamp-setup"], "send-display-clamp-setup")
+        self.assertEqual(names.index("input") + 1, names.index("clamp-setup"))
+        self.assertEqual(names.index("clamp-setup") + 1, names.index("clamp-y"))
+        self.assertLess(names.index("clamp-y"), names.index("clamp-br"))
+        self.assertEqual(pipeline["options"]["input"]["alias"], "ClampInput")
+        self.assertEqual(pipeline["options"]["clamp-setup"]["alias"], "DisplayClampSetup")
+        self.assertEqual(pipeline["options"]["clamp-setup"]["scale"], [7.0, 1.0])
+
+    def test_rgb_clamp_setup_preserves_input_and_native_geometry(self):
+        """Both RGB routes select the native setup without losing their image binding."""
+        for filename, clamp_shader in (
+                ("crt-rgb-sd.json", "display-clamp-rgb"),
+                ("crt-rgb-vga.json", "display-clamp-rgb-vga")):
+            with self.subTest(pipeline=filename):
+                path = ROOT / "presetdata" / "pipelines" / "disp" / filename
+                pipeline = json.loads(path.read_text(encoding="utf-8"))
+                shaders = pipeline["shaders"]
+                names = list(shaders)
+                self.assertEqual(shaders["clamp-setup"], "send-display-rgb-clamp-setup")
+                self.assertEqual(names.index("input") + 1, names.index("clamp-setup"))
+                self.assertEqual(names.index("clamp-setup") + 1, names.index("clamp"))
+                self.assertEqual(shaders["clamp"], clamp_shader)
+                self.assertEqual(pipeline["options"]["input"]["alias"], "ClampInput")
+                self.assertEqual(pipeline["options"]["clamp-setup"]["alias"], "DisplayClampSetup")
+                self.assertEqual(pipeline["options"]["clamp-setup"]["scale"], [7.0, 1.0])
+
     def test_presetgen_builds_independent_subjects_and_generated_menu(self):
         """PresetGen produces usable paths and fresh generated includes for representative inputs."""
         catalog = harness.load_catalog()

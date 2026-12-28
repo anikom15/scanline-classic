@@ -28,23 +28,17 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "menus/parameters/fbb-sys-encode-filter.inc"
-#include "menus/parameters/daa-factory-region.inc"
-#include "menus/parameters/maa-sys-timing.inc"
 #include "menus/parameters/fbc-sys-encode-bandpass.inc"
 
 #include "include/common.inc"
 #include "include/gaussian.inc"
 #include "include/bandpass.inc"
-#include "include/lowpass.inc"
 #include "include/filter-taps.inc"
 #include "include/dsp.inc"
-#include "include/contract-timing.inc"
+#include "include/cfetch-timing.inc"
+#include "include/cfetch-system-yc-filter-setup.inc"
 #include "include/contract-storage-api.inc"
 #include "include/contract-sampling.inc"
-#include "include/timing-selection.inc"
-
-#define TIMING_PROFILE_MODE timingProfileMode
 
 #pragma parameter DEBUG_SYS_YC_FILTER_HEADER " —— Debug Sys YC Filter —— " 0.0 0.0 0.0 0.0
 #pragma parameter SYS_YC_FILTER_BYPASS "Bypass system YC filter" 0.0 0.0 1.0 1.0
@@ -55,29 +49,17 @@
 
 layout(push_constant) uniform Push
 {
-    vec4 OriginalSize;
     vec4 SourceSize;
     vec4 OutputSize;
-    float OriginalFPS;
-    float SYS_YC_FILTER_TYPE;
-    float SYS_BANDWIDTH_Y;
-    float SYS_BANDWIDTH_BR;
+    vec4 TimingSize;
+    vec4 SystemYCFilterSetupSize;
     float SYS_YC_TRAP;
-    float SYS_YC_TRAP_WIDTH;
-    float SYS_YC_FILTER_TRACKING_E;
-    float SYS_YC_TRAP_E;
 
 #ifdef OPTION_DEBUG
     float SYS_YC_FILTER_BYPASS;
     float SYS_YC_NOTCH_BYPASS;
     float SYS_YC_BANDPASS_BYPASS;
 #endif
-    float FIELD_ODD;
-    uint FrameCount;
-    float REGION_SELECT_525;
-    float REGION_SELECT_625;
-    float TIMING_MODE;
-    float TIMING_PROFILE;
 } config;
 
 layout(std140, set = 0, binding = 0) uniform UBO
@@ -89,154 +71,64 @@ layout(std140, set = 0, binding = 0) uniform UBO
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) flat out float FilterParam;
-layout(location = 2) flat out float FilterGain;
-layout(location = 3) flat out float ChromaFrequency;
-layout(location = 5) flat out float TrapFrequency;
-layout(location = 7) flat out float DataLength;
-layout(location = 8) flat out float Taps;
-layout(location = 9) flat out float ChromaDelay;
-layout(location = 10) flat out float StorageWidth;
-layout(location = 11) flat out float TextureFits;
-layout(location = 12) flat out float TrapFilterParam;
-layout(location = 13) flat out float TrapTaps;
-layout(location = 14) flat out float CarrierPresent;
-
-const float MAX_TAPS = float(SYS_YC_CHROMA_FILTER_MAX_TAPS);
-const float SYS_COMPONENT_FILTER_ATTENUATION_DB = 3.0;
-const float SYS_YC_TRAP_MIN_WIDTH_MHZ = 0.3;
-
-vec2 sys_yc_filter_carrier_frequencies(
-    float carrier_hz, float bandpass_error_percent, float trap_error_percent)
-{
-    float rounded_carrier_hz = ceil(carrier_hz / 1.0e6) * 1.0e6;
-    float max_error_hz = abs(rounded_carrier_hz - carrier_hz);
-    float bandpass_error_hz = max_error_hz *
-        clamp(bandpass_error_percent, -100.0, 100.0) * 0.01;
-    float trap_error_hz = max_error_hz *
-        clamp(trap_error_percent, -100.0, 100.0) * 0.01;
-    return vec2(carrier_hz + bandpass_error_hz, carrier_hz + trap_error_hz);
-}
-
-float sys_yc_trap_prototype_bandwidth(float trap_width_mhz, float bandpass_width_mhz)
-{
-    return trap_width_mhz <= 0.0
-        ? bandpass_width_mhz
-        : max(trap_width_mhz, SYS_YC_TRAP_MIN_WIDTH_MHZ);
-}
-
-float sys_yc_filter_gaussian_taps(float sigma_seconds, float fs)
-{
-    float support = gaussian_decay_time(sigma_seconds, FILTER_THRESHOLD_ANALOG) * fs;
-    return min(2.0 * ceil(support) + 1.0, MAX_TAPS);
-}
-
-float sys_yc_filter_butterworth_taps(float alpha)
-{
-    return clamp(
-        ceil(log(FILTER_THRESHOLD_ANALOG) / log(max(alpha, EPS))),
-        1.0, MAX_TAPS);
-}
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int timingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-
-    float fs = contract_working_sample_rate(TIMING_PROFILE_MODE, (DSP_SD_WORKING_FS / 1.0e6));
-    float FrameWidth = contract_working_frame_width_f32(TIMING_PROFILE_MODE, (DSP_SD_WORKING_FS / 1.0e6));
-    DataLength = max(contract_profile_storage_length(TIMING_PROFILE_MODE, config.OriginalSize.y,
-        config.FrameCount, config.FIELD_ODD, FrameWidth), 1.0);
-    StorageWidth = contract_pixel_packed_width(DataLength);
-    TextureFits = contract_pixel_texture_fits(config.SourceSize.xy, DataLength, StorageWidth) &&
-        contract_pixel_texture_fits(config.OutputSize.xy, DataLength, StorageWidth) ? 1.0 : 0.0;
-    float carrier_hz = contract_subcarrier_freq_hz(TIMING_PROFILE_MODE);
-    CarrierPresent = timingProfileMode < 0 || isnan(carrier_hz) || isinf(carrier_hz) || carrier_hz < 0.0
-        ? uintBitsToFloat(0x7fc00000u) : (carrier_hz == 0.0 ? 0.0 : 1.0);
-    vec2 carrier_frequencies = sys_yc_filter_carrier_frequencies(
-        carrier_hz, config.SYS_YC_FILTER_TRACKING_E, config.SYS_YC_TRAP_E);
-    ChromaFrequency = 2.0 * PI * carrier_frequencies.x / max(fs, EPS);
-    TrapFrequency = 2.0 * PI * carrier_frequencies.y / max(fs, EPS);
-
-    float bandwidth = 1.0e6 * config.SYS_BANDWIDTH_BR;
-    float attenuation = SYS_COMPONENT_FILTER_ATTENUATION_DB;
-    float sigma_seconds = gaussian_sigma(bandwidth, attenuation);
-    float trap_bandwidth = 1.0e6 * sys_yc_trap_prototype_bandwidth(
-        config.SYS_YC_TRAP_WIDTH, config.SYS_BANDWIDTH_BR);
-    float trap_sigma_seconds = gaussian_sigma(trap_bandwidth, attenuation);
-
-    if (config.SYS_YC_FILTER_TYPE < 0.5) {
-        FilterParam = sigma_seconds * fs;
-        Taps = sys_yc_filter_gaussian_taps(sigma_seconds, fs);
-        TrapFilterParam = trap_sigma_seconds * fs;
-        TrapTaps = sys_yc_filter_gaussian_taps(trap_sigma_seconds, fs);
-    } else {
-        float cutoff = butterworth_matched_cutoff(bandwidth, attenuation, sigma_seconds, EPS);
-        float K = tan(PI * clamp(cutoff / max(fs, EPS), 0.0, 0.25));
-        FilterParam = clamp(butterworth_alpha_from_prewarp(K), 0.0, 1.0 - EPS);
-        if (attenuation <= 0.0) {
-            FilterParam = 0.0;
-        }
-        Taps = sys_yc_filter_butterworth_taps(FilterParam);
-        float trap_cutoff = butterworth_matched_cutoff(
-            trap_bandwidth, attenuation, trap_sigma_seconds, EPS);
-        float trap_K = tan(PI * clamp(trap_cutoff / max(fs, EPS), 0.0, 0.25));
-        TrapFilterParam = clamp(butterworth_alpha_from_prewarp(trap_K), 0.0, 1.0 - EPS);
-        if (attenuation <= 0.0) {
-            TrapFilterParam = 0.0;
-        }
-        TrapTaps = sys_yc_filter_butterworth_taps(TrapFilterParam);
-    }
-
-    float gain = 0.0;
-    vec2 image = vec2(0.0);
-    for (int k = 0; k < int(Taps); ++k) {
-        float t = config.SYS_YC_FILTER_TYPE < 0.5 ? float(k) - (Taps - 1.0) / 2.0 : float(k);
-        float h = config.SYS_YC_FILTER_TYPE < 0.5
-            ? gaussian(t, FilterParam)
-            : pow(max(FilterParam, EPS), t);
-        gain += h;
-        vec2 image_tap = h * vec2(cos(2.0 * ChromaFrequency * t), sin(2.0 * ChromaFrequency * t));
-        image += image_tap;
-    }
-
-    vec2 carrier_response = vec2(gain + image.x, image.y);
-    if (config.SYS_YC_FILTER_TYPE < 0.5) {
-        FilterGain = gaussian_carrier_bandpass_gain(FilterParam, ChromaFrequency, Taps);
-    } else {
-        FilterGain = max(length(carrier_response) * 0.5, EPS);
-    }
-    ChromaDelay = config.SYS_YC_FILTER_TYPE < 0.5
-        ? 0.0
-        : -atan(carrier_response.y, carrier_response.x) / max(ChromaFrequency, EPS);
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) flat in float FilterParam;
-layout(location = 2) flat in float FilterGain;
-layout(location = 3) flat in float ChromaFrequency;
-layout(location = 5) flat in float TrapFrequency;
-layout(location = 7) flat in float DataLength;
-layout(location = 8) flat in float Taps;
-layout(location = 9) flat in float ChromaDelay;
-layout(location = 10) flat in float StorageWidth;
-layout(location = 11) flat in float TextureFits;
-layout(location = 12) flat in float TrapFilterParam;
-layout(location = 13) flat in float TrapTaps;
-layout(location = 14) flat in float CarrierPresent;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
+layout(set = 0, binding = 2) uniform sampler2D Timing;
+layout(set = 0, binding = 3) uniform sampler2D SystemYCFilterSetup;
+
+struct SysYCFilterState
+{
+    float filter_param;
+    float filter_gain;
+    float chroma_frequency;
+    float trap_frequency;
+    float taps;
+    float chroma_delay;
+    float trap_filter_param;
+    float trap_taps;
+};
 
 void main()
 {
-    float storage_width = StorageWidth;
-    if (TextureFits < 0.5) {
+    if (!cfetch_system_yc_filter_setup_valid(
+        SystemYCFilterSetup, config.SystemYCFilterSetupSize.xy)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    if (isnan(CarrierPresent) || isinf(CarrierPresent)) {
+    vec2 timing_size = config.TimingSize.xy;
+    if (timing_size.x < CFETCH_TIMING_1015_WIDTH
+        || timing_size.y != CFETCH_TIMING_HEIGHT) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
+        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+    if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec4 working = cfetch_timing_working_geometry(Timing);
+    float carrier_hz = cfetch_timing_yc_signal(Timing).z;
+    if (!(working.x >= 1.0) || !(working.y > 0.0)
+        || !(working.z > 0.0) || isinf(working.z)
+        || isnan(carrier_hz) || isinf(carrier_hz) || carrier_hz < 0.0) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    float data_length = working.x;
+    float storage_width = working.y;
+    if (!contract_pixel_texture_fits(config.SourceSize.xy, data_length, storage_width)
+        || !contract_pixel_texture_fits(config.OutputSize.xy, data_length, storage_width)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
@@ -249,69 +141,99 @@ void main()
 
     vec2 pixel = floor(vTexCoord * config.OutputSize.xy);
     float index = pixel.y * storage_width + pixel.x;
-    if (pixel.x >= storage_width || index >= DataLength) {
+    if (pixel.x >= storage_width || index >= data_length) {
         FragColor = vec4(0.0);
         return;
     }
 
-    if (CarrierPresent < 0.5) {
+    if (carrier_hz == 0.0) {
         float y = fetch_input_sample(Source, config.SourceSize.xy, index,
-            storage_width, ceil(DataLength) - 1.0).r;
+            storage_width, ceil(data_length) - 1.0).r;
         FragColor = vec4(y, 0.0, 0.0, 0.0);
         return;
     }
 
+    float filter_type = cfetch_system_yc_filter_type(SystemYCFilterSetup);
+    vec4 filter_design = cfetch_system_yc_chroma_filter_design(SystemYCFilterSetup);
+    vec4 filter_timing = cfetch_system_yc_chroma_filter_timing(SystemYCFilterSetup);
+    if (!(filter_type == 0.0 || filter_type == 1.0)
+        || any(isnan(filter_design)) || any(isinf(filter_design))
+        || any(isnan(filter_timing)) || any(isinf(filter_timing))
+        || !(filter_design.y > 0.0)
+        || !(filter_design.z > 0.0)
+        || !(filter_timing.x >= 1.0
+            && filter_timing.x <= float(SYS_YC_CHROMA_FILTER_MAX_TAPS))
+        || (config.SYS_YC_TRAP > 0.5
+            && !(filter_timing.w >= 1.0
+                && filter_timing.w <= float(SYS_YC_CHROMA_FILTER_MAX_TAPS)))) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    SysYCFilterState filter_state;
+    filter_state.filter_param = filter_design.x;
+    filter_state.filter_gain = filter_design.y;
+    filter_state.chroma_frequency = filter_design.z;
+    filter_state.trap_frequency = filter_design.w;
+    filter_state.taps = filter_timing.x;
+    filter_state.chroma_delay = filter_timing.y;
+    filter_state.trap_filter_param = filter_timing.z;
+    filter_state.trap_taps = filter_timing.w;
     float accum = 0.0;
     float luma_band_accum = 0.0;
     float luma_band_gain = 0.0;
     float luma_band_cos_sum = 0.0;
     float luma_band_weight_sum = 0.0;
     float luma_dc_accum = 0.0;
-    for (int k = 0; k < int(Taps); ++k) {
-        float t = config.SYS_YC_FILTER_TYPE < 0.5 ? float(k) - (Taps - 1.0) / 2.0 : float(k);
+    for (int k = 0; k < int(filter_state.taps); ++k) {
+        float t = filter_type < 0.5
+            ? float(k) - (filter_state.taps - 1.0) / 2.0 : float(k);
         float h;
         float sample_index;
-        if (config.SYS_YC_FILTER_TYPE < 0.5) {
-            h = gaussian(t, FilterParam);
+        if (filter_type < 0.5) {
+            h = gaussian(t, filter_state.filter_param);
             sample_index = index + t;
         } else {
-            h = pow(max(FilterParam, EPS), t);
+            h = pow(max(filter_state.filter_param, EPS), t);
             sample_index = index - t;
         }
 
-        vec2 sample_yc = fetch_input_sample(Source, config.SourceSize.xy, sample_index, storage_width, ceil(DataLength) - 1.0).rg;
+        vec2 sample_yc = fetch_input_sample(Source, config.SourceSize.xy,
+            sample_index, storage_width, ceil(data_length) - 1.0).rg;
         float chroma = sample_yc.y;
-        if (ChromaDelay != 0.0) {
-            float chroma_index = sample_index - ChromaDelay;
+        if (filter_state.chroma_delay != 0.0) {
+            float chroma_index = sample_index - filter_state.chroma_delay;
             float chroma_floor = floor(chroma_index);
-            float c0 = fetch_input_sample(Source, config.SourceSize.xy, chroma_floor, storage_width, ceil(DataLength) - 1.0).g;
-            float c1 = fetch_input_sample(Source, config.SourceSize.xy, chroma_floor + 1.0, storage_width, ceil(DataLength) - 1.0).g;
+            float c0 = fetch_input_sample(Source, config.SourceSize.xy,
+                chroma_floor, storage_width, ceil(data_length) - 1.0).g;
+            float c1 = fetch_input_sample(Source, config.SourceSize.xy,
+                chroma_floor + 1.0, storage_width, ceil(data_length) - 1.0).g;
             chroma = mix(c0, c1, fract(chroma_index));
         }
 
-        if (config.SYS_YC_FILTER_TYPE < 0.5) {
-            accum += gaussian_carrier_kernel(t, FilterParam, ChromaFrequency) * chroma;
+        if (filter_type < 0.5) {
+            accum += gaussian_carrier_kernel(
+                t, filter_state.filter_param, filter_state.chroma_frequency) * chroma;
         } else {
-            accum += h * cos(ChromaFrequency * t) * chroma;
+            accum += h * cos(filter_state.chroma_frequency * t) * chroma;
         }
 
     }
 
-    if (config.SYS_YC_TRAP > 0.5 && TrapFrequency > 0.0) {
-        for (int k = 0; k < int(TrapTaps); ++k) {
-            float t = config.SYS_YC_FILTER_TYPE < 0.5
-                ? float(k) - (TrapTaps - 1.0) / 2.0
+    if (config.SYS_YC_TRAP > 0.5 && filter_state.trap_frequency > 0.0) {
+        for (int k = 0; k < int(filter_state.trap_taps); ++k) {
+            float t = filter_type < 0.5
+                ? float(k) - (filter_state.trap_taps - 1.0) / 2.0
                 : float(k);
-            float h = config.SYS_YC_FILTER_TYPE < 0.5
-                ? gaussian(t, TrapFilterParam)
-                : pow(max(TrapFilterParam, EPS), t);
-            float sample_index = config.SYS_YC_FILTER_TYPE < 0.5
+            float h = filter_type < 0.5
+                ? gaussian(t, filter_state.trap_filter_param)
+                : pow(max(filter_state.trap_filter_param, EPS), t);
+            float sample_index = filter_type < 0.5
                 ? index + t
                 : index - t;
             float y = fetch_input_sample(
                 Source, config.SourceSize.xy, sample_index,
-                storage_width, ceil(DataLength) - 1.0).r;
-            float carrier = cos(TrapFrequency * t);
+                storage_width, ceil(data_length) - 1.0).r;
+            float carrier = cos(filter_state.trap_frequency * t);
             luma_band_accum += h * carrier * y;
             luma_band_gain += h * carrier * carrier;
             luma_band_cos_sum += h * carrier;
@@ -322,8 +244,8 @@ void main()
 
     vec2 original = fetch_input_sample(
         Source, config.SourceSize.xy, index,
-        storage_width, ceil(DataLength) - 1.0).rg;
-    vec2 yc = vec2(original.x, accum / FilterGain);
+        storage_width, ceil(data_length) - 1.0).rg;
+    vec2 yc = vec2(original.x, accum / filter_state.filter_gain);
 #ifdef OPTION_DEBUG
     if (config.SYS_YC_BANDPASS_BYPASS > 0.5) {
         yc.y = original.y;
@@ -335,7 +257,7 @@ void main()
         config.SYS_YC_NOTCH_BYPASS < 0.5 &&
 #endif
         config.SYS_YC_TRAP > 0.5 &&
-        TrapFrequency > 0.0) {
+        filter_state.trap_frequency > 0.0) {
         float luma_band = gaussian_dc_orthogonal_notch(
             luma_band_accum,
             luma_dc_accum,

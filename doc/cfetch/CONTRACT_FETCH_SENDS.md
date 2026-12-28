@@ -14,11 +14,16 @@ The [baseline](CONTRACT_FETCH_BASELINE.md) owns environment/submodule provenance
 | Send | Producer | RGBA32F allocation | Version | Consumers in the snapshot |
 | --- | --- | --- | --- | --- |
 | Timing | `send-timing.slang` | 11 x 1 | 1015 | FrameH, sync/DAC/DSP noise, pixel YC3/bandlimit, setup producers, CV/YC display/clamp/filter, FrameV/phosphor/beam |
-| SystemSetup | `send-system-setup.slang` | 3 x 1 | 2 | `noise-txrx-dsp`, `sys-bandlimit-cv` |
+| SystemSetup (combined) | `send-system-setup.slang` | 3 x 1 | 3 | Bandlimit and DSP noise routes that share both precomputations |
+| SystemSetup (SD bandlimit only) | `send-system-bandlimit-setup.slang` | 3 x 1 | 4 | `sys-bandlimit` with IQ noise |
+| SystemSetup (VGA bandlimit only) | `send-system-bandlimit-vga-setup.slang` | 3 x 1 | 5 | `sys-bandlimit-vga` |
+| SystemComponentSetup | `send-system-component-setup.slang` | 3 x 1 | 1 | `sys-ybr` component filter design |
 | DisplaySetupYC | `send-display-setup-yc.slang` | 8 x 1 | 4 | `display-cv`, `display-yc-demod`, `display-yc-sharpen-amp`, `display-ybr-filter` |
 
-Both setup producers require valid Timing; consumers validate setup
-size/version and Timing where needed.
+All setup producers require valid Timing; consumers validate setup size/version
+and Timing where needed. Select a producer based on the exact precomputations
+used by its graph. `SystemComponentSetup` is selected only by graphs with
+`sys-ybr`; its design is not bundled into SystemSetup paths that do not consume it.
 
 The PCE prototype routes are `sys/pce-cv-send.json` and
 `disp/crt-cv-sd-send.json`:
@@ -29,7 +34,9 @@ Original -> Menu -> Timing -> FrameH -> system passes -> Sum
          -> DisplaySetupYC -> display passes
 ```
 
-SystemSetup follows Sum; terminal noise output is aliased InputSignal.
+In the PCE prototype, SystemSetup follows Sum; terminal noise output is aliased
+InputSignal. Other system graphs place their selected setup immediately before
+bandlimit and preserve the displaced system image with the `SystemInput` alias.
 A send becomes the next pass's Source, changing SourceSize and source-relative
 scaling. Real image/Original bindings and allocation-fit checks remain
 consumer-owned; setup dimensions never substitute for image dimensions.
@@ -92,7 +99,7 @@ Neo Geo/PCE interlacing is not supported.
 | Nonuniform invalid-state presentation | API defines boundary ownership; preserve each consumer's explicit diagnostic, never legacy retry. |
 | Incomplete parameter/catalog evidence | 28 texture tests include all 41 valid mode/scan pairs; focused consumer boundaries remain Stage 3. |
 | Actual image allocations/aliases/feedback | Completed dependency map assigns graph changes and consumer fit checks. |
-| Setup reuse outside PCE | Existing payloads suffice; use mapped shared setup, not sends added for uniformity. |
+| Setup reuse outside PCE | Select combined, SD-only, or VGA-only producers according to consumed precomputations; avoid unused noise LODs and filter designs. |
 | Package indirect references | Stage 5 checks actual full/trimmed products. |
 
 SFC exceptions are NTSC/PALM progressive odd line 259 and PAL/PALN

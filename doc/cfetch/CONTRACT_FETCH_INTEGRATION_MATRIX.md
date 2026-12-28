@@ -74,10 +74,10 @@ Other active modern profile readers:
 
 | Routes | Candidate consumers |
 | --- | --- |
-| `sys/famicom-rgb.json`, `sys/famicom-yc.json`, `sys/famicom-rgb-ttl.json` | `famicom-rgb`; noise-trace/bandlimit in first two; sys-ybr/sys-ybr-yc/sys-yc-amp in YC |
+| `sys/famicom-rgb.json`, `sys/famicom-yc.json`, `sys/famicom-rgb-ttl.json` | `famicom-rgb`; noise-trace/bandlimit in first two; SystemComponentSetup for sys-ybr, plus sys-ybr/sys-ybr-yc/sys-yc-amp in YC |
 | `sys/rgb-vga.json` | `noise-trace`, `sys-bandlimit-vga` |
-| `sys/rgb.json`, `sys/rgb-ybr-cv-iq.json`, `sys/rgb-ybr-cv.json`, `sys/rgb-ybr-yc.json` | `noise-trace`, `sys-bandlimit`, `sys-ybr`, `sys-ybr-yc`; sys-yc-amp also in YBR-YC |
-| `sys/rgb-yc-cv-iq.json`, `sys/rgb-yc-cv.json`, `sys/rgb-yc.json` | `noise-trace`, `sys-bandlimit`, `sys-yc`, luma/chroma filters; sys-yc-amp also in YC |
+| `sys/rgb.json`, `sys/rgb-ybr-cv-iq.json`, `sys/rgb-ybr-cv.json`, `sys/rgb-ybr-yc.json` | `noise-trace`, `sys-bandlimit`, `sys-ybr`, `sys-ybr-yc`; SystemComponentSetup for sys-ybr; sys-yc-amp also in YBR-YC |
+| `sys/rgb-yc-cv-iq.json`, `sys/rgb-yc-cv.json`, `sys/rgb-yc.json` | `noise-trace`, `sys-bandlimit`, `sys-yc`, SystemYCFilterSetup, luma/chroma filters; sys-yc-amp also in YC |
 | `sys/pce-cv-iq.json`, `sys/rgb-ybr-cv-iq.json`, `sys/rgb-yc-cv-iq.json` | `sys-cv-rf-iq`, `sys-iq-filter`, `noise-txrx-iq`, `display-iq-filter`, `display-cv-rf-iq` |
 | `disp/crt-rgb-sd.json` | `display-clamp-rgb`, `display-rgb-filter` |
 | `disp/crt-rgb-vga.json` | `display-clamp-rgb-vga`, `display-rgb-vga-filter`, `beam-vga` |
@@ -86,6 +86,49 @@ Prototype: `sys/pce-cv-send.json` + `disp/crt-cv-sd-send.json`, selected by
 consumer/professional `pce-cv-send.json` inputs. Preserve the actual bindings
 through Timing -> FrameH -> system -> Sum -> SystemSetup -> remaining system
 -> DisplaySetupYC -> display. Other routes add only required producers.
+
+### Incremental RF render evidence
+
+On the working tree based on `1810078`, after
+`python build.py --lint-shaders --strict-structure` passed, the documented
+MSYS2 runtime paths were prepended to `PATH` and these commands were run:
+
+```powershell
+python tests\harness\compile-retroarch.py --backend librashader --system md --preset professional\md-rf.slangp --driver d3d12 --driver vulkan
+python tests\harness\compile-retroarch.py --backend librashader --system sfc --preset professional\sfc_snes-rf.slangp --driver d3d12 --driver vulkan
+```
+
+MD (`sys/rgb-yc-cv-iq.json`) failed 24/24 cases on each backend; SFC
+(`sys/rgb-ybr-cv-iq.json`) failed 32/32 on each backend. All CLI processes
+exited successfully and wrote PNGs, but every center spot failed the greater
+than 1% luminance check. The runs used the harness's profile-specific static
+fixtures, automatic timing selection and 1920x1080 output; case logs contain
+the exact modes, sizes, FPS and overrides. Results are retained under
+`var/librashader-test-runs/run-1txqs2t1/` (MD) and
+`var/librashader-test-runs/run-70uwskjb/` (SFC). These failures are not
+visual acceptance or matched comparisons; the migration work owns diagnosis
+of the dark outputs.
+
+### Current PCE composite check
+
+With the same build and MSYS2 runtime paths, run the following for each of
+`consumer\pceav.slangp`, `consumer\pceav-send.slangp`,
+`professional\pceav.slangp` and `professional\pceav-send.slangp`:
+
+```powershell
+python tests\harness\compile-retroarch.py --backend librashader --system pce --preset <preset> --driver d3d12 --driver vulkan
+```
+
+Both legacy presets passed all six cases on each backend. Both send presets
+failed all six cases on each backend before rendering with
+`InvalidInputCount(1)` in vertex reflection. Individual CLI reflection
+identified the new `send-display-clamp-setup` (pass 15) and
+`send-display-beam-setup` (pass 27) shaders as exhibiting that error.
+Consumer legacy/send logs are in `var/librashader-test-runs/run-c3aof6w6/`
+and `var/librashader-test-runs/run-hvjeyvjj/`; professional legacy/send logs
+are in `var/librashader-test-runs/run-rpvjqc10/` and
+`var/librashader-test-runs/run-ew4c48ny/`. The prior prototype comparison is
+historical evidence, not a pass for this revision.
 
 Inactive source-only readers `agc`, `display-ypbpr`, `famicom-special` and
 `sys-clamp` have no current pipeline node and are excluded. Famicom graphs

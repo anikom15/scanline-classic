@@ -180,6 +180,8 @@ def _all_preset_presentation_cases():
             for name in stage["shaders"]:
                 if pipeline_name == display and name == "filter":
                     break
+                if stage["shaders"][name].startswith("send-"):
+                    continue
                 option = stage.get("options", {}).get(name, {})
                 if option.get("scale_type") == ["absolute", "absolute"]:
                     source_size = tuple(int(value) for value in option["scale"])
@@ -3314,29 +3316,29 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                     self.assertLessEqual(abs(actual[index * 5 + 4] - expected), 1)
 
     def test_send_beam_output_width(self):
-        """Compare the timing-send beam's FP32 output width with direct demotion."""
+        """Compare the compact beam setup output width with the profile oracle on GPU."""
         cases = [case for case in _all_preset_presentation_cases()
                  if case[1] == "disp/crt-cv-sd-send.json"]
         self.assertTrue(cases)
-        directory = pseudo64_consumer_compilation.generated_beam_frame_include()
-        words = [word for case in cases
-                 for word in (case[8], raster.float_bits(float(case[3][1])), 0, 0)]
-        reference = vulkan_compute.compile_shader(
-            Path("integration") / "reference-beam-width.comp",
-            [directory, vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
-        candidate = vulkan_compute.compile_shader(
-            raster.EXPERIMENT_SHADERCASES / "integration" / "pseudo64-beam-width.comp",
-            [width.generated_width_include()])
-        raster.require_no_fp64(candidate)
-        actual, device = raster.dispatch_words(reference, words, 4)
-        proposed, other = raster.dispatch_words(candidate, words, 4)
-        self.assertEqual(device, other)
-        for index, case in enumerate(cases):
-            input_width = width.oracle(width.Case(case[8], raster.float_bits(32.0), 0, False, 0))
-            expected = raster.float_bits(max(input_width * 0.5, 1.0))
-            with self.subTest(preset=case[0], mode=case[8], size=case[3]):
-                self.assertEqual(actual[index * 4 + 3], expected)
-                self.assertEqual(proposed[index * 4 + 3], expected)
+        selected = {case[8]: case for case in cases}
+        vertex = vulkan_compute.compile_shader(Path("integration") / "timing-texture.vert", [])
+        producer = timing_texture.compile_producer()
+        setup = presentation_filter.compile_display_beam_setup()
+        for mode, case in sorted(selected.items()):
+            words = [0] * 44
+            words[0] = mode
+            words[1] = raster.float_bits(float(case[3][1]))
+            words[16] = raster.float_bits(float(case[3][0]))
+            words[41] = raster.float_bits(64.0)
+            words[42] = raster.float_bits(1.0)
+            output, _ = vulkan_compute.execute_fragments(
+                vertex, producer, setup, struct.pack("<44I", *words),
+                buffer_words=44, source_size=(64, 1))
+            actual = struct.unpack_from("<f", output, 24)[0]
+            expected = raster.float_from_bits(raster.float_bits(width.oracle(width.Case(
+                mode, raster.float_bits(16.0), 0, False, 0))))
+            with self.subTest(preset=case[0], mode=mode, size=case[3]):
+                self.assertEqual(actual, expected)
 
     def test_send_output_length_descriptors(self):
         """Check FP32 lengths and fitting for uniform, alternating and exceptional lines."""
@@ -4193,6 +4195,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         timing_writer = timing_texture.compile_producer()
         copy = vulkan_compute.compile_shader(Path("integration") / "presentation-texture-copy.frag", [])
         source_writer = vulkan_compute.compile_shader(Path("integration") / "send-clamp-source.frag", [])
+        clamp_setup = presentation_filter.compile_display_clamp_setup()
         shader = vulkan_compute.compile_shader(
             Path("integration") / "send-clamp-safety.frag",
             [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
@@ -4202,11 +4205,14 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
             """Round one arithmetic operation to binary32."""
             return raster.float_from_bits(raster.float_bits(value))
 
-        def run(header, records, size):
-            """Render the timing record and source image into separate sampled textures."""
+        def run(setup_payload, records, size):
+            """Render the clamp setup payload and source image into separate sampled textures."""
             rows = (len(records) + 10) // 11
             padded = records + [(0, 1, 0, 0)] * (rows * 11 - len(records))
-            words = list(header) + [word for record in padded for word in record]
+            payload = list(setup_payload)
+            payload[40] = raster.float_bits(float(size[0]))
+            payload[41] = raster.float_bits(float(size[1]))
+            words = payload + [word for record in padded for word in record]
             output, device = vulkan_compute.execute_fragments(
                 vertex, source_writer, shader, struct.pack(f"<{len(words)}I", *words),
                 rows=rows, buffer_words=len(words), source_size=size, timing_copy=True)
@@ -4234,11 +4240,23 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                 timing_words.extend([0] * (44 - len(timing_words)))
                 timing_words[16] = raster.float_bits(float(source_width))
                 timing_words[17] = raster.float_bits(case[4])
+                timing_words[41] = raster.float_bits(64.0)
+                timing_words[42] = raster.float_bits(1.0)
                 timing_data, device = vulkan_compute.execute_fragments(
                     vertex, timing_writer, copy, struct.pack("<44I", *timing_words))
                 header = struct.unpack("<44I", timing_data)
                 header_values = struct.unpack("<44f", timing_data)
                 self.assertEqual(header_values[:2], (1016.0, float(mode)))
+                setup_data, setup_device = vulkan_compute.execute_fragments(
+                    vertex, timing_writer, clamp_setup, struct.pack("<44I", *timing_words),
+                    buffer_words=44, source_size=(64, 1))
+                self.assertEqual(device, setup_device)
+                setup_header = list(struct.unpack("<44I", setup_data))
+                setup_values = list(struct.unpack("<44f", setup_data))
+                setup_header[40] = raster.float_bits(float(size[0]))
+                setup_header[41] = raster.float_bits(float(size[1]))
+                setup_values[40] = float(size[0])
+                setup_values[41] = float(size[1])
                 actual_width = header_values[32]
                 expected_width = f32(width.oracle(width.Case(mode, raster.float_bits(32.0), 0, False, 0)))
                 self.assertEqual(actual_width, expected_width)
@@ -4254,13 +4272,13 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                     """Return the independently generated source texel at a packed index."""
                     x, y = index % size[0], index // size[0]
                     if y == 0 and x < 11:
-                        return header_values[x * 4:x * 4 + 4]
+                        return tuple(setup_values[x * 4:x * 4 + 4])
                     return (x / 1024.0, x / 1024.0, y / 1024.0, 1.0)
 
                 records = [(line, count, frame, operation)
                            for line in range(line_count) for count in (1, 16, 32)
                            for operation in (0, 4, 1, 2)]
-                pixels, other = run(header, records, size)
+                pixels, other = run(setup_header, records, size)
                 self.assertEqual(device, other)
                 for position in range(0, len(records), 4):
                     line, count, _, _ = records[position]
@@ -4304,7 +4322,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                     for got, want in zip(output, expected):
                         self.assertTrue(math.isclose(got, want, rel_tol=3e-6, abs_tol=2e-6),
                                         (label, output, expected))
-                control_header, control_size = header, size
+                control_header, control_size = setup_header, size
 
         self.assertGreater(windows_checked, 10000)
         self.assertGreater(taps_checked, windows_checked)
@@ -4317,7 +4335,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         too_small, _ = run(control_header, [(3, 16, 0, 3)], control_size)
         self.assertEqual(too_small[0], magenta)
         unsafe = list(control_header)
-        unsafe[22] = raster.float_bits(0.0)
+        unsafe[11] = raster.float_bits(0.0)
         altered, _ = run(unsafe, [(3, 16, 0, 4)], control_size)
         altered_start = Fraction(int(altered[0][0]) * nominal, 1) / Fraction.from_float(actual_width) - 3 * nominal
         self.assertLess(altered_start, sync, "the physical oracle must detect a window entering sync")

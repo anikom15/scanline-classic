@@ -41,7 +41,8 @@
 #include "include/filter-taps.inc"
 #include "include/dsp.inc"
 #include "include/contract-storage.inc"
-#include "include/timing-send.inc"
+#include "include/cfetch-timing.inc"
+#include "include/cfetch-display-setup-yc.inc"
 #include "include/contract-storage-api.inc"
 
 #pragma parameter DEBUG_SHARPEN_HEADER " —— Debug Sharpen —— " 0.0 0.0 0.0 0.0
@@ -51,6 +52,8 @@ layout(push_constant) uniform Push
 {
     vec4 SourceSize;
     vec4 OutputSize;
+    vec4 TimingSize;
+    vec4 DisplaySetupYCSize;
 
     float USER_SHARPNESS;
 
@@ -62,9 +65,12 @@ layout(push_constant) uniform Push
 #ifdef OPTION_DEBUG
     float DEBUG_SHARPEN_BYPASS;
 #endif
-
-    mat4 MVP;
 } config;
+
+layout(std140, set = 0, binding = 0) uniform UBO
+{
+    mat4 MVP;
+} global;
 
 
 #pragma stage vertex
@@ -74,7 +80,7 @@ layout(location = 0) out vec2 vTexCoord;
 
 void main()
 {
-    gl_Position = config.MVP * Position;
+    gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
 }
 
@@ -94,16 +100,23 @@ vec4 apply_display_yc_amp(vec4 sample_value, vec2 component_gain)
 
 void main()
 {
-    vec2 timing_size = vec2(textureSize(Timing, 0));
-    vec2 setup_size = vec2(textureSize(DisplaySetupYC, 0));
-    if (!timing_send_valid(Timing, timing_size)
-        || setup_size.x != 8.0 || setup_size.y != 1.0
-        || texelFetch(DisplaySetupYC, ivec2(0, 0), 0).x != 4.0) {
+    vec2 timing_size = config.TimingSize.xy;
+    vec2 setup_size = config.DisplaySetupYCSize.xy;
+    if (timing_size.x < CFETCH_TIMING_1015_WIDTH
+        || timing_size.y != CFETCH_TIMING_HEIGHT
+        || !cfetch_display_setup_yc_valid(DisplaySetupYC, setup_size)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    vec3 geometry = timing_send_working_geometry(Timing);
-    float color_lock = texelFetch(DisplaySetupYC, ivec2(2, 0), 0).z;
+    vec4 timing_header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 timing_layout = timing_header.x == CFETCH_TIMING_VERSION_1016
+        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+    if (!cfetch_timing_valid(timing_size, timing_header.x, timing_layout)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec3 geometry = cfetch_timing_working_geometry(Timing).xyz;
+    float color_lock = cfetch_display_setup_yc_cv_receiver(DisplaySetupYC).z;
     float data_length = geometry.x;
     float storage_width = geometry.y;
     float fs = geometry.z;
@@ -135,8 +148,8 @@ void main()
     }
 #endif  // OPTION_DEBUG
 
-    vec4 sharpness_filters = texelFetch(DisplaySetupYC, ivec2(3, 0), 0);
-    vec4 sharpness_params = texelFetch(DisplaySetupYC, ivec2(4, 0), 0);
+    vec4 sharpness_filters = cfetch_display_setup_yc_sharpen_filters(DisplaySetupYC);
+    vec4 sharpness_params = cfetch_display_setup_yc_sharpen_params(DisplaySetupYC);
     if (any(isnan(sharpness_filters)) || any(isinf(sharpness_filters))
         || any(isnan(sharpness_params)) || any(isinf(sharpness_params))
         || !(sharpness_params.x >= 1.0 && sharpness_params.x <= float(SHARPEN_MAX_TAPS))

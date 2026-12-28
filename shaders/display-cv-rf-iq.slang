@@ -30,13 +30,14 @@
 #include "include/rf-frame.inc"
 #include "include/rf-interpolation.inc"
 #include "include/rf-modulation.inc"
-#include "include/timing-selection.inc"
+#include "include/cfetch-timing.inc"
 
 layout(push_constant) uniform Push
 {
     vec4 OriginalSize;
     vec4 SourceSize;
     vec4 OutputSize;
+    vec4 TimingSize;
     float OriginalFPS;
     uint FrameCount;
     float FIELD_ODD;
@@ -55,60 +56,60 @@ layout(std140, set = 0, binding = 0) uniform UBO
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) flat out float CVLength;
-layout(location = 2) flat out float IQLength;
-layout(location = 3) flat out float CVWidth;
-layout(location = 4) flat out float IQWidth;
-layout(location = 5) flat out float TextureFits;
-layout(location = 6) flat out float InterpGain;
+layout(location = 1) flat out float InterpGain;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int mode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS,
-        config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-    RfFrame frame = rf_frame(mode, config.OriginalSize.xy, config.SourceSize.xy,
-        config.OutputSize.xy, config.FrameCount, config.FIELD_ODD, true, false);
-    CVLength = frame.cv_length;
-    IQLength = frame.iq_length;
-    CVWidth = frame.cv_width;
-    IQWidth = frame.iq_width;
-    TextureFits = frame.texture_fits;
     InterpGain = rf_iq_interpolation_gain();
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) flat in float CVLength;
-layout(location = 2) flat in float IQLength;
-layout(location = 3) flat in float CVWidth;
-layout(location = 4) flat in float IQWidth;
-layout(location = 5) flat in float TextureFits;
-layout(location = 6) flat in float InterpGain;
+layout(location = 1) flat in float InterpGain;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
+layout(set = 0, binding = 2) uniform sampler2D Timing;
 
 void main()
 {
-    vec2 pixel = floor(vTexCoord * config.OutputSize.xy);
-    float index = pixel.y * CVWidth + pixel.x;
-    if (TextureFits < 0.5) {
+    vec2 timing_size = config.TimingSize.xy;
+    if (timing_size.x < CFETCH_TIMING_1015_WIDTH
+        || timing_size.y != CFETCH_TIMING_HEIGHT) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    if (pixel.x >= CVWidth || index >= CVLength) {
+    vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
+        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+    if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec3 working_geometry = cfetch_timing_working_geometry(Timing).xyz;
+    RfFrame frame = rf_frame_from_cv_length(
+        working_geometry.x, config.SourceSize.xy, config.OutputSize.xy, true, false);
+
+    vec2 pixel = floor(vTexCoord * config.OutputSize.xy);
+    float index = pixel.y * frame.cv_width + pixel.x;
+    if (frame.texture_fits < 0.5) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    if (pixel.x >= frame.cv_width || index >= frame.cv_length) {
         FragColor = vec4(0.0);
         return;
     }
     float value = 0.0;
     if (mod(index, 2.0) < 0.5) {
-        value = fetch_input_sample(Source, config.SourceSize.xy, index * 0.5, IQWidth, IQLength - 1.0).r;
+        value = fetch_input_sample(Source, config.SourceSize.xy, index * 0.5,
+            frame.iq_width, frame.iq_length - 1.0).r;
     } else {
         for (int k = 0; k < CV_IQ_MAX_TAPS; ++k) {
             float offset = float(2 * k - (CV_IQ_MAX_TAPS - 1));
             value += rf_iq_interpolation_tap(k) * fetch_input_sample(Source, config.SourceSize.xy,
-                (index - offset) * 0.5, IQWidth, IQLength - 1.0).r;
+                (index - offset) * 0.5, frame.iq_width, frame.iq_length - 1.0).r;
         }
         value /= InterpGain;
     }

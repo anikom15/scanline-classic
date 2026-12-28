@@ -22,24 +22,78 @@
 #define CFETCH_SYSTEM_SETUP_WIDTH 3.0
 // Exact texture height required by a valid system setup send.
 #define CFETCH_SYSTEM_SETUP_HEIGHT 1.0
-// System setup payload version accepted by the public fetch API.
-#define CFETCH_SYSTEM_SETUP_VERSION 2.0
+// System setup payload versions accepted by the public fetch API.
+#define CFETCH_SYSTEM_SETUP_LEGACY_VERSION 2.0
+#define CFETCH_SYSTEM_SETUP_COMBINED_VERSION 3.0
+#define CFETCH_SYSTEM_SETUP_BANDLIMIT_VERSION 4.0
+#define CFETCH_SYSTEM_SETUP_VGA_BANDLIMIT_VERSION 5.0
 
-// Returns true for an exact 3 x 1 version-2 system setup texture.
+// Returns true for a supported exact 3 x 1 system setup texture.
 //
 // Parameters:
 //   - `setup`: system setup texture to validate
 //   - `size`: actual system setup texture dimensions
 //
-// Returns: true for an exact 3 x 1 version-2 texture, false otherwise.
+// Returns: true for a supported version 2.0, 3.0, 4.0 or 5.0 layout,
+//   false otherwise.
 bool cfetch_system_setup_valid(sampler2D setup, vec2 size)
 {
-    return size.x == CFETCH_SYSTEM_SETUP_WIDTH
-        && size.y == CFETCH_SYSTEM_SETUP_HEIGHT
-        && texelFetch(setup, ivec2(0, 0), 0).x == CFETCH_SYSTEM_SETUP_VERSION;
+    if (size.x != CFETCH_SYSTEM_SETUP_WIDTH || size.y != CFETCH_SYSTEM_SETUP_HEIGHT)
+        return false;
+    float version = texelFetch(setup, ivec2(0, 0), 0).x;
+    return version == CFETCH_SYSTEM_SETUP_LEGACY_VERSION
+        || version == CFETCH_SYSTEM_SETUP_COMBINED_VERSION
+        || version == CFETCH_SYSTEM_SETUP_BANDLIMIT_VERSION
+        || version == CFETCH_SYSTEM_SETUP_VGA_BANDLIMIT_VERSION;
 }
 
-// Returns the bandlimit filter design.
+// Returns true when the setup includes an SD bandlimit design.
+//
+// Parameters:
+//   - `setup`: system setup texture
+//   - `size`: actual system setup texture dimensions
+//
+// Returns: true for combined, legacy combined, or SD-only setup variants.
+bool cfetch_system_setup_sd_bandlimit_valid(sampler2D setup, vec2 size)
+{
+    if (!cfetch_system_setup_valid(setup, size))
+        return false;
+    float version = texelFetch(setup, ivec2(0, 0), 0).x;
+    return version == CFETCH_SYSTEM_SETUP_LEGACY_VERSION
+        || version == CFETCH_SYSTEM_SETUP_COMBINED_VERSION
+        || version == CFETCH_SYSTEM_SETUP_BANDLIMIT_VERSION;
+}
+
+// Returns true when the setup includes the native-domain VGA bandlimit design.
+//
+// Parameters:
+//   - `setup`: system setup texture
+//   - `size`: actual system setup texture dimensions
+//
+// Returns: true only for the VGA bandlimit-only setup variant.
+bool cfetch_system_setup_vga_bandlimit_valid(sampler2D setup, vec2 size)
+{
+    return cfetch_system_setup_valid(setup, size)
+        && texelFetch(setup, ivec2(0, 0), 0).x == CFETCH_SYSTEM_SETUP_VGA_BANDLIMIT_VERSION;
+}
+
+// Returns true when the setup includes the DSP noise maximum LOD.
+//
+// Parameters:
+//   - `setup`: system setup texture
+//   - `size`: actual system setup texture dimensions
+//
+// Returns: true for legacy or current combined setup variants.
+bool cfetch_system_setup_noise_valid(sampler2D setup, vec2 size)
+{
+    if (!cfetch_system_setup_valid(setup, size))
+        return false;
+    float version = texelFetch(setup, ivec2(0, 0), 0).x;
+    return version == CFETCH_SYSTEM_SETUP_LEGACY_VERSION
+        || version == CFETCH_SYSTEM_SETUP_COMBINED_VERSION;
+}
+
+// Returns the SD bandlimit filter design.
 //
 // Parameters:
 //   - `setup`: validated system setup texture
@@ -48,6 +102,28 @@ bool cfetch_system_setup_valid(sampler2D setup, vec2 size)
 vec4 cfetch_system_setup_bandlimit(sampler2D setup)
 {
     return texelFetch(setup, ivec2(1, 0), 0);
+}
+
+// Returns the native-domain VGA bandlimit filter design.
+//
+// Parameters:
+//   - `setup`: validated system setup texture
+//
+// Returns: Gaussian sigma in x, limit in y, gain in z, and tap count in w.
+vec4 cfetch_system_setup_bandlimit_vga(sampler2D setup)
+{
+    return texelFetch(setup, ivec2(1, 0), 0);
+}
+
+// Returns the filter type used to generate the transported bandlimit design.
+//
+// Parameters:
+//   - `setup`: validated system setup texture
+//
+// Returns: 0 for Gaussian or 1 for Butterworth.
+float cfetch_system_setup_filter_type(sampler2D setup)
+{
+    return texelFetch(setup, ivec2(0, 0), 0).y;
 }
 
 // Returns the maximum texture mip level used by noise sampling.

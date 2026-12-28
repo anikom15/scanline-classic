@@ -37,9 +37,13 @@ checks both the pixel-domain source and working-domain destination.
 ### Current Shaders
 
 `sys-bandlimit.slang` - Gaussian or BW polyphase lowpass
-`sys-ybr.slang` - Gaussian or BW lowpass
-`sys-yc-chroma-filter.slang` - Gaussian or BW chroma bandpass and Y trap
-`sys-yc-luma-filter.slang` - Gaussian or BW lowpass on Y
+`sys-ybr.slang` - Gaussian or BW lowpass; the shared design procedure is in
+`shaders/include/sys-component-filter.inc` and is transported by
+`send-system-component-setup.slang`
+`sys-yc-filter-design.inc` - Gaussian or BW luma/chroma designs and Y trap,
+transported by `send-system-yc-filter-setup.slang`
+`sys-yc-chroma-filter.slang` - Gaussian or BW chroma bandpass and Y trap sampling
+`sys-yc-luma-filter.slang` - Gaussian or BW lowpass sampling on Y
 `display-cv.slang` - Gaussian notch/bandpass and line-comb separation
 `display-yc-demod.slang` - PAL simple, delay-line, or adaptive chroma decoding
 `display-yc-sharpen-amp.slang` - dual Gaussian luma bandpass enhancement and YC amplification

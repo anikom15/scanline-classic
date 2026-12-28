@@ -23,34 +23,20 @@
 #pragma parameter DEBUG_SYS_BANDLIMIT_HEADER " —— Debug Sys Bandlimit —— " 0.0 0.0 0.0 0.0
 #pragma parameter SYS_RGB_BANDLIMIT_BYPASS "System RGB bandlimit bypass" 0.0 0.0 1.0 1.0
 
-#include "menus/parameters/daa-factory-region.inc"
-#include "menus/parameters/maa-sys-timing.inc"
-#include "menus/parameters/haa-sys-bandlimit.inc"
-
 #include "include/common.inc"
 #include "include/dsp.inc"
 #include "include/sys-bandlimit-filter.inc"
-#include "include/contract-timing.inc"
+#include "include/cfetch-timing.inc"
 #include "include/contract-storage-api.inc"
 #include "include/contract-sampling.inc"
-#include "include/timing-selection.inc"
+#include "include/cfetch-system-setup.inc"
 
 layout(push_constant) uniform Push
 {
-    vec4 OriginalSize;
-    vec4 SourceSize;
+    vec4 SystemInputSize;
     vec4 OutputSize;
-    uint FrameCount;
-    float OriginalFPS;
-    float PHASE_ZERO;
-    float SYS_FILTER_ATTEN;
-    float COMPENSATE_SINC_ROLLOFF;
-    float SYS_FILTER_TYPE;
-    float FIELD_ODD;
-    float TIMING_PROFILE;
-    float TIMING_MODE;
-    float REGION_SELECT_525;
-    float REGION_SELECT_625;
+    vec4 TimingSize;
+    vec4 SystemSetupSize;
 #ifdef OPTION_DEBUG
     float SYS_RGB_BANDLIMIT_BYPASS;
 #endif
@@ -65,68 +51,57 @@ layout(std140, set = 0, binding = 0) uniform UBO
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 2) flat out float InputPackedWidth;
-layout(location = 3) flat out GaussianFilter gfilt;
-layout(location = 9) flat out float InputDataLength;
-layout(location = 10) flat out float OutputDataLength;
-layout(location = 11) flat out float OutputFrameWidth;
-layout(location = 12) flat out float InputTextureFits;
-layout(location = 13) flat out float OutputPackedWidth;
-layout(location = 14) flat out float InputFrameWidth;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int timingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-
-    float PixelClock = contract_pixel_clock(timingProfileMode);
-
-
-    float BaseFrameWidth = contract_frame_width(timingProfileMode);
-    InputFrameWidth = BaseFrameWidth;
-
-    float WorkingSampleRate = contract_working_sample_rate(timingProfileMode, 0.0);
-
-
-    OutputFrameWidth = contract_working_frame_width_f32(timingProfileMode, 0.0);
-    InputDataLength = max(contract_profile_storage_length(timingProfileMode, config.OriginalSize.y,
-        config.FrameCount, config.FIELD_ODD, BaseFrameWidth), 1.0);
-    OutputDataLength = max(contract_profile_storage_length(timingProfileMode, config.OriginalSize.y,
-        config.FrameCount, config.FIELD_ODD, OutputFrameWidth), 1.0);
-    InputPackedWidth = contract_pixel_packed_width(InputDataLength);
-    OutputPackedWidth = contract_pixel_packed_width(OutputDataLength);
-    InputTextureFits = contract_pixel_texture_fits(config.SourceSize.xy, InputDataLength, InputPackedWidth) &&
-        contract_pixel_texture_fits(config.OutputSize.xy, OutputDataLength, OutputPackedWidth) ? 1.0 : 0.0;
-
-
-    sys_bandlimit_design(PixelClock, WorkingSampleRate, config.SYS_FILTER_ATTEN,
-        config.COMPENSATE_SINC_ROLLOFF, config.SYS_FILTER_TYPE, gfilt);
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 2) flat in float InputPackedWidth;
-layout(location = 3) flat in GaussianFilter gfilt;
-layout(location = 9) flat in float InputDataLength;
-layout(location = 10) flat in float OutputDataLength;
-layout(location = 11) flat in float OutputFrameWidth;
-layout(location = 12) flat in float InputTextureFits;
-layout(location = 13) flat in float OutputPackedWidth;
-layout(location = 14) flat in float InputFrameWidth;
 layout(location = 0) out vec4 FragColor;
-layout(set = 0, binding = 2) uniform sampler2D Source;
+layout(set = 0, binding = 2) uniform sampler2D SystemInput;
+layout(set = 0, binding = 3) uniform sampler2D Timing;
+layout(set = 0, binding = 4) uniform sampler2D SystemSetup;
 
 void main()
 {
+    vec2 timing_size = config.TimingSize.xy;
+    if (!cfetch_system_setup_vga_bandlimit_valid(SystemSetup, config.SystemSetupSize.xy)
+        || timing_size.x < CFETCH_TIMING_1015_WIDTH
+        || timing_size.y != CFETCH_TIMING_HEIGHT) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
+        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+    if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec4 storage = cfetch_timing_frame_storage(Timing);
+    float native_rate = cfetch_timing_yc_signal(Timing).y;
+    if (!(storage.x > 0.0) || !(storage.y > 0.0)
+        || !(native_rate > 0.0) || isinf(native_rate)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    float fits = contract_pixel_texture_fits(config.SystemInputSize.xy, storage.y, storage.x)
+        && contract_pixel_texture_fits(config.OutputSize.xy, storage.y, storage.x) ? 1.0 : 0.0;
+    vec4 filter_state = cfetch_system_setup_bandlimit_vga(SystemSetup);
+    GaussianFilter gfilt = GaussianFilter(
+        filter_state.x, filter_state.y, filter_state.z, filter_state.w);
+    float filter_type = cfetch_system_setup_filter_type(SystemSetup);
     bool bypass = false;
 #ifdef OPTION_DEBUG
     bypass = config.SYS_RGB_BANDLIMIT_BYPASS > 0.5;
 #endif
 
-    FragColor = sys_bandlimit_sample(Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
-        InputPackedWidth, OutputPackedWidth, InputDataLength, OutputDataLength,
-        InputFrameWidth, OutputFrameWidth,
-        InputTextureFits, gfilt, config.SYS_FILTER_TYPE,
+    FragColor = sys_bandlimit_sample(SystemInput, config.SystemInputSize.xy,
+        vTexCoord * config.OutputSize.xy,
+        storage.x, storage.x, storage.y, storage.y,
+        header.z, header.z, fits, gfilt, filter_type,
         false, bypass);
 }

@@ -34,6 +34,18 @@ struct SysYCFrame
     float fsc;
 };
 
+SysYCFrame sys_yc_frame_from_timing(
+    vec4 sample_geometry, vec4 working_geometry, vec4 signal)
+{
+    SysYCFrame frame;
+    frame.width = sample_geometry.x;
+    frame.data_length = working_geometry.x;
+    frame.phase = signal.x;
+    frame.fs = working_geometry.z;
+    frame.fsc = signal.z;
+    return frame;
+}
+
 SysYCFrame sys_yc_frame(int mode, vec2 original_size, uint frame_count,
     float field_odd, float phase_zero, bool pixel_domain)
 {

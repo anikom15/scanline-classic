@@ -270,7 +270,7 @@ def _gaussian_thresholds(path, thresholds):
 
 
 def _truncation_thresholds(path, thresholds):
-    """Resolve the single Gaussian and Butterworth truncation threshold in a shader.
+    """Resolve common Gaussian and Butterworth thresholds in a shader source.
 
     Args:
         path: Shader source whose tap-loop expressions are inspected.
@@ -280,17 +280,22 @@ def _truncation_thresholds(path, thresholds):
         ``(gaussian_threshold, butterworth_threshold)`` numeric values.
 
     Raises:
-        ValueError: If either expression is missing/ambiguous or names an unknown
+        ValueError: If expressions are missing, disagree, or name an unknown
             shared threshold.
     """
     text = re.sub(r'/\*.*?\*/|//[^\n]*', '', path.read_text(encoding='utf-8'), flags=re.DOTALL)
     gaussian = _gaussian_thresholds(path, thresholds)
     butterworth = re.findall(r'log\s*\(\s*([^()\s]+)\s*\)\s*/\s*log\s*\(', text)
-    if len(gaussian) != 1 or len(butterworth) != 1:
+    if any(name not in thresholds for name in butterworth):
+        invalid = sorted({name for name in butterworth if name not in thresholds})
+        raise ValueError(f"Invalid truncation threshold {', '.join(invalid)} in {path}; use a common threshold")
+    gaussian_values = {value for _, value in gaussian}
+    butterworth_values = {thresholds[name] for name in butterworth}
+    if not gaussian_values or not butterworth_values:
         raise ValueError(f"Cannot identify Gaussian and Butterworth truncation thresholds in {path}")
-    if butterworth[0] not in thresholds:
-        raise ValueError(f"Invalid truncation threshold {butterworth[0]} in {path}; use a common threshold")
-    return gaussian[0][1], thresholds[butterworth[0]]
+    if len(gaussian_values) != 1 or len(butterworth_values) != 1:
+        raise ValueError(f"Filter truncation thresholds disagree in {path}; use a common threshold")
+    return gaussian_values.pop(), butterworth_values.pop()
 
 
 def calculate_filter_taps(root):
@@ -321,11 +326,13 @@ def calculate_filter_taps(root):
     rgb_gaussian_threshold, rgb_butterworth_threshold = _truncation_thresholds(
         shaders / 'include' / 'sys-bandlimit-filter.inc', thresholds)
     component_gaussian_threshold, component_butterworth_threshold = _truncation_thresholds(
-        shaders / 'sys-ybr.slang', thresholds)
-    yc_chroma_gaussian_threshold, yc_chroma_butterworth_threshold = _truncation_thresholds(
-        shaders / 'sys-yc-chroma-filter.slang', thresholds)
-    yc_luma_gaussian_threshold, yc_luma_butterworth_threshold = _truncation_thresholds(
-        shaders / 'sys-yc-luma-filter.slang', thresholds)
+        shaders / 'include' / 'sys-component-filter.inc', thresholds)
+    yc_gaussian_threshold, yc_butterworth_threshold = _truncation_thresholds(
+        shaders / 'include' / 'sys-yc-filter-design.inc', thresholds)
+    yc_chroma_gaussian_threshold = yc_gaussian_threshold
+    yc_chroma_butterworth_threshold = yc_butterworth_threshold
+    yc_luma_gaussian_threshold = yc_gaussian_threshold
+    yc_luma_butterworth_threshold = yc_butterworth_threshold
     composite_calls = _gaussian_thresholds(shaders / 'include' / 'display-cv-setup.inc', thresholds)
     if len(composite_calls) != 1:
         raise ValueError("Expected one Gaussian truncation threshold in display-cv-setup.inc")
@@ -383,7 +390,7 @@ def calculate_filter_taps(root):
                 guarded_sigma=True, clamp_cutoff=True))
 
     trap_min_cutoff = _constant(
-        shaders / 'sys-yc-chroma-filter.slang', 'SYS_YC_TRAP_MIN_WIDTH_MHZ') * 1.0e6
+        shaders / 'include' / 'sys-yc-filter-design.inc', 'SYS_YC_TRAP_MIN_WIDTH_MHZ') * 1.0e6
     yc_chroma_gaussian.append(_gaussian_taps(
         _sigma(trap_min_cutoff, attenuation), SYSTEM_DSP_HZ, yc_chroma_gaussian_threshold))
     yc_chroma_butterworth.append(_butterworth_taps(

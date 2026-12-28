@@ -6,7 +6,7 @@
 
 layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
 layout(set = 0, binding = 1) uniform sampler2D Source;
-layout(set = 0, binding = 2) uniform sampler2D Timing;
+layout(set = 0, binding = 2) uniform sampler2D DisplayClampSetup;
 layout(location = 0) out vec4 result;
 
 void main()
@@ -17,10 +17,12 @@ void main()
     float count = float(input_data.words[base + 1u]);
     uint frame = input_data.words[base + 2u];
     uint operation = input_data.words[base + 3u];
-    vec2 size = vec2(textureSize(Source, 0));
+    vec2 size = vec2(uintBitsToFloat(input_data.words[40]),
+        uintBitsToFloat(input_data.words[41]));
     ClampState state;
     int mode;
-    if (!clamp_read_timing(Timing, size, operation == 3u ? vec2(1.0) : size, state, mode)) {
+    if (!clamp_read_setup(DisplayClampSetup, vec2(7.0, 1.0), size,
+        operation == 3u ? vec2(1.0) : size, state, mode)) {
         result = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }

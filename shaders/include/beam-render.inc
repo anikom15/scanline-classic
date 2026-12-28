@@ -267,7 +267,7 @@ vec4 beam_render(sampler2D source, vec4 source_size, vec4 original_size,
 #ifdef ENABLE_MIPMAPPING
     // TODO: Restore textureQueryLevels(source) when RSLC HLSL lowering is fixed.
     // Beam inputs require complete mip chains.
-    int n_lod = beam_full_mip_count(textureSize(source, 0));
+    int n_lod = beam_full_mip_count(ivec2(source_size.xy));
     for (int i = 0; i < n_lod; ++i) {
         vec3 field_mean_rgb = textureLod(source, input_uv, i).rgb;
 

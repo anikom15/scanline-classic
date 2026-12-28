@@ -36,10 +36,11 @@
 
 #include "include/region-select.inc"
 #include "include/phosphor-trichrome.inc"
-#include "include/timing-send-read.inc"
+#include "include/cfetch-timing.inc"
 
 layout(push_constant) uniform Push
 {
+    vec4 TimingSize;
     float OriginalFPS;
     float PHOSPHOR_DECAY_10_R;
     float PHOSPHOR_DECAY_10_G;
@@ -159,11 +160,20 @@ void main()
         return;
     }
 #endif
-    if (!timing_send_valid(Timing, vec2(textureSize(Timing, 0)))) {
+    vec2 timing_size = config.TimingSize.xy;
+    if (timing_size.x < CFETCH_TIMING_1015_WIDTH
+        || timing_size.y != CFETCH_TIMING_HEIGHT) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    vec4 rates = timing_send_field_rates(Timing);
+    vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
+        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+    if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec4 rates = cfetch_timing_field_rates(Timing);
     if (rates.w != 1.0 || !(rates.y > 0.0) || isinf(rates.y)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;

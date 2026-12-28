@@ -6,8 +6,11 @@ This document is not for the discussion of implementation details, nor is it a C
 
 See the [migration plan](doc/cfetch/CONTRACT_FETCH_MIGRATION_PLAN.md).
 
-  * Define contract fetch API for standardized access to send textures
-  * Deprecate all legacy* shaders by migrating to contract fetch system (send texture shaders)
+  * Complete Stage 3 migration of remaining system/signal/display and presentation consumers
+  * Add and record focused Vulkan regressions for each migrated consumer family
+  * Complete Stage 4 stable/nightly Vulkan and Windows D3D12 compilation and librashader visual evidence
+  * Complete the deferred performance evaluation before production cutover
+  * Remove legacy production selections and comparison transport after Stage 4 and performance acceptance
 
 ## Embedded Source Refactoring
 

@@ -22,7 +22,7 @@ void main()
     }
     float height = uintBitsToFloat(results.words[base + 16u]);
     float interlaced = float(results.words[base + 17u]);
-    BeamFrame frame = beam_frame_from_timing(vec4(1014.0, 23.0, 1364.0, height),
+    DisplayBeamFrame frame = display_beam_frame_from_timing(vec4(1014.0, 23.0, 1364.0, height),
         vec4(interlaced, 0.0, 0.0, 4.0), vec4(0.0, 0.0, 0.0, height),
         vec4(252.0, 0.0, 0.0, 0.0), chunks, 18.0,
         vec4(256.0, height, 0.0, 0.0), vec4(1024.0), 0.0);

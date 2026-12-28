@@ -43,6 +43,7 @@
 layout(push_constant) uniform Push
 {
     vec4 OutputSize;
+    vec4 BORDERSize;
     uint FrameCount;
     uint CurrentSubFrame;
     uint TotalSubFrames;
@@ -665,7 +666,7 @@ void main()
     float effective_glow_weight;
 
     // Sample background/bezel texture with pixel-aligned sampling
-    vec2 border_size = vec2(textureSize(BORDER, 0));
+    vec2 border_size = config.BORDERSize.xy;
     vec2 uv = floor(vTexCoord * border_size) + 0.5; // Align to pixel centers;
     vec2 tex = uv / border_size;
 #ifdef ENABLE_MIPMAPPING

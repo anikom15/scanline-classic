@@ -28,7 +28,7 @@
 #include "menus/parameters/dba-factory-scanraster.inc"
 
 #include "include/framev-render.inc"
-#include "include/timing-send-read.inc"
+#include "include/cfetch-timing.inc"
 
 #pragma parameter DEBUG_FRAMEV_HEADER " —— Debug FrameV —— " 0.0 0.0 0.0 0.0
 #pragma parameter DEBUG_ZERO_SCANLINE_BLANK_WEIGHT "Bypass scanlines" 0.0 0.0 1.0 1.0
@@ -38,6 +38,7 @@ layout(push_constant) uniform Push
 {
     vec4 SourceSize;
     vec4 OutputSize;
+    vec4 TimingSize;
     uint FrameCount;
     uint CurrentSubFrame;
     uint TotalSubFrames;
@@ -46,7 +47,6 @@ layout(push_constant) uniform Push
 #ifdef OPTION_DEBUG
     float DEBUG_ZERO_SCANLINE_BLANK_WEIGHT;
 #endif
-    mat4 MVP;
 } config;
 
 #ifdef OPTION_DEBUG
@@ -54,6 +54,11 @@ layout(push_constant) uniform Push
 #else
 #define SCANLINE_BLANK_WEIGHT config.SCANLINE_BLANK_WEIGHT
 #endif
+
+layout(std140, set = 0, binding = 0) uniform UBO
+{
+    mat4 MVP;
+} global;
 
 
 #pragma stage vertex
@@ -63,7 +68,7 @@ layout(location = 0) out vec2 vTexCoord;
 
 void main()
 {
-    gl_Position = config.MVP * Position;
+    gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
 }
 
@@ -76,14 +81,22 @@ layout(set = 0, binding = 3) uniform sampler2D Timing;
 
 void main()
 {
-    if (!timing_send_valid(Timing, vec2(textureSize(Timing, 0)))) {
+    vec2 timing_size = config.TimingSize.xy;
+    if (timing_size.x < CFETCH_TIMING_1015_WIDTH
+        || timing_size.y != CFETCH_TIMING_HEIGHT) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
     vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
-    vec4 geometry = texelFetch(Timing, ivec2(1, 0), 0);
-    vec4 storage = texelFetch(Timing, ivec2(2, 0), 0);
-    vec4 rates = timing_send_field_rates(Timing);
+    vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
+        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+    if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec4 geometry = cfetch_timing_frame_geometry(Timing);
+    vec4 storage = cfetch_timing_frame_storage(Timing);
+    vec4 rates = cfetch_timing_field_rates(Timing);
     if (!(header.y >= 0.0 && header.y < 2147483648.0 && header.y == floor(header.y))
         || !(header.w > 0.0) || isinf(header.w)
         || !(storage.w > 0.0) || isinf(storage.w)

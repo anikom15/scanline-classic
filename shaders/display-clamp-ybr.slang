@@ -35,6 +35,7 @@ layout(push_constant) uniform Push
 {
     vec4 SourceSize;
     vec4 OutputSize;
+    vec4 DisplayClampSetupSize;
     uint FrameCount;
 #ifdef OPTION_DEBUG
     float CLAMP_YBR_BYPASS;
@@ -59,13 +60,14 @@ void main()
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
-layout(set = 0, binding = 2) uniform sampler2D Timing;
+layout(set = 0, binding = 2) uniform sampler2D DisplayClampSetup;
 
 void main()
 {
     ClampState state;
     int mode;
-    if (!clamp_read_timing(Timing, config.SourceSize.xy, config.OutputSize.xy, state, mode)) {
+    if (!clamp_read_setup(DisplayClampSetup, config.DisplayClampSetupSize.xy,
+        config.SourceSize.xy, config.OutputSize.xy, state, mode)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }

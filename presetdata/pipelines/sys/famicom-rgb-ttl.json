@@ -1,13 +1,21 @@
 {
     "shaders" : {
+        "timing": "send-timing",
         "frame" : "frameh",
         "special" : "famicom-rgb",
-        "sync" : "legacy-sys-sync"
+        "sync" : "sys-sync"
     },
     "options" : {
+        "timing": {
+            "scale_type": ["absolute", "absolute"],
+            "scale": [64.0, 1.0]
+        },
         "frame" : {
             "scale_type" : ["absolute", "absolute"],
             "scale" : [2048.0, 2048.0]
         }
+    },
+    "parameters": {
+        "TIMING_SEND_ENABLE": 1.0
     }
 }

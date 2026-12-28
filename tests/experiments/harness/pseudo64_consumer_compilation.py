@@ -201,15 +201,19 @@ layout(location = 0) in vec2 vTexCoord;
 
 
 def generated_beam_frame_include(candidate=False):
-    """Stage the actual beam-frame function or its high-component adaptation."""
+    """Stage the compact display-beam procedure or its high-component adaptation."""
     root = raster.ROOT / "shaders"
-    source = (root / "beam.slang").read_text(encoding="utf-8")
-    start = "struct BeamFrame {"
-    end = "\nvoid main()\n{"
-    if source.count(start) != 1:
+    source = (root / "include" / "display-beam-frame.inc").read_text(encoding="utf-8")
+    struct_start = "struct DisplayBeamFrame {"
+    struct_end = "\n};"
+    function_start = "DisplayBeamFrame display_beam_frame_from_timing("
+    function_end = "\nbool display_beam_frame_from_timing_texture("
+    if source.count(struct_start) != 1 or source.count(function_start) != 1:
         raise ValueError("Unexpected beam-frame declaration")
-    beam = start + source.split(start, 1)[1].split(end, 1)[0]
-    if beam.count("BeamFrame beam_frame_from_timing(") != 1:
+    frame_struct = struct_start + source.split(struct_start, 1)[1].split(struct_end, 1)[0] + struct_end
+    frame_function = function_start + source.split(function_start, 1)[1].split(function_end, 1)[0]
+    beam = frame_struct + "\n" + frame_function
+    if beam.count(function_start) != 1:
         raise ValueError("Unexpected beam-frame function")
     if candidate:
         for old, new in (("float output_width, float active_top", "vec4 working_width, float active_top"),

@@ -35,12 +35,14 @@
 #include "include/contract-timing.inc"
 #include "include/contract-sampling.inc"
 #include "include/timing-selection.inc"
+#include "include/cfetch-timing.inc"
 
 layout(push_constant) uniform Push
 {
     vec4 OriginalSize;
     vec4 SourceSize;
     vec4 OutputSize;
+    vec4 TimingSize;
     float OriginalFPS;
     uint FrameCount;
     float FIELD_ODD;
@@ -75,27 +77,15 @@ void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int mode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS,
-        config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-    RfFrame frame = rf_frame(mode, config.OriginalSize.xy, config.SourceSize.xy,
-        config.OutputSize.xy, config.FrameCount, config.FIELD_ODD, true, true);
-    CVLength = frame.cv_length;
-    IQLength = frame.iq_length;
-    CVWidth = frame.cv_width;
-    IQWidth = frame.iq_width;
-    TextureFits = frame.texture_fits;
-    int set = rf_region_filter_set(config.OriginalFPS, config.REGION_SELECT_625);
-    if (!rf_filter_design(set, config.IQ_RF_TRACKING, true, config.IQ_TX_FILTER_MODE, RFDesign))
-        TextureFits = 0.0;
+    CVLength = 0.0;
+    IQLength = 1.0;
+    CVWidth = 1.0;
+    IQWidth = 1.0;
+    TextureFits = 1.0;
+    RFDesign = vec4(0.0);
     ChebWhole = 0.0;
     ChebWeightsLow = vec4(0.0, 0.0, 0.0, 1.0);
     ChebWeightsHigh = vec4(0.0);
-    if (TextureFits > 0.5 && RFDesign.w >= 0.0) {
-        float sample_rate = 0.5 * contract_working_sample_rate(mode, DSP_SD_WORKING_FS / 1.0e6);
-        if (!rf_cheb_alignment(set, RFDesign.y, contract_subcarrier_freq_hz(mode), sample_rate,
-                               ChebWhole, ChebWeightsLow, ChebWeightsHigh))
-            TextureFits = 0.0;
-    }
 }
 
 #pragma stage fragment
@@ -111,19 +101,51 @@ layout(location = 8) flat in vec4 ChebWeightsLow;
 layout(location = 9) flat in vec4 ChebWeightsHigh;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
+layout(set = 0, binding = 2) uniform sampler2D Timing;
 
 void main()
 {
-    if (RFDesign.w >= 0.0) {
+    vec2 timing_size = config.TimingSize.xy;
+    if (timing_size.x < CFETCH_TIMING_1015_WIDTH
+        || timing_size.y != CFETCH_TIMING_HEIGHT) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
+        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+    if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec3 working_geometry = cfetch_timing_working_geometry(Timing).xyz;
+    RfFrame frame = rf_frame_from_cv_length(
+        working_geometry.x, config.SourceSize.xy, config.OutputSize.xy, true, true);
+    float texture_fits = frame.texture_fits;
+    vec4 rf_design;
+    int set = rf_region_filter_set(config.OriginalFPS, config.REGION_SELECT_625);
+    if (!rf_filter_design(set, config.IQ_RF_TRACKING, true, config.IQ_TX_FILTER_MODE, rf_design))
+        texture_fits = 0.0;
+    float cheb_whole = 0.0;
+    vec4 cheb_low = vec4(0.0, 0.0, 0.0, 1.0);
+    vec4 cheb_high = vec4(0.0);
+    if (texture_fits > 0.5 && rf_design.w >= 0.0) {
+        float sample_rate = 0.5 * working_geometry.z;
+        float carrier_hz = cfetch_timing_yc_signal(Timing).z;
+        if (!rf_cheb_alignment(set, rf_design.y, carrier_hz, sample_rate,
+                               cheb_whole, cheb_low, cheb_high))
+            texture_fits = 0.0;
+    }
+    if (rf_design.w >= 0.0) {
         FragColor = rf_cheb_consumer_sample(
             Source, config.SourceSize.xy, floor(vTexCoord * config.OutputSize.xy),
-            IQWidth, IQLength, TextureFits, int(RFDesign.w), RFDesign.y, ChebWhole,
-            ChebWeightsLow, ChebWeightsHigh
+            frame.iq_width, frame.iq_length, texture_fits, int(rf_design.w), rf_design.y, cheb_whole,
+            cheb_low, cheb_high
         );
         return;
     }
     FragColor = rf_filter_transmit_sample(
         Source, config.SourceSize.xy, floor(vTexCoord * config.OutputSize.xy),
-        IQWidth, IQLength, TextureFits, RFDesign
+        frame.iq_width, frame.iq_length, texture_fits, rf_design
     );
 }

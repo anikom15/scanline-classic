@@ -1,6 +1,7 @@
 {
     "shaders" : {
         "input" : "display-input-rgb",
+        "clamp-setup" : "send-display-rgb-clamp-setup",
         "clamp" : "display-clamp-rgb",
         "filter" : "display-rgb-filter",
         "amp" : "display-rgb-amp",
@@ -13,6 +14,14 @@
         "curve" : "crt-curve"
     },
     "options" : {
+        "input" : {
+            "alias" : "ClampInput"
+        },
+        "clamp-setup" : {
+            "alias" : "DisplayClampSetup",
+            "scale_type" : ["absolute", "absolute"],
+            "scale" : [7.0, 1.0]
+        },
         "filter" : {
             "scale_type" : ["absolute", "absolute"],
             "scale" : [2048.0, 512.0]

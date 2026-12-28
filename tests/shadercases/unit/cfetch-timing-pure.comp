@@ -1,0 +1,79 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "cfetch-timing.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 55u;
+    vec2 size = vec2(
+        uintBitsToFloat(results.words[base]),
+        uintBitsToFloat(results.words[base + 1u]));
+    float version = uintBitsToFloat(results.words[base + 2u]);
+    vec4 exception_layout = vec4(
+        uintBitsToFloat(results.words[base + 3u]),
+        uintBitsToFloat(results.words[base + 4u]),
+        uintBitsToFloat(results.words[base + 5u]),
+        uintBitsToFloat(results.words[base + 6u]));
+    int count = int(uintBitsToFloat(results.words[base + 7u]));
+
+    vec4 header = vec4(
+        uintBitsToFloat(results.words[base + 8u]),
+        uintBitsToFloat(results.words[base + 9u]),
+        uintBitsToFloat(results.words[base + 10u]),
+        uintBitsToFloat(results.words[base + 11u]));
+    vec4 geometry = vec4(
+        uintBitsToFloat(results.words[base + 12u]),
+        uintBitsToFloat(results.words[base + 13u]),
+        uintBitsToFloat(results.words[base + 14u]),
+        uintBitsToFloat(results.words[base + 15u]));
+    vec4 storage = vec4(
+        uintBitsToFloat(results.words[base + 16u]),
+        uintBitsToFloat(results.words[base + 17u]),
+        uintBitsToFloat(results.words[base + 18u]),
+        uintBitsToFloat(results.words[base + 19u]));
+    vec4 placement = vec4(
+        uintBitsToFloat(results.words[base + 20u]),
+        uintBitsToFloat(results.words[base + 21u]),
+        uintBitsToFloat(results.words[base + 22u]),
+        uintBitsToFloat(results.words[base + 23u]));
+    vec4 pattern = vec4(
+        uintBitsToFloat(results.words[base + 24u]),
+        uintBitsToFloat(results.words[base + 25u]),
+        uintBitsToFloat(results.words[base + 26u]),
+        uintBitsToFloat(results.words[base + 27u]));
+
+    results.words[base + 28u] = cfetch_timing_valid(size, version, exception_layout) ? 1u : 0u;
+    results.words[base + 29u] = uint(cfetch_timing_exception_offset(version) + 2);
+    results.words[base + 30u] =
+        cfetch_timing_famicom_available(size, version, count) ? 1u : 0u;
+
+    FrameHState state = cfetch_timing_frameh_state(
+        version, header, geometry, storage, placement, pattern, exception_layout);
+    results.words[base + 31u] = uint(state.mode);
+    results.words[base + 32u] = floatBitsToUint(state.width);
+    results.words[base + 33u] = floatBitsToUint(state.height);
+    results.words[base + 34u] = floatBitsToUint(state.interlaced);
+    results.words[base + 35u] = floatBitsToUint(state.field);
+    results.words[base + 36u] = floatBitsToUint(state.clocks);
+    results.words[base + 37u] = floatBitsToUint(state.factor);
+    results.words[base + 38u] = floatBitsToUint(state.packed_width);
+    results.words[base + 39u] = floatBitsToUint(state.data_length);
+    results.words[base + 40u] = floatBitsToUint(state.texture_fits);
+    results.words[base + 41u] = floatBitsToUint(state.full_height);
+    results.words[base + 42u] = floatBitsToUint(state.placement.x);
+    results.words[base + 43u] = floatBitsToUint(state.placement.y);
+    results.words[base + 44u] = floatBitsToUint(state.placement.z);
+    results.words[base + 45u] = floatBitsToUint(state.placement.w);
+    results.words[base + 46u] = floatBitsToUint(state.pattern.x);
+    results.words[base + 47u] = floatBitsToUint(state.pattern.y);
+    results.words[base + 48u] = floatBitsToUint(state.pattern.z);
+    results.words[base + 49u] = floatBitsToUint(state.pattern.w);
+    results.words[base + 50u] = uint(state.exceptions.x + 2);
+    results.words[base + 51u] = uint(state.exceptions.y + 2);
+}

@@ -21,7 +21,6 @@
 #pragma format R16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
-#include "menus/parameters/haa-sys-bandlimit.inc"
 #pragma parameter DEBUG_SYS_CV_BANDLIMIT_HEADER " —— Debug Sys CV Bandlimit —— " 0.0 0.0 0.0 0.0
 #pragma parameter SYS_CV_BANDLIMIT_BYPASS "System CV bandlimit bypass" 0.0 0.0 1.0 1.0
 
@@ -29,8 +28,8 @@
 #include "include/common.inc"
 #include "include/contract-storage.inc"
 #include "include/frameh-state.inc"
-#include "include/timing-send.inc"
-#include "include/system-setup.inc"
+#include "include/cfetch-timing.inc"
+#include "include/cfetch-system-setup.inc"
 #include "include/sys-bandlimit-filter.inc"
 #include "include/contract-storage-api.inc"
 
@@ -40,7 +39,6 @@ layout(push_constant) uniform Push
     vec4 OutputSize;
     vec4 TimingSize;
     vec4 SystemSetupSize;
-    float SYS_FILTER_TYPE;
 #ifdef OPTION_DEBUG
     float SYS_CV_BANDLIMIT_BYPASS;
 #endif
@@ -71,16 +69,29 @@ layout(set = 0, binding = 3) uniform sampler2D SystemSetup;
 
 void main()
 {
-    if (!system_setup_valid(SystemSetup, config.SystemSetupSize.xy)
-        || !timing_send_valid(Timing, config.TimingSize.xy)) {
+    vec2 timing_size = config.TimingSize.xy;
+    vec2 setup_size = config.SystemSetupSize.xy;
+    if (!cfetch_system_setup_sd_bandlimit_valid(SystemSetup, setup_size)
+        || timing_size.x < CFETCH_TIMING_1015_WIDTH
+        || timing_size.y != CFETCH_TIMING_HEIGHT) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    FrameHState empty = FrameHState(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-        vec4(0.0), 0, vec4(0.0), ivec2(0));
-    FrameHState timing = timing_send_read_frameh(Timing, config.TimingSize.xy, empty);
-    vec3 geometry = timing_send_working_geometry(Timing);
-    float output_width = timing_send_working_width(Timing);
+    vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
+        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+    if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec4 geometry = cfetch_timing_frame_geometry(Timing);
+    vec4 storage = cfetch_timing_frame_storage(Timing);
+    vec4 placement = cfetch_timing_active_placement(Timing);
+    vec4 pattern = cfetch_timing_raster_pattern(Timing);
+    FrameHState timing = cfetch_timing_frameh_state(header.x, header, geometry,
+        storage, placement, pattern, exception_layout);
+    vec3 working_geometry = cfetch_timing_working_geometry(Timing).xyz;
+    float output_width = cfetch_timing_working_width(Timing);
     if (!(output_width > 0.0) || isinf(output_width)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
@@ -88,9 +99,10 @@ void main()
     float input_length = max(timing.data_length, 1.0);
     float fits = timing.texture_fits
         * (contract_pixel_texture_fits(config.SumSize.xy, input_length, timing.packed_width)
-            && contract_pixel_texture_fits(config.OutputSize.xy, geometry.x, geometry.y) ? 1.0 : 0.0);
-    vec4 filter_state = system_setup_bandlimit(SystemSetup);
+            && contract_pixel_texture_fits(config.OutputSize.xy, working_geometry.x, working_geometry.y) ? 1.0 : 0.0);
+    vec4 filter_state = cfetch_system_setup_bandlimit(SystemSetup);
     GaussianFilter gfilt = GaussianFilter(filter_state.x, filter_state.y, filter_state.z, filter_state.w);
+    float filter_type = cfetch_system_setup_filter_type(SystemSetup);
     bool bypass = false;
 
 #ifdef OPTION_DEBUG
@@ -99,7 +111,7 @@ void main()
 
     FragColor = sys_bandlimit_sample(
         Sum, config.SumSize.xy, vTexCoord * config.OutputSize.xy,
-        timing.packed_width, geometry.y, input_length, geometry.x,
-        timing.width, output_width, fits, gfilt, config.SYS_FILTER_TYPE, true, bypass
+        timing.packed_width, working_geometry.y, input_length, working_geometry.x,
+        timing.width, output_width, fits, gfilt, filter_type, true, bypass
     );
 }

@@ -21,29 +21,24 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "menus/parameters/zzz-vga-dsp.inc"
-#include "menus/parameters/daa-factory-region.inc"
-#include "menus/parameters/maa-sys-timing.inc"
 #include "menus/parameters/dca-factory-geometry.inc"
 #include "menus/parameters/cba-service-scanraster.inc"
 #include "menus/parameters/caa-service-geometry.inc"
 #include "menus/parameters/aca-user-pro.inc"
 
-#include "include/beam-frame.inc"
-#include "include/timing-selection.inc"
+#include "include/beam-render.inc"
+#include "include/cfetch-display-beam-setup.inc"
 
 #pragma parameter DEBUG_BEAM_HEADER " —— Debug Beam —— " 0.0 0.0 0.0 0.0
 #pragma parameter GEOMETRY_BYPASS "Bypass beam geometry" 0.0 0.0 1.0 1.0
 #pragma parameter BEAM_FILTER_TYPE "Beam filter type (fast, accurate, bilinear)" 0.0 0.0 2.0 1.0
 
-#define VGA_RATE_DOMAIN
-
 layout(push_constant) uniform Push
 {
-    vec4 SourceSize;     // xy = input size in pixels
+    vec4 BeamInputSize;  // xy = input size in pixels
     vec4 OriginalSize;   // xy = input size in pixels
+    vec4 DisplayBeamSetupSize;
     float OriginalAspect;
-    float VGA_OUTPUT_FS;
     float BEAM_FOCUS;
     float CORNER_CORRECTION;      // %
     float DEFLECTION_ANGLE; // degrees
@@ -58,22 +53,13 @@ layout(push_constant) uniform Push
     float S_CORRECTION_H;   // %
     float S_CORRECTION_V;   // %
     float ASPECT;
-    float FIELD_ODD;
-    float TIMING_PROFILE;
-    float TIMING_MODE;
-    float REGION_SELECT_525;
-    float REGION_SELECT_625;
-    uint FrameCount;
     float BEAM_BLOOM;
+#ifdef OPTION_DEBUG
+    float GEOMETRY_BYPASS;
+    float BEAM_FILTER_TYPE;
+#endif  // OPTION_DEBUG
 } config;
 
-#ifdef VGA_RATE_DOMAIN
-#define DSP_WORKING_FS 0.0
-#define DSP_OUTPUT_FS config.VGA_OUTPUT_FS
-#else
-#define DSP_WORKING_FS (DSP_SD_WORKING_FS / 1.0e6)
-#define DSP_OUTPUT_FS (DSP_SD_OUTPUT_FS / 1.0e6)
-#endif
 #define BEAM_FOCUS config.BEAM_FOCUS
 #define USER_H_SIZE config.USER_H_SIZE
 #define USER_V_SIZE config.USER_V_SIZE
@@ -91,14 +77,6 @@ layout(push_constant) uniform Push
 
 layout(std140, set = 0, binding = 0) uniform UBO {
     mat4 MVP;
-    float OriginalFPS;
-
-#ifdef OPTION_DEBUG
-    // Debug-only stage bypass / diagnostics controls
-    float GEOMETRY_BYPASS;
-    float BEAM_FILTER_TYPE;
-#endif  // OPTION_DEBUG
-
 } global;
 
 #define BEAM_BLOOM config.BEAM_BLOOM
@@ -106,49 +84,43 @@ layout(std140, set = 0, binding = 0) uniform UBO {
 // Geometry macro bindings
 
 #ifdef OPTION_DEBUG
-#define GEOMETRY_BYPASS global.GEOMETRY_BYPASS
-#define BEAM_FILTER_TYPE global.BEAM_FILTER_TYPE
+#define GEOMETRY_BYPASS config.GEOMETRY_BYPASS
+#define BEAM_FILTER_TYPE config.BEAM_FILTER_TYPE
 #endif // OPTION_DEBUG
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) flat out float maskAR;
-layout(location = 2) flat out float OriginalFrameWidth;
-layout(location = 3) flat out float OriginalFrameHeight;
-layout(location = 4) flat out float OriginalFullFrameHeight;
-layout(location = 5) flat out float IsInterlaced;
-layout(location = 6) flat out float OutputFrameWidth;
-layout(location = 7) flat out float OutputFrameHeight;
-layout(location = 8) flat out vec2 ActiveCenterOffset;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    int mode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, global.OriginalFPS,
-        config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-    beam_frame(mode, config.OriginalSize, config.SourceSize, config.FrameCount, config.FIELD_ODD,
-        DSP_WORKING_FS, DSP_OUTPUT_FS, ASPECT, maskAR, OriginalFrameWidth, OriginalFrameHeight,
-        OriginalFullFrameHeight, IsInterlaced, OutputFrameWidth, OutputFrameHeight, ActiveCenterOffset);
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) flat in float maskAR;
-layout(location = 2) flat in float OriginalFrameWidth;
-layout(location = 3) flat in float OriginalFrameHeight;
-layout(location = 4) flat in float OriginalFullFrameHeight;
-layout(location = 5) flat in float IsInterlaced;
-layout(location = 6) flat in float OutputFrameWidth;
-layout(location = 7) flat in float OutputFrameHeight;
-layout(location = 8) flat in vec2 ActiveCenterOffset;
 layout(location = 0) out vec4 FragColor;
-layout(set = 0, binding = 1) uniform sampler2D Source;
+layout(set = 0, binding = 1) uniform sampler2D BeamInput;
+layout(set = 0, binding = 2) uniform sampler2D DisplayBeamSetup;
 
 void main()
 {
+    if (!cfetch_display_beam_setup_valid(DisplayBeamSetup, config.DisplayBeamSetupSize.xy)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec4 dimensions = cfetch_display_beam_setup_frame(DisplayBeamSetup);
+    vec4 bout = cfetch_display_beam_setup_output(DisplayBeamSetup);
+    vec2 active_center = cfetch_display_beam_setup_active_center(DisplayBeamSetup);
+    if (!(dimensions.y > 0.0) || any(isnan(dimensions)) || any(isinf(dimensions))
+        || !(bout.x > 0.0) || !(bout.z > 0.0) || !(bout.w > 0.0)
+        || any(isnan(bout)) || any(isinf(bout))
+        || any(isnan(active_center)) || any(isinf(active_center))) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
     BeamGeometry geometry = BeamGeometry(
         DEFLECTION_ANGLE, MAGNETIC_CORRECTION, USER_H_SIZE, USER_V_SIZE,
         USER_H_POS, USER_V_POS, USER_UNDERSCAN_TOGGLE, UNDERSCAN,
@@ -159,8 +131,8 @@ void main()
     geometry_bypass = GEOMETRY_BYPASS;
     beam_filter_type = BEAM_FILTER_TYPE;
 #endif
-    FragColor = beam_render(Source, config.SourceSize, config.OriginalSize, config.OriginalAspect,
-        vTexCoord, maskAR, OriginalFrameWidth, OriginalFrameHeight, OriginalFullFrameHeight,
-        IsInterlaced, OutputFrameWidth, OutputFrameHeight, ActiveCenterOffset,
-        geometry, BEAM_BLOOM, BEAM_FOCUS, geometry_bypass, beam_filter_type);
+    FragColor = beam_render(BeamInput, config.BeamInputSize, config.OriginalSize, config.OriginalAspect,
+        vTexCoord, dimensions.y, dimensions.z, dimensions.w, bout.x,
+        bout.y, bout.z, bout.w, active_center, geometry,
+        BEAM_BLOOM, BEAM_FOCUS, geometry_bypass, beam_filter_type);
 }

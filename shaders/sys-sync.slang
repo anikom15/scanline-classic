@@ -42,8 +42,7 @@
 #include "include/common.inc"
 #include "include/contract-storage.inc"
 #include "include/frameh-state.inc"
-#include "include/timing-send.inc"
-#include "include/timing-send-raster.inc"
+#include "include/cfetch-timing.inc"
 #include "include/sys-sync-render.inc"
 #include "include/contract-storage-api.inc"
 #include "include/timing-raster.inc"
@@ -123,18 +122,27 @@ ivec2 vRasterExceptions;
 void sync_read_timing()
 {
     vSyncState.texture_fits = 0.0;
-    if (!timing_send_valid(Timing, config.TimingSize.xy))
+    if (config.TimingSize.x < CFETCH_TIMING_1015_WIDTH
+        || config.TimingSize.y != CFETCH_TIMING_HEIGHT)
         return;
-    FrameHState empty = FrameHState(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-        vec4(0.0), 0, vec4(0.0), ivec2(0));
-    FrameHState timing = timing_send_read_frameh(Timing, config.TimingSize.xy, empty);
+    vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
+        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+    if (!cfetch_timing_valid(config.TimingSize.xy, header.x, exception_layout))
+        return;
+    vec4 geometry = cfetch_timing_frame_geometry(Timing);
+    vec4 storage = cfetch_timing_frame_storage(Timing);
+    vec4 placement = cfetch_timing_active_placement(Timing);
+    vec4 pattern = cfetch_timing_raster_pattern(Timing);
+    FrameHState timing = cfetch_timing_frameh_state(header.x, header, geometry,
+        storage, placement, pattern, exception_layout);
     vSyncState = sync_state_from_timing(timing, config.SourceSize.xy, config.OutputSize.xy);
     vTimingProfileMode = timing.mode;
-    SyncDimensions = timing_send_sync_dimensions(Timing);
+    SyncDimensions = cfetch_timing_sync_dimensions(Timing);
     vRasterPattern = timing.pattern;
     vRasterExceptions = timing.exceptions;
     if (vRasterExceptions.y == 1) {
-        TIMING_RASTER_EXCEPTIONS[0] = timing_send_raster_exception(Timing);
+        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_raster_exception(Timing, header.x);
         vRasterExceptions.x = 0;
     }
 }

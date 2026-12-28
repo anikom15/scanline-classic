@@ -4,8 +4,12 @@
 #include "generated-filter-taps.inc"
 #include "common.inc"
 #include "cfetch-timing.inc"
+#include "cfetch-system-setup.inc"
 #include "dsp.inc"
 #include "sys-bandlimit-filter.inc"
+#include "send-system-bandlimit-setup.inc"
+#include "sys-component-filter.inc"
+#include "cfetch-system-component-setup.inc"
 
 #ifndef OPTION_XTALK_SAMPLE_COUNT
 #define OPTION_XTALK_SAMPLE_COUNT 11
@@ -21,12 +25,19 @@ struct TestConfig {
     float SYS_FILTER_ATTEN;
     float COMPENSATE_SINC_ROLLOFF;
     float SYS_FILTER_TYPE;
+    float SYS_YC_FILTER_TYPE;
+    float SYS_BANDWIDTH_Y;
+    float SYS_BANDWIDTH_BR;
 };
 
 void main()
 {
-    TestConfig config = TestConfig(vec4(vec2(textureSize(Timing, 0)), 0.0, 0.0), vec4(3.0, 1.0, 0.0, 0.0),
-        0.0, 0.0, 0.0);
+    vec2 provided_timing_size = vec2(
+        uintBitsToFloat(input_data.words[41]),
+        uintBitsToFloat(input_data.words[42]));
+    TestConfig config = TestConfig(vec4(provided_timing_size, 0.0, 0.0),
+        vec4(3.0, 1.0, 0.0, 0.0),
+        38.0, 1.0, 0.0, 1.0, 5.4, 1.3);
     vec2 vTexCoord = vec2(gl_FragCoord.x / config.OutputSize.x, 0.0);
 @PRODUCTION_FRAGMENT_BODY@
 }

@@ -41,9 +41,8 @@
 #include "include/common.inc"
 #include "include/contract-storage.inc"
 #include "include/frameh-state.inc"
-#include "include/timing-send.inc"
-#include "include/system-setup.inc"
-#include "include/timing-send-raster.inc"
+#include "include/cfetch-timing.inc"
+#include "include/cfetch-system-setup.inc"
 #include "include/noise-render.inc"
 #include "include/noise-render-debug.inc"
 #include "include/contract-storage-api.inc"
@@ -115,17 +114,28 @@ NoiseFrame noise_txrx_frame_from_timing(
 
 void main()
 {
-    if (!timing_send_valid(Timing, config.TimingSize.xy)
-        || !system_setup_valid(SystemSetup, config.SystemSetupSize.xy)) {
+    if (config.TimingSize.x < CFETCH_TIMING_1015_WIDTH
+        || config.TimingSize.y != CFETCH_TIMING_HEIGHT
+        || !cfetch_system_setup_noise_valid(SystemSetup, config.SystemSetupSize.xy)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    FrameHState empty = FrameHState(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-        vec4(0.0), 0, vec4(0.0), ivec2(0));
-    FrameHState timing = timing_send_read_frameh(Timing, config.TimingSize.xy, empty);
-    vec3 geometry = timing_send_working_geometry(Timing);
-    float width = timing_send_working_width(Timing);
-    float max_lod = system_setup_noise_max_lod(SystemSetup);
+    vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
+        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+    if (!cfetch_timing_valid(config.TimingSize.xy, header.x, exception_layout)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec4 frame_geometry = cfetch_timing_frame_geometry(Timing);
+    vec4 frame_storage = cfetch_timing_frame_storage(Timing);
+    vec4 placement = cfetch_timing_active_placement(Timing);
+    vec4 raster_pattern = cfetch_timing_raster_pattern(Timing);
+    FrameHState timing = cfetch_timing_frameh_state(header.x, header, frame_geometry,
+        frame_storage, placement, raster_pattern, exception_layout);
+    vec3 geometry = cfetch_timing_working_geometry(Timing).xyz;
+    float width = cfetch_timing_working_width(Timing);
+    float max_lod = cfetch_system_setup_noise_max_lod(SystemSetup);
     if (timing.mode < 0 || timing.exceptions.y < 0 || timing.exceptions.y > 1
         || !(width > 0.0) || isinf(width)
         || !(geometry.x >= 1.0) || geometry.x >= 2147483648.0 || isnan(geometry.x)
@@ -136,10 +146,10 @@ void main()
     }
     ivec2 exceptions = timing.exceptions;
     if (exceptions.y == 1) {
-        TIMING_RASTER_EXCEPTIONS[0] = timing_send_raster_exception(Timing);
+        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_raster_exception(Timing, header.x);
         exceptions.x = 0;
     }
-    float sc_hz = timing_send_yc_signal(Timing).z;
+    float sc_hz = cfetch_timing_yc_signal(Timing).z;
     float carrier_present = isnan(sc_hz) || isinf(sc_hz) || sc_hz < 0.0
         ? uintBitsToFloat(0x7fc00000u) : (sc_hz == 0.0 ? 0.0 : 1.0);
     NoiseRenderParameters p;

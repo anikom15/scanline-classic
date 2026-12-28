@@ -28,6 +28,7 @@
 #include "include/dsp.inc"
 #include "include/frameh-state.inc"
 #include "include/cfetch-timing.inc"
+#include "include/cfetch-system-setup.inc"
 #include "include/sys-bandlimit-filter.inc"
 
 #ifndef OPTION_XTALK_SAMPLE_COUNT
@@ -79,11 +80,12 @@ void main()
         return;
     }
     int record = int(vTexCoord.x * config.OutputSize.x);
+    vec4 geometry = cfetch_timing_working_geometry(Timing);
     if (record == 0) {
-        FragColor = vec4(2.0, 0.0, 0.0, 0.0);
+        FragColor = vec4(CFETCH_SYSTEM_SETUP_COMBINED_VERSION,
+            config.SYS_FILTER_TYPE, 0.0, 0.0);
         return;
     }
-    vec4 geometry = cfetch_timing_working_geometry(Timing);
     if (record == 2) {
         float length = geometry.x;
         if (!(length >= 1.0) || length >= 2147483648.0) {

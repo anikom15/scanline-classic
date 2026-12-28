@@ -20,6 +20,10 @@ void main()
         result = cfetch_timing_raster_pattern(Timing);
     else if (record == 5)
         result = cfetch_timing_exception_layout(Timing);
+    else if (record == 6)
+        result = cfetch_timing_yc_signal(Timing);
+    else if (record == 7)
+        result = cfetch_timing_working_geometry(Timing);
     else
         result = vec4(0.0);
 }

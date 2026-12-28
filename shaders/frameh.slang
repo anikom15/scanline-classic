@@ -208,8 +208,7 @@ bool sample_maps_to_active_time(
     if (ActivePlacement.w > 0.5) {
         float line_width = raster_pixel_line_range(
             FrameWidth, vRasterPattern, vRasterExceptions, line_index).y;
-        active_left = timing_profile_active_left(TIMING_PROFILE_MODE, line_width, config.OriginalSize.x,
-            clock_factor, active_left);
+        active_left += line_width - FrameWidth;
     }
 
     // Keep the wrapped line-carry in integer clock space so the storage grid

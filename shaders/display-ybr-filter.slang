@@ -30,7 +30,8 @@
 
 #define FRAMEH_STATE_DATA_ONLY
 #include "include/filter-taps.inc"
-#include "include/timing-send.inc"
+#include "include/cfetch-timing.inc"
+#include "include/cfetch-display-setup-yc.inc"
 #include "include/display-ybr-timing.inc"
 #include "include/display-ybr-filter.inc"
 #include "include/contract-storage-api.inc"
@@ -45,14 +46,20 @@ layout(push_constant) uniform Push
 {
     vec4 SourceSize;
     vec4 OutputSize;
+    vec4 TimingSize;
+    vec4 DisplaySetupYCSize;
     float USER_MONOCHROME;
 #ifdef OPTION_DEBUG
     float DISPLAY_YBR_FILTER_BYPASS;
     float DISPLAY_YBR_BYPASS;
     float DESKEW_BYPASS;
 #endif
-    mat4 MVP;
 } config;
+
+layout(std140, set = 0, binding = 0) uniform UBO
+{
+    mat4 MVP;
+} global;
 
 
 #pragma stage vertex
@@ -62,7 +69,7 @@ layout(location = 0) out vec2 vTexCoord;
 
 void main()
 {
-    gl_Position = config.MVP * Position;
+    gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
 }
 
@@ -75,30 +82,39 @@ layout(set = 0, binding = 3) uniform sampler2D DisplaySetupYC;
 
 void main()
 {
-    vec2 timing_size = vec2(textureSize(Timing, 0));
-    vec2 setup_size = vec2(textureSize(DisplaySetupYC, 0));
-    if (!timing_send_valid(Timing, timing_size)
-        || setup_size != vec2(8.0, 1.0)
-        || texelFetch(DisplaySetupYC, ivec2(0, 0), 0).x != 4.0) {
+    vec2 timing_size = config.TimingSize.xy;
+    vec2 setup_size = config.DisplaySetupYCSize.xy;
+    if (timing_size.x < CFETCH_TIMING_1015_WIDTH
+        || timing_size.y != CFETCH_TIMING_HEIGHT
+        || !cfetch_display_setup_yc_valid(DisplaySetupYC, setup_size)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
     vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
+    vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
+        ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
+    if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
     if (!(header.y >= 0.0 && header.y < 2147483648.0)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    FrameHState empty = FrameHState(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-        vec4(0.0), 0, vec4(0.0), ivec2(0));
-    FrameHState timing = timing_send_read_frameh(Timing, timing_size, empty);
+    vec4 frame_geometry = cfetch_timing_frame_geometry(Timing);
+    vec4 frame_storage = cfetch_timing_frame_storage(Timing);
+    vec4 placement = cfetch_timing_active_placement(Timing);
+    vec4 raster_pattern = cfetch_timing_raster_pattern(Timing);
+    FrameHState timing = cfetch_timing_frameh_state(header.x, header,
+        frame_geometry, frame_storage, placement, raster_pattern, exception_layout);
     if (timing.exceptions.y == 1 && timing.exceptions.x >= 0) {
-        TIMING_RASTER_EXCEPTIONS[0] = timing_send_raster_exception(Timing);
+        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_raster_exception(Timing, header.x);
         timing.exceptions.x = 0;
     }
-    float input_width = timing_send_working_width(Timing);
-    float output_width_f32 = timing_send_output_width(Timing);
-    vec3 geometry = timing_send_working_geometry(Timing);
-    float pixel_rate = timing_send_yc_signal(Timing).y;
+    float input_width = cfetch_timing_working_width(Timing);
+    float output_width_f32 = cfetch_timing_output_width(Timing);
+    vec3 geometry = cfetch_timing_working_geometry(Timing).xyz;
+    float pixel_rate = cfetch_timing_yc_signal(Timing).y;
     if (!(input_width > 0.0) || isinf(input_width)
         || !(timing.width > 0.0) || isinf(timing.width)
         || !(timing.height > 0.0 && timing.height < 2147483648.0)
@@ -107,7 +123,7 @@ void main()
         || !(geometry.z > 0.0) || isinf(geometry.z)
         || !(output_width_f32 >= 1.0) || isinf(output_width_f32)
         || output_width_f32 != input_width * 0.5
-        || !(timing_send_output_sample_rate(Timing) > 0.0) || isinf(timing_send_output_sample_rate(Timing))
+        || !(cfetch_timing_output_sample_rate(Timing) > 0.0) || isinf(cfetch_timing_output_sample_rate(Timing))
         || !(pixel_rate > 0.0) || isinf(pixel_rate)
         || timing.exceptions.x < -1 || timing.exceptions.y < 0 || timing.exceptions.y > 1
         || (timing.exceptions.y > 0 && timing.exceptions.x < 0)
@@ -124,8 +140,8 @@ void main()
     float fits = contract_pixel_texture_fits(config.SourceSize.xy, geometry.x, geometry.y)
         && display_ybr_presentation_fits(timing.height, timing.width,
             output_width_f32, timing.pattern, timing.exceptions, config.OutputSize.xy) ? 1.0 : 0.0;
-    vec4 y_design = texelFetch(DisplaySetupYC, ivec2(6, 0), 0);
-    vec4 c_design = texelFetch(DisplaySetupYC, ivec2(7, 0), 0);
+    vec4 y_design = cfetch_display_setup_yc_y_filter(DisplaySetupYC);
+    vec4 c_design = cfetch_display_setup_yc_c_filter(DisplaySetupYC);
     if (any(isnan(y_design)) || any(isinf(y_design))
         || any(isnan(c_design)) || any(isinf(c_design))
         || !(y_design.x > 0.0 && y_design.x < 0.5 && y_design.y >= 1.0 && y_design.w > 0.0)
@@ -148,7 +164,7 @@ void main()
     FragColor = display_ycc_sample(
         Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         kfilty, kfiltc, timing.height, geometry.x, output_length, input_width, output_width_f32,
-        vec3(1.0), vec3(0.0), timing_send_output_sample_rate(Timing) / max(pixel_rate, EPS), 0.0, timing.factor,
+        vec3(1.0), vec3(0.0), cfetch_timing_output_sample_rate(Timing) / max(pixel_rate, EPS), 0.0, timing.factor,
         geometry.y, fits, timing.width, timing.pattern, timing.exceptions, RGB_TO_Y_601, false, true,
         config.USER_MONOCHROME, ycc_bypass, filter_bypass, deskew_bypass
     );
