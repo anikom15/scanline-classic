@@ -162,12 +162,33 @@ original snapshot attribution. See the
 
 ## Contract fetch API unit coverage
 
-Inventory every contract fetch API entry point against existing unit tests.
-Add and pass tests for uncovered API behavior; existing bounded payload/accessor
-evidence does not by itself establish complete coverage. Apart from the
-sampler-binding source graph test, consumer-procedure and graph-specific
-regression suites beyond established tests and legacy comparisons are out of
-scope.
+The inventory covers all 80 public functions in the nine `cfetch-*.inc`
+includes. Each row combines the prefix and listed suffixes to identify the
+entry points exercised by the corresponding methods in
+[`test_contract_fetch_api.py`](../../tests/test_contract_fetch_api.py).
+
+| Include | Prefix | Public function suffixes | Unit tests |
+| --- | --- | --- | --- |
+| Timing | `cfetch_timing_` | `valid`, `exception_offset`, `famicom_available`, `frameh_state` | `test_timing_valid_boundaries`, `test_exception_offsets_and_famicom_capacity`, `test_frameh_state_composition` |
+| Timing | `cfetch_timing_` | `version`, `header`, `frame_geometry`, `frame_storage`, `active_placement`, `raster_pattern`, `exception_layout`, `sync_dimensions`, `clamp_porch_end`, `beam_active_top`, `yc_signal`, `sample_geometry`, `working_width`, `output_width`, `output_sample_rate`, `working_geometry`, `horizontal_frequency`, `field_rates` | `test_timing_fixed_records` |
+| Timing | `cfetch_timing_` | `raster_exception`, `exception_count`, `exception`, `famicom_state` | `test_timing_exception_records`, `test_timing_famicom_state` |
+| System setup | `cfetch_system_setup_` | `valid`, `sd_bandlimit_valid`, `vga_bandlimit_valid`, `noise_valid`, `bandlimit`, `bandlimit_vga`, `filter_type`, `noise_max_lod` | `test_system_setup_variants` |
+| System component setup | `cfetch_system_component_` | `setup_valid`, `filter_type`, `filter_design`, `filter_gain`, `filter_normalization`, `filter_tap` | `test_system_component_setup` |
+| System YC filter setup | `cfetch_system_yc_` | `filter_setup_valid`, `filter_type`, `luma_filter_design`, `chroma_filter_design`, `chroma_filter_timing`, `trap_normalization`, `filter_tap` | `test_system_yc_filter_setup` |
+| System RF transmit setup | `cfetch_system_rf_transmit_` | `header`, `design`, `weights_low`, `weights_high` | `test_system_rf_transmit_setup` |
+| Display YC setup | `cfetch_display_setup_yc_` | `valid`, `cv_filter`, `cv_receiver`, `sharpen_filters`, `sharpen_params`, `decoder`, `y_filter`, `c_filter`, `cv_notch_normalization`, `cv_tap`, `sharpen_tap`, `ybr_tap` | `test_display_setup_yc` |
+| Display beam setup | `cfetch_display_beam_setup_` | `valid`, `frame`, `output`, `output_height`, `active_center` | `test_display_beam_setup` |
+| Display clamp setup | `cfetch_display_clamp_setup_` | `valid`, `frame`, `dimensions`, `active`, `limits`, `pattern`, `raster`, `legacy_phase` | `test_display_clamp_setup` |
+| Display RGB filter setup | `cfetch_display_rgb_filter_setup_` | `valid`, `design`, `delta`, `tap` | `test_display_rgb_filter_setup` |
+
+Before this update, direct unit tests invoked only the four pure Timing
+functions, the four RF transmit functions, and the four RGB filter functions.
+The FrameH test checked a subset of returned fields and the RGB filter test
+checked only tap zero. The existing timing texture transport and setup
+integration tests exercised selected accessors through production payloads.
+The new unit cases use controlled textures to check each return value directly.
+See the [focused run](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#contract-fetch-api-unit-coverage)
+for the tested revision, command, and result.
 
 Timing-independent nodes remain in visual graphs without timing fetch tests:
 color, bezel, crt-linear, crt-curve, mask; display-input-rgb/yc;

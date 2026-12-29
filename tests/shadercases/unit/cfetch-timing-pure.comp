@@ -20,7 +20,7 @@ void main()
         uintBitsToFloat(results.words[base + 4u]),
         uintBitsToFloat(results.words[base + 5u]),
         uintBitsToFloat(results.words[base + 6u]));
-    int count = int(uintBitsToFloat(results.words[base + 7u]));
+    int count = int(results.words[base + 7u]);
 
     vec4 header = vec4(
         uintBitsToFloat(results.words[base + 8u]),

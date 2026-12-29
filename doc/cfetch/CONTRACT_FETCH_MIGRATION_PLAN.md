@@ -95,9 +95,10 @@ its exit evidence is recorded.
   factors. The sharpening vertex stage computes uniform-only gains. See the
   [initial placement audit](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#texel-static-computation-audit)
   and [Kaiser and RF follow-up](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#kaiser-window-and-rf-audit-follow-up).
-- [ ] Inventory every public contract fetch API entry point against unit tests;
+- [x] Inventory every public contract fetch API entry point against unit tests;
   add and pass tests for uncovered behavior. Prior bounded tests do not
-  establish complete API coverage.
+  establish complete API coverage. The [API inventory](CONTRACT_FETCH_INTEGRATION_MATRIX.md#contract-fetch-api-unit-coverage)
+  maps all 80 functions to the passing [focused Vulkan tests](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#contract-fetch-api-unit-coverage).
 - [x] Implement and pass the single generated-preset sampler-binding graph
   test exactly as specified in [sampler test instructions](CONTRACT_FETCH_SAMPLER_TEST.md).
   Existing standalone catalog tests do not replace it.

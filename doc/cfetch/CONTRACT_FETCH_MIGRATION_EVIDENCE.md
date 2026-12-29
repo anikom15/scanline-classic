@@ -4,6 +4,29 @@ Each entry records the scope and revision of its results. The
 [plan](CONTRACT_FETCH_MIGRATION_PLAN.md) owns progress and gates. The
 [baseline](CONTRACT_FETCH_BASELINE.md) records earlier evidence.
 
+## Contract fetch API unit coverage
+
+The working tree based on `2e1248161d23679b652e0dc4f58f237665547a5d` passed
+all 14 selected Vulkan unit tests with zero skips. The GPU was an NVIDIA
+GeForce RTX 4060 Ti (driver 621.47), using Vulkan SDK 1.4.370.0 and glslang
+16.7.0. The [inventory](CONTRACT_FETCH_INTEGRATION_MATRIX.md#contract-fetch-api-unit-coverage)
+maps all 80 functions to the tests that exercise them.
+
+```powershell
+$env:SCANLINE_VULKAN_TESTS = '1'
+$env:SCANLINE_VULKAN_CACHE = Join-Path (Get-Location) 'var/cfetch-api-unit'
+& .\.venv\Scripts\python.exe -m unittest discover -s tests -p 'test_contract_fetch_api.py' -v
+```
+
+The run checked Timing 1015 and 1016 validation, fixed records, exception
+counts and indexing, optional Famicom records, and every FrameH state field.
+Setup tests checked dimensions and versions, exact record/channel reads,
+nonzero tap indices, and beam fitting across a source-height boundary.
+Fixtures were synthetic RGBA32F textures. The initial sandboxed run could not
+launch the native runner. The focused rerun with Vulkan access and a separate
+cache passed. No production shaders changed. Integration tests, full builds,
+and runtime compilation and render comparisons were outside this run.
+
 ## Kaiser window and RF audit follow-up
 
 The Kaiser window calls evaluate a modified Bessel approximation for each tap
