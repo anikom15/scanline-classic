@@ -1,18 +1,42 @@
 {
     "shaders": {
         "clamp-setup": "send-display-rgb-clamp-setup",
-        "filter-setup": "send-display-rgb-filter-setup"
+        "filter-setup": "send-display-rgb-filter-setup",
+        "beam-setup": "send-display-beam-setup"
     },
     "options": {
         "clamp-setup": {
             "alias": "DisplayClampSetup",
-            "scale_type": ["absolute", "absolute"],
-            "scale": [7.0, 1.0]
+            "scale_type": [
+                "absolute",
+                "absolute"
+            ],
+            "scale": [
+                7.0,
+                1.0
+            ]
         },
         "filter-setup": {
             "alias": "FilterSetup",
-            "scale_type": ["absolute", "absolute"],
-            "scale": [3.0, 1.0]
+            "scale_type": [
+                "absolute",
+                "absolute"
+            ],
+            "scale": [
+                3.0,
+                1.0
+            ]
+        },
+        "beam-setup": {
+            "alias": "DisplayBeamSetup",
+            "scale_type": [
+                "absolute",
+                "absolute"
+            ],
+            "scale": [
+                3.0,
+                1.0
+            ]
         }
     }
 }

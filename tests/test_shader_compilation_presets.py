@@ -132,6 +132,7 @@ class ShaderCompilationPresetTests(unittest.TestCase):
             "disp/rgb-sd.json": {
                 "clamp-setup": "send-display-rgb-clamp-setup",
                 "filter-setup": "send-display-rgb-filter-setup",
+                "beam-setup": "send-display-beam-setup",
             },
             "disp/rgb-vga.json": {
                 "clamp-setup": "send-display-rgb-vga-clamp-setup",
@@ -201,7 +202,9 @@ class ShaderCompilationPresetTests(unittest.TestCase):
             "rgb": "send/sys/rgb.json",
         }
         display_sends = {
+            "crt-cv-sd": "send/disp/cv-sd.json",
             "crt-cv-sd-send": "send/disp/cv-sd.json",
+            "crt-yc-sd": "send/disp/cv-sd.json",
             "crt-rgb-sd": "send/disp/rgb-sd.json",
             "crt-rgb-vga": "send/disp/rgb-vga.json",
         }

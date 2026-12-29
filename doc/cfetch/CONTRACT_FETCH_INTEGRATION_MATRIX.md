@@ -71,8 +71,9 @@ Profile 0 is unused, outside the valid domain, but must remain crash-safe.
 
 ## Source routes and migration pairs
 
-Paths below are relative to `presetdata/pipelines/`. The current legacy node
-is the comparison reference; insert its mapped modern candidate at that node.
+Paths below are relative to `presetdata/pipelines/`. Legacy nodes identify
+historical comparison routes; the production display graphs now select the
+mapped fetch consumers in place.
 
 | Legacy node -> candidate | Source routes |
 | --- | --- |
@@ -119,16 +120,28 @@ before the system pipeline. The image routes preserve the FrameH -> system ->
 Sum -> display order and fetch named send outputs without replacing image
 inputs.
 
+Display-family implementation update: existing CV, YC, RGB SD and VGA inputs
+and display graphs select fetch consumers in place. CV system graphs alias
+their final image `InputSignal`; `send/disp/cv-sd.json` supplies YC, clamp and
+beam setups for CV and YC. YC aliases the input `ClampInput`.
+`send/disp/rgb-sd.json` also supplies beam setup; VGA retains its existing
+send. Both RGB paths preserve `RGBFilterInput`. Fetch-based FrameV, phosphor
+and beam retain the image allocations and presentation options. The identified
+package passes the 39-route matched comparison matrix and the selected
+RetroArch compilation cases, including the documented PSX retries. Historical
+packages provide independent comparison references outside production; see
+[Stage 3 evidence](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#display-migration-in-place-validation-pending)
+for the snapshot, results and remaining gates.
+
 The PCE RF candidate is `sys/pce-cv-iq-send.json` +
 `disp/crt-cv-sd-send.json`, selected by consumer/professional `pce-rf-send.json`
 inputs. It uses `send/sys/rgb-bandlimit.json` instead of the combined DSP-noise
 setup because this graph uses IQ noise; the terminal converted CV pass is
-aliased `InputSignal` for the display consumer. The retained `pce-rf.json`
-reference inputs also select `send/sys/timing.json` and
-`send/sys/rf-transmit.json` before their legacy system pipeline because the
-existing IQ consumers fetch those contracts. All RF candidates select the
-transmit send, and the non-RF routes omit it. The historical pre-fetch revision
-provides an independent RF comparison reference.
+aliased `InputSignal` for the display consumer. The production PCE RF inputs
+now select the same sends and migrated system pipeline. All RF routes select
+the transmit send, and the non-RF routes omit
+it. The historical pre-fetch revision provides an independent RF comparison
+reference.
 
 See [Stage 3 evidence](CONTRACT_FETCH_MIGRATION_EVIDENCE.md) for RF and PCE
 troubleshooting, exact commands, results and limitations.

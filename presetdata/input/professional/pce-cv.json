@@ -4,7 +4,10 @@
     "title" : "PC Engine Composite (AV Booster)",
     "description" : "PC Engine originally featured only an RF output. An AV Booster with composite output was made available shortly after launch.",
     "pipelines" : [
-        "sys/pce-cv.json",
+        "send/sys/timing.json",
+        "send/sys/rgb.json",
+        "send/disp/cv-sd.json",
+        "sys/pce-cv-send.json",
         "disp/crt-cv-sd.json",
         "misc/post.json"
     ],

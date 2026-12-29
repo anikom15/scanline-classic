@@ -24,14 +24,14 @@ for an untested revision. Keep legacy comparison paths outside production
 until visual verification and deferred performance evaluation are complete;
 intermediate packages selecting legacy consumers are not release-ready.
 
-Collecting the full 39-pair matrix evidence can take a long time, so reuse
-results as much as possible. Keep results attached to the exact tested package
-snapshot. For a later revision, update matrix evidence only when positive
-change-propagation analysis finds that a change reaches a covered route or
-preset; rerun only the affected rows and preserve unaffected results with
-their original revision and package hash. Record the impact analysis and the
-reason for each refreshed row. Do not relabel earlier results as tests of a
-newer snapshot.
+Collecting the full 39-pair matrix evidence and compilation tests can take a
+long time, so reuse results as much as possible. Keep results attached to
+the exact tested package snapshot. For a later revision, update matrix
+evidence only when positive change-propagation analysis finds that a change
+reaches a covered route or preset; rerun only the affected rows and preserve
+unaffected results with their original revision and package hash. Record the
+impact analysis and the reason for each refreshed row. Do not relabel earlier
+results as tests of a newer snapshot.
 
 Change source inputs, not generated `out/` or `out-trim/` files.
 
@@ -82,12 +82,13 @@ its exit evidence is recorded.
   comparison set passes. The broader 39-pair static-fixture matrix also passes
   on both backends; see [system/signal verification closure](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#system-signal-verification-closure)
   and [the matrix rerun](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#broader-39-pair-matched-comparison-matrix-rerun).
-- [ ] Finish CV/YC and RGB SD display routes and presentation consumers;
-  provide migrated candidates for routes still selecting legacy nodes.
-  Complete the VGA and other distinct paths, including feedback and fitting.
-- [ ] Complete applicable Famicom standalone/runtime compilation coverage.
-  No production input selects a Famicom graph, so Famicom end-to-end
-  comparison is out of scope; do not create a production graph for it.
+- [x] Finish CV/YC and RGB SD display routes and presentation consumers in
+  place. Complete the VGA and other distinct paths, including feedback and
+  fitting, and validate the migrated routes. All 39 matched routes passed on
+  D3D12 and Vulkan, and all 252 selected full-preset RetroArch compilation
+  cases passed across stable/nightly and D3D12/Vulkan; see the [display migration evidence](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#display-migration-in-place-and-verified).
+- [ ] Complete applicable Famicom migration. No production input selects a Famicom graph,
+  so Famicom end-to-end comparison is out of scope; do not create a production graph for it.
 - [ ] Audit consumers for heavy texel-static computations that can be done in
   vertex shaders or send shaders. Migrate to the appropriate shaders.
 - [ ] Inventory every public contract fetch API entry point against unit tests;
@@ -106,11 +107,11 @@ its exit evidence is recorded.
 | --- | --- | --- |
 | PCE composite | Consumer/professional send routes render and compare on both backends | Complete remaining applicable established and compilation tests |
 | SFC/PSX/MD/Neo Geo system/signal | Timing and setup routes are implemented. The placement and binding audit includes the RF transmit send. | Finish applicable family tests, runtime compilation and matched comparisons |
-| CV/YC SD display | PCE CV and RF send candidates render and compare | Migrate other applicable display routes and test them |
-| RGB SD/VGA | Compact clamp/filter sends implemented. The VGA filter uses native pixel-domain Timing records for input width/storage and requested output geometry; PC-KD863G and Teradrive matched comparisons pass against commit `18100783`. | Complete remaining applicable RGB/VGA runtime compilation and family comparisons. Preserve `RGBFilterInput`. |
+| CV/YC SD display | Production display routes select fetch consumers in place; the 39-route matched matrix and selected RetroArch cases pass for the identified package. | No family-specific work remains. |
+| RGB SD/VGA | Compact clamp/filter sends and in-place presentation fetch routes are implemented. The identified package passes the matched matrix and selected RetroArch cases, including PC-KD863G and Teradrive. | No family-specific work remains. Preserve `RGBFilterInput`. |
 | Famicom RGB/YC/TTL | `famicom-rgb` active-left fixed. The standalone shader passed both RetroArch drivers and releases and both librashader backends. | Record coverage with the final Stage 3 revision |
 | IQ/RF | IQ consumers and PCE RF candidates implemented; PCE comparisons passed | Complete applicable established tests and full compilation coverage |
-| Presentation/post | Fetch-based FrameV, phosphor and beam exist; PCE uses them | Migrate remaining display candidates; validate scan, feedback and comparisons |
+| Presentation/post | Fetch-based FrameV, phosphor and beam are selected by the production display graphs; matched static-fixture comparisons and full-preset compilation pass | No family-specific work remains. |
 | Timing-independent nodes | No fetch required | Preserve bindings and allocations in migrated graphs |
 
 The [evidence](CONTRACT_FETCH_MIGRATION_EVIDENCE.md) contains per-route counts,
@@ -161,7 +162,7 @@ use the [librashader guide](../LIBRASHADER_COMPATIBILITY_TESTING.md).
    on D3D12 and Vulkan. For example, repeat the following for `vulkan`:
 
    ```powershell
-   .\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --system pce --preset consumer\pceav-send.slangp --compare-preset consumer\pceav.slangp --driver d3d12
+   .\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var\cfetch-display-inplace-merged\config.json --system pce --preset candidate\presets\consumer\pceav.slangp --compare-preset legacy\presets\consumer\pceav.slangp --driver d3d12
    ```
 
    Require central-10% mean-sRGB CIEDE2000 <= 1. Use static fixtures and
@@ -197,8 +198,9 @@ Stage 4 gate.
 
 ## Stage 5: production cutover and cleanup
 
-- [ ] Remove production legacy selections and FrameH fallback only after each
-  family meets Stage 4 and the [deferred performance policy](CONTRACT_FETCH_MIGRATION_DISCUSSION.md#deferred-performance-evaluation).
+- [ ] After each family meets Stage 4 and the [deferred performance policy](CONTRACT_FETCH_MIGRATION_DISCUSSION.md#deferred-performance-evaluation),
+  remove remaining obsolete legacy paths and FrameH fallback. Production
+  presets migrate in place; legacy comparisons use separate historical builds.
 - [ ] After visual and performance evaluation, retire comparison paths and
   obsolete timing transport while preserving reusable math.
 - [ ] Update user/contributor documentation and inventory; rebuild full and

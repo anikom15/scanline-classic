@@ -1,23 +1,38 @@
 {
-    "shaders" : {
-        "frame" : "frameh-fetch",
+    "shaders": {
+        "frame": "frameh-fetch",
         "sync": "sys-sync",
-        "noise-dac" : "noise-dac",
-        "noise-trace" : "noise-trace",
-        "bandlimit" : "sys-bandlimit",
-        "component" : "sys-ybr",
-        "mod" : "sys-ybr-yc",
-        "amp" : "sys-cv-amp",
-        "noise-txrx" : "noise-txrx-dsp"
+        "noise-dac": "noise-dac",
+        "noise-trace": "noise-trace",
+        "bandlimit": "sys-bandlimit",
+        "component": "sys-ybr",
+        "mod": "sys-ybr-yc",
+        "amp": "sys-cv-amp",
+        "noise-txrx": "noise-txrx-dsp"
     },
-    "options" : {
-        "frame" : {
-            "scale_type" : ["absolute", "absolute"],
-            "scale" : [2048.0, 2048.0]
+    "options": {
+        "frame": {
+            "scale_type": [
+                "absolute",
+                "absolute"
+            ],
+            "scale": [
+                2048.0,
+                2048.0
+            ]
         },
-        "bandlimit" : {
-            "scale_type" : ["absolute", "absolute"],
-            "scale" : [1024.0, 1024.0]
+        "bandlimit": {
+            "scale_type": [
+                "absolute",
+                "absolute"
+            ],
+            "scale": [
+                1024.0,
+                1024.0
+            ]
+        },
+        "noise-txrx": {
+            "alias": "InputSignal"
         }
     }
 }

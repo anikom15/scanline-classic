@@ -7,6 +7,7 @@
     "send/sys/timing.json",
     "send/sys/rgb-ybr.json",
     "send/sys/rf-transmit.json",
+    "send/disp/cv-sd.json",
     "sys/rgb-ybr-cv-iq.json",
     "disp/crt-cv-sd.json",
     "misc/post.json"

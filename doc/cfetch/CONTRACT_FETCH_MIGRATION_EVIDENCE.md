@@ -4,6 +4,122 @@ Each entry records the scope and revision of its results. The
 [plan](CONTRACT_FETCH_MIGRATION_PLAN.md) owns progress and gates. The
 [baseline](CONTRACT_FETCH_BASELINE.md) records earlier evidence.
 
+## Display migration in place and verified
+
+The existing CV, YC, RGB SD and VGA production inputs and display graphs now
+select fetch consumers. CV system graphs alias the final image `InputSignal`;
+YC binds `ClampInput`, RGB retains `RGBFilterInput`, and the RGB SD display
+send supplies beam setup. PCE production inputs use their established fetch
+system routes and setup sends. FrameV and filter allocations, beam options,
+and the presentation consumers' `CRTLinearFeedback` and `Phosphor3Feedback`
+bindings remain in place.
+
+This change affects the display and presentation passes on all 39 existing
+production routes. The prior 39-pair package and VGA comparisons below do not
+test these modified graphs; their results remain attached to their original
+packages.
+
+The strict package build passed on commit `59ad678342e05090ed18a90ffdddcde874333bba`
+plus the source patch preserved at `var/cfetch-display-inplace-merged/source.patch`
+(SHA-256 `64f24152265680f57256dbd9ab0a41b9f4754a49dc1dd71cb6fcf56812c68696`).
+The candidate package there has 401 files and SHA-256
+`5b74e12d63a718156d34b00474a2cd3b2780cf458f558ee3df83bb572930c2b9`;
+the historical reference has 345 files and SHA-256
+`1543b1638e879b638b9bf6161fc8359a597cc12a147d385997d697a2e3d462fe`.
+Subsequent edits update test inventories, the RetroArch test harness and
+documentation, not package inputs.
+Build command: `.\.venv\Scripts\python.exe build.py --lint-shaders --strict-structure`.
+
+An initial parallel discovery against the existing Vulkan cache failed on
+cache permissions and local socket restrictions. With a fresh cache and the
+required environment, discovery ran 355 tests with one failure: the DSP noise
+route inventory lacked the migrated shader name. The inventory was corrected,
+and that GPU test passed on rerun. Full discovery then passed 355 tests in 262.43 seconds with one MSYS/Cygwin
+platform skip and no failed units. It used
+`SCANLINE_VULKAN_TESTS=1`, the Vulkan SDK, the documented Windows PATH, a fresh
+`SCANLINE_VULKAN_CACHE=var/cfetch-parallel-fresh-cache`, and
+`.\.venv\Scripts\python.exe scripts/run_unittests.py`. The matched matrix and
+RetroArch results are recorded below. Logs and the matrix runner are under `var/cfetch-display-inplace-merged/` and
+`var/cfetch-display-parallel-tests-*.log`.
+The first RetroArch run returned 208 passes and 44 errors, all on PSX: the
+parallel harness copied the CUE sheet without its referenced BIN track. The
+harness was subsequently changed to copy CUE tracks into the isolated case
+directory. Its focused suite passed 83 tests with one platform skip; the 44
+PSX cases were rerun. The earlier 355-test result predates that harness
+change and is not full-suite evidence for the revised harness. The PSX rerun
+passed 43/44 cases; the remaining stable Vulkan case errored during temporary
+BIN cleanup with `WinError 32` and passed when retried alone. Logs are in
+`var/retroarch-test-logs/run-f0v6pbg6`, `run-thy0ed81`, and `run-ctxaltpx`.
+The 208 original non-PSX passes and the corrected 44 PSX results cover the
+selected 252 RetroArch cases across stable/nightly and D3D12/Vulkan, with the
+cleanup error retained above. The complete Vulkan-enabled suite passed again
+after the harness edit: 356 tests in 154.90
+seconds, zero failed units, and one MSYS/Cygwin platform skip. Its log is
+`var/cfetch-display-parallel-tests-after-cue.log`. The validation source patch
+is `var/cfetch-display-inplace-merged/validation-source.patch` (SHA-256
+`f769a75cc76425d45ebdc6ef31c8bfe5bee672ed7f688b6f1da7bb27fa2c8b3b`).
+The identified candidate was compared with the preserved independent legacy
+package using the original 39-route manifest, with the PCE entries adjusted to
+select the migrated production names. All 1,610 static-fixture comparisons
+passed: 805 on each backend. The largest central-10% mean-sRGB CIEDE2000 was
+0.018646 on D3D12 and 0.010396 on Vulkan; the threshold is 1.0. The harness
+used frame 1 at 1920 x 1080, automatic timing selection and fixture-specific FPS
+and region remaps. The per-route command, comparison counts and reference can
+be reconstructed from `var/stage3-system-verified/comparison-manifest.json` and
+`var/cfetch-display-inplace-merged/run-matrix.py`; the completed run was:
+
+```powershell
+$env:PATH = 'C:\msys64\clang64\bin;C:\msys64\mingw64\bin;' + $env:PATH
+.\.venv\Scripts\python.exe -u var/cfetch-display-inplace-merged/run-matrix.py
+```
+
+`comparison-results.json` in that directory records each candidate, reference,
+backend counts, maxima and run directory. The per-pair logs are `pair-NN.log`;
+paired PNGs and measurement sidecars are under `var/librashader-test-runs/`.
+The rows below report cases / maximum CIEDE2000 for each backend.
+
+| Candidate preset | D3D12 | Vulkan | Run |
+| --- | ---: | ---: | --- |
+| `arcade/m6.slangp` | 24 / 0.002637 | 24 / 0.000000 | `run-soth_2nt` |
+| `arcade/neogeo.slangp` | 3 / 0.000552 | 3 / 0.000000 | `run-aklsger5` |
+| `arcade/nss.slangp` | 32 / 0.002714 | 32 / 0.000000 | `run-t573fm41` |
+| `computer/pckd863g.slangp` | 6 / 0.000481 | 6 / 0.000000 | `run-s0h_bet2` |
+| `computer/teradrive.slangp` | 24 / 0.011045 | 24 / 0.010396 | `run-jneyvbbg` |
+| `consumer/aaa-generic-composite.slangp` | 20 / 0.002090 | 20 / 0.000000 | `run-wns1sdvk` |
+| `consumer/md-rgb.slangp` | 24 / 0.001885 | 24 / 0.000000 | `run-o48_m11z` |
+| `consumer/md.slangp` | 24 / 0.016815 | 24 / 0.000000 | `run-kuq1ec_9` |
+| `consumer/md2.slangp` | 24 / 0.016477 | 24 / 0.000000 | `run-ypzdva4k` |
+| `consumer/neogeo.slangp` | 3 / 0.001049 | 3 / 0.000000 | `run-3k03ock8` |
+| `consumer/pce.slangp` | 6 / 0.007751 | 6 / 0.000000 | `run-ygtl_xpf` |
+| `consumer/pceav.slangp` | 6 / 0.003549 | 6 / 0.000000 | `run-wy3xq1pj` |
+| `consumer/sfc_snes.slangp` | 32 / 0.018646 | 32 / 0.000000 | `run-03_a_4nf` |
+| `hdtv/psx-rgb-ws.slangp` | 30 / 0.001501 | 30 / 0.000000 | `run-k7lk_4xa` |
+| `hdtv/psx-rgb.slangp` | 30 / 0.001345 | 30 / 0.000000 | `run-su9oaiey` |
+| `hdtv/psx-ws.slangp` | 30 / 0.002762 | 30 / 0.000000 | `run-tpbdz_8v` |
+| `hdtv/psx.slangp` | 30 / 0.002641 | 30 / 0.000000 | `run-j5c_tbd4` |
+| `professional/aaa-generic-composite.slangp` | 20 / 0.001701 | 20 / 0.000000 | `run-w4a8i65q` |
+| `professional/aaa-generic-rf.slangp` | 20 / 0.003655 | 20 / 0.000000 | `run-ksoi_9ox` |
+| `professional/aaa-generic-rgb.slangp` | 20 / 0.001661 | 20 / 0.000000 | `run-65qkiyab` |
+| `professional/aaa-generic-svideo.slangp` | 20 / 0.000923 | 20 / 0.000000 | `run-wrdzp8uh` |
+| `professional/md-rf.slangp` | 24 / 0.014547 | 24 / 0.000000 | `run-yees0fvx` |
+| `professional/md-rgb.slangp` | 24 / 0.001800 | 24 / 0.000000 | `run-_343to7u` |
+| `professional/md.slangp` | 24 / 0.015647 | 24 / 0.000000 | `run-zqlzwnnl` |
+| `professional/md2-rf.slangp` | 24 / 0.014216 | 24 / 0.000000 | `run-alfk_l0a` |
+| `professional/md2-rgb.slangp` | 24 / 0.002530 | 24 / 0.000000 | `run-d9gzika2` |
+| `professional/md2.slangp` | 24 / 0.015158 | 24 / 0.000000 | `run-lyw2w5yz` |
+| `professional/neogeo-composite.slangp` | 3 / 0.000841 | 3 / 0.000000 | `run-us6yutdx` |
+| `professional/neogeo-rf.slangp` | 3 / 0.003662 | 3 / 0.000000 | `run-nulkizzs` |
+| `professional/neogeo.slangp` | 3 / 0.000359 | 3 / 0.000000 | `run-s2m33fgv` |
+| `professional/pce.slangp` | 6 / 0.007005 | 6 / 0.000000 | `run-lkjob56h` |
+| `professional/pceav.slangp` | 6 / 0.002232 | 6 / 0.000000 | `run-yyg7ajgq` |
+| `professional/psx-svideo.slangp` | 30 / 0.001064 | 30 / 0.000000 | `run-oqs_b8h5` |
+| `professional/psx.slangp` | 30 / 0.001614 | 30 / 0.000000 | `run-hsixgyas` |
+| `professional/sfc.slangp` | 32 / 0.002196 | 32 / 0.000000 | `run-rx_feuzn` |
+| `professional/sfc_snes-composite.slangp` | 32 / 0.017280 | 32 / 0.000000 | `run-84cutu68` |
+| `professional/sfc_snes-rf.slangp` | 32 / 0.017516 | 32 / 0.000000 | `run-56fn5oib` |
+| `professional/sfc_snes-svideo.slangp` | 32 / 0.017160 | 32 / 0.000000 | `run-5omj67ww` |
+| `professional/wmega.slangp` | 24 / 0.015295 | 24 / 0.000000 | `run-r95ojbwp` |
+
 ## Snapshot identification
 
 The following SHA-256 values identify the preserved generated candidate

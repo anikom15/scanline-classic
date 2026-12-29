@@ -43,6 +43,7 @@ python tests/harness/compile-retroarch.py --system sfc --release stable --driver
 
 Stable and nightly run in parallel by default for all configured content.
 Each case copies its configured content file into a private temporary directory,
+including the track files referenced by a CUE sheet,
 so both release lanes can read it independently. Each release remains serial
 across drivers and presets. `--serial-releases` forces the serial fallback;
 `--parallel-releases` remains available to explicitly request parallel mode.

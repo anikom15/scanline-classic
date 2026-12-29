@@ -533,6 +533,23 @@ class RetroArchHarnessTests(unittest.TestCase):
         self.assertEqual(timing["observations"][0]["shader"], "filter.slang")
         process.terminate.assert_called_once()
 
+    def test_stage_cue_copies_referenced_tracks(self):
+        """Keep CUE track paths and bytes available within the isolated content copy."""
+        cue = self.root / "disc.cue"
+        (self.root / "tracks").mkdir()
+        (self.root / "tracks" / "track 1.bin").write_bytes(b"track one")
+        (self.root / "track2.bin").write_bytes(b"track two")
+        cue.write_text('FILE "tracks\\track 1.bin" BINARY\nFILE track2.bin BINARY\n', encoding="utf-8")
+        destination = self.root / "staged"
+        destination.mkdir()
+        self.assertEqual(harness.stage_content(cue, destination), destination / "disc.cue")
+        self.assertEqual((destination / "disc.cue").read_bytes(), cue.read_bytes())
+        self.assertEqual((destination / "tracks" / "track 1.bin").read_bytes(), b"track one")
+        self.assertEqual((destination / "track2.bin").read_bytes(), b"track two")
+        cue.write_text('FILE "../outside.bin" BINARY\n', encoding="utf-8")
+        with self.assertRaises(ValueError):
+            harness.stage_content(cue, destination)
+
     def test_run_case_uses_requested_inputs_and_prioritizes_final_errors(self):
         """Pass requested inputs and prioritize final shader errors."""
 

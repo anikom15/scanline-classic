@@ -12,7 +12,7 @@ import json
 import math
 import os
 from fractions import Fraction
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import queue
 import re
 import secrets
@@ -956,6 +956,31 @@ def observe_timing(text, line_count, elapsed, observations, final=False):
     return len(lines)
 
 
+def stage_content(source, directory):
+    """Copy content and any CUE track files into the private case directory."""
+    destination = directory / source.name
+    if source.suffix.lower() == ".cue":
+        for line in source.read_text(encoding="utf-8-sig").splitlines():
+            if not re.match(r"^\s*FILE(?:\s|$)", line, re.IGNORECASE):
+                continue
+            match = re.match(r'^\s*FILE\s+(?:"([^"]+)"|(\S+))\s+\S+\s*$', line, re.IGNORECASE)
+            if not match:
+                raise ValueError(f"Invalid CUE FILE declaration in {source}: {line}")
+            name = match.group(1) or match.group(2)
+            windows_path = PureWindowsPath(name)
+            relative = Path(name.replace("\\", "/"))
+            if windows_path.is_absolute() or windows_path.drive or relative.is_absolute() or ".." in relative.parts:
+                raise ValueError(f"CUE track must be relative to its content directory: {name}")
+            track = (source.parent / relative).resolve()
+            if not track.is_relative_to(source.parent.resolve()):
+                raise ValueError(f"CUE track escapes its content directory: {name}")
+            target = directory / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(track, target)
+    shutil.copy2(source, destination)
+    return destination
+
+
 def run_case(executable, cfg, driver, system, preset, timeout, log_path, allow_format_xfail=False,
              timing_path=None):
     """Run one isolated RetroArch process and return its result and diagnostics."""
@@ -981,9 +1006,7 @@ def run_case(executable, cfg, driver, system, preset, timeout, log_path, allow_f
         for key in ("content_history_path", "content_favorites_path", "content_image_history_path",
                     "content_music_history_path", "content_video_history_path"):
             writable[key] = temporary / (key + ".lpl")
-        source_content = system["content"]
-        content = temporary / source_content.name
-        shutil.copy2(source_content, content)
+        content = stage_content(system["content"], temporary)
         override.write_text(
             f'video_driver = "{driver}"\n'
             'video_shader_enable = "true"\n'

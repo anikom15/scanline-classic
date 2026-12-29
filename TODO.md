@@ -49,7 +49,7 @@ See the [migration plan](doc/cfetch/CONTRACT_FETCH_MIGRATION_PLAN.md).
 
 ## Local Test Parallelization
 
-  * Implement and profile local test concurrency following the [plan](doc/test/TEST_PARALLELIZATION_PLAN.md); CI changes are deferred.
+  * Work deemed complete; do not reopen, but create a new plan instead
 
 ## Pseudo64 Migration
 

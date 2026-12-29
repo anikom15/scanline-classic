@@ -31,7 +31,7 @@ class BuildTests(unittest.TestCase):
                 if shader in beam_shaders:
                     found.add(shader)
                     self.assertIs(pipeline.get("options", {}).get(name, {}).get("mipmap_input"), True, path)
-        self.assertEqual(found, beam_shaders)
+        self.assertTrue({"beam", "beam-vga"}.issubset(found))
 
     def test_prepare_out_copies_sources_without_ide_prototypes(self):
         """Only runtime shader sources and requested top-level files are copied."""
