@@ -4,6 +4,30 @@ Each entry records the scope and revision of its results. The
 [plan](CONTRACT_FETCH_MIGRATION_PLAN.md) owns progress and gates. The
 [baseline](CONTRACT_FETCH_BASELINE.md) records earlier evidence.
 
+## Generated-preset sampler-binding graph
+
+On revision `9bb97037e06e0964dd56d2ebeaf8cf52204ef76d`, with the
+uncommitted sampler test at SHA-256
+`c4b43d9f4316fffc4d266cec4c4cfc51cd672cd77182334c3d275420b0f3e033`,
+the test generated a temporary production package and checked all 43 presets.
+The fixture coverage includes pass and texture name resolution, feedback,
+collisions, includes, malformed inputs and noncausal references. This is a
+symbol-resolution check, not runtime rendering or temporal evidence.
+
+The following commands ran with Python 3.14.2 and the worktree-local pinned
+submodules:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_generated_preset_sampler_bindings.py" -v
+.\.venv\Scripts\python.exe scripts\lint_py.py
+$env:SCANLINE_VULKAN_TESTS = '0'
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
+```
+
+The focused run passed 7 tests, Python lint passed for 79 files, and full
+discovery passed 363 tests with 169 skips. GPU tests were disabled and remain
+part of the separate Stage 3 validation gate.
+
 ## Display migration in place and verified
 
 The existing CV, YC, RGB SD and VGA production inputs and display graphs now
