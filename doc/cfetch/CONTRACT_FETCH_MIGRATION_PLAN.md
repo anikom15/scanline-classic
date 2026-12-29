@@ -98,7 +98,7 @@ its exit evidence is recorded.
 - [ ] Inventory every public contract fetch API entry point against unit tests;
   add and pass tests for uncovered behavior. Prior bounded tests do not
   establish complete API coverage.
-- [ ] Implement and pass the single generated-preset sampler-binding graph
+- [x] Implement and pass the single generated-preset sampler-binding graph
   test exactly as specified in [sampler test instructions](CONTRACT_FETCH_SAMPLER_TEST.md).
   Existing standalone catalog tests do not replace it.
 - [ ] Complete applicable established tests, full runtime compilation and
