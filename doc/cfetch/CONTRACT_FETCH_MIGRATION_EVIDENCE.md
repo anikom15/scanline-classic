@@ -130,8 +130,8 @@ prepended to `PATH`) were:
 .\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var/stage3-system-verified/config.json --system generic --preset candidate/presets/professional/aaa-generic-rf.slangp --compare-preset legacy/presets/professional/aaa-generic-rf.slangp --driver vulkan
 ```
 
-The system/signal family gate is closed for this snapshot. A probe of the
-broader 39-pair manifest also rendered candidate/legacy `m6` graphs. Its first
+The system/signal family gate is closed for this snapshot. An earlier probe of
+the broader 39-pair manifest also rendered candidate/legacy `m6` graphs. Its first
 eight D3D12 comparison cases failed (maximum CIEDE2000 34.012887), while both
 candidate and reference renders completed. That candidate graph also selects
 the open RGB SD clamp/filter route, so the result is recorded for the next
@@ -139,6 +139,52 @@ display-family checkpoint: isolate that route's output, correct the mismatch
 and rerun its applicable comparisons. It does not close the broader 39-pair
 Stage 3 matrix. Complete API unit coverage, the generated-preset sampler-
 binding test and remaining family matrices also remain tracked separately.
+
+The conclusion above that the broader matrix remained open describes that
+earlier probe only and is superseded by this completed rerun:
+
+## Broader 39-pair matched comparison matrix rerun
+
+The candidate package was built from source commit `99d0b34` with PresetGen
+`c6e69606f4f3eded603e4626a11d82868b3b6f59`. The strict package build and
+shader lint command `build.py --lint-shaders --strict-structure --jobs 1`
+passed, linting 248 shader files. The staged candidate contains 383 files
+and has SHA-256
+`522b85029b8eb056cfe4d4d59855a5f6a0c3462e28077e273ce50d2116580e49`; it
+matches `out/`. The independent legacy package contains 345 files and has
+SHA-256 `1543b1638e879b638b9bf6161fc8359a597cc12a147d385997d697a2e3d462fe`.
+Both packages are preserved under `var/stage3-system-matrix-99d0b34/`.
+
+The manifest at `var/stage3-system-verified/comparison-manifest.json` covers
+39 candidate/reference pairs and 1,610 static-fixture comparisons: 805 on
+D3D12 and 805 on Vulkan. All comparisons passed the central-10% mean-sRGB
+CIEDE2000 threshold of 1.0. The largest differences were 0.011045 on D3D12
+and 0.010396 on Vulkan, both from Teradrive.
+
+Pair 14 initially had one candidate D3D12 process exit (`4294967295`) on the
+PSX PAL 256x240 fixture; its reference render succeeded. The targeted replay
+rendered the candidate and matched the preserved reference at CIEDE2000
+0.000864. Pair 14 now has all 60 expected comparisons, with a maximum of
+0.001501 on D3D12 and 0.000000 on Vulkan. Retry evidence is in
+`var/stage3-system-matrix-99d0b34/pair-14-case-retry/`, including
+`0002-d3d12-pal-256x240-comparison.json`.
+
+The matrix used frame 1 at 1920 x 1080, automatic timing selection and each
+fixture FPS and region remap. Prepend the librashader runtime DLL directories
+to `PATH` before rerunning. Set it with:
+
+`$env:PATH = 'C:\msys64\clang64\bin;C:\msys64\mingw64\bin;' + $env:PATH`
+
+The per-pair logs are `var/stage3-system-matrix-99d0b34/pair-NN-rerun.log`;
+the aggregate is `var/stage3-system-matrix-99d0b34/matrix-results-rerun.log`.
+Candidate/reference PNGs, logs and measurement sidecars are under
+`var/librashader-test-runs/<run-id>/`. The m6 comparison is `run-_3gcm4kw`;
+the Teradrive comparison with the matrix maxima is `run-ad_2c80e`.
+
+This closes the 39-pair matched static-fixture matrix for this candidate
+package. Stage 3 remains in progress: API unit coverage, the generated-preset
+sampler-binding test and remaining applicable runtime, established-test and
+family implementation gates are still open.
 
 The comparison harness rendered frame 1 at 1920 x 1080, with automatic timing
 selection and the fixture-specific FPS and region remap. The manifest records

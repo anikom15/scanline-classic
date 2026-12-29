@@ -23,6 +23,16 @@ Do not treat prior results, skips, XFAILs or package generation as evidence
 for an untested revision. Keep legacy comparison paths outside production
 until visual verification and deferred performance evaluation are complete;
 intermediate packages selecting legacy consumers are not release-ready.
+
+Collecting the full 39-pair matrix evidence can take a long time, so reuse
+results as much as possible. Keep results attached to the exact tested package
+snapshot. For a later revision, update matrix evidence only when positive
+change-propagation analysis finds that a change reaches a covered route or
+preset; rerun only the affected rows and preserve unaffected results with
+their original revision and package hash. Record the impact analysis and the
+reason for each refreshed row. Do not relabel earlier results as tests of a
+newer snapshot.
+
 Change source inputs, not generated `out/` or `out-trim/` files.
 
 ## Implementation contract
@@ -69,7 +79,9 @@ its exit evidence is recorded.
   Timing-backed sync, noise, bandlimit, modulation/demodulation and filter
   consumers. The SFC, PSX, MD and Neo Geo route and precomputation audit is
   recorded in the evidence. The targeted family runtime and matched legacy
-  comparison set passes; see [system/signal verification closure](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#system-signal-verification-closure).
+  comparison set passes. The broader 39-pair static-fixture matrix also passes
+  on both backends; see [system/signal verification closure](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#system-signal-verification-closure)
+  and [the matrix rerun](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#broader-39-pair-matched-comparison-matrix-rerun).
 - [ ] Finish CV/YC and RGB SD display routes and presentation consumers;
   provide migrated candidates for routes still selecting legacy nodes.
   Complete the VGA and other distinct paths, including feedback and fitting.
@@ -173,7 +185,7 @@ is recorded by family; Famicom end-to-end comparison remains excluded.
 - [ ] Complete and record a verification row for each migrated family:
   revision, routes/presets, valid profile/mode/scan pairs, fixture dimensions,
   settings, tests, runtime/backend/release outcomes and paired PNG results.
-- [ ] Confirm the Stage 3 tests and all applicable comparisons pass at the
+- [ ] Confirm the tests and all applicable comparisons pass at the
   agreed threshold; exceptions need dispositions and do not close Stage 4.
   Live captures and stronger visual gates remain out of scope. Do not rerun
   tests if sufficient evidence is already available.

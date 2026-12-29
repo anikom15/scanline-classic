@@ -1,7 +1,7 @@
-test
-out/
-out-trim/
-librashader/
+/test/
+/out/
+/out-trim/
+/librashader/
 
 install.bat
 merge.bat
