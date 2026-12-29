@@ -31,6 +31,8 @@
 #define FRAMEH_STATE_DATA_ONLY
 #include "include/clamp-timing.inc"
 
+#include "include/mvp-ubo.inc"
+
 layout(push_constant) uniform Push
 {
     vec4 SourceSize;
@@ -41,7 +43,9 @@ layout(push_constant) uniform Push
     float CLAMP_YBR_BYPASS;
     float CLAMP_YBR_HORIZONTAL_SAMPLES;
 #endif
+#ifdef OPTION_UBO_NONCOMPATIBLE
     mat4 MVP;
+#endif
 } config;
 
 
@@ -52,7 +56,11 @@ layout(location = 0) out vec2 vTexCoord;
 
 void main()
 {
+#ifdef OPTION_UBO_NONCOMPATIBLE
     gl_Position = config.MVP * Position;
+#else
+    gl_Position = global.MVP * Position;
+#endif
     vTexCoord = TexCoord;
 }
 

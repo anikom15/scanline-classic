@@ -192,7 +192,7 @@ def check_options_include_requirement(path: Path, lines: list[str], issues: list
                     line=first_option_line,
                     message=(
                         "Options include order violation: "
-                        "'#pragma include_optional \"../config/options.cfg\"' "
+                        "the optional config/options.cfg include "
                         "must appear before any OPTION preprocessor check"
                     ),
                 )
@@ -213,7 +213,7 @@ def check_options_include_requirement(path: Path, lines: list[str], issues: list
             line=option_lines[0][0],
             message=(
                 "Missing required options include: OPTION preprocessor check(s) detected "
-                f"({used_desc}) but file is missing '#pragma include_optional \"../config/options.cfg\"'"
+                f"({used_desc}) but file is missing the optional config/options.cfg include"
             ),
         )
     )

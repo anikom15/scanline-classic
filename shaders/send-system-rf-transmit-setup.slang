@@ -30,6 +30,8 @@
 #include "include/rf-region.inc"
 #include "include/rf-cheb-filter.inc"
 
+#include "include/mvp-ubo.inc"
+
 layout(push_constant) uniform Push
 {
     vec4 OutputSize;
@@ -38,7 +40,9 @@ layout(push_constant) uniform Push
     float REGION_SELECT_625;
     float IQ_TX_FILTER_MODE;
     float IQ_RF_TRACKING;
+#ifdef OPTION_UBO_NONCOMPATIBLE
     mat4 MVP;
+#endif
 } config;
 
 #pragma stage vertex
@@ -48,7 +52,11 @@ layout(location = 0) out vec2 vTexCoord;
 
 void main()
 {
+#ifdef OPTION_UBO_NONCOMPATIBLE
     gl_Position = config.MVP * Position;
+#else
+    gl_Position = global.MVP * Position;
+#endif
     vTexCoord = TexCoord;
 }
 

@@ -19,7 +19,11 @@
 #pragma name HDRTestCard
 #pragma format A2B10G10R10_UNORM_PACK32
 
+#pragma include_optional "../../config/options.cfg"
+
 #pragma parameter PQ_OUTPUT "PQ output (ST.2084)" 1.0 0.0 1.0 1.0
+
+#include "../include/mvp-ubo.inc"
 
 layout(push_constant) uniform Push
 {
@@ -30,7 +34,9 @@ layout(push_constant) uniform Push
 
     float PQ_OUTPUT;
 
+#ifdef OPTION_UBO_NONCOMPATIBLE
     mat4 MVP;
+#endif
 } params;
 
 #define PQ_OUTPUT params.PQ_OUTPUT
@@ -42,7 +48,11 @@ layout(location = 0) out vec2 vTexCoord;
 
 void main()
 {
+#ifdef OPTION_UBO_NONCOMPATIBLE
     gl_Position = params.MVP * Position;
+#else
+    gl_Position = global.MVP * Position;
+#endif
     vTexCoord = TexCoord;
 }
 

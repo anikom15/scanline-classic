@@ -40,6 +40,8 @@
 #ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
+#include "include/mvp-ubo.inc"
+
 layout(push_constant) uniform Push
 {
     float SYS_BIAS;
@@ -49,7 +51,9 @@ layout(push_constant) uniform Push
     float SYS_CV_AMP_BYPASS;
 #endif  // OPTION_DEBUG
 
+#ifdef OPTION_UBO_NONCOMPATIBLE
     mat4 MVP;
+#endif
 } config;
 
 #ifdef OPTION_DEBUG
@@ -70,7 +74,11 @@ layout(location = 2) out float bias;
 
 void main()
 {
+#ifdef OPTION_UBO_NONCOMPATIBLE
     gl_Position = config.MVP * Position;
+#else
+    gl_Position = global.MVP * Position;
+#endif
     vTexCoord = TexCoord;
 
     gain = db_to_linear(SYS_GAIN);

@@ -43,7 +43,6 @@
 layout(push_constant) uniform Push
 {
     vec4 OutputSize;
-    vec4 BORDERSize;
     uint FrameCount;
     uint CurrentSubFrame;
     uint TotalSubFrames;
@@ -167,8 +166,7 @@ void main()
     gl_Position = global.MVP * Position;
     vec2 tex = TexCoord.xy; // Unmodified coords for background/border sampling
 
-    // Fit border in display area based on texture to ouput aspect ratio
-    // RA has a bug where BORDERSize is not updated when loading presets, so use 16:9 for now
+    // Use a 16:9 reference aspect ratio for bezel framing.
     float border_dar = 16.0 / 9.0;
     float output_dar = config.OutputSize.x / config.OutputSize.y;
 
@@ -665,8 +663,8 @@ void main()
     vec3 glow;
     float effective_glow_weight;
 
-    // Sample background/bezel texture with pixel-aligned sampling
-    vec2 border_size = config.BORDERSize.xy;
+    // RetroArch Vulkan can leave the BORDERSize semantic unset for a bound LUT.
+    vec2 border_size = vec2(textureSize(BORDER, 0));
     vec2 uv = floor(vTexCoord * border_size) + 0.5; // Align to pixel centers;
     vec2 tex = uv / border_size;
 #ifdef ENABLE_MIPMAPPING

@@ -38,6 +38,8 @@
 #pragma parameter DEBUG_INPUT_YPBPR_HEADER " —— Debug YPbPr Input —— " 0.0 0.0 0.0 0.0
 #pragma parameter DEBUG_INPUT_YPBPR_BYPASS "Bypass YPbPr input processing" 0.0 0.0 1.0 1.0
 
+#include "include/mvp-ubo.inc"
+
 layout(push_constant) uniform Push
 {
     vec4 SourceSize;
@@ -48,7 +50,9 @@ layout(push_constant) uniform Push
     float DEBUG_INPUT_YPBPR_BYPASS;
 #endif  // OPTION_DEBUG
 
+#ifdef OPTION_UBO_NONCOMPATIBLE
     mat4 MVP;
+#endif
 } config;
 
 
@@ -59,7 +63,11 @@ layout(location = 0) out vec2 vTexCoord;
 
 void main()
 {
+#ifdef OPTION_UBO_NONCOMPATIBLE
     gl_Position = config.MVP * Position;
+#else
+    gl_Position = global.MVP * Position;
+#endif
     vTexCoord = TexCoord;
 }
 

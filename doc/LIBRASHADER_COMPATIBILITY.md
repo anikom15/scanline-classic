@@ -255,10 +255,8 @@ below; the center-spot checks do not establish visual equivalence.
 ### Upstream fix status
 
 The HLSL candidate and Neo Geo D3D12 checks below were performed in a separate
-checkout with the pinned input data; this repository's submodule and
-production shaders remain unchanged. The fix has been submitted upstream in a
-pull request. Wait for its outcome before implementing a local shader
-workaround, and keep the submodule pin unchanged until an upstream change is
+checkout with the pinned input data. The fix has been submitted upstream in a
+pull request. Keep the submodule pin unchanged until an upstream change is
 available and reviewed.
 
 ### Local upstream binding candidate
@@ -303,37 +301,15 @@ were not independently verified. The candidate has not been merged upstream;
 keep the submodule pin unchanged until an upstream change is available and
 reviewed.
 
-### Deferred follow-up: shader workaround
+### Deprecated MVP compatibility workaround
 
-Do not start this work until the upstream pull request's outcome is known. If
-an upstream fix is unavailable:
-
-1. Work on copied diagnostic shaders and prefix presets first. Keep the
-   preceding passes and the sync stage's floating-point framebuffer; append
-   an opaque RGB/encoded-alpha probe instead of interpreting its PNG alpha
-   as picture transparency.
-2. Test whether an explicit binding on the shader's push-constant declaration
-   survives preprocessing, reflection, and HLSL translation and produces `b1`
-   in both compiled stages. Treat this as a candidate, not an established
-   workaround; verify RetroArch Vulkan and D3D12 compatibility as well.
-3. If explicit binding is insufficient, investigate carrying the needed size
-   values through flat vertex outputs so the fragment does not read the
-   misbound push buffer. Audit all fragment push-constant reads, including
-   sync type, and check varying limits and stage interfaces. This approach
-   can require more than changing `SourceSize` and `OutputSize`.
-4. Retain the MVP-reference experiment only as diagnostic evidence. A tiny
-   added MVP contribution changes signal values and relies on keeping an
-   otherwise unused buffer alive; a zero contribution may be optimized away.
-   Do not ship either trick or hard-coded texture dimensions as a fix.
-
-For either track, verify the expected size uniforms, valid storage geometry,
-visible sync-stage RGB, and varying sync alpha before testing later passes.
-Then run the full MVS, AES, and AES PAL matrix with the existing 1% center-spot
-check and inspect the picture and intermediates. A recovered early stage is
-not full-preset acceptance; investigate the cyan/green outputs if they persist.
-Record exact commands, results, compiler path, and remaining limitations here.
-Prefer the upstream fix; consider a shader workaround only if it preserves
-signal semantics and passes the affected RetroArch and librashader checks.
+Scanline Classic defaults to an MVP UBO in every pass. For passes that previously
+used push constants for MVP, define `OPTION_UBO_NONCOMPATIBLE` in
+`config/options.cfg` to restore that layout. The workaround targets the
+RetroArch stable D3D12 register mismatch. This is independent of the librashader
+HLSL binding and Vulkan allocation fixes described here. The workaround is
+scheduled for removal after a new RetroArch stable release and the relevant
+librashader fixes are available.
 
 ## Native Vulkan allocation and output size investigation
 

@@ -36,6 +36,8 @@
 #pragma parameter DEBUG_DISPLAY_IQ_FILTER_HEADER " —— Debug: Display IQ Filter —— " 0.0 0.0 0.0 0.0
 #pragma parameter DEBUG_BYPASS_DISPLAY_IQ_FILTER "Bypass Display IQ Filter" 0.0 0.0 1.0 1.0
 
+#include "include/mvp-ubo.inc"
+
 layout(push_constant) uniform Push
 {
     vec4 SourceSize;
@@ -49,7 +51,9 @@ layout(push_constant) uniform Push
     float DEBUG_BYPASS_DISPLAY_IQ_FILTER;
 #endif
 
+#ifdef OPTION_UBO_NONCOMPATIBLE
     mat4 MVP;
+#endif
 } config;
 
 #include "include/rf-region.inc"
@@ -64,7 +68,11 @@ layout(location = 2) flat out float FilterDesignValid;
 
 void main()
 {
+#ifdef OPTION_UBO_NONCOMPATIBLE
     gl_Position = config.MVP * Position;
+#else
+    gl_Position = global.MVP * Position;
+#endif
     vTexCoord = TexCoord;
     FilterDesignValid = 1.0;
     int set = rf_region_filter_set(config.OriginalFPS, config.REGION_SELECT_625);

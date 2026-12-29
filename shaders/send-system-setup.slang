@@ -38,6 +38,8 @@
 #error OPTION_XTALK_SAMPLE_COUNT must be between 1 and 21
 #endif
 
+#include "include/mvp-ubo.inc"
+
 layout(push_constant) uniform Push
 {
     vec4 TimingSize;
@@ -45,7 +47,9 @@ layout(push_constant) uniform Push
     float SYS_FILTER_ATTEN;
     float COMPENSATE_SINC_ROLLOFF;
     float SYS_FILTER_TYPE;
+#ifdef OPTION_UBO_NONCOMPATIBLE
     mat4 MVP;
+#endif
 } config;
 
 
@@ -56,7 +60,11 @@ layout(location = 0) out vec2 vTexCoord;
 
 void main()
 {
+#ifdef OPTION_UBO_NONCOMPATIBLE
     gl_Position = config.MVP * Position;
+#else
+    gl_Position = global.MVP * Position;
+#endif
     vTexCoord = TexCoord;
 }
 

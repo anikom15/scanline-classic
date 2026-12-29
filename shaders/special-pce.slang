@@ -30,13 +30,17 @@
 #pragma parameter DEBUG_SPECIAL_PCE_HEADER " —— Debug Special PCE —— " 0.0 0.0 0.0 0.0
 #pragma parameter DEBUG_SPECIAL_PCE_BYPASS "Bypass PCE processing" 0.0 0.0 1.0 1.0
 
+#include "include/mvp-ubo.inc"
+
 layout(push_constant) uniform Push
 {
     float SPECIAL_PCE_INPUT_TYPE;
 #ifdef OPTION_DEBUG
     float DEBUG_SPECIAL_PCE_BYPASS;
 #endif
+#ifdef OPTION_UBO_NONCOMPATIBLE
     mat4 MVP;
+#endif
 } config;
 
 #define SPECIAL_PCE_INPUT_TYPE config.SPECIAL_PCE_INPUT_TYPE
@@ -53,7 +57,11 @@ layout(location = 0) out vec2 vTexCoord;
 
 void main()
 {
+#ifdef OPTION_UBO_NONCOMPATIBLE
     gl_Position = config.MVP * Position;
+#else
+    gl_Position = global.MVP * Position;
+#endif
     vTexCoord = TexCoord;
 }
 

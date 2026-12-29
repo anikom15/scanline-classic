@@ -30,6 +30,8 @@
 #include "include/cfetch-display-beam-setup.inc"
 #include "include/display-beam-frame.inc"
 
+#include "include/mvp-ubo.inc"
+
 layout(push_constant) uniform Push
 {
     vec4 OriginalSize;
@@ -37,7 +39,9 @@ layout(push_constant) uniform Push
     vec4 TimingSize;
     float ASPECT;
     float VGA_OUTPUT_FS;
+#ifdef OPTION_UBO_NONCOMPATIBLE
     mat4 MVP;
+#endif
 } config;
 
 #pragma stage vertex
@@ -47,7 +51,11 @@ layout(location = 0) out vec2 vTexCoord;
 
 void main()
 {
+#ifdef OPTION_UBO_NONCOMPATIBLE
     gl_Position = config.MVP * Position;
+#else
+    gl_Position = global.MVP * Position;
+#endif
     vTexCoord = TexCoord;
 }
 

@@ -28,21 +28,48 @@ class ShaderLintTests(unittest.TestCase):
                     actual = [issue.line for issue in issues if issue.message.startswith("Vertex position")]
                     self.assertEqual(actual, lines)
 
-    def test_strict_push_layout_promotes_mvp_when_it_fits(self):
-        """A vertex-only MVP belongs in push constants when space is available."""
+    def test_push_layout_keeps_mvp_in_ubo_when_push_space_is_available(self):
+        """Strict layout lint and autofix preserve the compatible MVP placement."""
         path = Path(__file__).parent / "shadercases" / "lint" / "push-mvp-promote.slang"
         lines = path.read_text(encoding="utf-8").splitlines()
         issues = []
         lint.check_block_order_and_push_budget(path, lines, issues, True)
-        self.assertTrue(any("MVP" in issue.message for issue in issues))
+        self.assertEqual(issues, [])
         fixed, changed = lint.structural_autofix_push_ubo(lines)
-        self.assertTrue(changed)
-        push_index = next(i for i, line in enumerate(fixed) if lint.PUSH_LAYOUT_PATTERN.search(line))
-        push = lint.parse_uniform_block(fixed, push_index)
-        self.assertIsNotNone(push)
-        self.assertIn("MVP", [member.name for member in push.members])
-        self.assertFalse(any(lint.UBO_LAYOUT_PATTERN.search(line) for line in fixed))
-        self.assertIn("gl_Position = config.MVP * Position;", "\n".join(fixed))
+        self.assertFalse(changed)
+        self.assertEqual(fixed, lines)
+
+    def test_mvp_compatibility_requires_opt_out_for_push_constants(self):
+        """Both lint modes enforce the default layout through conditional branches."""
+        option = "OPTION_UBO_NONCOMPATIBLE"
+        push = "layout(push_constant, std430) uniform Push { mat4 MVP; } config;"
+        ubo = "layout(std140, set = 0, binding = 0) uniform UBO { mat4 MVP; } config;"
+        cases = {
+            "unconditional": ([push], True),
+            "guarded block": ([f"#ifdef {option}", push, "#else", ubo, "#endif"], False),
+            "guarded member": ([
+                "layout(push_constant) uniform Push {", "    vec4 SourceSize;",
+                f"#if defined({option})", "    mat4 MVP;", "#endif", "} config;",
+            ], False),
+            "inverse branch": ([f"#ifndef {option}", ubo, "#else", push, "#endif"], False),
+            "wrong branch": ([f"#ifdef {option}", ubo, "#else", push, "#endif"], True),
+            "unrelated branch": (["#ifdef OPTION_DEBUG", push, "#endif"], True),
+            "nested opt-out": (["#ifdef OPTION_DEBUG", f"#ifdef {option}", push, "#endif", "#endif"], False),
+            "opt-out elif": (["#ifdef OPTION_DEBUG", ubo, f"#elif defined {option}", push, "#endif"], False),
+            "following elif": ([f"#ifdef {option}", ubo, "#elif defined(OPTION_DEBUG)", push, "#endif"], True),
+            "comment": ([f"/* {push} */", ubo], False),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "mvp-compatibility.slang"
+            for name, (lines, invalid) in cases.items():
+                path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+                for strict in (False, True):
+                    with self.subTest(name=name, strict=strict):
+                        issues, _ = lint.lint_one_file(path, False, strict, False, False)
+                        findings = [issue for issue in issues if issue.message.startswith("MVP must use a UBO")]
+                        self.assertEqual(len(findings), int(invalid))
+                        if invalid:
+                            self.assertEqual(findings[0].line, lines.index(push) + 1)
 
     def test_strict_push_layout_swaps_mvp_first_for_fragment_data(self):
         """Fragment consumers displace MVP even when the push block is not full."""
@@ -465,6 +492,27 @@ class ShaderLintTests(unittest.TestCase):
         self.assertTrue(any("Conditional #include" in issue.message for issue in issues))
         self.assertTrue(any("Conditional #pragma" in issue.message for issue in issues))
         self.assertTrue(any("move '{' onto the same line" in issue.message for issue in issues))
+
+    def test_nested_shader_can_load_options_before_shared_include(self):
+        """A nested pass can load the package options before a shared check."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            shader = root / "shaders" / "tools" / "example.slang"
+            shader.parent.mkdir(parents=True)
+            (shader.parent.parent / "shared.inc").write_text(
+                "#ifndef OPTION_UBO_NONCOMPATIBLE\n#endif\n", encoding="utf-8",
+            )
+            source = [
+                '#pragma include_optional "../../config/options.cfg"',
+                '#include "../shared.inc"',
+            ]
+            issues = []
+            lint.check_transitive_options_order(shader, source, issues)
+            self.assertEqual(issues, [])
+
+            lint.check_transitive_options_order(shader, source[::-1], issues)
+            self.assertEqual(len(issues), 1)
+            self.assertIn("before the optional options include", issues[0].message)
 
     def test_transitive_includes_detect_missing_files_and_cycles(self):
         """Strict include checking reports missing files and recursive cycles."""

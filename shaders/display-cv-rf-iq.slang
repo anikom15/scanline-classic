@@ -32,12 +32,16 @@
 #include "include/rf-modulation.inc"
 #include "include/cfetch-timing.inc"
 
+#include "include/mvp-ubo.inc"
+
 layout(push_constant) uniform Push
 {
     vec4 SourceSize;
     vec4 OutputSize;
     vec4 TimingSize;
+#ifdef OPTION_UBO_NONCOMPATIBLE
     mat4 MVP;
+#endif
 } config;
 
 #pragma stage vertex
@@ -48,7 +52,11 @@ layout(location = 1) flat out float InterpGain;
 
 void main()
 {
+#ifdef OPTION_UBO_NONCOMPATIBLE
     gl_Position = config.MVP * Position;
+#else
+    gl_Position = global.MVP * Position;
+#endif
     vTexCoord = TexCoord;
     InterpGain = rf_iq_interpolation_gain();
 }

@@ -44,6 +44,12 @@ Copy `config/options.skel.cfg` to `config/options.cfg` in the installation and
 uncomment the desired defines. Keep the skeleton unchanged. These options are
 compile-time, global settings; review them for wide-gamut and HDR displays.
 
+The deprecated MVP compatibility workaround is enabled by default for RetroArch
+stable D3D12. It keeps the vertex transform in a uniform buffer. Define
+`OPTION_UBO_NONCOMPATIBLE` to disable it and restore push constants in shaders
+that previously used them for MVP. The workaround is planned for removal once
+a new RetroArch stable release and the relevant librashader fixes are available.
+
 `REGION_SELECT_525` and `REGION_SELECT_625` select the region for each line
 standard; their defaults are `OPTION_DEFAULT_REGION_525` and
 `OPTION_DEFAULT_REGION_625`.

@@ -37,6 +37,59 @@ from .uniforms import block_size_bytes, member_layout, parse_uniform_block
 from .utils import has_word, strip_comments_lines
 
 
+def check_mvp_compatibility(path: Path, lines: list[str], issues: list[LintIssue]) -> None:
+    """Reject push-block MVP declarations reachable with the layout opt-out undefined."""
+    option = "OPTION_UBO_NONCOMPATIBLE"
+    directive = re.compile(r"^\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b(.*)")
+    defined = re.compile(rf"(!\s*)?defined\s*(?:\(\s*{option}\s*\)|\s+{option})")
+    active = True
+    branches: list[tuple[bool, bool]] = []
+    default_lines: list[str] = []
+    for line in strip_comments_lines(lines):
+        match = directive.match(line)
+        if not match:
+            default_lines.append(line if active else "")
+            continue
+        default_lines.append("")
+        kind, expression = match.group(1), match.group(2).strip()
+        if kind == "endif":
+            if branches:
+                active, _ = branches.pop()
+            continue
+
+        # Only resolve the layout switch and literal conditions. Unrelated
+        # options can take either branch while the compatibility layout is active.
+        condition = None
+        if kind in ("ifdef", "ifndef") and expression == option:
+            condition = kind == "ifndef"
+        elif kind in ("if", "elif"):
+            test = defined.fullmatch(expression)
+            if test:
+                condition = bool(test.group(1))
+            elif expression in ("0", "1"):
+                condition = expression == "1"
+        elif kind == "else":
+            condition = True
+
+        if kind in ("if", "ifdef", "ifndef"):
+            branches.append((active, active))
+        if branches:
+            parent, remaining = branches[-1]
+            active = remaining and condition is not False
+            branches[-1] = (parent, remaining and condition is not True)
+
+    source = "\n".join(default_lines)
+    push_block = re.compile(r"\blayout\s*\([^)]*\bpush_constant\b[^)]*\)\s*uniform\s+\w+\s*\{([^{}]*)\}")
+    for block in push_block.finditer(source):
+        member = re.search(r"\bMVP\b", block.group(1))
+        if member:
+            issues.append(LintIssue(
+                path=path,
+                line=source.count("\n", 0, block.start(1) + member.start()) + 1,
+                message=f"MVP must use a UBO by default. Guard push-constant MVP with #ifdef {option}",
+            ))
+
+
 def extract_stage_texts(lines: list[str]) -> tuple[str, str]:
     """Extract vertex and fragment section texts for stage-usage analysis.
 
@@ -205,6 +258,8 @@ def find_fragment_priority_swap(
 ) -> tuple[list[str], list[str]]:
     """Find a fitting fragment promotion, demoting MVP before lower-priority data."""
     for candidate in ubo_block.members:
+        if candidate.name == "MVP":
+            continue
         usage = member_stage_usage(candidate.name, vertex_text, fragment_text, aliases)
         if (candidate.conditional and not include_conditional) or usage not in ("fragment", "both"):
             continue
@@ -474,8 +529,7 @@ def structural_autofix_push_ubo(lines: list[str]) -> tuple[list[str], bool]:
 
     Invariants:
         Push-constant layout is calculated with a 128-byte limit. Conditional
-        members are not moved; fragment-stage members take priority over MVP
-        and other vertex-only members.
+        members are not moved. MVP is never promoted to push constants.
 
     Side effects:
         None; this pure helper delegates declarations and semantic defines to
@@ -515,7 +569,7 @@ def structural_autofix_push_ubo(lines: list[str]) -> tuple[list[str], bool]:
             if member.name in seen:
                 continue
             seen.add(member.name)
-            if member.conditional:
+            if member.conditional or member.name == "MVP":
                 continue
             usage = member_stage_usage(member.name, vertex_text, fragment_text, aliases)
             if usage == "none":
@@ -660,10 +714,10 @@ def check_block_order_and_push_budget(
                 prev_line = line_no
 
     if not push_block:
-        if strict_structure and ubo_block and ubo_block.members:
+        if strict_structure and ubo_block and any(member.name != "MVP" for member in ubo_block.members):
             issues.append(LintIssue(
                 path=path, line=ubo_block.start_line,
-                message="Push block underutilized: create a push block, prioritizing fragment data before MVP",
+                message="Push block underutilized: create a push block, prioritizing fragment data",
             ))
         return
 
@@ -726,9 +780,7 @@ def check_block_order_and_push_budget(
     if push_size_max >= push_limit:
         return
 
-    mvp = next((member for member in ubo_block.members if member.name == "MVP" and not member.conditional), None)
-    mvp_size = block_size_bytes(push_block.members + [mvp], True) if mvp else None
-    if not ubo_non_mvp_semantics and (mvp_size is None or mvp_size > push_limit):
+    if not ubo_non_mvp_semantics:
         return
 
     # Build stage-prioritized candidates: fragment/both > vertex > none.
@@ -737,7 +789,7 @@ def check_block_order_and_push_budget(
     seen_cand: set[str] = set()
     staged_candidates: list[tuple[str, int, str, bool]] = []
     for member in ubo_block.members:
-        if member.name in seen_cand:
+        if member.name == "MVP" or member.name in seen_cand:
             continue
         seen_cand.add(member.name)
         ly = member_layout(member.type_name, member.array_count)

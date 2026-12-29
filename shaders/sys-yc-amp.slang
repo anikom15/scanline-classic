@@ -45,6 +45,8 @@
 #ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
+#include "include/mvp-ubo.inc"
+
 layout(push_constant) uniform Push
 {
     vec4 TimingSize;
@@ -57,7 +59,9 @@ layout(push_constant) uniform Push
     float SYS_YC_AMP_BYPASS;
 #endif  // OPTION_DEBUG
 
+#ifdef OPTION_UBO_NONCOMPATIBLE
     mat4 MVP;
+#endif
 } config;
 
 #ifdef OPTION_DEBUG
@@ -80,7 +84,11 @@ layout(location = 3) flat out float CarrierPresent;
 
 void main()
 {
+#ifdef OPTION_UBO_NONCOMPATIBLE
     gl_Position = config.MVP * Position;
+#else
+    gl_Position = global.MVP * Position;
+#endif
     vTexCoord = TexCoord;
 
     gain = vec2(

@@ -32,7 +32,7 @@ from .constants import (
     ROOT,
 )
 from .models import LintIssue
-from .push_layout import check_block_order_and_push_budget, structural_autofix_push_ubo
+from .push_layout import check_block_order_and_push_budget, check_mvp_compatibility, structural_autofix_push_ubo
 from .registration import check_pseudo64_registrations
 from .rules import (
     check_control_kr_braces, check_header_section_order, check_options_include_requirement,
@@ -162,6 +162,7 @@ def lint_one_file(
     if path.suffix.lower() == ".slang":
         check_vertex_position(path, lines, issues)
         check_block_order_and_push_budget(path, lines, issues, strict_structure=strict_structure)
+    check_mvp_compatibility(path, lines, issues)
 
     output_text = "\n".join(fixed_lines)
     if lines:

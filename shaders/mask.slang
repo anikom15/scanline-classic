@@ -40,6 +40,8 @@
 #ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
+#include "include/mvp-ubo.inc"
+
 layout(push_constant) uniform Push
 {
     vec4 OutputSize;     // xy = output size in pixels
@@ -56,7 +58,9 @@ layout(push_constant) uniform Push
     float SLOT_VERTICAL_BIAS;
 #endif  // OPTION_DEBUG
 
+#ifdef OPTION_UBO_NONCOMPATIBLE
     mat4 MVP;
+#endif
 } config;
 
 #define ASPECT config.ASPECT
@@ -640,7 +644,11 @@ layout(location = 8) out float peak_mask_value;
 
 void main()
 {
+#ifdef OPTION_UBO_NONCOMPATIBLE
     gl_Position = config.MVP * Position;
+#else
+    gl_Position = global.MVP * Position;
+#endif
     vTexCoord = TexCoord;
 
     // Selected target aspect ratio for framing

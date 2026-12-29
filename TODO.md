@@ -6,15 +6,7 @@ This document is not for the discussion of implementation details, nor is it a C
 
 See the [migration plan](doc/cfetch/CONTRACT_FETCH_MIGRATION_PLAN.md).
 
-  * Complete Stage 3 migration of remaining system/signal/display and presentation consumers
-  * Add and record focused Vulkan regressions for each migrated consumer family
-  * Complete Stage 4 stable/nightly Vulkan and Windows D3D12 compilation and librashader visual evidence
-  * Complete the deferred performance evaluation before production cutover
-  * Remove legacy production selections and comparison transport after Stage 4 and performance acceptance
-
-## Embedded Source Refactoring
-
-  * Whenever source code is encountered inside string literals, refactor it into maintained source files and have tools/tests load or include those files. Apply this to existing code encountered during other work as well as new work; do not introduce new embedded source.
+  * Remove legacy production selections and close out migration
 
 ## Structural Alignment to General Archictecture
 

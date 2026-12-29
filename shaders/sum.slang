@@ -31,6 +31,8 @@
 #pragma parameter DEBUG_SUM_HEADER " —— Debug Sum —— " 0.0 0.0 0.0 0.0
 #pragma parameter DEBUG_SUM_BYPASS "Bypass summing" 0.0 0.0 1.0 1.0
 
+#include "include/mvp-ubo.inc"
+
 layout(push_constant) uniform Push
 {
     float SUM_RW;
@@ -40,7 +42,9 @@ layout(push_constant) uniform Push
 #ifdef OPTION_DEBUG
     float DEBUG_SUM_BYPASS;
 #endif
+#ifdef OPTION_UBO_NONCOMPATIBLE
     mat4 MVP;
+#endif
 } config;
 
 #define SUM_RW config.SUM_RW
@@ -61,7 +65,11 @@ layout(location = 1) out vec4 vWeights;
 
 void main()
 {
+#ifdef OPTION_UBO_NONCOMPATIBLE
     gl_Position = config.MVP * Position;
+#else
+    gl_Position = global.MVP * Position;
+#endif
     vTexCoord = TexCoord;
     vWeights = vec4(SUM_RW, SUM_GW, SUM_BW, SUM_AW);
 }

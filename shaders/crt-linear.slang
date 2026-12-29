@@ -37,6 +37,8 @@
 #include "include/gamma.inc"
 #include "include/color.inc"
 
+#include "include/mvp-ubo.inc"
+
 layout(push_constant) uniform Push
 {
     vec4 OriginalSize;
@@ -46,7 +48,9 @@ layout(push_constant) uniform Push
     // User settings
     float USER_PICTURE;
     float USER_BRIGHTNESS;
+#ifdef OPTION_UBO_NONCOMPATIBLE
     mat4 MVP;
+#endif
 } config;
 
 #define USER_PICTURE config.USER_PICTURE
@@ -63,7 +67,11 @@ layout(location = 3) out vec3 luma_weights;
 
 void main()
 {
+#ifdef OPTION_UBO_NONCOMPATIBLE
     gl_Position = config.MVP * Position;
+#else
+    gl_Position = global.MVP * Position;
+#endif
     vTexCoord = TexCoord;
 
     // Precompute BT.1886 parameters for linearization

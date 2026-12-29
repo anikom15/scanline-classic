@@ -38,6 +38,8 @@
 #ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
+#include "include/mvp-ubo.inc"
+
 layout(push_constant) uniform Push
 {
     vec4 OutputSize;
@@ -53,7 +55,9 @@ layout(push_constant) uniform Push
     float LIMITER_RGB_BYPASS;
 #endif  // OPTION_DEBUG
 
+#ifdef OPTION_UBO_NONCOMPATIBLE
     mat4 MVP;
+#endif
 } config;
 
 #define LIMITER_TYPE config.LIMITER_RGB_TYPE
@@ -78,7 +82,11 @@ layout(location = 2) flat out vec3 peak;
 
 void main()
 {
+#ifdef OPTION_UBO_NONCOMPATIBLE
     gl_Position = config.MVP * Position;
+#else
+    gl_Position = global.MVP * Position;
+#endif
     vTexCoord = TexCoord;
 
     compression = vec3(LIMITER_R_COMPRESSION_POINT, LIMITER_G_COMPRESSION_POINT, LIMITER_B_COMPRESSION_POINT) * 10e-3; // Convert IRE to V
