@@ -7,8 +7,8 @@ contract fetches with the current 1016 [API](CONTRACT_FETCH_API.md); 1015 is
 compatibility-only. Fetch supplements the contract function API. Production
 presets migrate in place; historical packages provide the legacy comparison.
 
-Stage 4 is **closed** for evidence reconciliation and visual verification;
-Stage 5 remains **open** for performance disposition, cutover and cleanup.
+Stage 4 is **closed**. The Stage 5 performance review is complete for this
+migration. Stage 5 remains **open** for cutover, cleanup and final validation.
 The [Stage 4 reconciliation](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#stage-4-evidence-reconciliation)
 ties the results to the current package and all applicable routes. No user
 decision is currently blocking the remaining work.
@@ -17,13 +17,13 @@ Start with the [Stage 3 closure and rerun guide](CONTRACT_FETCH_MIGRATION_EVIDEN
 the [route and domain matrix](CONTRACT_FETCH_INTEGRATION_MATRIX.md), and the
 [dependency map](CONTRACT_FETCH_DEPENDENCY_MAP.md). The
 [discussion](CONTRACT_FETCH_MIGRATION_DISCUSSION.md) retains historical
-rationale and the [performance policy](CONTRACT_FETCH_MIGRATION_DISCUSSION.md#deferred-performance-evaluation);
-the [baseline](CONTRACT_FETCH_BASELINE.md) records comparison provenance.
+rationale and the [original profiling policy](CONTRACT_FETCH_MIGRATION_DISCUSSION.md#deferred-performance-evaluation).
+Stage 5 below defines the current scope. The
+[baseline](CONTRACT_FETCH_BASELINE.md) records comparison provenance.
 
-Keep comparison paths outside production until visual verification and
-deferred performance evaluation are complete. Intermediate packages selecting
-legacy consumers are not release-ready. Change source inputs, not generated
-`out/` or `out-trim/` files.
+Keep preserved comparison packages outside production as evidence. Production
+release packages must select migrated consumers. Make cutover changes in the
+source inputs and regenerate `out/` and `out-trim/`.
 
 ### Evidence reuse
 
@@ -32,8 +32,8 @@ has package-tree SHA-256
 `6074216902d8e8e990a499c8d48983204ec1ade4d698f052c926da4734a2f703`.
 Its [gate record](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#final-stage-3-gate-current-candidate-snapshot)
 reports 372 tests with one platform-only skip and 39 matched preset pairs (805
-cases on each of D3D12 and Vulkan). Its RetroArch log has 252 passes for each
-release, stable and nightly, across D3D12 and Vulkan. The API inventory covers
+cases on each of D3D12 and Vulkan). Its RetroArch log has 252 passes in total
+across stable, nightly, D3D12 and Vulkan. The API inventory covers
 80 functions and the generated-preset sampler graph test passed. The record
 distinguishes the package snapshot from later build/test changes and records
 their focused follow-up; do not attribute an earlier test run to those edits.
@@ -96,45 +96,61 @@ scope.
 
 ## Stage 5: production cutover and cleanup
 
+### Performance review and compatibility scope
+
+The four representative sets (RF, composite, RGB and RGB-VGA) have recorded
+RetroArch and librashader timings. Retain the Stage 4 visual comparisons,
+runtime compilation results and Stage 5 timings with their original package,
+runtime and backend identities. The compatibility finding below leaves the
+migration work and the collected evidence valid within their measured scope.
+See the [automated sample results](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#automated-sample-results).
+
+- **RetroArch stable, D3D12:** A rendering bug predates the migration and is
+  isolated to this release and backend. Treat it as an existing compatibility
+  issue outside the migration gate. The recorded compile and startup timings
+  still describe their measured intervals.
+- **RetroArch nightly, D3D12:** Rendering works in the observed configuration.
+  Keep any comparisons within the same release. The stable rendering defect
+  prevents a valid stable-to-nightly D3D12 comparison.
+- **RetroArch, Vulkan:** The preliminary stable captures showed roughly
+  1 ms of additional frame time on the candidate. Nightly showed no
+  steady-state frame-time degradation in the observed comparison. Record
+  both observations with their release and backend. Treat the preliminary
+  stable delta as nonblocking for this migration.
+- **Librashader:** The RetroArch stable D3D12 bug does not affect librashader.
+  Its visual comparisons and total CLI timings remain valid. The CLI timings
+  include startup, compilation, rendering and PNG output.
+
+These findings close Step 1 for the migration. Future profiling is recommended
+to optimize the contract fetch architecture, including investigation of the
+branching hotspots observed on stable Vulkan. That work is outside this plan.
+
 ### Progress and next actions
 
-Stage 3 migrated production graphs in place; it did not authorize removal of
-comparison paths or establish all-family performance. Track the following
-measures in the matrix or linked evidence, with revision and package identity:
+Stage 3 migrated production graphs in place. Track the remaining cutover
+measures in the matrix or linked evidence with revision and package identity.
 
 | Measure | Completion target |
 | --- | --- |
 | Stage 4 family and preset coverage | All applicable rows reconciled and Stage 4 closed |
-| Performance | Every selected representative graph has an explicit nonblocking disposition under the deferred policy |
+| Performance | Step 1 complete for the migration. Representative timings and observed release limitations are recorded. |
 | Production legacy selections | Zero in both rebuilt full and trimmed packages |
 | Retired paths and references | Zero obsolete comparison or timing-transport paths and indirect references in the final packages |
 | Final validation | Both builds, package inspection and all affected tests and compilation checks pass |
 
-1. Select and record representative production graphs and stable system
-   presets for performance evaluation. Follow the
-   [deferred policy](CONTRACT_FETCH_MIGRATION_DISCUSSION.md#deferred-performance-evaluation):
-   control cache and environment, use repeated samples, distinguish compile
-   from steady-state frame time, and record median, spread and provenance.
-   Benchmark compile time when automation is available. Perform frame-time
-   analysis manually; manual analysis is sufficient and automated frame-time
-   tooling is not required. Record the method and results; startup-inclusive
-   timing is not frame time. Record unavailable measurements and their
-   disposition explicitly; do not invent a threshold or treat preliminary PCE
-   results as all-family evidence. A blocking regression needs an owner and
-   follow-up and prevents cutover; acceptance of a bounded regression must be
-   recorded.
-2. After each family's Stage 4 and performance requirements are satisfied,
-   remove obsolete legacy paths and the FrameH fallback. After visual and
-   performance evaluation, retire comparison paths and obsolete timing
-   transport, preserving reusable math and independently required behavior.
+1. **Complete.** Record representative timings and review the performance and
+   compatibility findings within their measured scope.
+2. Remove obsolete legacy paths and the FrameH fallback. Retire comparison
+   paths and obsolete timing transport, preserving reusable math and
+   independently required behavior.
 3. Update user/contributor documentation and inventory. Rebuild full and
    trimmed packages, inspect actual contents and indirect references, then
    rerun affected tests and compilation checks. Record commands, results,
    package identities and any remaining blockers.
 
-**Stage 5 exit:** Stage 4 is closed; representative performance results and
-unavailable measurements have nonblocking recorded dispositions; no
-production package selects legacy shaders or retains obsolete comparison or
-timing transport paths and references; final full and trimmed builds, package
-inspection and relevant tests and compilation checks pass. No unresolved
-blocking regression, failure or missing required evidence remains.
+**Stage 5 exit:** Stage 4 is closed and Step 1 is complete under the scope
+above. Both production packages use migrated shaders and contain zero obsolete
+comparison or timing transport paths and references. Final full and trimmed
+builds, package inspection, affected tests and compilation checks pass. Any
+new migration regression must be resolved before cutover. Track the existing
+stable RetroArch D3D12 rendering bug separately from these gates.

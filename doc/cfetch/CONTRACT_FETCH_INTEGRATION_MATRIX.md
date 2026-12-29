@@ -71,8 +71,8 @@ reference package identity are in the [final evidence](CONTRACT_FETCH_MIGRATION_
 
 The complete established suite passed 372 tests across 42 units with no
 failures or worker errors; one MSYS/Cygwin-only platform check was skipped.
-RetroArch compilation passed 252 cases in each release run (stable and
-nightly), with D3D12 and Vulkan selected and zero failures. Matched
+RetroArch compilation passed 252 cases in total across stable, nightly,
+D3D12 and Vulkan, with zero failures. Matched
 comparisons use the central-10% mean-sRGB CIEDE2000 threshold of 1.0; maxima
 were 0.018646 on D3D12 and 0.010396 on Vulkan. No intentional rendering
 differences were recorded.

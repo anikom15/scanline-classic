@@ -140,3 +140,19 @@ read are assigned the stopping time. Intervals include all intervening work,
 not just compilation. The last interval is censored at the stopping time;
 `null` exit code means the harness stopped a still-running process.
 Librashader sidecars instead record total CLI elapsed time.
+
+Use `--repeat N` (N greater than 1) for a focused RetroArch timing run.
+Select one release, driver and system and provide each preset with
+`--preset`. The harness enables timing sidecars and runs serial rounds,
+following the given preset order in the first round and reversing the order
+in alternating rounds. Each launch starts with an empty RetroArch
+application cache. Driver and OS caches follow the host configuration.
+
+The run directory contains `repeat-summary.json` with the selected inputs,
+raw samples, and the count, median and min/max per preset. It reports
+startup elapsed time separately from the interval between the first shader
+start and audio start. The latter estimates the compile window and includes
+other startup work during that interval. Missing or indistinguishable
+markers leave that sample out of the compile-window statistics. Failed
+cases stay in the report and are excluded from both statistics. A repeated
+run returns a nonzero exit code for XFAILs as well as other failures.

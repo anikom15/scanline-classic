@@ -19,6 +19,7 @@ import secrets
 import shutil
 import signal
 import socket
+from statistics import median
 import struct
 import subprocess
 import sys
@@ -1719,6 +1720,36 @@ def default_librashader_workers():
     return PROFILED_LIBRASHADER_WORKERS
 
 
+def summarize_retroarch_samples(samples):
+    """Report startup and compile-window estimates from passing timing sidecars."""
+    startup = []
+    compile_window = []
+    for sample in samples:
+        timing = sample["timing"]
+        if sample["result"] != "PASS" or timing is None:
+            continue
+        startup.append(timing["elapsed_seconds"])
+        markers = timing["observations"]
+        start = next((item["seconds"] for item in markers if item["event"] == "shader_start"), None)
+        audio = next((item["seconds"] for item in markers if item["event"] == "audio_start"), None)
+        if start is not None and audio is not None and audio > start:
+            compile_window.append(audio - start)
+
+    def describe(values):
+        """Return the sample count, median and observed range, if available."""
+        return {
+            "count": len(values),
+            "median": median(values) if values else None,
+            "min": min(values) if values else None,
+            "max": max(values) if values else None,
+        }
+
+    return {
+        "startup_seconds": describe(startup),
+        "first_shader_to_audio_seconds": describe(compile_window),
+    }
+
+
 def main(argv=None):
     """Run or preview the full matrix or a selected subset."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -1740,6 +1771,8 @@ def main(argv=None):
     parser.add_argument("--compare-preset",
                         help="compare one selected preset against this reference path relative to preset_dir")
     parser.add_argument("--timings", action="store_true", help="write per-case timing sidecars")
+    parser.add_argument("--repeat", type=int, default=1,
+                        help="repeat explicitly selected RetroArch cases serially and summarize timings")
     release_group = parser.add_mutually_exclusive_group()
     release_group.add_argument("--parallel-releases", dest="parallel_releases", action="store_true",
                                help="force stable and nightly into separate serial lanes")
@@ -1757,6 +1790,13 @@ def main(argv=None):
     try:
         run_retroarch = args.backend in ("retroarch", "both")
         run_librashader = args.backend in ("librashader", "both")
+        if args.repeat < 1:
+            raise ValueError("--repeat must be a positive integer")
+        repeated = args.repeat > 1
+        if repeated and (args.backend != "retroarch" or len(args.release or ()) != 1
+                         or len(args.driver or ()) != 1 or len(args.system or ()) != 1
+                         or not args.preset):
+            raise ValueError("--repeat requires RetroArch, one release, driver and system, and explicit presets")
         librashader_workers = args.librashader_workers
         if run_librashader and librashader_workers is None:
             librashader_workers = default_librashader_workers()
@@ -1821,6 +1861,8 @@ def main(argv=None):
                 selected.append((relative, preset, system_name))
         if not selected:
             raise ValueError("selection contains no presets")
+        if repeated:
+            selected.sort(key=lambda assignment: args.preset.index(assignment[0]))
         reference_preset = None
         if args.compare_preset:
             references = [preset for relative, preset, _ in assignments if relative == args.compare_preset]
@@ -1835,8 +1877,16 @@ def main(argv=None):
                 raise ValueError("reference and selected presets must use the same timing profile")
         selected_releases = [name for name in releases if not args.release or name in args.release]
         selected_drivers = [name for name in drivers if not args.driver or name in args.driver]
-        parallel_releases = args.parallel_releases
-        cases = itertools.product(selected_releases, selected_drivers, selected)
+        parallel_releases = args.parallel_releases and not repeated
+        if repeated:
+            args.timings = True
+        cases = [
+            (release, driver, assignment)
+            for repeat in range(args.repeat)
+            for release in selected_releases
+            for driver in selected_drivers
+            for assignment in (reversed(selected) if repeat % 2 else selected)
+        ]
         librashader_cases = []
         stages_by_preset = {}
         if run_librashader:
@@ -1903,6 +1953,7 @@ def main(argv=None):
             log_dir.mkdir(parents=True, exist_ok=True)
             log_dir = Path(tempfile.mkdtemp(prefix="run-", dir=log_dir))
         indexed_cases = list(enumerate(cases, 1))
+        samples_by_preset = {}
         results = release_results(
             indexed_cases, releases, drivers, systems, timeout, log_dir, args.timings,
             parallel_releases, args.verbose,
@@ -1910,8 +1961,16 @@ def main(argv=None):
         for release, driver, relative, system_name, log_path, result, errors in results:
             counts[result] += 1
             details = list(errors)
-            if args.timings and log_path.with_suffix(".timings.json").is_file():
-                details.append(f"Timings: {log_path.with_suffix('.timings.json')}")
+            timing_path = log_path.with_suffix(".timings.json")
+            has_timing = args.timings and timing_path.is_file()
+            if has_timing:
+                details.append(f"Timings: {timing_path}")
+            if repeated:
+                samples_by_preset.setdefault(relative, []).append({
+                    "result": result,
+                    "log": log_path.name,
+                    "timing": json.loads(timing_path.read_text(encoding="utf-8")) if has_timing else None,
+                })
             if result != "XFAIL" and release == "nightly" and any(
                 NIGHTLY_FORMAT_ERROR.fullmatch(error) for error in errors
             ):
@@ -1934,12 +1993,36 @@ def main(argv=None):
                     counts[result] += 1
                     reporter.record(result, message, details)
         reporter.finish()
+        if repeated:
+            release, driver, (_, _, system_name) = cases[0]
+            report_path = log_dir / "repeat-summary.json"
+            report = {
+                "release": release,
+                "executable": str(releases[release]),
+                "driver": driver,
+                "driver_config": str(drivers[driver]),
+                "system": system_name,
+                "core": str(systems[system_name]["core"]),
+                "content": str(systems[system_name]["content"]),
+                "portable_config": str(args.portable_config.resolve()),
+                "repeats": args.repeat,
+                "presets": {
+                    relative: {
+                        "path": str(preset),
+                        **summarize_retroarch_samples(samples_by_preset[relative]),
+                        "samples": samples_by_preset[relative],
+                    }
+                    for relative, preset, _ in selected
+                },
+            }
+            report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+            print(f"Timing summary: {report_path}")
         print("Summary: " + ", ".join(f"{key}={value}" for key, value in counts.items()))
         if counts["ERROR"]:
             return 3
         if counts["TIMEOUT"]:
             return 2
-        return 1 if counts["FAIL"] else 0
+        return 1 if counts["FAIL"] or (repeated and counts["XFAIL"]) else 0
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 3

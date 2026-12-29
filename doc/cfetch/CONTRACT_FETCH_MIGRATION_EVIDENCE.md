@@ -936,7 +936,7 @@ older digest to this run.
 | Gate | Final result | Artifacts |
 | --- | --- | --- |
 | Established tests | `Ran 372 tests in 196.37s` across 42/42 units; 0 failed, 0 worker errors; one MSYS/Cygwin-only platform check skipped. This includes the full 80-function contract API inventory and generated-preset sampler-binding graph test. | `var/stage3-final-9d6d0d6-unittest-final.log` |
-| RetroArch runtime compilation | 252 pass in each release run (stable and nightly), with D3D12 and Vulkan selected; 0 XFAIL, fail, timeout or error. | `var/stage3-final-9d6d0d6-retroarch.log` |
+| RetroArch runtime compilation | 252 passes in total across stable, nightly, D3D12 and Vulkan. Zero XFAIL, fail, timeout or error. | `var/stage3-final-9d6d0d6-retroarch.log` |
 | Matched legacy matrix | 39/39 preset pairs; 805 D3D12 and 805 Vulkan cases; no failures. Maximum central-10% mean-sRGB CIEDE2000 was 0.018646 on D3D12 and 0.010396 on Vulkan, below the 1.0 threshold. | `var/stage3-final-9d6d0d6/comparison-summary.json`, `comparison-results.json`, `pair-01.log` through `pair-39.log`, and `var/librashader-test-runs/<run-id>/` |
 
 The 39 matched candidate presets comprise 12 MD/MD2 and related arcade or
@@ -1026,7 +1026,7 @@ public contract-fetch functions and the generated-preset sampler-binding
 graph test. All candidate presets in the 39-pair table were selected by the
 final RetroArch runtime matrix and compiled on both drivers and releases. The
 command ran stable and nightly as separate release lanes, each over D3D12 and
-Vulkan; the retained log has `PASS=252` for each release, with zero XFAIL,
+Vulkan. The retained log has one aggregate summary of `PASS=252`, with zero XFAIL,
 fail, timeout or error cases. The exact commands and logs remain in the
 [final Stage 3 gate](#final-stage-3-gate-current-candidate-snapshot).
 
@@ -1094,3 +1094,161 @@ applicable to the unchanged package and does not claim paired production-graph
 coverage. Stage 4 is closed with six reconciled family rows, 39/39 preset-pair
 assignments, 805 passing comparisons per backend, and no unresolved in-scope
 failure or missing evidence. Performance evaluation remains Stage 5 work.
+
+## Stage 5 performance preparation
+
+Use the preserved Stage 4 candidate and legacy packages for the following
+four representative sets. Each preset path is the same in both packages.
+All four use the Mega Drive timing profile and can run with the same stable
+RetroArch installation, MD core and configured MD content.
+
+| Set | Preset | Stage 4 pair | Performance disposition |
+| --- | --- | ---: | --- |
+| RF | `professional/md-rf.slangp` | 22 | Pending |
+| Composite | `professional/md.slangp` | 24 | Pending |
+| RGB | `professional/md-rgb.slangp` | 23 | Pending |
+| RGB-VGA | `computer/teradrive.slangp` | 5 | Pending |
+
+Use stable D3D12 for the initial compile spot check. From the repository root,
+this PowerShell command previews three rounds of matched launches. Remove
+`--dry-run` when collecting the samples.
+
+```powershell
+$sets = @(
+    'professional/md-rf.slangp',
+    'professional/md.slangp',
+    'professional/md-rgb.slangp',
+    'computer/teradrive.slangp'
+)
+$presets = @()
+foreach ($preset in $sets) {
+    $presets += @('--preset', "candidate/presets/$preset", '--preset', "legacy/presets/$preset")
+}
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --portable-config var/stage3-final-9d6d0d6/matched-packages/config.json --system md --release stable --driver d3d12 --repeat 3 @presets --dry-run
+```
+
+Record the package hashes above, RetroArch and core versions, GPU and driver,
+clocks or power settings, display resolution, content and preset settings
+with the report. Keep those conditions fixed for both members of each set.
+The harness starts each launch with an empty application cache. Record the
+host driver cache policy separately and apply it equally to both packages.
+Use the first shader to audio interval as a compile-window estimate and
+report its median and range alongside the separate startup elapsed figures.
+
+### Librashader compilation and render profiling
+
+Profile the same four matched sets with the stock librashader CLI on D3D12
+and Vulkan. Use one MD NTSC 256x224 fixture for each pair at 59.92 FPS.
+The runner measures total CLI elapsed time, including startup, compilation,
+rendering and PNG output. The CLI provides a combined measurement for these
+operations. Use the interval as a compilation and render spot check.
+
+```powershell
+$env:PATH = 'C:\msys64\clang64\bin;C:\msys64\mingw64\bin;' + $env:PATH
+$packages = 'var/stage3-final-9d6d0d6/matched-packages'
+$nativePresets = @()
+foreach ($preset in $sets) {
+    $nativePresets += @('--preset', $preset)
+}
+.\.venv\Scripts\python.exe tests\harness\profile-librashader.py --cli external/librashader/target/release/librashader-cli.exe --candidate "$packages/candidate" --legacy "$packages/legacy" --image tests/share/pixmaps/md/ntsc_256x224.png --fps 59.92 --driver d3d12 --driver vulkan --repeat 3 --output var/stage5-librashader @nativePresets --dry-run
+```
+
+The command uses the four paths from the RetroArch example. Remove
+`--dry-run` to collect samples in a new output directory. The runner keeps
+the CLI's normal shared cache and runs one warmup per preset and driver before
+measuring alternating rounds serially. Keep other librashader activity idle
+and record the initial cache state. Logs retain the exact render command and
+elapsed time for each launch. `render-summary.json` records measured samples,
+medians and ranges. Record the CLI revision and the same host conditions
+used for the RetroArch results.
+
+### Steady-state frame timing and cutover
+
+For steady-state measurements, use a manual PIX timing capture in the same
+D3D12 RetroArch setup. PIX 2509.25 is installed locally. Run the same
+repeatable MD scene for both presets, settle after startup, and capture equal
+windows with the same viewport, refresh and sync settings. Record the measured
+frame metric, window size, median and range. Identify whether the selected
+metric is GPU duration or presentation interval. Stage 5 performance
+dispositions remain pending until reviewed.
+
+The RetroArch dry run resolved all eight package presets and listed 24
+launches. The librashader dry run listed 64 launches across D3D12 and Vulkan,
+including 16 warmups. The RetroArch harness suite ran 84 tests with one
+platform skip when local loopback access was enabled. The librashader runner
+test verified round order, warmup exclusion and statistics with simulated
+launches. Python lint and `git diff --check` passed. Performance samples
+are recorded below. Manual steady-state frame captures remain pending.
+
+### Automated sample results
+
+The focused runs completed 24/24 RetroArch launches and 64/64 librashader
+launches without failures. Each preset has three measured samples. The
+librashader run also has one unmeasured warmup per preset and backend.
+
+| Set | RetroArch first-shader-to-audio median, candidate vs legacy | RetroArch startup median, candidate vs legacy |
+| --- | --- | --- |
+| RF | 18.779 s (18.778–18.883) vs 26.614 s (26.510–27.024) | 20.963 s vs 28.270 s |
+| Composite | 16.322 s (16.248–16.322) vs 23.455 s (23.359–23.576) | 18.184 s vs 24.905 s |
+| RGB | 13.359 s (13.355–13.461) vs 14.725 s (14.626–14.741) | 15.216 s vs 16.064 s |
+| RGB-VGA | 12.645 s (12.548–12.746) vs 14.424 s (14.330–14.434) | 14.414 s vs 15.765 s |
+
+The RetroArch interval starts at the first shader-start marker and ends at
+audio start. It includes other work between those events. The harness creates
+an empty application shader cache for each launch. The host driver cache was
+left under NVIDIA's normal management. Candidate and reference launch order
+alternated between samples.
+
+| Set | Librashader D3D12 total CLI seconds, candidate vs legacy | Librashader Vulkan total CLI seconds, candidate vs legacy |
+| --- | --- | --- |
+| RF | 12.381 (12.344–12.406) vs 7.961 (7.956–8.013) | 0.950 (0.938–0.969) vs 0.827 (0.815–0.876) |
+| Composite | 12.202 (12.199–12.224) vs 8.046 (7.859–8.085) | 0.831 (0.819–0.833) vs 0.736 (0.720–0.751) |
+| RGB | 12.193 (12.125–12.231) vs 7.527 (7.440–7.550) | 0.715 (0.672–0.736) vs 0.602 (0.598–0.660) |
+| RGB-VGA | 12.322 (12.194–12.348) vs 7.472 (7.326–7.509) | 0.719 (0.701–0.720) vs 0.616 (0.611–0.627) |
+
+Librashader values include total process startup, preset compilation, rendering
+and PNG output. Each preset/backend had one warmup followed by three measured
+launches. The user's existing librashader cache was retained. Candidate and
+reference order alternated, so both members received the same warmup and
+measurement sequence. These values show longer
+candidate total CLI times on both runtimes, while the RetroArch compile-window
+estimates are lower for all four candidate presets. The combined librashader
+interval does not isolate the cause. The manual frame captures must be
+reviewed before assigning these sets a nonblocking performance disposition.
+
+The RetroArch report is
+`var/retroarch-test-logs/run-plp3x9vs/repeat-summary.json`. Librashader logs,
+PNGs and summaries are under `var/stage5-librashader-rerun/`, with aggregate
+samples in `render-summary.json`. Runs used the Stage 4 candidate and reference
+packages with SHA-256 values `6074216902d8e8e990a499c8d48983204ec1ade4d698f052c926da4734a2f703`
+and `de7f2b87a8e7a50a8cab9ee1c6730dd8f0cc686e6b761ef904057a01ec4a3f97`.
+The machine was Windows 10 build 19045, RetroArch stable 1.22.2, librashader
+CLI 0.12.1 from submodule `b530857b45d1193c6d5bbfb90e50371cd280964f`, and
+an NVIDIA GeForce RTX 4060 Ti with driver 621.47. A post-run idle sample showed
+P8 at 390 MHz core and 405 MHz memory. GPU clocks were not locked during the
+measurements, and that idle sample does not describe clocks during each run.
+
+The measured RetroArch command was run from the repository root:
+
+```powershell
+$sets = @('professional/md-rf.slangp', 'professional/md.slangp', 'professional/md-rgb.slangp', 'computer/teradrive.slangp')
+$presets = @()
+foreach ($preset in $sets) { $presets += @('--preset', "candidate/presets/$preset", '--preset', "legacy/presets/$preset") }
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --portable-config var/stage3-final-9d6d0d6/matched-packages/config.json --system md --release stable --driver d3d12 --repeat 3 @presets
+```
+
+The measured librashader command used the same four presets, fixture and
+three-repeat setting on both runtimes:
+
+```powershell
+$env:PATH = 'C:\msys64\clang64\bin;C:\msys64\mingw64\bin;' + $env:PATH
+$packages = 'var/stage3-final-9d6d0d6/matched-packages'
+$nativePresets = @()
+foreach ($preset in $sets) { $nativePresets += @('--preset', $preset) }
+.\.venv\Scripts\python.exe tests\harness\profile-librashader.py --cli external/librashader/target/release/librashader-cli.exe --candidate "$packages/candidate" --legacy "$packages/legacy" --image tests/share/pixmaps/md/ntsc_256x224.png --fps 59.92 --driver d3d12 --driver vulkan --repeat 3 --output var/stage5-librashader-rerun @nativePresets
+```
+
+The full and trimmed build entry points, generated-preset sampler test and
+runtime compilation harness cover final build and runtime validation after
+cutover. Inspect both built trees for retired shader files and references
+from presets and shader includes once the retired paths are known.

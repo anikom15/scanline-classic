@@ -306,6 +306,41 @@ class RetroArchHarnessTests(unittest.TestCase):
         process.assert_not_called()
         self.assertFalse((self.root / "var").exists())
 
+    def test_repeat_alternates_preset_order_and_summarizes_passing_samples(self):
+        """Run alternating serial rounds and retain incomplete timing coverage."""
+        (self.preset_dir / "sfc-legacy.slangp").touch()
+        self.load_config_file()
+        elapsed = iter((4.0, 8.0, 12.0, 6.0))
+
+        def run_case(executable, cfg, driver, system, preset, timeout, log_path,
+                     *, allow_format_xfail, timing_path):
+            """Supply deterministic observations without launching RetroArch."""
+            seconds = next(elapsed)
+            observations = [{"event": "shader_start", "seconds": 1.0}]
+            if seconds != 12.0:
+                observations.append({"event": "audio_start", "seconds": seconds - 1})
+            timing_path.write_text(json.dumps({
+                "elapsed_seconds": seconds, "observations": observations,
+            }), encoding="utf-8")
+            return "PASS", []
+
+        args = self.args + [
+            "--release", "stable", "--driver", "vulkan", "--system", "sfc", "--repeat", "2",
+            "--preset", "sfc.slangp", "--preset", "sfc-legacy.slangp",
+        ]
+        with contextlib.redirect_stdout(io.StringIO()), \
+             mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness, "run_case", side_effect=run_case) as run:
+            self.assertEqual(harness.main(args), 0)
+        self.assertEqual([call.args[4].name for call in run.call_args_list],
+                         ["sfc.slangp", "sfc-legacy.slangp", "sfc-legacy.slangp", "sfc.slangp"])
+        report_path, = self.root.glob("var/retroarch-test-logs/*/repeat-summary.json")
+        presets = json.loads(report_path.read_text(encoding="utf-8"))["presets"]
+        self.assertEqual(presets["sfc.slangp"]["startup_seconds"],
+                         {"count": 2, "median": 5.0, "min": 4.0, "max": 6.0})
+        self.assertEqual(presets["sfc-legacy.slangp"]["first_shader_to_audio_seconds"],
+                         {"count": 1, "median": 6.0, "min": 6.0, "max": 6.0})
+
     def test_runs_store_logs_in_separate_persistent_var_directories(self):
         """Retain each run's logs outside the replaceable build output."""
         self.load_config_file()
