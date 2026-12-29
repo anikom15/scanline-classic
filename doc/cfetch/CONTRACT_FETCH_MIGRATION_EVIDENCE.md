@@ -4,6 +4,88 @@ Each entry records the scope and revision of its results. The
 [plan](CONTRACT_FETCH_MIGRATION_PLAN.md) owns progress and gates. The
 [baseline](CONTRACT_FETCH_BASELINE.md) records earlier evidence.
 
+## Stage 3 closure and rerun guide
+
+Stage 3 is closed. Work proceeded in graph order, retaining a legacy reference
+for each family and auditing send placement, image bindings and allocations.
+The [final gate](#final-stage-3-gate-current-candidate-snapshot) supersedes
+earlier pending statuses in this historical record. The
+[matrix](CONTRACT_FETCH_INTEGRATION_MATRIX.md#stage-3-final-verification)
+summarizes the 39 paired presets and their results.
+
+| Family | Stage 3 disposition |
+| --- | --- |
+| PCE composite and IQ/RF | Prototype standardized; applicable consumer/professional routes, runtime checks and paired comparisons passed on both backends. |
+| SFC/PSX/MD/Neo Geo system/signal | Timing and setup routes implemented; placement and binding audit, applicable tests and matched rows passed. |
+| CV/YC SD display and presentation | Fetch consumers selected in place; matched comparisons and full-preset compilation passed. |
+| RGB SD/VGA | Compact clamp/filter sends and presentation fetch routes implemented; matched rows passed. Preserve `RGBFilterInput`. |
+| Famicom RGB/YC/TTL | Active-left corrected and standalone shader tested. No production input selects a Famicom graph; paired graph comparison is excluded. |
+| Timing-independent nodes | No fetch required; preserve image bindings and allocations. |
+
+The system/signal [closure](#systemsignal-verification-closure), display
+[migration](#display-migration-in-place-and-verified), texel-static
+[audit](#texel-static-computation-audit) and [Kaiser/RF follow-up](#kaiser-window-and-rf-audit-follow-up)
+retain family detail. The [API inventory](CONTRACT_FETCH_INTEGRATION_MATRIX.md#contract-fetch-api-unit-coverage)
+maps 80 public functions to tests; the
+[sampler graph record](#generated-preset-sampler-binding-graph) covers the
+single [specified test](CONTRACT_FETCH_SAMPLER_TEST.md). VGA render checks
+resolved a tested `Phosphor3Feedback` alias conflict but are not themselves
+matched comparisons. Famicom standalone evidence is not graph coverage.
+
+### Rerunning affected verification
+
+Use the repository virtual environment and the setup in
+[contributor testing](../../CONTRIBUTING.md#tests),
+[Vulkan testing](../../CONTRIBUTING.md#vulkan-shader-execution-tests),
+[RetroArch setup](../../CONTRIBUTING.md#retroarch-preset-compilation) and the
+[librashader guide](../LIBRASHADER_COMPATIBILITY_TESTING.md). Use the plan's
+change-propagation rule to select affected rows; retain each result's original
+snapshot and package hash.
+
+1. Run focused tests for the change. When the complete suite and package build
+   are required, enable Vulkan explicitly and run:
+
+   ```powershell
+   $env:SCANLINE_VULKAN_TESTS = '1'
+   .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
+   .\.venv\Scripts\python.exe build.py --lint-shaders --strict-structure
+   ```
+
+   The focused API command is
+   `.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_contract_fetch_api.py" -v`;
+   use the command in the [sampler test instructions](CONTRACT_FETCH_SAMPLER_TEST.md)
+   for that graph check. Missing dependencies or GPU skips do not constitute
+   complete suite evidence.
+2. Run `.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend retroarch`
+   and separately with `--backend librashader` for the applicable preset
+   matrix. Cover D3D12 and Vulkan; RetroArch also covers supported stable and
+   nightly releases. Use `--dry-run` to audit selection and resolve mapping
+   warnings rather than silently accepting skipped presets.
+3. For standalone coverage, generate the applicable harnesses with
+   `.\.venv\Scripts\python.exe tests\harness\build-shader-presets.py`, then
+   run the release/driver configurations with both runtimes as described in
+   [single-shader compilation](../../CONTRIBUTING.md#single-shader-compilation)
+   and the [librashader example](../LIBRASHADER_COMPATIBILITY_TESTING.md#running-tests).
+   Match each `retroarch.shaders-<release>-<driver>.json` to its target;
+   librashader's `--release` does not select a different runtime.
+4. For each affected candidate/reference pair and valid mode, follow the
+   [matched comparison procedure](../LIBRASHADER_COMPATIBILITY_TESTING.md#running-tests)
+   on D3D12 and Vulkan. For example, repeat this command with `--driver vulkan`:
+
+   ```powershell
+   .\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var\cfetch-display-inplace-merged\config.json --system pce --preset candidate\presets\consumer\pceav.slangp --compare-preset legacy\presets\consumer\pceav.slangp --driver d3d12
+   ```
+
+   The example uses its recorded local configuration; select preserved
+   packages and configuration that exist in the rerun environment. Require
+   central-10% mean-sRGB CIEDE2000 <= 1 with matching settings and static
+   fixtures; retain PNGs, logs and measurement sidecars.
+5. Record revision, routes, profile/mode/scan, dimensions, settings, formats,
+   commands, backend/release results, comparison values and artifact
+   locations. Record failures, skips, XFAILs and missing resources with an
+   owner and action. Ask for a decision if an actual exception requires a
+   change to the agreed scope or acceptance criteria.
+
 ## Contract fetch API unit coverage
 
 The working tree based on `2e1248161d23679b652e0dc4f58f237665547a5d` passed

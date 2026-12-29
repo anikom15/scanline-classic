@@ -1,19 +1,23 @@
-# Contract Fetch Migration: Stage 3 Handoff
+# Contract Fetch Migration: Historical Handoff and Rationale
 
 The [plan](CONTRACT_FETCH_MIGRATION_PLAN.md) owns progress and exit criteria.
-This reference owns closure evidence and rationale, not additional gates.
+This reference retains historical handoff evidence and rationale, plus the
+deferred performance policy, not additional gates. Stage 3 is now closed; the
+[closure record](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#stage-3-closure-and-rerun-guide)
+supersedes earlier implementation and verification status below.
 Read the [API](CONTRACT_FETCH_API.md), [dependency map](CONTRACT_FETCH_DEPENDENCY_MAP.md)
 and [source-route matrix](CONTRACT_FETCH_INTEGRATION_MATRIX.md) before implementing.
 
-## Readiness and next actions
+## Historical Stage 2 readiness and handoff
 
 Stages 1 and 2 are closed (4/4 and 5/5). The map covers 36 active consumers,
 three producers and 14 timing-independent passes. Every target has fetched
 inputs, stage placement, pure-state adaptations, image bindings and allocations.
 No additional payload layout or user mapping decision is needed.
 
-The PCE prototype was standardized first; preserve its consumer/professional
-legacy references. Remaining actions are tracked in the plan:
+At that handoff, the PCE prototype had been standardized first, with
+consumer/professional legacy references to preserve. The then-remaining
+actions were:
 
 1. Apply the mapped pure-helper and graph changes to remaining families.
 2. Audit and complete passing unit test coverage for the entire fetch API;
@@ -121,16 +125,18 @@ and [prototype sends](CONTRACT_FETCH_SENDS.md) for snapshots and reproduction.
 
 Historical Stage 1 review questions about API completeness, mapping and
 exception transport are resolved above. Its proposed custom-runner gate was
-superseded. Non-PCE migrated capture selection remains Stage 4 work, not an
-unclosed baseline self-comparison. Six consumer and six professional PCE
-comparisons passed; these are not all-family results.
+superseded. At that point, non-PCE migrated capture selection remained Stage 4
+work, not an unclosed baseline self-comparison. Six consumer and six
+professional PCE comparisons had passed; those were not all-family results.
+Later results are recorded in the Stage 3 evidence.
 
 Performance comparison is deferred. PCE/send was essentially a wash, with
 the bottleneck traced to timing-independent `mask.slang`; this is preliminary,
 not every-pipeline evidence. Compile-time benchmarking can be automated;
-frame-time benchmarking needs additional APIs to automate. Record cache
-conditions, environment, samples and median, separately from startup-inclusive
-harness timings. Do not interpret compile markers as GPU frame times.
+frame-time analysis will be done manually and is sufficient without automated
+frame-time tooling. Record the method, cache conditions, environment, samples
+and median separately from startup-inclusive harness timings. Do not
+interpret compile markers as GPU frame times.
 
 ### Deferred performance evaluation
 
@@ -140,8 +146,8 @@ comparison cleanup. Define and record:
 - representative production graphs and one or more stable system presets;
 - cold versus warm cache state, with the cache environment cleared consistently;
 - unchanged clock, resolution, backend, driver, preset settings and input fixture;
-- compile-time benchmarks when automation is available, and frame-time
-  benchmarks when a supported harness can measure steady-state rendering;
+- compile-time benchmarks when automation is available, and manual frame-time
+  analysis of steady-state rendering; automated frame-time tooling is not required;
 - enough repeated samples to report median and spread, plus environment,
   cache, GPU, driver, revision and startup-inclusive versus steady-state timing;
 - no pass/fail threshold from startup or compile-marker timings alone.
@@ -149,8 +155,9 @@ comparison cleanup. Define and record:
 A performance result is acceptable for cutover only when it has a disposition:
 no meaningful regression, a measured bounded regression accepted as intentional,
 or a blocking regression with a named owner and follow-up. The existing harness
-cannot automate frame-time comparison. Preliminary PCE observations are not
-all-family evidence and do not settle later graphs.
+cannot automate frame-time comparison; manual analysis is sufficient.
+Preliminary PCE observations are not all-family evidence and do not settle
+later graphs.
 
 For each handoff update, record evidence scope, exact commands/results, missing
 artifacts or skipped/expected failures, accepted limitations, and the next

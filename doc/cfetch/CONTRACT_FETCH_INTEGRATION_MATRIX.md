@@ -164,8 +164,8 @@ and beam retain the image allocations and presentation options. The identified
 package passes the 39-route matched comparison matrix and the selected
 RetroArch compilation cases, including the documented PSX retries. Historical
 packages provide independent comparison references outside production; see
-[Stage 3 evidence](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#display-migration-in-place-validation-pending)
-for the snapshot, results and remaining gates.
+[Stage 3 evidence](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#display-migration-in-place-and-verified)
+for the snapshot and results.
 
 The PCE RF candidate is `sys/pce-cv-iq-send.json` +
 `disp/crt-cv-sd-send.json`, selected by consumer/professional `pce-rf-send.json`
@@ -241,8 +241,8 @@ Preserve their image/scaling bindings if an upstream send displaces Source.
 - [x] Post-migration compilation/rendering and legacy PNG comparisons assigned,
   distinct from Vulkan-only tests; no custom runner or new layout required.
 
-Track each Stage 3 shader/preset's implementation and applicable established,
-compilation and legacy comparison results against these routes. Record API unit
-coverage and Stage 4 paired render settings/results separately. Planned cases
-do not count as passing evidence; closed static mapping does not claim migrated
-consumers are complete.
+Stage 3 implementation and verification are closed as summarized above.
+Reconcile Stage 4 paired render settings and results against these routes;
+planned cases alone do not count as passing evidence. See the
+[plan](CONTRACT_FETCH_MIGRATION_PLAN.md#stage-4-compile-and-visually-verify)
+for the remaining progress measures and exit criteria.
