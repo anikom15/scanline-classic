@@ -353,23 +353,72 @@ manually updated counters in this plan:
 
 ## Traps to review before acceptance
 
-- Windows process spawning, module imports, unittest fixtures, and mock isolation.
-- A logical split duplicating tests or leaving one dominant serial work unit.
-- Concurrent cold-cache misses compiling identical artifacts unnecessarily.
-- Partial shared-file publication, cache cleanup during use, or stale locks.
-- Per-release RetroArch limits applied per driver or only per invocation.
-- Shared core save data despite unique logs and shader caches.
-- Nested worker pools multiplying the requested concurrency or build load.
-- GPU memory pressure, context startup, contention, and misleading timing gains.
-- Parent aggregation hiding worker errors or changing expected-failure verdicts.
-- Interruptions leaving children running or ownership permanently held.
-- Profiling only favorable cases, excluding startup costs, or mixing cache states.
-- Benchmarking different source revisions, selectors, or device configurations.
+These levels describe the impact if a trap occurs on a supported user path, not
+the probability that the current implementation is failing. Addressed-strength
+estimates summarize the controls and evidence recorded above: **Strong** means
+the reachable risk has a direct mitigation and regression or run evidence;
+**Moderate** means it is mitigated but evidence or scope is limited; **Partial**
+means a documented reachable limitation remains.
 
-## Completion
+- **Medium risk; Strongly addressed** — Windows process spawning, module
+  imports, unittest fixtures, and mock isolation. The runner uses spawn on
+  Windows, so import-time behavior and process-local mocks matter. Current
+  fixture and reporting regressions exercise spawned workers; a regression would
+  fail local validation or lose diagnostics.
+- **Medium risk; Moderately addressed** — A logical split duplicating tests or
+  leaving one dominant serial work unit. The old-to-new mapping regression
+  checks for missing and duplicate IDs. Class/module work units can still leave
+  an expensive unit serial, and the profile does not report per-unit balance.
+- **Medium risk; Moderately addressed** — Concurrent cold-cache misses
+  compiling identical artifacts unnecessarily. Concurrent Vulkan tests can
+  reach the same content-addressed cache entry. Atomic publication and the
+  concurrent cold-cache regression protect correctness, but duplicate
+  compilation can still waste time and CPU.
+- **High risk; Partially addressed** — Partial shared-file publication, cache
+  cleanup during use, or stale locks. Normal test runs do not prune the shared
+  Vulkan cache while workers use it, and atomic publication protects shared
+  cache entries. Ownership records fail closed; an abandoned Windows record can
+  nevertheless block conflicting runs until manual recovery.
+- **Medium risk; Strongly addressed** — Per-release RetroArch limits applied
+  per driver or only per invocation. The cross-process broker and tests cover
+  multiple drivers and concurrent harness invocations. A bypass could launch
+  competing instances of one release and contaminate results.
+- **Medium risk; Strongly addressed** — Shared core save data despite unique logs
+  and shader caches.
+  Per-case content copies and writable-path isolation cover configured cases;
+  unsupported shared installation or system paths are rejected. A missed
+  writable path could still let one run alter another's inputs or state.
+- **Medium risk; Partially addressed** — Nested worker pools multiplying the
+  requested concurrency or build load. The harness runs its backends
+  sequentially, but separate unittest, compilation, or build commands can be
+  launched concurrently and are not governed by one global worker limit.
+- **Medium risk; Moderately addressed** — GPU memory pressure, context startup,
+  contention, and misleading timing gains. The profiled peak stayed below the
+  8 GiB ceiling on the reference machine, but other GPUs and concurrent
+  workloads can have less headroom; serial and worker-count overrides remain
+  available.
+- **High risk; Strongly addressed** — Parent aggregation hiding worker errors
+  or changing expected-failure verdicts. A lost worker error or misclassified
+  XFAIL could produce a false green result. The runner and harness preserve
+  structured outcomes and exercise failure, skip, timeout, and expected-failure
+  reporting.
+- **High risk; Partially addressed** — Interruptions leaving children running or
+  ownership permanently held. This is reachable during real cancellation or
+  supervisor failure. The Windows cleanup race and retained abandoned records
+  are documented; recovery must verify owned-process exit before clearing a
+  record.
+- **Medium risk; Moderately addressed** — Profiling only favorable cases,
+  excluding startup costs, or mixing cache states. The profile includes
+  end-to-end startup and cleanup, but RetroArch comparisons are single samples
+  and librashader serial/parallel cache conditions differ. Its speedup evidence
+  is workload-specific, not a general performance guarantee.
+- **Low risk; Strongly addressed** — Benchmarking different source revisions,
+  selectors, or device configurations. Such comparisons would weaken
+  performance conclusions, but the reports identify revisions, workloads, and
+  reference hardware and disclose where historical controls are not equivalent.
 
-Deliver the logical test split, bounded local controls, focused regressions,
-reference measurements, and updated usage guidance. Keep the implementation
-small; retain existing serial workflows and all current acceptance criteria.
-If a backend cannot meet correctness or speedup gates, document that limitation
-and leave its recommended operation serial rather than expanding scope.
+## Historical status
+
+**Completed, closed, and historical (2026-12-28).** The milestones and
+deliverables in this plan are complete. Future test-parallelization efforts
+must use a new plan rather than reopening or extending this one.
