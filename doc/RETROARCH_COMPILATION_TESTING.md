@@ -48,10 +48,11 @@ independently for each case. Other content remains supported in serial mode.
 Cross-process locks also enforce one case per release across harness
 invocations. Lock acquisition waits up to 120 seconds, then reports an error.
 Locks are advisory and do not control RetroArch processes started separately.
-An independent, authenticated loopback guardian retains leases until owned
-children have exited, including after a scheduler or supervisor crash. If the
-guardian itself dies, persistent ownership records prevent conflicting cases
-from starting while cleanup may still be in progress.
+An independent, authenticated loopback guardian retains leases during
+cleanup. On Windows, it preserves abandoned ownership records after a scheduler
+or supervisor crash because job accounting alone cannot confirm that every
+child has exited. Guardian crashes also leave records that prevent conflicting
+cases from starting while cleanup may still be in progress.
 
 Selectors can be repeated. `--preset` requires the exact path relative to
 `preset_dir`, using `/` separators, including on Windows. To test an unmapped
@@ -101,12 +102,14 @@ system directories are also locked across harness invocations. Lock files
 remain under the Windows Public folder or `/tmp` on POSIX; they do not
 represent live ownership when no process holds a lock. Unlike the lock files,
 ownership records under the `leases` subdirectory can remain after a guardian
-crash. A conflicting run reports the specific record and fails closed. Check
-that the owned RetroArch processes for the release and paths recorded in that
-file have exited, then remove only that record before retrying. Never remove an
-active record. Other, nonconflicting cases can still run. These protections
-require cooperating harness versions; they do not control separately started
-RetroArch processes.
+crash, or after an abandoned Windows lease. A conflicting run reports the
+specific record and fails closed. Use OS process tools to check that the owned
+RetroArch processes for the release and paths recorded in that file have exited,
+then remove only that record before retrying. Do not terminate unrelated
+processes; if ownership or exit cannot be verified, leave the record in place.
+Never remove an active record. Other, nonconflicting cases can still run. These
+protections require cooperating harness versions; they do not control
+separately started RetroArch processes.
 
 Nightly's exact two-channel format lookup errors tracked in
 [RetroArch #20365](https://github.com/libretro/RetroArch/issues/20365) are

@@ -127,6 +127,8 @@ PowerShell setup, device selection, and a focused example, see
 [Vulkan shader testing](doc/VULKAN_SHADER_TESTING.md). For optional librashader
 checks, see
 [librashader testing](doc/LIBRASHADER_COMPATIBILITY_TESTING.md).
+Librashader defaults to one case at a time; `--librashader-workers N` enables
+bounded case-level concurrency with isolated worker caches.
 
 ### RetroArch preset compilation
 

@@ -13,6 +13,7 @@ import math
 import os
 from fractions import Fraction
 from pathlib import Path
+import queue
 import re
 import secrets
 import shutil
@@ -238,7 +239,7 @@ def send_lock_message(connection, message):
 class ReleaseLockBroker:
     """Hold scheduler leases until explicit release or owned-process cleanup."""
 
-    def __init__(self, ready=None, require_anchor=False):
+    def __init__(self, ready=None, require_anchor=False, preserve_abandoned=False):
         """Create a private loopback endpoint for this supervisor."""
         self.listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.listener.bind(("127.0.0.1", 0))
@@ -256,6 +257,7 @@ class ReleaseLockBroker:
         self.anchor = None
         self.anchor_lock = threading.Lock()
         self.group = None
+        self.preserve_abandoned = preserve_abandoned
         self.workers = []
         self.errors = []
         self.acceptor = threading.Thread(target=self.accept, daemon=True)
@@ -322,6 +324,10 @@ class ReleaseLockBroker:
                         message = None
                     if message != {"release": True} or self.stopping.is_set():
                         self.finished.wait()
+                        if self.preserve_abandoned:
+                            report_guardian_error(
+                                "Windows process cleanup is unconfirmed; retaining the RetroArch ownership record.")
+                            raise OSError("Windows process cleanup is unconfirmed")
                     else:
                         released = True
                 if released:
@@ -421,7 +427,8 @@ def run_lock_guardian():
     if settings["lock_root"] is not None:
         LOCK_ROOT = Path(settings["lock_root"])
     ready = threading.Event()
-    broker = ReleaseLockBroker(ready=ready, require_anchor=os.name == "posix")
+    broker = ReleaseLockBroker(ready=ready, require_anchor=os.name == "posix",
+                               preserve_abandoned=os.name == "nt")
     configuration = broker.start()
     print(configuration, flush=True)
     job = None
@@ -1384,7 +1391,7 @@ def remove_png_alpha(image, timeout):
 
 def run_librashader_case(executable, image, driver, preset, timeout, output_path, log_path,
                          frames_per_second, parameters=None, timing_path=None, spot_check=True,
-                         dimensions=LIBRASHADER_VIEWPORT, remove_alpha=False):
+                         dimensions=LIBRASHADER_VIEWPORT, remove_alpha=False, environment=None):
     """Render one preset with librashader and retain its output and diagnostics."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     command = [
@@ -1402,7 +1409,7 @@ def run_librashader_case(executable, image, driver, preset, timeout, output_path
     try:
         completed = subprocess.run(
             command, cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
-            errors="replace", timeout=timeout,
+            errors="replace", timeout=timeout, env=environment,
         )
         process_exit_code = completed.returncode
         stdout = completed.stdout or ""
@@ -1476,6 +1483,211 @@ def run_librashader_case(executable, image, driver, preset, timeout, output_path
     return result, errors
 
 
+def probe_windows_librashader_folders():
+    """Report the Windows known folders used by the pinned librashader cache."""
+    import ctypes
+    import uuid
+
+    shell = ctypes.WinDLL("shell32", use_last_error=True)
+    ole = ctypes.WinDLL("ole32", use_last_error=True)
+    shell.SHGetKnownFolderPath.argtypes = (
+        ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p))
+    shell.SHGetKnownFolderPath.restype = ctypes.c_long
+    ole.CoTaskMemFree.argtypes = (ctypes.c_void_p,)
+    folders = []
+    for identifier in ("f1b32785-6fba-4fcf-9d55-7b8e7f157091", "3eb685db-65f9-4cf6-a03a-e3ef65729f3d"):
+        folder_id = (ctypes.c_ubyte * 16).from_buffer_copy(uuid.UUID(identifier).bytes_le)
+        result = ctypes.c_void_p()
+        status = shell.SHGetKnownFolderPath(ctypes.byref(folder_id), 0, None, ctypes.byref(result))
+        if status:
+            raise OSError(f"cannot resolve private Windows cache folder (HRESULT {status:#x})")
+        try:
+            folders.append(ctypes.wstring_at(result.value))
+        finally:
+            ole.CoTaskMemFree(result)
+    print(json.dumps(folders))
+
+
+def validate_librashader_parallel_platform():
+    """Reject platforms where the pinned CLI cache cannot be isolated safely."""
+    if os.name == "nt" or (os.name == "posix" and sys.platform != "cygwin"):
+        return
+    raise ValueError("parallel librashader cache isolation is unsupported on this platform; "
+                     "use --librashader-workers 1")
+
+
+def private_librashader_environment(directory):
+    """Create and verify a private cache environment for one serial worker lane."""
+    validate_librashader_parallel_platform()
+    environment = os.environ.copy()
+    directory = Path(directory).resolve()
+    if os.name == "nt":
+        profile = directory / "profile"
+        (profile / "AppData" / "Local").mkdir(parents=True)
+        (profile / "AppData" / "Roaming").mkdir(parents=True)
+        environment["USERPROFILE"] = str(profile)
+        try:
+            probe = subprocess.run(
+                [sys.executable, str(Path(__file__).resolve()), "--_probe-librashader-cache"],
+                env=environment, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise ValueError(f"cannot isolate librashader cache: {exc}; use --librashader-workers 1") from exc
+        if probe.returncode:
+            raise ValueError(f"cannot isolate librashader cache: {probe.stderr.strip()}; "
+                             "use --librashader-workers 1")
+        try:
+            folders = json.loads(probe.stdout)
+            if (not isinstance(folders, list) or len(folders) != 2
+                    or any(not isinstance(folder, str) or not Path(folder).resolve().is_relative_to(profile)
+                           for folder in folders)):
+                raise ValueError("Windows known folders do not resolve inside the private profile")
+        except (ValueError, OSError) as exc:
+            raise ValueError(f"cannot isolate librashader cache: {exc}; use --librashader-workers 1") from exc
+    elif sys.platform == "darwin":
+        environment["HOME"] = str(directory)
+    else:
+        environment["XDG_CACHE_HOME"] = str(directory)
+    return environment
+
+
+def librashader_case_events(index, case, stages, run_dir, executable, timeout, timings,
+                            reference_preset, reference_name, environment):
+    """Yield reporting events for one indivisible timing/preset/driver case."""
+    driver = case["driver"]
+    relative = case["relative"]
+    preset = case["preset"]
+    width, height = case["size"]
+    mode_name = case["mode_name"]
+    fps = case["frames_per_second"]
+    stem = f"{index:04d}-{driver}-{mode_name}-{width}x{height}"
+    stage_indices = reversed(range(len(stages))) if stages is not None else [None]
+    for stage_index in stage_indices:
+        if stage_index is None:
+            stage_stem = run_dir / stem
+            intermediate = False
+            stage_label = ""
+        else:
+            stage_stem = run_dir / stem / f"{stage_index:03d}-{stages[stage_index]}"
+            intermediate = stage_index < len(stages) - 1
+            stage_label = f" / pass {stage_index}: {stages[stage_index]}"
+        log_path = Path(f"{stage_stem}.log")
+        output_path = Path(f"{stage_stem}.png")
+        yield ("run", (
+            f"librashader / {driver} / {case['system_name']} / {relative} / "
+            f"{case['profile_name']}/{mode_name} / {width}x{height} / {fps:.2f} FPS{stage_label}"
+        ))
+        try:
+            stage_preset = preset
+            if intermediate:
+                stage_preset = Path(f"{stage_stem}.slangp")
+                write_intermediate_preset(preset, stage_preset, stage_index + 1, case["stage_sizes"])
+            options = {"timing_path": log_path.with_suffix(".timings.json")} if timings else {}
+            if environment is not None:
+                options["environment"] = environment
+            if intermediate:
+                options.update(spot_check=False, dimensions=case["stage_sizes"][stage_index], remove_alpha=True)
+            if reference_preset is not None:
+                options["spot_check"] = False
+            result, errors = run_librashader_case(
+                executable, case["image"], driver, stage_preset, timeout,
+                output_path, log_path, fps, case["parameters"], **options,
+            )
+        except OSError as exc:
+            result, errors = "ERROR", [str(exc)]
+        details = list(errors)
+        if timings and log_path.with_suffix(".timings.json").is_file():
+            details.append(f"Timings: {log_path.with_suffix('.timings.json')}")
+        yield ("result", result, (
+            f"librashader / {driver} / {case['system_name']} / {relative} / "
+            f"{case['profile_name']}/{mode_name} {width}x{height}{stage_label} "
+            f"(log: {log_path}, output: {output_path})"
+        ), "\n".join(details))
+        if reference_preset is not None:
+            reference_output = run_dir / f"{stem}-reference.png"
+            reference_log = run_dir / f"{stem}-reference.log"
+            try:
+                options = {"spot_check": False}
+                if environment is not None:
+                    options["environment"] = environment
+                ref_result, ref_errors = run_librashader_case(
+                    executable, case["image"], driver, reference_preset, timeout,
+                    reference_output, reference_log, fps, case["parameters"], **options,
+                )
+            except OSError as exc:
+                ref_result, ref_errors = "ERROR", [str(exc)]
+            yield ("result", ref_result, f"reference {reference_name} "
+                   f"(log: {reference_log}, output: {reference_output})", "\n".join(ref_errors))
+            if result == "PASS" and ref_result == "PASS":
+                try:
+                    reference_rgb, candidate_rgb, delta = compare_center_spots(reference_output, output_path, timeout)
+                    comparison = {
+                        "reference": reference_name, "candidate": relative,
+                        "reference_rgb": reference_rgb, "candidate_rgb": candidate_rgb,
+                        "delta_e_2000": delta, "threshold": 1.0,
+                    }
+                    comparison_path = run_dir / f"{stem}-comparison.json"
+                    comparison_path.write_text(json.dumps(comparison, indent=2) + "\n", encoding="utf-8")
+                    compare_result = "PASS" if delta <= 1.0 else "FAIL"
+                    yield ("result", compare_result, f"center spot CIEDE2000={delta:.6f} "
+                           f"(threshold <= 1; {comparison_path})", "")
+                except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+                    yield ("result", "ERROR", f"center spot comparison: {exc}", "")
+
+
+def librashader_events(cases, stages_by_preset, run_dir, executable, timeout, timings,
+                       reference_preset, reference_name, workers):
+    """Stream case events with bounded workers and isolated caches when parallel."""
+    if not cases:
+        return
+    indexed = iter(enumerate(cases, 1))
+
+    def events_for(item, environment):
+        """Create events for one selected case."""
+        index, case = item
+        return librashader_case_events(
+            index, case, stages_by_preset.get(case["preset"]), run_dir, executable, timeout, timings,
+            reference_preset, reference_name, environment,
+        )
+
+    if workers == 1:
+        for item in indexed:
+            yield from events_for(item, None)
+        return
+    with contextlib.ExitStack() as stack:
+        environments = []
+        for _ in range(min(workers, len(cases))):
+            directory = stack.enter_context(tempfile.TemporaryDirectory(prefix=".librashader-cache-", dir=run_dir))
+            environments.append(private_librashader_environment(directory))
+        events = queue.Queue()
+        with ThreadPoolExecutor(max_workers=len(environments)) as executor:
+            pending = {}
+
+            def execute(item, slot):
+                """Forward worker events without touching the parent reporter."""
+                try:
+                    for event in events_for(item, environments[slot]):
+                        events.put(("event", event))
+                finally:
+                    events.put(("done", slot))
+
+            def submit_next(slot):
+                """Keep at most one case active in each private cache lane."""
+                item = next(indexed, None)
+                if item is not None:
+                    pending[slot] = executor.submit(execute, item, slot)
+
+            for slot in range(len(environments)):
+                submit_next(slot)
+            while pending:
+                kind, value = events.get()
+                if kind == "event":
+                    yield value
+                else:
+                    pending.pop(value).result()
+                    submit_next(value)
+
+
 def main(argv=None):
     """Run or preview the full matrix or a selected subset."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -1490,6 +1702,8 @@ def main(argv=None):
                         default="retroarch", help="compiler backend(s) to run (default: retroarch)")
     parser.add_argument("--librashader-cli", type=Path,
                         help="path to librashader-cli (defaults to the pinned submodule release build)")
+    parser.add_argument("--librashader-workers", type=int,
+                        help="maximum concurrent librashader cases (default: 1)")
     parser.add_argument("--intermediates", action="store_true",
                         help="also render each preceding librashader pass for troubleshooting")
     parser.add_argument("--compare-preset",
@@ -1512,6 +1726,10 @@ def main(argv=None):
             raise ValueError("--compare-preset must not be empty")
         if args.librashader_cli and not run_librashader:
             raise ValueError("--librashader-cli requires --backend librashader or both")
+        if args.librashader_workers is not None and args.librashader_workers < 1:
+            raise ValueError("--librashader-workers must be a positive integer")
+        if args.librashader_workers is not None and not run_librashader:
+            raise ValueError("--librashader-workers requires --backend librashader or both")
         if args.intermediates and not run_librashader:
             raise ValueError("--intermediates requires --backend librashader or both")
         if args.compare_preset and (args.backend != "librashader" or args.intermediates
@@ -1538,6 +1756,8 @@ def main(argv=None):
                     "doc/LIBRASHADER_COMPATIBILITY_TESTING.md"
                 )
             librashader_cli = cli_path
+            if args.librashader_workers is not None and args.librashader_workers > 1:
+                validate_librashader_parallel_platform()
             librashader_image = file_path(DEFAULT_LIBRASHADER_IMAGE, ROOT, "librashader test image")
             timing_profiles = load_timing_profiles(ROOT / "presetdata" / "timing-profiles.json")
         for label, selection, available in (
@@ -1671,99 +1891,17 @@ def main(argv=None):
             run_root = ROOT / "var" / "librashader-test-runs"
             run_root.mkdir(parents=True, exist_ok=True)
             run_dir = Path(tempfile.mkdtemp(prefix="run-", dir=run_root))
-            for index, case in enumerate(librashader_cases, 1):
-                driver = case["driver"]
-                relative = case["relative"]
-                preset = case["preset"]
-                width, height = case["size"]
-                mode_name = case["mode_name"]
-                fps = case["frames_per_second"]
-                stem = f"{index:04d}-{driver}-{mode_name}-{width}x{height}"
-                stages = stages_by_preset.get(preset)
-                stage_indices = reversed(range(len(stages))) if stages is not None else [None]
-                for stage_index in stage_indices:
-                    if stage_index is None:
-                        stage_stem = run_dir / stem
-                        intermediate = False
-                        stage_label = ""
-                    else:
-                        stage_stem = run_dir / stem / f"{stage_index:03d}-{stages[stage_index]}"
-                        intermediate = stage_index < len(stages) - 1
-                        stage_label = f" / pass {stage_index}: {stages[stage_index]}"
-                    log_path = Path(f"{stage_stem}.log")
-                    output_path = Path(f"{stage_stem}.png")
+            for event in librashader_events(
+                librashader_cases, stages_by_preset, run_dir, librashader_cli, timeout, args.timings,
+                reference_preset, args.compare_preset, args.librashader_workers or 1,
+            ):
+                if event[0] == "run":
                     if args.verbose:
-                        print(
-                            f"RUN: librashader / {driver} / {case['system_name']} / {relative} / "
-                            f"{case['profile_name']}/{mode_name} / {width}x{height} / {fps:.2f} FPS"
-                            f"{stage_label}",
-                            flush=True,
-                        )
-                    try:
-                        stage_preset = preset
-                        if intermediate:
-                            stage_preset = Path(f"{stage_stem}.slangp")
-                            write_intermediate_preset(
-                                preset, stage_preset, stage_index + 1, case["stage_sizes"],
-                            )
-                        timing_options = {"timing_path": log_path.with_suffix(".timings.json")} \
-                            if args.timings else {}
-                        stage_options = {
-                            "spot_check": False, "dimensions": case["stage_sizes"][stage_index],
-                            "remove_alpha": True,
-                        } if intermediate else {}
-                        if reference_preset is not None:
-                            stage_options["spot_check"] = False
-                        result, errors = run_librashader_case(
-                            librashader_cli, case["image"], driver, stage_preset, timeout,
-                            output_path, log_path, fps, case["parameters"], **timing_options, **stage_options,
-                        )
-                    except OSError as exc:
-                        result, errors = "ERROR", [str(exc)]
+                        print(f"RUN: {event[1]}", flush=True)
+                else:
+                    _, result, message, details = event
                     counts[result] += 1
-                    details = list(errors)
-                    if args.timings and log_path.with_suffix(".timings.json").is_file():
-                        details.append(f"Timings: {log_path.with_suffix('.timings.json')}")
-                    reporter.record(
-                        result, f"librashader / {driver} / {case['system_name']} / {relative} / "
-                        f"{case['profile_name']}/{mode_name} {width}x{height}{stage_label} "
-                        f"(log: {log_path}, output: {output_path})", "\n".join(details))
-                    if reference_preset is not None:
-                        reference_output = run_dir / f"{stem}-reference.png"
-                        reference_log = run_dir / f"{stem}-reference.log"
-                        try:
-                            ref_result, ref_errors = run_librashader_case(
-                                librashader_cli, case["image"], driver, reference_preset, timeout,
-                                reference_output, reference_log, fps, case["parameters"], spot_check=False,
-                            )
-                        except OSError as exc:
-                            ref_result, ref_errors = "ERROR", [str(exc)]
-                        counts[ref_result] += 1
-                        reporter.record(ref_result, f"reference {args.compare_preset} "
-                                        f"(log: {reference_log}, output: {reference_output})",
-                                        "\n".join(ref_errors))
-                        if result == "PASS" and ref_result == "PASS":
-                            try:
-                                reference_rgb, candidate_rgb, delta = compare_center_spots(
-                                    reference_output, output_path, timeout,
-                                )
-                                comparison = {
-                                    "reference": args.compare_preset,
-                                    "candidate": relative,
-                                    "reference_rgb": reference_rgb,
-                                    "candidate_rgb": candidate_rgb,
-                                    "delta_e_2000": delta,
-                                    "threshold": 1.0,
-                                }
-                                comparison_path = run_dir / f"{stem}-comparison.json"
-                                comparison_path.write_text(json.dumps(comparison, indent=2) + "\n", encoding="utf-8")
-                                compare_result = "PASS" if delta <= 1.0 else "FAIL"
-                                reporter.record(compare_result, f"center spot CIEDE2000={delta:.6f} "
-                                                f"(threshold <= 1; {comparison_path})")
-                            except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
-                                compare_result = "ERROR"
-                                reporter.record(compare_result, f"center spot comparison: {exc}")
-                            counts[compare_result] += 1
+                    reporter.record(result, message, details)
         reporter.finish()
         print("Summary: " + ", ".join(f"{key}={value}" for key, value in counts.items()))
         if counts["ERROR"]:
@@ -1777,6 +1915,9 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--_probe-librashader-cache"]:
+        probe_windows_librashader_folders()
+        sys.exit(0)
     if sys.argv[1:] == ["--_lock-guardian"]:
         sys.exit(run_lock_guardian())
     if sys.argv[1:] == ["--_lock-anchor"]:

@@ -90,7 +90,7 @@ class WindowsJob:
             raise
 
     def terminate(self):
-        """Terminate the job and wait until all owned processes have exited."""
+        """Request job termination and wait for its active-process count to drain."""
         if not self.kernel.TerminateJobObject(self.handle, 1):
             raise self.ctypes.WinError(self.ctypes.get_last_error())
         deadline = time.monotonic() + 10
@@ -164,7 +164,7 @@ def supervise(script, arguments, environment_overrides=None, wait_for_group=Fals
                 except KeyboardInterrupt:
                     job.terminate()
                     process.wait()
-                    print("\nInterrupted; owned processes have been reaped.", file=sys.stderr)
+                    print("\nInterrupted; owned process termination was requested.", file=sys.stderr)
                     return 130
                 job.terminate()
                 return status

@@ -53,11 +53,16 @@ Milestones 3 and 4 can be implemented independently after milestone 1.
   performance recommendations and final confirmation remain in Milestone 5.
 - Milestone 3: release lanes, cross-process ownership, runtime isolation, and
   their focused correctness checks are implemented, including forced
-  supervisor and guardian termination. The selected stable and
+  supervisor and guardian termination. Windows abandoned leases now require
+  manual recovery as described below. The selected stable and
   nightly Vulkan reference cases pass in serial and parallel modes. Concurrent
   releases are currently limited to isolated SFC/SMC content; other content
   remains serial. D3D12 remains deferred to Milestone 5.
-- Milestones 4 and 5: not started.
+- Milestone 4: complete. Bounded librashader case scheduling and private
+  per-worker caches passed the focused correctness checks. The Windows cleanup
+  limitation and required recovery are documented below and in the backend
+  instructions.
+- Milestone 5: not started.
 
 Milestone 3 validation on the reference worktree:
 
@@ -75,14 +80,54 @@ The build and lint passed. The combined runner reported 83 tests and one
 intentional GPU skip, with no failures; nine focused MSYS POSIX tests passed.
 The tests cover overlapping release lanes, two harness processes, nested shared
 paths, errors, timeouts, and interruption, scheduler-crash, and
-supervisor-crash cleanup. An independent guardian holds
-leases until owned processes have exited. Persistent records fail closed if the
-guardian itself dies, and require manual recovery after verifying that owned
-processes have exited. Both compilation commands returned `PASS` for both
-selected cases, matching the Milestone 1 verdicts, and returned after owned
-process cleanup. Warnings for unconfigured non-SFC systems were expected.
+supervisor-crash cleanup. An independent guardian owns the leases during
+cleanup. Persistent records fail closed if the guardian dies and, on Windows,
+if a lease is abandoned; they require manual recovery after verifying that
+owned processes have exited. Both compilation commands returned `PASS` for both
+selected cases, matching the Milestone 1 verdicts. Warnings for unconfigured
+non-SFC systems were expected.
 These checks are not a performance comparison;
 unrelated GPU activity was not independently monitored.
+
+Milestone 4 validation on the reference worktree:
+
+```powershell
+& .\var\milestone3-venv\Scripts\python.exe scripts\run_unittests.py -j 2 test_retroarch_harness test_parallel_unittest_runner
+& .\var\milestone3-venv\Scripts\python.exe scripts\lint_py.py
+$env:PATH = "C:\msys64\usr\bin;$env:PATH"
+& C:\msys64\usr\bin\python3.exe -m unittest discover -s tests -p "test_retroarch_harness.py" -k librashader -k intermediate -k comparison -k broker -k supervisor_crash -v
+$env:PATH = "C:\msys64\clang64\bin;C:\msys64\mingw64\bin;$env:PATH"
+& .\var\milestone3-venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --system pce --driver vulkan --preset consumer/pceav-send.slangp --compare-preset consumer/pceav.slangp --timings --verbose --librashader-workers 1
+& .\var\milestone3-venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --system pce --driver vulkan --preset consumer/pceav-send.slangp --compare-preset consumer/pceav.slangp --timings --verbose --librashader-workers 2
+```
+
+The Windows runner ran 92 tests with two skips and no failures, Python lint
+passed, and the focused MSYS run ran 32 tests with two skips and no failures.
+The MSYS scheduling tests simulate a supported POSIX platform; actual
+MSYS/Cygwin parallel execution is
+rejected because the native Windows CLI cache cannot be verified there.
+The one- and two-worker Vulkan runs each produced 18 PASS results across the
+same six PCE candidate/reference pairs; all comparison values were 0.0.
+A separate Vulkan render confirmed the pinned CLI populated its private
+worker cache. D3D12 validation and performance profiling remain in Milestone 5.
+
+The Windows runner initially failed the existing
+`test_supervisor_crash_keeps_lane_until_owned_child_exits` assertion before
+passing on rerun. Ten subsequent isolated runs produced two failures of the
+same assertion. Diagnostic runs confirmed that the still-unsignaled process
+had the original child's creation time, excluding PID reuse. Windows job
+accounting can report zero active processes before terminated process handles
+are signaled; `WindowsJob.terminate` currently relies on that count. See
+[TerminateProcess](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-terminateprocess).
+Do not treat a job cleanup's return as proof that all owned Windows children
+have exited until this is fixed. As a fail-closed mitigation, the Windows
+guardian retains abandoned ownership records after cleanup; conflicting runs
+cannot proceed until the user verifies process exit and removes the record. A
+complete fix must account for processes created during cleanup, not just wait
+on a potentially incomplete PID snapshot. The revised fail-closed crash
+regression passed 15 isolated repetitions. The serial and parallel RetroArch
+Vulkan reference commands above each passed both selected cases after the
+mitigation.
 
 ### 1. Establish coverage and timing baselines
 
@@ -245,7 +290,10 @@ and verdicts; numerical comparisons meet the existing thresholds.
    Run each RetroArch or librashader candidate/cache condition once. Measure
    end-to-end wall time, per-case latency, verdicts, CPU/RAM, peak GPU memory,
    and timeout/error counts. Include discovery, launch, reporting, and cleanup
-   overhead rather than reporting only dispatch timestamps.
+   overhead rather than reporting only dispatch timestamps. Record that
+   parallel librashader worker caches start cold on every invocation, whereas
+   serial mode uses its shared cache; do not describe those conditions as
+   equivalent without independently controlling them.
 4. For unittest, choose the lowest concurrency within 5% of the fastest valid
    median, and confirm it with five repeated runs and a serial control. For
    RetroArch and librashader, compare their single serial and candidate samples,
@@ -267,7 +315,10 @@ and verdicts; numerical comparisons meet the existing thresholds.
 
 **Exit:** Five unittest confirmation runs and the single RetroArch and
 librashader validation runs introduce zero new failures, skips, missing cases,
-or timeouts and leave no owned processes running. Perform comprehensive D3D12
+or timeouts and leave no owned processes running. On Windows, independently
+verify that owned processes have exited rather than treating the job cleanup
+return as proof; recover abandoned records and caches only as documented,
+without affecting unrelated processes. Perform comprehensive D3D12
 validation once at this final gate for both compilation backends; record case
 identities and verdicts, and investigate failures rather than treating Vulkan
 success as D3D12 evidence. Published settings

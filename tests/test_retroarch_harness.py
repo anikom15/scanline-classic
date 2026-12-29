@@ -202,6 +202,11 @@ class RetroArchHarnessTests(unittest.TestCase):
         self.config_path.write_text(json.dumps(self.config), encoding="utf-8")
         self.portable_path.write_text(json.dumps(self.portable), encoding="utf-8")
 
+    def parallel_librashader_test_platform(self):
+        """Exercise XDG scheduling under MSYS without launching a native Windows CLI."""
+        return (mock.patch.object(harness.sys, "platform", "linux")
+                if sys.platform == "cygwin" else contextlib.nullcontext())
+
     def setup_librashader_files(self, profiles=None, preset_profile="1.0"):
         """Create a minimal timing database and the librashader image inputs."""
         cli = self.root / "librashader-cli"
@@ -991,6 +996,27 @@ except OSError:
             with harness.lease_record({"release:stable": True}):
                 self.fail("the failed broker's ownership record must remain")
 
+    def test_broker_preserves_abandoned_lease_when_cleanup_unconfirmed(self):
+        """A disconnected scheduler cannot silently clear unconfirmed ownership."""
+        broker = harness.ReleaseLockBroker(preserve_abandoned=True)
+        configuration = json.loads(broker.start())
+        try:
+            with harness.socket.create_connection(("127.0.0.1", configuration["port"]), timeout=5) as connection:
+                harness.send_lock_message(connection, {
+                    "token": configuration["token"], "names": {"release:stable": True},
+                })
+                self.assertEqual(harness.receive_lock_message(connection), {"acquired": True})
+            with contextlib.redirect_stderr(io.StringIO()):
+                broker.close()
+            with self.assertRaisesRegex(OSError, "abandoned RetroArch ownership record"):
+                with harness.owned_resource_locks({"release:stable": True}):
+                    self.fail("unconfirmed ownership must prevent another case from starting")
+            with harness.owned_resource_locks({"release:nightly": True}):
+                pass
+        finally:
+            if not broker.finished.is_set():
+                broker.close()
+
     def test_two_harness_invocations_respect_release_limits_after_errors(self):
         """Two harness processes retain both release ceilings through error and timeout results."""
         (self.root / "content.sfc").write_bytes(b"fixture")
@@ -1237,7 +1263,7 @@ with mock.patch.object(harness, 'run_case', side_effect=run):
                 unowned.wait()
 
     def test_supervisor_crash_keeps_lane_until_owned_child_exits(self):
-        """A killed supervisor must not release its lane while its child still runs."""
+        """A killed supervisor must not admit another case while its child may run."""
         self.run_forced_owner_crash("supervisor")
 
     def test_guardian_crash_stops_owned_processes(self):
@@ -1313,7 +1339,7 @@ spec.loader.exec_module(harness)
 harness.LOCK_ROOT = Path(sys.argv[2])
 pid = int(sys.argv[3])
 print('ready', flush=True)
-with harness.resource_locks(['release:stable'], timeout=10):
+with harness.owned_resource_locks(['release:stable']):
     if os.name == 'nt':
         import ctypes
         from ctypes import wintypes
@@ -1349,6 +1375,7 @@ with harness.resource_locks(['release:stable'], timeout=10):
         job_handle = None
         guardian_handle = None
         supervisor_handle = None
+        child_handle = None
         guardian_pid = None
         supervisor_pid = None
         guardian_suspended = False
@@ -1394,6 +1421,9 @@ with harness.resource_locks(['release:stable'], timeout=10):
                 supervisor_handle = kernel.OpenProcess(0x0801, False, supervisor_pid)
                 if not supervisor_handle:
                     raise ctypes.WinError(ctypes.get_last_error())
+                child_handle = kernel.OpenProcess(0x100000, False, child_pid)
+                if not child_handle:
+                    raise ctypes.WinError(ctypes.get_last_error())
             with self.assertRaisesRegex(TimeoutError, "release:stable"):
                 with harness.resource_locks(["release:stable"], timeout=0.3):
                     self.fail("lane was not held before the supervisor was stopped")
@@ -1425,9 +1455,14 @@ with harness.resource_locks(['release:stable'], timeout=10):
                     os.kill(guardian_pid, signal.SIGCONT)
                 guardian_suspended = False
                 stdout, stderr = challenger.communicate(timeout=15)
-                self.assertEqual(challenger.returncode, 0, stdout + stderr)
-                self.assertFalse(json.loads(stdout.strip())["running"],
-                                 "the lane was released before the owned child exited")
+                if child_handle:
+                    self.assertNotEqual(challenger.returncode, 0, stdout + stderr)
+                    self.assertIn("abandoned RetroArch ownership record", stderr)
+                    self.assertEqual(kernel.WaitForSingleObject(child_handle, 10000), 0)
+                else:
+                    self.assertEqual(challenger.returncode, 0, stdout + stderr)
+                    self.assertFalse(json.loads(stdout.strip())["running"],
+                                     "the lane was released before the owned child exited")
             else:
                 if guardian_handle:
                     self.assertEqual(ntdll.NtSuspendProcess(supervisor_handle), 0)
@@ -1461,7 +1496,7 @@ with harness.resource_locks(['release:stable'], timeout=10):
             self.assert_process_exited(child_pid)
             self.assertIsNone(unowned.poll())
             records = list((harness.LOCK_ROOT / "leases").glob("*.json"))
-            if victim == "guardian":
+            if victim == "guardian" or (victim == "supervisor" and child_handle):
                 self.assertEqual(len(records), 1)
                 records[0].unlink()
                 with harness.owned_resource_locks(["release:stable"]):
@@ -1504,6 +1539,8 @@ with harness.resource_locks(['release:stable'], timeout=10):
                     pass
             if supervisor_handle:
                 kernel.CloseHandle(supervisor_handle)
+            if child_handle:
+                kernel.CloseHandle(child_handle)
             owner.stdout.close()
             owner.stderr.close()
             if unowned.poll() is None:
@@ -1700,6 +1737,290 @@ with harness.resource_locks(['release:stable'], timeout=10):
             {"vulkan", "d3d12"},
         )
         self.assertEqual({call.args[7] for call in librashader_run.call_args_list}, {60.1})
+
+    def test_librashader_workers_bound_cases_and_preserve_results(self):
+        """Parallel cases overlap without exceeding the bound or sharing outputs and caches."""
+        self.load_config_file()
+        cli, _ = self.setup_librashader_files()
+        for index in range(2, 5):
+            (self.preset_dir / f"sfc{index}.slangp").write_text("TIMING_PROFILE = 1.0\n", encoding="utf-8")
+        args = self.args + ["--backend", "librashader", "--librashader-cli", str(cli),
+                            "--driver", "vulkan", "--timings", "--verbose"]
+        results = []
+        for workers in (1, 2):
+            lock = threading.Lock()
+            barrier = threading.Barrier(2)
+            active = 0
+            maximum = 0
+            calls = []
+
+            def render(*args, **kwargs):
+                """Record live renders and create their distinct output artifacts."""
+                nonlocal active, maximum
+                with lock:
+                    active += 1
+                    maximum = max(maximum, active)
+                    ordinal = len(calls)
+                    calls.append((args, kwargs))
+                try:
+                    if workers == 2 and ordinal < 2:
+                        barrier.wait(timeout=10)
+                    time.sleep(0.03)
+                    output_path, log_path = args[5:7]
+                    output_path.parent.mkdir(parents=True, exist_ok=True)
+                    output_path.write_bytes(b"fixture")
+                    log_path.write_text("fixture", encoding="utf-8")
+                    kwargs["timing_path"].write_text("{}", encoding="utf-8")
+                    return "PASS", []
+                finally:
+                    with lock:
+                        active -= 1
+
+            output = io.StringIO()
+            with self.parallel_librashader_test_platform(), contextlib.redirect_stdout(output), \
+                 mock.patch.object(harness, "ROOT", self.root), \
+                 mock.patch.object(harness, "run_librashader_case", side_effect=render):
+                self.assertEqual(harness.main(args + ["--librashader-workers", str(workers)]), 0)
+            self.assertEqual(maximum, workers)
+            self.assertEqual(len(calls), 4)
+            for position in (5, 6):
+                paths = [call_args[position] for call_args, _ in calls]
+                self.assertEqual(len(set(paths)), 4)
+                self.assertTrue(all(path.is_file() for path in paths))
+            self.assertEqual(len({call_kwargs["timing_path"] for _, call_kwargs in calls}), 4)
+            if workers == 1:
+                self.assertTrue(all("environment" not in call_kwargs for _, call_kwargs in calls))
+            else:
+                environments = [call_kwargs["environment"] for _, call_kwargs in calls]
+                key = "USERPROFILE" if os.name == "nt" else ("HOME" if sys.platform == "darwin" else "XDG_CACHE_HOME")
+                self.assertEqual(len({environment[key] for environment in environments}), 2)
+                self.assertNotEqual(environments[0][key], environments[1][key])
+                self.assertTrue(all(not Path(environment[key]).exists() for environment in environments))
+            results.append(sorted(line.split(" (log:", 1)[0] for line in output.getvalue().splitlines()
+                                  if line.startswith("PASS: librashader")))
+        self.assertEqual(results[0], results[1])
+
+    def test_librashader_worker_validation(self):
+        """Reject invalid worker counts and controls used without the backend."""
+        for args, message in (
+            (["--librashader-workers", "0"], "must be a positive integer"),
+            (["--librashader-workers", "-1"], "must be a positive integer"),
+            (["--librashader-workers", "2"], "requires --backend"),
+        ):
+            with self.subTest(args=args), contextlib.redirect_stderr(io.StringIO()) as stderr:
+                self.assertEqual(harness.main(args), 3)
+                self.assertIn(message, stderr.getvalue())
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+            harness.main(["--librashader-workers", "invalid"])
+        self.assertEqual(exc.exception.code, 2)
+
+    @unittest.skipUnless(sys.platform == "cygwin", "MSYS/Cygwin platform check")
+    def test_msys_parallel_librashader_is_rejected_during_dry_run(self):
+        """Do not claim MSYS/Cygwin can isolate the native Windows CLI cache."""
+        self.load_config_file()
+        cli, _ = self.setup_librashader_files()
+        with contextlib.redirect_stderr(io.StringIO()) as stderr, mock.patch.object(harness, "ROOT", self.root):
+            self.assertEqual(harness.main(
+                self.args + ["--backend", "librashader", "--librashader-cli", str(cli),
+                             "--librashader-workers", "2", "--dry-run"]
+            ), 3)
+        self.assertIn("cache isolation is unsupported", stderr.getvalue())
+        self.assertFalse((self.root / "var").exists())
+
+    @unittest.skipUnless(os.name == "nt", "Windows known-folder verification")
+    def test_parallel_librashader_rejects_unisolated_windows_cache(self):
+        """Do not start concurrent renders if Windows ignores the private profile."""
+        probe = subprocess.CompletedProcess([], 0, json.dumps([str(self.root), str(self.root)]), "")
+        with mock.patch.object(harness.subprocess, "run", return_value=probe):
+            with self.assertRaisesRegex(ValueError, "known folders do not resolve inside"):
+                harness.private_librashader_environment(self.root / "private")
+
+    def test_librashader_cache_isolation_failure_prevents_launch(self):
+        """A cache setup error aborts before any compiler process starts."""
+        self.load_config_file()
+        cli, _ = self.setup_librashader_files()
+        with self.parallel_librashader_test_platform(), contextlib.redirect_stderr(io.StringIO()) as stderr, \
+             mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness, "private_librashader_environment", side_effect=ValueError("unsafe cache")), \
+             mock.patch.object(harness, "run_librashader_case") as render:
+            self.assertEqual(harness.main(
+                self.args + ["--backend", "librashader", "--librashader-cli", str(cli),
+                             "--librashader-workers", "2"]
+            ), 3)
+            render.assert_not_called()
+        self.assertIn("unsafe cache", stderr.getvalue())
+        run_root = self.root / "var" / "librashader-test-runs"
+        self.assertFalse(list(run_root.rglob(".librashader-cache-*")))
+
+    def test_parallel_librashader_comparisons_keep_pairs_together(self):
+        """Each timing case renders its matching reference before comparison."""
+        self.load_config_file()
+        cli, image = self.setup_librashader_files()
+        database = self.root / "presetdata" / "timing-profiles.json"
+        profiles = json.loads(database.read_text(encoding="utf-8"))
+        profile = profiles["profiles"][0]
+        profile["modes"].append({**profile["modes"][0], "name": "pal"})
+        profile["output_modes"][0]["timing_modes"].append("pal")
+        database.write_text(json.dumps(profiles), encoding="utf-8")
+        reference = self.preset_dir / "reference.slangp"
+        reference.write_text("TIMING_PROFILE = 1.0\n", encoding="utf-8")
+        args = self.args + [
+            "--backend", "librashader", "--librashader-cli", str(cli), "--librashader-workers", "2",
+            "--driver", "vulkan", "--system", "sfc", "--preset", self.preset.name,
+            "--compare-preset", reference.name,
+        ]
+        barrier = threading.Barrier(2)
+        lock = threading.Lock()
+        calls = []
+
+        def render(*args, **kwargs):
+            """Record each paired render and fail one reference."""
+            with lock:
+                calls.append((threading.get_ident(), args, kwargs))
+            if args[3] == self.preset:
+                barrier.wait(timeout=10)
+            if args[3] == reference and "-pal-" in args[5].name:
+                return "FAIL", ["reference failed"]
+            return "PASS", []
+
+        output = io.StringIO()
+        with self.parallel_librashader_test_platform(), contextlib.redirect_stdout(output), \
+             mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness, "run_librashader_case", side_effect=render), \
+             mock.patch.object(harness, "compare_center_spots",
+                               return_value=((0.1, 0.2, 0.3), (0.1, 0.2, 0.3), 0.0)) as compare:
+            self.assertEqual(harness.main(args), 1)
+        self.assertEqual(len(calls), 4)
+        self.assertEqual(compare.call_count, 1)
+        self.assertIn("Summary: PASS=4, XFAIL=0, FAIL=1", output.getvalue())
+        for mode in ("ntsc", "pal"):
+            paired = [call for call in calls if f"-{mode}-" in call[1][5].name]
+            self.assertEqual([call[1][3] for call in paired], [self.preset, reference])
+            self.assertEqual(paired[0][0], paired[1][0])
+            self.assertIs(paired[0][2]["environment"], paired[1][2]["environment"])
+            self.assertEqual(paired[0][1][1], image)
+            self.assertEqual(paired[0][1][7:9], paired[1][1][7:9])
+            self.assertNotEqual(paired[0][1][5], paired[1][1][5])
+
+    def test_parallel_intermediate_sequences_propagate_errors(self):
+        """Parallel cases retain serial stage order and all error classifications."""
+        self.load_config_file()
+        cli, image = self.setup_librashader_files()
+        image.write_bytes(
+            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+            + (800).to_bytes(4, "big") + (600).to_bytes(4, "big")
+        )
+        self.preset.write_text(
+            "TIMING_PROFILE = 1.0\nshaders = 3\n"
+            "shader0 = a.slang\nshader1 = b.slang\nshader2 = c.slang\n", encoding="utf-8",
+        )
+        (self.preset_dir / "sfc2.slangp").write_text(self.preset.read_text(encoding="utf-8"), encoding="utf-8")
+        args = self.args + ["--backend", "librashader", "--librashader-cli", str(cli),
+                            "--driver", "vulkan", "--librashader-workers", "2", "--intermediates"]
+        lock = threading.Lock()
+        calls = []
+
+        def render(*args, **kwargs):
+            """Inject independent render and timeout errors into stage sequences."""
+            with lock:
+                calls.append(args[5])
+            if args[5].parent.name.startswith("0001-") and args[5].name == "001-b.png":
+                raise OSError("render failed")
+            if args[5].parent.name.startswith("0002-") and args[5].name == "000-a.png":
+                return "TIMEOUT", ["render timed out"]
+            return "PASS", []
+
+        output = io.StringIO()
+        with self.parallel_librashader_test_platform(), contextlib.redirect_stdout(output), \
+             mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness, "run_librashader_case", side_effect=render):
+            self.assertEqual(harness.main(args), 3)
+        self.assertIn("Summary: PASS=4, XFAIL=0, FAIL=0, TIMEOUT=1, ERROR=1", output.getvalue())
+        self.assertIn("render failed", output.getvalue())
+        self.assertIn("render timed out", output.getvalue())
+        for prefix in ("0001-", "0002-"):
+            paths = [path for path in calls if path.parent.name.startswith(prefix)]
+            self.assertEqual([path.name for path in paths], ["002-c.png", "001-b.png", "000-a.png"])
+            self.assertEqual(len({path.parent for path in paths}), 1)
+        self.assertEqual(len(set(calls)), 6)
+
+    @unittest.skipIf(sys.platform == "cygwin", "parallel cache isolation is unsupported under MSYS/Cygwin")
+    def test_parallel_librashader_interruption_stops_workers(self):
+        """Interrupting parallel renders stops owned children but not unrelated processes."""
+        self.load_config_file()
+        cli, _ = self.setup_librashader_files()
+        (self.preset_dir / "sfc2.slangp").write_text("TIMING_PROFILE = 1.0\n", encoding="utf-8")
+        script_path = self.root / "parallel-librashader-interrupt.py"
+        script_path.write_text(f"""
+import importlib.util
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+from unittest import mock
+sys.path.insert(0, {str(HARNESS_PATH.resolve().parents[2])!r})
+from scripts import unittest_process_guard as guard
+spec = importlib.util.spec_from_file_location('harness', {str(HARNESS_PATH.resolve())!r})
+harness = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(harness)
+harness.ROOT = Path({str(self.root)!r})
+harness.LOCK_ROOT = Path({str(harness.LOCK_ROOT)!r})
+if guard.GUARD_ENV not in os.environ:
+    sys.exit(harness.supervise_retroarch(Path(__file__), []))
+guard.enter_guard()
+harness.enter_lock_broker()
+def render(*args, **kwargs):
+    marker = Path({str(self.root)!r}) / ('render-pid-' + args[3].stem)
+    code = "import os,time; from pathlib import Path; Path(%r).write_text(str(os.getpid())); time.sleep(30)" % str(marker)
+    child = subprocess.Popen([sys.executable, '-c', code])
+    child.wait()
+    return 'PASS', []
+with mock.patch.object(harness, 'run_librashader_case', side_effect=render):
+    sys.exit(harness.main({self.args!r} + [
+        '--backend', 'librashader', '--librashader-cli', {str(cli)!r},
+        '--driver', 'vulkan', '--librashader-workers', '2',
+    ]))
+""", encoding="utf-8")
+        flags = ({"creationflags": subprocess.CREATE_NEW_CONSOLE | subprocess.CREATE_NEW_PROCESS_GROUP}
+                 if sys.platform == "win32" else {"start_new_session": True})
+        unowned = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+        owner = subprocess.Popen([sys.executable, str(script_path)], cwd=HARNESS_PATH.resolve().parents[2],
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, **flags)
+        try:
+            markers = [self.root / f"render-pid-{preset}" for preset in ("sfc", "sfc2")]
+            deadline = time.monotonic() + 15
+            while not all(marker.is_file() for marker in markers) and time.monotonic() < deadline:
+                time.sleep(0.02)
+            self.assertTrue(all(marker.is_file() for marker in markers), "parallel workers did not start")
+            pids = [int(marker.read_text(encoding="utf-8")) for marker in markers]
+            if sys.platform == "win32":
+                sender = """
+import ctypes, sys
+k = ctypes.WinDLL('kernel32', use_last_error=True)
+k.FreeConsole()
+if not k.AttachConsole(int(sys.argv[1])): raise ctypes.WinError(ctypes.get_last_error())
+if not k.GenerateConsoleCtrlEvent(1, int(sys.argv[1])): raise ctypes.WinError(ctypes.get_last_error())
+"""
+                subprocess.run([sys.executable, "-c", sender, str(owner.pid)],
+                               check=True, capture_output=True, text=True, timeout=10)
+            else:
+                owner.send_signal(signal.SIGINT)
+            stdout, stderr = owner.communicate(timeout=20)
+            self.assertEqual(owner.returncode, 130, stdout + stderr)
+            for pid in pids:
+                deadline = time.monotonic() + 10
+                while self.process_is_running(pid) and time.monotonic() < deadline:
+                    time.sleep(0.02)
+                self.assert_process_exited(pid)
+            self.assertIsNone(unowned.poll())
+        finally:
+            if owner.poll() is None:
+                owner.kill()
+                owner.wait()
+            if unowned.poll() is None:
+                unowned.kill()
+                unowned.wait()
 
     def test_ciede2000_reference_values(self):
         """Match published CIEDE2000 examples, including hue wrapping and zero chroma."""
