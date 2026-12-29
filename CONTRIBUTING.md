@@ -27,8 +27,7 @@ Python 3.12 is CI's version. Initialize submodules and install dependencies:
 
 ```bash
 git submodule update --init --recursive
-python -m pip install -r external/presetgen/requirements.txt
-python -m pip install -r tools/requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 `build.py` uses the repository's `.venv` interpreter when available.
