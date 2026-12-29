@@ -87,7 +87,7 @@ its exit evidence is recorded.
   fitting, and validate the migrated routes. All 39 matched routes passed on
   D3D12 and Vulkan, and all 252 selected full-preset RetroArch compilation
   cases passed across stable/nightly and D3D12/Vulkan; see the [display migration evidence](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#display-migration-in-place-and-verified).
-- [ ] Complete applicable Famicom migration. No production input selects a Famicom graph,
+- [X] Complete applicable Famicom migration. No production input selects a Famicom graph,
   so Famicom end-to-end comparison is out of scope; do not create a production graph for it.
 - [ ] Audit consumers for heavy texel-static computations that can be done in
   vertex shaders or send shaders. Migrate to the appropriate shaders.
