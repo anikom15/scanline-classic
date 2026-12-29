@@ -12,7 +12,8 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
-CACHE = ROOT / "var" / "vulkan-tests"
+benchmark_cache = os.environ.get("SCANLINE_VULKAN_CACHE")
+CACHE = Path(benchmark_cache).expanduser().resolve() if benchmark_cache else ROOT / "var" / "vulkan-tests"
 RUNNER_SOURCE = ROOT / "tests" / "harness" / "vulkan-compute.c"
 
 

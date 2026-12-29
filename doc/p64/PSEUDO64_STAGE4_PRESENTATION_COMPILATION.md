@@ -21,7 +21,7 @@ independently rounded oracle. That test supplies mode IDs directly. An earlier
 matrix mislabeled modes 2-6 as profile IDs and used source height in place of
 production field height; its broader coverage claim was invalid.
 
-The expanded [preset regression](../../tests/test_vulkan_pseudo64_consumers.py)
+The expanded [preset regression](../../tests/shader_tests/consumer_precision/test_consumer_presentation.py)
 derives all 41 shipped presets, filter dimensions, parameters and documented
 source modes from JSON. It runs the actual GPU `timing_profile_select` and
 checks 1,676 automatic, regional-remap and documented manual mode selections
@@ -130,7 +130,7 @@ or backends. It is not yet integrated or certified.
 The following counterexamples use the former exact-rate width and do not
 establish a need for P64 under the adjusted-width contract.
 
-The [Vulkan transition regression](../../tests/test_vulkan_pseudo64_consumers.py)
+The [Vulkan transition regression](../../tests/shader_tests/consumer_precision/test_consumer_presentation.py)
 previously found each sampled real VGA preset's binary32-rate fit transition
 with the independently rounded oracle, then tested four adjacent binary32
 rates on each side. It derived dimensions, modes, source heights and frame/field parity
@@ -153,7 +153,7 @@ from these negative controls.
 
 ## Representative texture and filter states
 
-The [texture-state regressions](../../tests/test_vulkan_pseudo64_consumers.py)
+The [texture-state regressions](../../tests/shader_tests/consumer_precision/test_consumer_presentation.py)
 compare production and the presentation-fit replacement on actual sampled
 RGBA32F images for all five shipped display pipeline families. Four
 representative non-send presets exercise CV, YC, SD RGB and VGA RGB at their

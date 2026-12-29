@@ -5,7 +5,7 @@ Historical evidence; see [current status](FP32X_API_IMPLEMENTATION_PLAN.md).
 
 ## Display width and filter-ratio priority controls
 
-The [priority regression](../../tests/test_vulkan_pseudo64_consumers.py) calls
+The [priority regression](../../tests/shader_tests/consumer_precision/) calls
 the production `display_rgb_frame` in a Vulkan
 [compute probe](../../tests/shadercases/integration/reference-display-delta.comp).
 It compares the real binary64 `Delta`, the fixed-half expression and direct
@@ -128,7 +128,7 @@ not the width producer, production integration or rendered image.
 
 ## IQ noise width scaling
 
-The [IQ-width regression](../../tests/test_vulkan_pseudo64_consumers.py) calls
+The [IQ-width regression](../../tests/shader_tests/consumer_precision/) calls
 the production `noise_frame` with its IQ branch enabled and compares its
 binary64 `frame_width` with an
 [FP64-free exponent-adjustment candidate](../../tests/experiments/shadercases/integration/pseudo64-noise-iq-width.comp)
@@ -185,7 +185,7 @@ checks, not D3D numerical execution.
 
 ## Canonical width validity
 
-The [validity regression](../../tests/test_vulkan_pseudo64_consumers.py) packs
+The [validity regression](../../tests/shader_tests/consumer_precision/) packs
 widths with the production `frame_width_pack`, compares
 `frame_width_positive_finite` both before and after production unpacking,
 and feeds those GPU-produced components to the FP64-free

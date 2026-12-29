@@ -1,0 +1,39 @@
+{
+  "manifest": "C:\\Users\\Westley\\source\\repos\\scanline-classic.worktrees\\test-parallelization-plan-milestone1\\doc\\TEST_PARALLELIZATION_WORKLOADS.json",
+  "revision": "eb86c7b4737b5f495f87fcc7cff920ab46ee9931",
+  "cache_condition": "cold",
+  "workloads": [
+    {
+      "id": "gpu-fragment-timing",
+      "selector": "test_vulkan_timing_texture.VulkanTimingTextureTests.test_profile_send_matches_legacy_and_phase_reference",
+      "kind": "unittest",
+      "command": [
+        "C:\\Users\\Westley\\source\\repos\\scanline-classic.worktrees\\test-parallelization-plan-milestone1\\var\\test-baseline-venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "-v",
+        "test_vulkan_timing_texture.VulkanTimingTextureTests.test_profile_send_matches_legacy_and_phase_reference"
+      ],
+      "samples": [
+        {
+          "trial": 1,
+          "elapsed_seconds": 3.240335,
+          "returncode": 0,
+          "cache_condition": "cold"
+        },
+        {
+          "trial": 2,
+          "elapsed_seconds": 3.144695,
+          "returncode": 0,
+          "cache_condition": "cold"
+        },
+        {
+          "trial": 3,
+          "elapsed_seconds": 3.241713,
+          "returncode": 0,
+          "cache_condition": "cold"
+        }
+      ]
+    }
+  ]
+}

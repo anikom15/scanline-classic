@@ -5,7 +5,7 @@ Historical evidence; see [current status](FP32X_API_IMPLEMENTATION_PLAN.md).
 
 ## Beam width conversions
 
-The [beam regression](../../tests/test_vulkan_pseudo64_consumers.py) extracts
+The [beam regression](../../tests/shader_tests/consumer_precision/) extracts
 the production `beam_frame_from_timing` function from
 [`beam.slang`](../../shaders/beam.slang) and compares its `output_width` with
 the [FP64-free candidate](../../tests/experiments/shadercases/integration/pseudo64-beam-width.comp).
@@ -79,7 +79,7 @@ the bounded width producer's work remains.
 
 ## Shipped frame-state callers
 
-The [frame-state regression](../../tests/test_vulkan_pseudo64_consumers.py)
+The [frame-state regression](../../tests/shader_tests/consumer_precision/)
 calls the actual `noise_frame`, `rf_frame` and `sys_yc_frame` procedures and
 compares them with composed test-only width, storage, phase and half-scaling
 methods. Inputs are resolved from shipped preset pipelines, including their

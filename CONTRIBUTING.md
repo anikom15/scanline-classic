@@ -103,6 +103,27 @@ main test tree and shared harnesses in `tests/harness/`.
 Full discovery, when warranted, is
 `python -m unittest discover -s tests -p "test_*.py" -v`.
 
+Vulkan consumer precision and timing texture tests are grouped under
+`tests/shader_tests/`. Select them with discovery patterns
+`test_consumer_*.py` and `test_timing_texture_*.py`, respectively.
+
+For local process-isolated execution, `python scripts/run_unittests.py` defaults
+to three workers for CPU-only tests and six when `SCANLINE_VULKAN_TESTS=1` opts
+into the profiled GPU suite. Use `-j 1` for serial execution or `-j N` to
+override the worker bound. Use `-p "test_NAME.py"`
+for discovery by filename, or supply unittest module, class, or method
+selectors.
+The runner reports compact unit progress and failure details; add `-v` for
+individual results and all captured output. Native and child-process output
+from failing tests is included without `-v`. The runner terminates its owned
+worker process tree on completion, worker failure, or interruption. Modules
+with module fixtures stay together; other work is grouped by class. Parallel
+settings are workload- and machine-dependent; the reference profile is recorded
+in [test parallelization](doc/test/TEST_PARALLELIZATION_PROFILE.md).
+Existing serial unittest commands remain supported.
+The split-test ID mapping is described in
+[test parallelization](doc/test/TEST_PARALLELIZATION_ID_MAPPING.md).
+
 ### Vulkan shader execution tests
 
 GPU execution is opt-in via `SCANLINE_VULKAN_TESTS=1`. For prerequisites,
@@ -110,6 +131,11 @@ PowerShell setup, device selection, and a focused example, see
 [Vulkan shader testing](doc/VULKAN_SHADER_TESTING.md). For optional librashader
 checks, see
 [librashader testing](doc/LIBRASHADER_COMPATIBILITY_TESTING.md).
+Librashader defaults to five cases at a time on supported platforms;
+`--librashader-workers 1` selects serial execution. RetroArch uses parallel
+release lanes by default for all configured content; use `--serial-releases`
+to force serial execution. See the backend guides and
+[the reference profile](doc/test/TEST_PARALLELIZATION_PROFILE.md) for limits.
 
 ### RetroArch preset compilation
 
@@ -121,6 +147,11 @@ python tests/harness/compile-retroarch.py --system sfc --release stable --driver
 
 Setup, selectors, safety, and limitations are in
 [RetroArch compilation testing](doc/RETROARCH_COMPILATION_TESTING.md).
+Compilation checks use the same compact progress indicators; add `--verbose`
+for case identities, successful output paths, and timing sidecars.
+For isolated SFC/SMC workloads, `--parallel-releases` allows stable and nightly
+to overlap while keeping each release serial. Serial execution remains the
+default; see the testing guide for ownership and isolation limits.
 
 ### Single-shader compilation
 

@@ -5,7 +5,7 @@ Historical evidence; see [current status](FP32X_API_IMPLEMENTATION_PLAN.md).
 
 ## Nominal-width fallback
 
-The [width-fallback regression](../../tests/test_vulkan_pseudo64_consumers.py)
+The [width-fallback regression](../../tests/shader_tests/consumer_precision/test_consumer_storage_raster.py)
 compares both production width functions with an independently generated
 [FP64-free binary32 lookup](../../tests/experiments/shadercases/integration/pseudo64-width-fallback.comp).
 On the RTX 4060 Ti, **1,320** fallback cases cover all 23 generated modes and
@@ -31,7 +31,7 @@ is a constant-time profile lookup.
 
 ## Pixel-domain raster boundary priorities
 
-The [pixel-raster regression](../../tests/test_vulkan_pseudo64_consumers.py)
+The [pixel-raster regression](../../tests/shader_tests/consumer_precision/test_consumer_storage_raster.py)
 compares the real `raster_line_range` with an independent JSON clock-sum oracle
 and an [FP64-free candidate](../../tests/experiments/shadercases/integration/pseudo64-pixel-raster.comp).
 It covers **70,782** line records: **70,302** from **244** distinct mode,
@@ -68,7 +68,7 @@ the simplified path omits the multiply and divide.
 
 ### Pixel-domain sample positions
 
-The [position regression](../../tests/test_vulkan_pseudo64_consumers.py) compares
+The [position regression](../../tests/shader_tests/consumer_precision/test_consumer_storage_raster.py) compares
 the production `raster_position` with the JSON-derived line and offset and
 an [FP64-free candidate](../../tests/experiments/shadercases/integration/pseudo64-pixel-position.comp).
 For the same **244** preset-derived fields, it tests the first two samples,
@@ -103,7 +103,7 @@ for the sampled profiles; mode zero takes the uniform path.
 
 ### Pixel-domain descriptor consumers
 
-The [descriptor regression](../../tests/test_vulkan_pseudo64_consumers.py) feeds
+The [descriptor regression](../../tests/shader_tests/consumer_precision/test_consumer_storage_raster.py) feeds
 the production GPU's binary32 width, raster descriptor and exception into a
 [shared FP64-free candidate](../../tests/experiments/shadercases/integration/pseudo64-pixel-raster.inc).
 It does not look up or branch on the profile mode. For all **282,976** position
@@ -113,7 +113,7 @@ offset, start and width on the RTX 4060 Ti. The inputs are passed through
 buffers, not timing textures. Seven unsupported descriptor/sample controls
 return an explicit experimental rejection sentinel.
 
-The [clock-line regression](../../tests/test_vulkan_pseudo64_consumers.py)
+The [clock-line regression](../../tests/shader_tests/consumer_precision/test_consumer_storage_raster.py)
 also compares **1,764** descriptor-based ranges for 252 fields, including
 the field end and lines 511, 1,023 and 2,047. Production, candidate and
 the JSON-derived clock oracle agree, including mode zero. These additional
@@ -158,7 +158,7 @@ existing search bound is unchanged.
 
 ## Adjusted-width uniform raster audit
 
-The [adjusted-width regression](../../tests/test_vulkan_pseudo64_consumers.py)
+The [adjusted-width regression](../../tests/shader_tests/consumer_precision/test_consumer_storage_raster.py)
 uses each fixed SD width rounded to binary32, independently derives profile
 clock boundaries from JSON, and compares production and two GPU controls.
 It covers 140,604 line-end records at 16 and 32 MHz from shipped SD preset
@@ -300,7 +300,7 @@ output, multi-scan nonuniform geometry or other GPUs and backends.
 
 The following results use the historical exact-rate width.
 
-The [working-raster regression](../../tests/test_vulkan_pseudo64_consumers.py)
+The [working-raster regression](../../tests/shader_tests/consumer_precision/test_consumer_storage_raster.py)
 exercises the shared non-pixel profile-geometry candidate at the 32 MHz SD
 working rate for fields derived from shipped SD display presets. It tests the
 first and last valid sample of every line, with frame and field parity,

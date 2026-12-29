@@ -14,6 +14,9 @@ does not establish rendering correctness.
    core and content; both releases use the same core and content paths.
 3. Use dedicated test cfg files and content. Config saves are disabled, but
    RetroArch and cores may still write saves or other data.
+   Stable and nightly must be in separate installation directories and their
+   configured system directories must not overlap. Config includes are not
+   supported by the isolation check.
 
 The shared [retroarch.json](../.vscode/retroarch.json) specifies `preset_dir`,
 `timeout_seconds`, and system `presets` patterns. Patterns are case-sensitive
@@ -37,6 +40,24 @@ Start with the cases relevant to the change, for example:
 python tests/harness/compile-retroarch.py --system sfc --release stable --driver vulkan
 python tests/harness/compile-retroarch.py --system sfc --release stable --driver vulkan --preset consumer/sfc_snes.slangp
 ```
+
+Stable and nightly run in parallel by default for all configured content.
+Each case copies its configured content file into a private temporary directory,
+so both release lanes can read it independently. Each release remains serial
+across drivers and presets. `--serial-releases` forces the serial fallback;
+`--parallel-releases` remains available to explicitly request parallel mode.
+On the reference machine, the measured
+two-case SFC Vulkan workload was 14% faster in parallel in a single sample.
+That result does not establish performance for other content types; see
+[the profile](test/TEST_PARALLELIZATION_PROFILE.md).
+Cross-process locks also enforce one case per release across harness
+invocations. Lock acquisition waits up to 120 seconds, then reports an error.
+Locks are advisory and do not control RetroArch processes started separately.
+An independent, authenticated loopback guardian retains leases during
+cleanup. On Windows, it preserves abandoned ownership records after a scheduler
+or supervisor crash because job accounting alone cannot confirm that every
+child has exited. Guardian crashes also leave records that prevent conflicting
+cases from starting while cleanup may still be in progress.
 
 Selectors can be repeated. `--preset` requires the exact path relative to
 `preset_dir`, using `/` separators, including on Windows. To test an unmapped
@@ -65,11 +86,35 @@ no mappings. See [librashader testing](LIBRASHADER_COMPATIBILITY_TESTING.md).
 
 ## Results and limitations
 
+Runs show compact progress indicators by default (`.` pass, `x` expected
+failure, `F` failure, `T` timeout, `E` error), followed by a summary and
+failure diagnostics. Add `--verbose` to show every case and its paths.
+RetroArch's inherited process output is saved in a `.process.log` sidecar.
+Dry runs always list the selected cases.
+
 Each RetroArch case starts a separate process with an empty temporary shader
 cache and stops at the debug audio-driver-start marker. The harness stops only
 the process it started. English log messages and an enabled audio driver that
 emits the marker are required. It checks the final log for `[ERROR] [Slang]`,
 `[ERROR] [Vulkan]`, `[ERROR] D3DCompile`, and `[ERROR] [GLCore]`.
+Save, state, cache, screenshot, playlist, recording and remapping directories
+are temporary per case. Core options and configuration/remapping inputs are
+copied when present; history paths are private and runtime logging is disabled.
+Configured content files are copied into each case's temporary directory, so
+concurrent release lanes do not share a writable content path. The harness does
+not coordinate with external processes that modify the source content.
+Installation and system directories are also locked across harness invocations. Lock files
+remain under the Windows Public folder or `/tmp` on POSIX; they do not
+represent live ownership when no process holds a lock. Unlike the lock files,
+ownership records under the `leases` subdirectory can remain after a guardian
+crash, or after an abandoned Windows lease. A conflicting run reports the
+specific record and fails closed. Use OS process tools to check that the owned
+RetroArch processes for the release and paths recorded in that file have exited,
+then remove only that record before retrying. Do not terminate unrelated
+processes; if ownership or exit cannot be verified, leave the record in place.
+Never remove an active record. Other, nonconflicting cases can still run. These
+protections require cooperating harness versions; they do not control
+separately started RetroArch processes.
 
 Nightly's exact two-channel format lookup errors tracked in
 [RetroArch #20365](https://github.com/libretro/RetroArch/issues/20365) are
