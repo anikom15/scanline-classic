@@ -90,6 +90,7 @@ def lock_root():
 
 
 LOCK_ROOT = None
+LEASE_INDEX_RESOURCE = "retroarch:ownership-record-index"
 
 
 def lock_file(stream, exclusive):
@@ -170,45 +171,47 @@ def lease_record(names, preserve_on_error=False):
     directory.mkdir(parents=True, exist_ok=True)
     if not isinstance(names, dict):
         names = dict.fromkeys(names, True)
-    for existing in directory.glob("*.json"):
-        try:
-            previous = json.loads(existing.read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            continue
-        except (OSError, ValueError) as exc:
-            raise OSError(f"cannot inspect RetroArch ownership record {existing}: {exc}") from exc
-        if (not isinstance(previous, dict) or any(
-                not isinstance(name, str) or not isinstance(exclusive, bool)
-                for name, exclusive in previous.items())):
-            raise OSError(f"invalid RetroArch ownership record: {existing}")
-        if any(name in previous and (exclusive or previous[name]) for name, exclusive in names.items()):
-            raise OSError(
-                f"abandoned RetroArch ownership record: {existing}; verify the owned processes have "
-                "exited before removing this record"
-            )
-    identifier = secrets.token_hex(16)
-    temporary = directory / f".{identifier}.tmp"
-    record = directory / f"{identifier}.json"
-    created = False
-    try:
-        with temporary.open("x", encoding="utf-8") as stream:
-            created = True
-            json.dump(names, stream, sort_keys=True)
-            stream.write("\n")
-        os.replace(temporary, record)
-    finally:
-        if created:
+    with resource_locks({LEASE_INDEX_RESOURCE: True}):
+        for existing in directory.glob("*.json"):
             try:
-                temporary.unlink()
+                previous = json.loads(existing.read_text(encoding="utf-8"))
             except FileNotFoundError:
-                pass
+                continue
+            except (OSError, ValueError) as exc:
+                raise OSError(f"cannot inspect RetroArch ownership record {existing}: {exc}") from exc
+            if (not isinstance(previous, dict) or any(
+                    not isinstance(name, str) or not isinstance(exclusive, bool)
+                    for name, exclusive in previous.items())):
+                raise OSError(f"invalid RetroArch ownership record: {existing}")
+            if any(name in previous and (exclusive or previous[name]) for name, exclusive in names.items()):
+                raise OSError(
+                    f"abandoned RetroArch ownership record: {existing}; verify the owned processes have "
+                    "exited before removing this record"
+                )
+        identifier = secrets.token_hex(16)
+        temporary = directory / f".{identifier}.tmp"
+        record = directory / f"{identifier}.json"
+        created = False
+        try:
+            with temporary.open("x", encoding="utf-8") as stream:
+                created = True
+                json.dump(names, stream, sort_keys=True)
+                stream.write("\n")
+            os.replace(temporary, record)
+        finally:
+            if created:
+                try:
+                    temporary.unlink()
+                except FileNotFoundError:
+                    pass
     completed = False
     try:
         yield
         completed = True
     finally:
         if completed or not preserve_on_error:
-            record.unlink()
+            with resource_locks({LEASE_INDEX_RESOURCE: True}):
+                record.unlink()
 
 
 def receive_lock_message(connection, cancelled=None):
@@ -978,11 +981,9 @@ def run_case(executable, cfg, driver, system, preset, timeout, log_path, allow_f
         for key in ("content_history_path", "content_favorites_path", "content_image_history_path",
                     "content_music_history_path", "content_video_history_path"):
             writable[key] = temporary / (key + ".lpl")
-        content = system["content"]
-        if content.suffix.lower() in (".sfc", ".smc"):
-            copied_content = temporary / content.name
-            shutil.copy2(content, copied_content)
-            content = copied_content
+        source_content = system["content"]
+        content = temporary / source_content.name
+        shutil.copy2(source_content, content)
         override.write_text(
             f'video_driver = "{driver}"\n'
             'video_shader_enable = "true"\n'
@@ -1076,9 +1077,6 @@ def run_release_case(case, releases, drivers, systems, timeout, log_dir, timings
     cfg = drivers[driver]
     try:
         paths = [executable.parent, system_directory(cfg, executable)]
-        content = systems[system_name]["content"]
-        if content.suffix.lower() not in (".sfc", ".smc"):
-            paths.append(content)
         names = path_locks(paths)
         names[f"release:{release}"] = True
         with owned_resource_locks(names):
@@ -1688,6 +1686,16 @@ def librashader_events(cases, stages_by_preset, run_dir, executable, timeout, ti
                     submit_next(value)
 
 
+PROFILED_LIBRASHADER_WORKERS = 5
+
+
+def default_librashader_workers():
+    """Choose the profiled worker count when cache isolation is supported."""
+    if sys.platform in ("cygwin", "msys"):
+        return 1
+    return PROFILED_LIBRASHADER_WORKERS
+
+
 def main(argv=None):
     """Run or preview the full matrix or a selected subset."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -1703,14 +1711,18 @@ def main(argv=None):
     parser.add_argument("--librashader-cli", type=Path,
                         help="path to librashader-cli (defaults to the pinned submodule release build)")
     parser.add_argument("--librashader-workers", type=int,
-                        help="maximum concurrent librashader cases (default: 1)")
+                        help="maximum concurrent librashader cases (default: 5 where supported)")
     parser.add_argument("--intermediates", action="store_true",
                         help="also render each preceding librashader pass for troubleshooting")
     parser.add_argument("--compare-preset",
                         help="compare one selected preset against this reference path relative to preset_dir")
     parser.add_argument("--timings", action="store_true", help="write per-case timing sidecars")
-    parser.add_argument("--parallel-releases", action="store_true",
-                        help="run stable and nightly in separate serial lanes")
+    release_group = parser.add_mutually_exclusive_group()
+    release_group.add_argument("--parallel-releases", dest="parallel_releases", action="store_true",
+                               help="force stable and nightly into separate serial lanes")
+    release_group.add_argument("--serial-releases", dest="parallel_releases", action="store_false",
+                               help="force serial execution for all selected content")
+    parser.set_defaults(parallel_releases=True)
     parser.add_argument("-v", "--verbose", action="store_true", help="show individual case details")
     parser.add_argument("--dry-run", action="store_true",
                         help="list selected cases without launching any compiler")
@@ -1722,6 +1734,9 @@ def main(argv=None):
     try:
         run_retroarch = args.backend in ("retroarch", "both")
         run_librashader = args.backend in ("librashader", "both")
+        librashader_workers = args.librashader_workers
+        if run_librashader and librashader_workers is None:
+            librashader_workers = default_librashader_workers()
         if args.compare_preset is not None and not args.compare_preset.strip():
             raise ValueError("--compare-preset must not be empty")
         if args.librashader_cli and not run_librashader:
@@ -1756,7 +1771,7 @@ def main(argv=None):
                     "doc/LIBRASHADER_COMPATIBILITY_TESTING.md"
                 )
             librashader_cli = cli_path
-            if args.librashader_workers is not None and args.librashader_workers > 1:
+            if librashader_workers > 1:
                 validate_librashader_parallel_platform()
             librashader_image = file_path(DEFAULT_LIBRASHADER_IMAGE, ROOT, "librashader test image")
             timing_profiles = load_timing_profiles(ROOT / "presetdata" / "timing-profiles.json")
@@ -1797,14 +1812,7 @@ def main(argv=None):
                 raise ValueError("reference and selected presets must use the same timing profile")
         selected_releases = [name for name in releases if not args.release or name in args.release]
         selected_drivers = [name for name in drivers if not args.driver or name in args.driver]
-        if args.parallel_releases and len(selected_releases) > 1:
-            unsupported = sorted({
-                system_name for _, _, system_name in selected
-                if systems[system_name]["content"].suffix.lower() not in (".sfc", ".smc")
-            })
-            if unsupported:
-                raise ValueError("parallel releases require isolated SFC/SMC content; use serial mode for: "
-                                 + ", ".join(unsupported))
+        parallel_releases = args.parallel_releases
         cases = itertools.product(selected_releases, selected_drivers, selected)
         librashader_cases = []
         stages_by_preset = {}
@@ -1874,7 +1882,7 @@ def main(argv=None):
         indexed_cases = list(enumerate(cases, 1))
         results = release_results(
             indexed_cases, releases, drivers, systems, timeout, log_dir, args.timings,
-            args.parallel_releases, args.verbose,
+            parallel_releases, args.verbose,
         )
         for release, driver, relative, system_name, log_path, result, errors in results:
             counts[result] += 1
@@ -1893,7 +1901,7 @@ def main(argv=None):
             run_dir = Path(tempfile.mkdtemp(prefix="run-", dir=run_root))
             for event in librashader_events(
                 librashader_cases, stages_by_preset, run_dir, librashader_cli, timeout, args.timings,
-                reference_preset, args.compare_preset, args.librashader_workers or 1,
+                reference_preset, args.compare_preset, librashader_workers,
             ):
                 if event[0] == "run":
                     if args.verbose:

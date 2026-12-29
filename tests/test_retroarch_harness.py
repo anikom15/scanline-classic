@@ -383,7 +383,7 @@ class RetroArchHarnessTests(unittest.TestCase):
         self.portable["systems"]["sfc"]["presets"] = ["*"]
         self.config["systems"]["psx"] = {"core": "other-core", "content": "other-content"}
         self.load_config_file()
-        args = self.args
+        args = self.args + ["--serial-releases"]
         with mock.patch.object(harness, "ROOT", self.root), \
              mock.patch.object(harness.sys, "platform", "win32"), \
              mock.patch.object(harness, "run_case", return_value=("PASS", [])) as run:
@@ -548,7 +548,11 @@ class RetroArchHarnessTests(unittest.TestCase):
             self.assertTrue(stdout.name.endswith(".process.log"))
             self.assertEqual(command[command.index("--set-shader") + 1], str(self.preset))
             self.assertEqual(command[command.index("--config") + 1], str(self.root / "vulkan"))
-            self.assertEqual(command[command.index("-L") + 1:], [str(self.root / "core"), str(self.root / "content")])
+            content_argument = Path(command[command.index("-L") + 2])
+            self.assertEqual(command[command.index("-L") + 1], str(self.root / "core"))
+            self.assertNotEqual(content_argument, self.root / "content")
+            self.assertEqual(content_argument.name, "content")
+            self.assertTrue(content_argument.is_file())
             override = Path(command[command.index("--appendconfig") + 1]).read_text()
             self.assertIn('video_driver = "vulkan"', override)
             self.assertIn('config_save_on_exit = "false"', override)
@@ -804,7 +808,7 @@ class RetroArchHarnessTests(unittest.TestCase):
         with mock.patch.object(harness, "ROOT", self.root), \
              mock.patch.object(harness.sys, "platform", "win32"), \
              mock.patch.object(harness, "run_case", return_value=("PASS", [])) as run:
-            result = harness.main(self.args)
+            result = harness.main(self.args + ["--serial-releases"])
         self.assertEqual(result, 0)
         self.assertEqual(run.call_count, 8)
         self.assertEqual({call.args[0].name for call in run.call_args_list}, {"stable", "nightly"})
@@ -842,10 +846,36 @@ class RetroArchHarnessTests(unittest.TestCase):
         with contextlib.redirect_stdout(output), mock.patch.object(harness, "ROOT", self.root), \
              mock.patch.object(harness.sys, "platform", "win32"), \
              mock.patch.object(harness, "run_case", side_effect=run):
-            result = harness.main(self.args + ["--parallel-releases"])
+            result = harness.main(self.args)
         self.assertEqual(result, 2)
         self.assertEqual(maximum, {"stable": 1, "nightly": 1, "total": 2})
         self.assertIn("PASS=3, XFAIL=0, FAIL=0, TIMEOUT=1, ERROR=0", output.getvalue())
+
+    def test_serial_releases_override_parallel_default(self):
+        """Keep arbitrary content serial when the fallback is requested."""
+        self.load_config_file()
+        lock = threading.Lock()
+        active = 0
+        maximum = 0
+
+        def run(*args, **kwargs):
+            """Track concurrent cases while preserving normal result reporting."""
+            nonlocal active, maximum
+            with lock:
+                active += 1
+                maximum = max(maximum, active)
+            time.sleep(0.02)
+            with lock:
+                active -= 1
+            return "PASS", []
+
+        with contextlib.redirect_stdout(io.StringIO()), \
+             mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness.sys, "platform", "win32"), \
+             mock.patch.object(harness, "run_case", side_effect=run):
+            result = harness.main(self.args + ["--serial-releases"])
+        self.assertEqual(result, 0)
+        self.assertEqual(maximum, 1)
 
     def test_cross_process_release_lock_timeout_and_recovery(self):
         """A second process cannot acquire an occupied lane and can acquire it after exit."""
@@ -1562,18 +1592,41 @@ with harness.owned_resource_locks(['release:stable']):
             self.assertEqual(harness.main(self.args), 3)
             run.assert_not_called()
 
-    def test_parallel_releases_reject_unisolated_content(self):
-        """Do not overlap releases using content the harness cannot isolate."""
+    def test_parallel_releases_default_to_all_content(self):
+        """Default release lanes overlap even when content has no known extension."""
         self.load_config_file()
-        stderr = io.StringIO()
-        with contextlib.redirect_stderr(stderr), mock.patch.object(harness, "run_case") as run:
-            self.assertEqual(harness.main(self.args + ["--parallel-releases"]), 3)
-            run.assert_not_called()
-        self.assertIn("use serial mode", stderr.getvalue())
+        barrier = threading.Barrier(2)
+        lock = threading.Lock()
+        active = {"stable": 0, "nightly": 0}
+        maximum = 0
+        started = set()
 
-    def test_sfc_content_and_writable_directories_are_isolated(self):
-        """Launch with a private copy of SFC content and private runtime directories."""
-        content = self.root / "game.sfc"
+        def run(executable, *args, **kwargs):
+            """Wait for both release lanes to run on arbitrary content."""
+            nonlocal maximum
+            release = executable.name
+            with lock:
+                active[release] += 1
+                maximum = max(maximum, sum(active.values()))
+                first = release not in started
+                started.add(release)
+            if first:
+                barrier.wait(timeout=5)
+            time.sleep(0.02)
+            with lock:
+                active[release] -= 1
+            return "PASS", []
+
+        with contextlib.redirect_stdout(io.StringIO()), \
+             mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness.sys, "platform", "win32"), \
+             mock.patch.object(harness, "run_case", side_effect=run):
+            self.assertEqual(harness.main(self.args), 0)
+        self.assertEqual(maximum, 2)
+
+    def test_any_content_and_writable_directories_are_isolated(self):
+        """Launch with a private copy of arbitrary content and runtime directories."""
+        content = self.root / "game.rom"
         content.write_bytes(b"fixture")
         config_dir = self.root / "config-input"
         config_dir.mkdir()
@@ -1727,7 +1780,7 @@ with harness.owned_resource_locks(['release:stable']):
                  harness, "run_librashader_case", return_value=("PASS", [])
              ) as librashader_run:
             result = harness.main(
-                self.args + ["--backend", "both", "--librashader-cli", str(cli)]
+                 self.args + ["--backend", "both", "--librashader-cli", str(cli), "--serial-releases"]
             )
         self.assertEqual(result, 0)
         self.assertEqual(retroarch_run.call_count, 4)
@@ -1747,9 +1800,10 @@ with harness.owned_resource_locks(['release:stable']):
         args = self.args + ["--backend", "librashader", "--librashader-cli", str(cli),
                             "--driver", "vulkan", "--timings", "--verbose"]
         results = []
-        for workers in (1, 2):
+        for workers in (1, 2, 4, None):
+            effective_workers = workers or 4
             lock = threading.Lock()
-            barrier = threading.Barrier(2)
+            barrier = threading.Barrier(effective_workers)
             active = 0
             maximum = 0
             calls = []
@@ -1763,7 +1817,7 @@ with harness.owned_resource_locks(['release:stable']):
                     ordinal = len(calls)
                     calls.append((args, kwargs))
                 try:
-                    if workers == 2 and ordinal < 2:
+                    if effective_workers > 1 and ordinal < effective_workers:
                         barrier.wait(timeout=10)
                     time.sleep(0.03)
                     output_path, log_path = args[5:7]
@@ -1780,25 +1834,31 @@ with harness.owned_resource_locks(['release:stable']):
             with self.parallel_librashader_test_platform(), contextlib.redirect_stdout(output), \
                  mock.patch.object(harness, "ROOT", self.root), \
                  mock.patch.object(harness, "run_librashader_case", side_effect=render):
-                self.assertEqual(harness.main(args + ["--librashader-workers", str(workers)]), 0)
-            self.assertEqual(maximum, workers)
+                worker_args = args if workers is None else args + ["--librashader-workers", str(workers)]
+                self.assertEqual(harness.main(worker_args), 0)
+            self.assertEqual(maximum, effective_workers)
             self.assertEqual(len(calls), 4)
             for position in (5, 6):
                 paths = [call_args[position] for call_args, _ in calls]
                 self.assertEqual(len(set(paths)), 4)
                 self.assertTrue(all(path.is_file() for path in paths))
             self.assertEqual(len({call_kwargs["timing_path"] for _, call_kwargs in calls}), 4)
-            if workers == 1:
+            if effective_workers == 1:
                 self.assertTrue(all("environment" not in call_kwargs for _, call_kwargs in calls))
             else:
                 environments = [call_kwargs["environment"] for _, call_kwargs in calls]
                 key = "USERPROFILE" if os.name == "nt" else ("HOME" if sys.platform == "darwin" else "XDG_CACHE_HOME")
-                self.assertEqual(len({environment[key] for environment in environments}), 2)
-                self.assertNotEqual(environments[0][key], environments[1][key])
+                self.assertEqual(len({environment[key] for environment in environments}), effective_workers)
                 self.assertTrue(all(not Path(environment[key]).exists() for environment in environments))
             results.append(sorted(line.split(" (log:", 1)[0] for line in output.getvalue().splitlines()
                                   if line.startswith("PASS: librashader")))
         self.assertEqual(results[0], results[1])
+
+    def test_librashader_default_workers_respect_platform_cache_support(self):
+        """Use serial librashader execution on MSYS-like platforms."""
+        for platform, expected in (("win32", 5), ("linux", 5), ("cygwin", 1), ("msys", 1)):
+            with self.subTest(platform=platform), mock.patch.object(harness.sys, "platform", platform):
+                self.assertEqual(harness.default_librashader_workers(), expected)
 
     def test_librashader_worker_validation(self):
         """Reject invalid worker counts and controls used without the backend."""

@@ -50,19 +50,27 @@ Milestones 3 and 4 can be implemented independently after milestone 1.
 - Milestone 1: baseline and workload inventory committed in `734b2d1`.
 - Milestone 2: the test split, ID mapping, and bounded unittest runner were
   committed in `c2bb0de`. The mapping regression checks the recorded inventory;
-  performance recommendations and final confirmation remain in Milestone 5.
+  performance recommendations and final confirmation are recorded in the
+  [Milestone 5 profile](TEST_PARALLELIZATION_PROFILE.md).
 - Milestone 3: release lanes, cross-process ownership, runtime isolation, and
   their focused correctness checks are implemented, including forced
   supervisor and guardian termination. Windows abandoned leases now require
   manual recovery as described below. The selected stable and
   nightly Vulkan reference cases pass in serial and parallel modes. Concurrent
-  releases are currently limited to isolated SFC/SMC content; other content
-  remains serial. D3D12 remains deferred to Milestone 5.
+  release lanes now use per-case copies of all configured content files. The
+  final D3D12 matrix passed in Milestone 5.
 - Milestone 4: complete. Bounded librashader case scheduling and private
   per-worker caches passed the focused correctness checks. The Windows cleanup
   limitation and required recovery are documented below and in the backend
   instructions.
-- Milestone 5: not started.
+- Milestone 5: complete. Final defaults are three CPU-only unittest workers,
+  six Vulkan unittest workers, five librashader workers where private caches are
+  supported, and parallel RetroArch release lanes for all configured content.
+  Serial fallbacks remain available. The selected librashader D3D12 matrix
+  passed all 32 cases at its five-worker default, below the effective 8 GiB
+  VRAM ceiling. Reference profiles, crash-reaping and lease-index fixes,
+  validation evidence, and the accepted confirmation limits are recorded in the
+  [profile report](TEST_PARALLELIZATION_PROFILE.md).
 
 Milestone 3 validation on the reference worktree:
 

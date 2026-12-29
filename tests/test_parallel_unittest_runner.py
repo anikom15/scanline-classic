@@ -10,6 +10,9 @@ import tempfile
 import textwrap
 import time
 import unittest
+from unittest.mock import patch
+
+from scripts.run_unittests import default_worker_count
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,10 +27,15 @@ class ParallelUnittestRunnerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
             (path / "test_fixture.py").write_text(textwrap.dedent(source), encoding="utf-8")
-            return subprocess.run(
-                [sys.executable, str(RUNNER), "-s", str(path), *arguments],
-                cwd=ROOT, capture_output=True, text=True, timeout=timeout,
-            )
+            try:
+                return subprocess.run(
+                    [sys.executable, str(RUNNER), "-s", str(path), *arguments],
+                    cwd=ROOT, capture_output=True, text=True, timeout=timeout,
+                )
+            except subprocess.TimeoutExpired as exc:
+                output = (exc.stdout or b"").decode("utf-8", errors="replace")
+                errors = (exc.stderr or b"").decode("utf-8", errors="replace")
+                self.fail(f"Fixture timed out after {timeout}s:\n{output}{errors}")
 
     def assert_process_exited(self, pid):
         """Check that an owned subprocess is no longer running."""
@@ -70,6 +78,10 @@ class ParallelUnittestRunnerTests(unittest.TestCase):
 
     def test_bounded_units_and_fixtures(self):
         """Run class fixtures once and never exceed the configured worker bound."""
+        with patch.dict(os.environ, {"SCANLINE_VULKAN_TESTS": "0"}):
+            self.assertEqual(default_worker_count(), 3)
+        with patch.dict(os.environ, {"SCANLINE_VULKAN_TESTS": "1"}):
+            self.assertEqual(default_worker_count(), 6)
         with tempfile.TemporaryDirectory() as directory:
             event_path = Path(directory) / "events"
             source = f"""
@@ -177,30 +189,41 @@ class ParallelUnittestRunnerTests(unittest.TestCase):
     def test_worker_crash_reaps_other_workers(self):
         """A broken worker pool terminates its other owned workers."""
         with tempfile.TemporaryDirectory() as directory:
-            started = Path(directory) / "started"
-            finished = Path(directory) / "finished"
-            completed = self.run_fixture(f"""
+            path = Path(directory)
+            crashed = path / "crashed"
+            started = path / "started"
+            (path / "test_fixture.py").write_text(textwrap.dedent(f"""
                 import os, time, unittest
                 from pathlib import Path
+                crashed = Path({str(crashed)!r})
                 started = Path({str(started)!r})
-                finished = Path({str(finished)!r})
                 class A(unittest.TestCase):
                     def test_crash(self):
-                        deadline = time.monotonic() + 10
-                        while not started.exists() and time.monotonic() < deadline:
-                            time.sleep(0.01)
-                        if not started.exists(): self.fail('worker did not start')
-                        os._exit(7)
+                        crashed.write_text(str(os.getpid()))
+                        while True:
+                            time.sleep(1)
                 class B(unittest.TestCase):
                     def test_wait(self):
-                        started.touch()
-                        time.sleep(2)
-                        finished.touch()
-            """, "-j", "2")
-            self.assertNotEqual(completed.returncode, 0)
-            self.assertTrue(started.exists())
-            self.assertFalse(finished.exists())
-            self.assertIn("Worker error", completed.stdout)
+                        started.write_text(str(os.getpid()))
+                        while True:
+                            time.sleep(1)
+            """), encoding="utf-8")
+            process = subprocess.Popen(
+                [sys.executable, str(RUNNER), "-s", str(path), "-j", "2"],
+                cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            try:
+                crashed_pid = self.wait_for_file(crashed)
+                sibling_pid = self.wait_for_file(started)
+                os.kill(crashed_pid, signal.SIGTERM)
+                stdout, stderr = process.communicate(timeout=30)
+                self.assertNotEqual(process.returncode, 0, stdout + stderr)
+                self.assert_process_exited(crashed_pid)
+                self.assert_process_exited(sibling_pid)
+                self.assertIn("Worker error", stdout)
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait()
 
     def test_native_failure_diagnostics_exclude_successful_test_output(self):
         """Show failing native and child output without successful-test noise."""
@@ -247,7 +270,7 @@ class ParallelUnittestRunnerTests(unittest.TestCase):
             child_code = (
                 "import os,time; from pathlib import Path; "
                 f"Path({str(pid_path)!r}).write_text(str(os.getpid())); "
-                f"time.sleep(5); Path({str(finished)!r}).touch()"
+                f"time.sleep(15); Path({str(finished)!r}).touch()"
             )
             completed = self.run_fixture(f"""
                 import os, subprocess, sys, time, unittest

@@ -155,9 +155,13 @@ python tests/harness/compile-retroarch.py --backend librashader --system md --pr
 python tests/harness/compile-retroarch.py --backend librashader --system md --preset consumer/md-rgb.slangp --driver d3d12
 ```
 
-Add `--librashader-workers 2` to allow two independent timing/preset/driver
-cases to run concurrently; the default is one. The limit is per harness
-invocation, independent of `--parallel-releases` and unittest workers. In
+The harness defaults to five concurrent timing/preset/driver cases on platforms
+where private worker caches are supported. Set `--librashader-workers 1` for
+serial execution or choose a lower positive limit for smaller-memory machines.
+On MSYS/Cygwin the default is one worker because private cache isolation is not
+supported; explicitly requesting multiple workers is rejected.
+The limit is per harness invocation, independent of RetroArch release lanes and
+unittest workers. In
 `--backend both` mode, RetroArch finishes before librashader starts. Results
 may be reported in a different order with multiple workers.
 
@@ -180,8 +184,18 @@ version's cache conventions for this isolation to apply.
 
 The worker limit is not machine-wide, and does not coordinate with separately
 started compiler processes. Concurrent renders share GPU and system resources;
-high counts can exhaust memory or cause timeouts. No count above one is
-recommended until the workload is profiled on the target machine.
+high counts can exhaust memory or cause timeouts. On the reference machine,
+five workers were fastest in repeated runs of the selected Vulkan matrix; all
+tested settings stayed below the profile's 8 GiB VRAM ceiling. This result is
+specific to that matrix and remains preliminary because serial mode uses the
+shared cache while parallel worker caches start cold. Do not extrapolate the
+reference worker count to unprofiled hardware; use one worker when cache
+isolation is unsupported and reduce the limit on smaller-memory GPUs. See
+[the profile](test/TEST_PARALLELIZATION_PROFILE.md).
+
+The selected 32-case SFC D3D12 matrix also passed at the five-worker default
+without a worker override, with 4,499 MiB peak sampled device-wide VRAM. This
+validates that matrix's default execution, not a D3D12 speedup over serial mode.
 
 To compare a migrated preset with a reference, select one system and candidate,
 then supply the reference preset path relative to `preset_dir`:

@@ -41,10 +41,15 @@ python tests/harness/compile-retroarch.py --system sfc --release stable --driver
 python tests/harness/compile-retroarch.py --system sfc --release stable --driver vulkan --preset consumer/sfc_snes.slangp
 ```
 
-Add `--parallel-releases` to run stable and nightly concurrently. Each release
-remains serial across drivers and presets; without the flag the run is serial.
-Parallel releases currently require SFC/SMC content, which can be copied
-independently for each case. Other content remains supported in serial mode.
+Stable and nightly run in parallel by default for all configured content.
+Each case copies its configured content file into a private temporary directory,
+so both release lanes can read it independently. Each release remains serial
+across drivers and presets. `--serial-releases` forces the serial fallback;
+`--parallel-releases` remains available to explicitly request parallel mode.
+On the reference machine, the measured
+two-case SFC Vulkan workload was 14% faster in parallel in a single sample.
+That result does not establish performance for other content types; see
+[the profile](test/TEST_PARALLELIZATION_PROFILE.md).
 Cross-process locks also enforce one case per release across harness
 invocations. Lock acquisition waits up to 120 seconds, then reports an error.
 Locks are advisory and do not control RetroArch processes started separately.
@@ -95,10 +100,10 @@ emits the marker are required. It checks the final log for `[ERROR] [Slang]`,
 Save, state, cache, screenshot, playlist, recording and remapping directories
 are temporary per case. Core options and configuration/remapping inputs are
 copied when present; history paths are private and runtime logging is disabled.
-SFC/SMC content is copied into that temporary directory; other content is
-locked between harness cases but remains in place, so use dedicated content and
-do not rely on this harness to protect it from core writes. Installation and
-system directories are also locked across harness invocations. Lock files
+Configured content files are copied into each case's temporary directory, so
+concurrent release lanes do not share a writable content path. The harness does
+not coordinate with external processes that modify the source content.
+Installation and system directories are also locked across harness invocations. Lock files
 remain under the Windows Public folder or `/tmp` on POSIX; they do not
 represent live ownership when no process holds a lock. Unlike the lock files,
 ownership records under the `leases` subdirectory can remain after a guardian

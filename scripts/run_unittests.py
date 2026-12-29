@@ -2,7 +2,7 @@
 
 import argparse
 from collections import Counter
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 import contextlib
 import io
 import multiprocessing
@@ -194,6 +194,21 @@ def positive_int(value):
     return number
 
 
+def default_worker_count():
+    """Choose the profiled bound for the requested unittest workload."""
+    return 6 if os.environ.get("SCANLINE_VULKAN_TESTS") == "1" else 3
+
+
+def terminate_pool(executor):
+    """Stop surviving workers when a worker exits without completing its unit."""
+    # Python 3.12 has no public ProcessPoolExecutor worker-termination API.
+    processes = list(executor._processes.values())
+    for process in processes:
+        if process.is_alive():
+            process.terminate()
+    executor.shutdown(wait=True, cancel_futures=True)
+
+
 def main(argv=None):
     """Discover or select tests and report bounded worker results."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -201,7 +216,11 @@ def main(argv=None):
     parser.add_argument("-s", "--start-directory", default=str(ROOT / "tests"))
     parser.add_argument("-p", "--pattern", default="test_*.py")
     parser.add_argument("-k", action="append", dest="patterns", help="filter test names as in unittest")
-    parser.add_argument("-j", "--workers", type=positive_int, default=1)
+    parser.add_argument(
+        "-j", "--workers", type=positive_int, default=default_worker_count(),
+        help=("maximum worker processes (default: 3 CPU-only, 6 when "
+              "SCANLINE_VULKAN_TESTS=1; use 1 for serial execution)"),
+    )
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args(argv)
     start = Path(args.start_directory).resolve()
@@ -240,19 +259,28 @@ def main(argv=None):
     interrupted = False
     try:
         futures = {executor.submit(run_unit, str(start), unit, args.verbose): unit for unit in units}
-        for future in as_completed(futures):
-            try:
-                result = future.result()
-            except Exception as exc:
-                worker_errors.append((futures[future], exc))
-                reporter.record("ERROR", f"Worker error for {', '.join(futures[future])}",
-                                f"{type(exc).__name__}: {exc}")
-                continue
-            results.append(result)
-            details = result["report"] + (
-                result["output"] if args.verbose else result["failure_output"])
-            reporter.record("PASS" if result["successful"] else "FAIL",
-                            ", ".join(result["ids"]), details)
+        pending = set(futures)
+        pool_terminated = False
+        while pending:
+            completed, pending = wait(pending, timeout=0.2, return_when=FIRST_COMPLETED)
+            if not completed and not pool_terminated and any(
+                    process.exitcode not in (None, 0)
+                    for process in list(executor._processes.values())):
+                terminate_pool(executor)
+                pool_terminated = True
+            for future in completed:
+                try:
+                    result = future.result()
+                except Exception as exc:
+                    worker_errors.append((futures[future], exc))
+                    reporter.record("ERROR", f"Worker error for {', '.join(futures[future])}",
+                                    f"{type(exc).__name__}: {exc}")
+                    continue
+                results.append(result)
+                details = result["report"] + (
+                    result["output"] if args.verbose else result["failure_output"])
+                reporter.record("PASS" if result["successful"] else "FAIL",
+                                ", ".join(result["ids"]), details)
     except KeyboardInterrupt:
         interrupted = True
     finally:

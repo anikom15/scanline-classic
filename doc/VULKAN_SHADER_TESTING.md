@@ -20,6 +20,14 @@ $env:SCANLINE_VULKAN_TESTS = '1'
 & .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_vulkan_pseudo64_width.py" -v
 ```
 
+With `SCANLINE_VULKAN_TESTS=1`, the process-isolated runner defaults to six
+workers, the lowest count within 5% of the fastest post-fix median; see the
+[profile](test/TEST_PARALLELIZATION_PROFILE.md#follow-up-after-crash-detection-repair).
+CPU-only runs default to three workers. Use
+`scripts/run_unittests.py -j 1` for serial execution or `-j N` to override the
+bound. The profile used an 8 GiB effective VRAM ceiling; lower the worker count
+on smaller-memory GPUs and verify memory use on the target machine.
+
 The runner automatically selects a GPU only when exactly one discrete or
 integrated GPU is available. If there are multiple, set
 `SCANLINE_VULKAN_DEVICE` to the physical-device index from
