@@ -32,7 +32,7 @@ void main()
     kfilt.fc_norm = 0.25;
     kfilt.gain = 1.0;
     vec4 color = display_rgb_sample(
-        Source, vec2(textureSize(Source, 0)), vec2(output_x, 0.0), kfilt,
+        Source, Source, false, vec2(textureSize(Source, 0)), vec2(output_x, 0.0), kfilt,
         1.0, 11.0, nominal, float(input_width), float(output_width), 11.0, 1.0,
         nominal, 0.0, 0.0, 0.0, pattern, ivec2(-1, 0), true, 1.0, 0.0);
     double field_output_index = 0.0 + double(output_x) + 0.0;

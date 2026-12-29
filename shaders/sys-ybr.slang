@@ -32,7 +32,7 @@
 #include "menus/parameters/fbb-sys-encode-filter.inc"
 
 #include "include/common.inc"
-#include "include/gaussian.inc"
+#include "include/filter-taps.inc"
 #include "include/color.inc"
 #include "include/dsp.inc"
 #include "include/contract-storage-api.inc"
@@ -130,7 +130,6 @@ void main()
 #endif  // OPTION_DEBUG
 
     vec4 filter_design = cfetch_system_component_filter_design(SystemComponentSetup);
-    vec3 sigma = filter_design.xyz;
     float taps = filter_design.w;
     vec3 kernel_gain = cfetch_system_component_filter_gain(SystemComponentSetup);
     float filter_type = cfetch_system_component_filter_type(SystemComponentSetup);
@@ -144,6 +143,12 @@ void main()
     }
 #endif  // OPTION_DEBUG
 
+    if (!(taps >= 0.0 && taps <= float(SYS_COMPONENT_MAX_TAPS))
+        || taps > config.SystemComponentSetupSize.x - float(CFETCH_SYSTEM_COMPONENT_SETUP_TAP_START)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec3 normalization = cfetch_system_component_filter_normalization(SystemComponentSetup);
     int n_taps = int(taps);
     vec3 outybr = vec3(0.0);
 
@@ -154,10 +159,7 @@ void main()
         for (int k = 0; k < n_taps; ++k) {
             int tap_offset = k - center;
             float dt = float(tap_offset);
-            vec3 coeff = vec3(
-                gaussian(dt, sigma.x),
-                gaussian(dt, sigma.y),
-                gaussian(dt, sigma.z));
+            vec3 coeff = cfetch_system_component_filter_tap(SystemComponentSetup, k);
             vec4 rgbs = fetch_input_sample(Source, config.SourceSize.xy, output_index + dt, storage_width, ceil(data_length) - 1.0);
 
             vec3 ybr = rgb_to_luma_chroma(rgbs.rgb);
@@ -165,11 +167,9 @@ void main()
 
             accum += coeff * ybr;
         }
-        outybr = accum / kernel_gain;
+        outybr = accum / normalization;
     } else {
-        vec3 filter_gain = vec3(0.0);
         vec3 accum = vec3(0.0);
-        vec3 alpha = sigma;
         ivec3 centroid_offset = ivec3(int(kernel_gain.x + 0.5), int(kernel_gain.y + 0.5), int(kernel_gain.z + 0.5));
         ivec3 output_indices = ivec3(int(output_index + 0.5), int(output_index + 0.5), int(output_index + 0.5));
 
@@ -177,7 +177,7 @@ void main()
         for (int k = 0; k < n_taps; ++k) {
             int tap_offset = n_taps - 1 - k;
             float dt = float(tap_offset);
-            vec3 coeff = (1.0 - alpha) * pow(alpha, vec3(dt));
+            vec3 coeff = cfetch_system_component_filter_tap(SystemComponentSetup, k);
             vec4 rgbs = vec4(
                 fetch_input_sample(Source, config.SourceSize.xy, float(output_indices.x) - dt, storage_width, ceil(data_length) - 1.0).r,
                 fetch_input_sample(Source, config.SourceSize.xy, float(output_indices.y) - dt, storage_width, ceil(data_length) - 1.0).g,
@@ -189,9 +189,8 @@ void main()
             ybr.r += rgbs.a;
 
             accum += coeff * ybr;
-            filter_gain += coeff;
         }
-        outybr = accum / vec3(max(filter_gain.x, EPS), max(filter_gain.y, EPS), max(filter_gain.z, EPS));
+        outybr = accum / normalization;
     }
     FragColor = vec4(outybr, 0.0);
 }

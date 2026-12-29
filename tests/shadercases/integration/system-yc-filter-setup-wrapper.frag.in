@@ -27,7 +27,7 @@ void main()
     vec2 provided_size = vec2(
         uintBitsToFloat(input_data.words[41]),
         uintBitsToFloat(input_data.words[42]));
-    TestConfig config = TestConfig(vec4(4.0, 1.0, 0.0, 0.0),
+    TestConfig config = TestConfig(vec4(CFETCH_SYSTEM_YC_FILTER_SETUP_WIDTH, 1.0, 0.0, 0.0),
         vec4(provided_size, 0.0, 0.0), 1.0, 5.4, 1.3, 0.0, 0.0, 0.0, 0.0);
     vec2 vTexCoord = vec2(gl_FragCoord.x / config.OutputSize.x, 0.0);
 @PRODUCTION_FRAGMENT_BODY@

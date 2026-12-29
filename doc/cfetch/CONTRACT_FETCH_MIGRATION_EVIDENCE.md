@@ -4,6 +4,151 @@ Each entry records the scope and revision of its results. The
 [plan](CONTRACT_FETCH_MIGRATION_PLAN.md) owns progress and gates. The
 [baseline](CONTRACT_FETCH_BASELINE.md) records earlier evidence.
 
+## Kaiser window and RF audit follow-up
+
+The Kaiser window calls evaluate a modified Bessel approximation for each tap
+using only the filter design and tap index. The SD and VGA RGB sends now
+publish RGB window weights in their 256 x 1 setup textures. The 512 x 1
+`DisplaySetupYC` publishes Y and C weights in separate channels using each
+filter's own tap count. The three fetch consumers multiply the stored weight
+by the sinc term calculated for their actual fractional sample position.
+Signed tap offsets preserve the evaluation order used by the previous window
+calculation. The YPbPr and historical YBR callers still evaluate their windows
+directly through the shared sampling helper.
+
+The RF review confirmed these placements:
+
+| Consumer | Static work placement | Image work |
+| --- | --- | --- |
+| `sys-iq-filter` | `SystemRFTransmitSetup` selects the filter design and computes the optional Chebyshev advance and interpolation weights from Timing; the FIR taps come from generated tables | Packed IQ convolution and aligned sampling |
+| `display-iq-filter` | The vertex stage selects and validates the receiver design; the fragment reads the generated table taps | Packed IQ convolution for the detector output |
+| `sys-cv-rf-iq`, `display-cv-rf-iq` | Generated interpolation taps and vertex-computed interpolation gain | Packed CV/IQ indexing, interpolation and image reads |
+
+The professional MD RF run in the initial audit below is evidence for those
+RF paths on its recorded snapshot. This follow-up changes the downstream
+display setup on those routes. The generated presets show 25 Y/C, 12 SD RGB
+and two VGA RGB pair rows affected, along with the four PCE send variants.
+The focused checks exercise one preset per setup variant.
+
+The new candidate in `var/cfetch-kaiser-work/candidate` has package SHA-256
+`6074216902d8e8e990a499c8d48983204ec1ade4d698f052c926da4734a2f703`, computed
+using the method below. Its shader and preset input patch against
+`35e85da7549c3fb898f74c5e872f7fc67b36aaed` is stored alongside it as
+`shader-source.patch` with SHA-256
+`ee4572143e10f72213eff8c0b3001a2baf79d8e73750f24108e6d3b57eb6860d`.
+The immediate pre-Kaiser package in `var/cfetch-static-work/candidate`
+served as the render reference.
+
+All three modified pipelines passed PresetGen validation, and
+`build.py --lint-shaders --strict-structure` passed. Sixteen focused tests
+passed across the preset wiring, setup payload and sampling checks. The
+VGA producer fixture initially assumed multiple taps. The corrected test
+verifies the centered weight and zero padding for its synthetic one-tap
+design. The YBR producer test independently checks both edge weights
+against the Bessel series. The RGB/YBR presentation and timing-send reference
+wrappers also compiled.
+
+RetroArch passed 12 full-preset compilations on stable and nightly across both
+drivers. All 24 matched static-fixture comparisons passed the central-10%
+mean-sRGB CIEDE2000 threshold of 1. Sidecars and PNGs are under
+`var/librashader-test-runs`.
+
+| Matrix row | D3D12 pairs and maximum | Vulkan pairs and maximum | Run |
+| --- | --- | --- | --- |
+| 10 / Consumer Neo Geo YBR | 3/3, 0.00000000 | 3/3, 0.00000000 | `run-b1x6cmri` |
+| 30 / Professional Neo Geo RGB SD | 3/3, 0.00000000 | 3/3, 0.00002147 | `run-0eo5ofim` |
+| 4 / Computer PCE RGB VGA | 6/6, 0.00000000 | 6/6, 0.00000000 | `run-455qvs9n` |
+
+```powershell
+.\.venv\Scripts\python.exe tests/harness/compile-retroarch.py --backend retroarch --release stable --release nightly --driver d3d12 --driver vulkan --parallel-releases --system neogeo --preset consumer/neogeo.slangp --preset professional/neogeo.slangp --system pce --preset computer/pckd863g.slangp
+```
+
+The matched comparison command for each row follows the same form. The RGB SD
+route uses `--system neogeo` with `professional/neogeo.slangp`; RGB VGA uses
+`--system pce` with `computer/pckd863g.slangp`.
+
+```powershell
+.\.venv\Scripts\python.exe tests/harness/compile-retroarch.py --backend librashader --portable-config var/cfetch-kaiser-work/comparison-config.json --system neogeo --preset candidate/presets/consumer/neogeo.slangp --compare-preset reference/presets/consumer/neogeo.slangp --driver d3d12 --driver vulkan
+```
+
+## Texel-static computation audit
+
+The audit traced active fetch consumers through their filter, noise, raster and
+presentation helpers. The following work can be computed independently of
+output position and source signal values.
+
+| Consumer | Precomputed work | Placement |
+| --- | --- | --- |
+| `sys-ybr` | Gaussian and Butterworth tap weights and convolution normalization | `SystemComponentSetup` |
+| `sys-yc-luma-filter`, `sys-yc-chroma-filter` | Luma, chroma and trap tap weights plus trap normalization sums | `SystemYCFilterSetup` |
+| `display-cv` | Composite carrier and DC tap weights plus notch normalization sums | `DisplaySetupYC` |
+| `display-yc-sharpen-amp` | Symmetric sharpening tap weights and uniform-only dB gain conversions | `DisplaySetupYC` and the consumer vertex stage, respectively |
+
+The setup send aliases stay before FrameH. Their versioned allocations are
+64 x 1, 128 x 1 and 256 x 1 RGBA32F, respectively. The image passes still own
+sampling, accumulation order, boundary checks and actual source/output fits.
+The RGB and YBR sinc terms and bandlimit interpolation depend on fractional
+sample positions. The accompanying fixed Kaiser window weights are covered by the
+[Kaiser follow-up](#kaiser-window-and-rf-audit-follow-up). Comb processing depends
+on the raster line and its input.
+RF uses generated tap tables with existing vertex/send designs. Noise, sync,
+clamp, FrameH, FrameV, phosphor and beam retain their raster, sample, history
+and consumer allocation work. Their existing setup paths already supply the
+larger texture-independent designs where applicable.
+
+Generated-preset inspection found the modified setup passes in comparison
+rows 6, 8?13, 16?19, 21?22, 24?25, 27?29, 31?33 and 36?39. The four PCE
+send variants outside that matrix also select the changed display setup.
+Rows 10 and 21 were refreshed as representatives of the component and system
+Y/C designs. They both exercise the CV/YC display chain. Other rows' historical
+results retain their original package provenance. Full compilation, full
+comparison and standalone catalog suites belong to the separate Stage 3 gate.
+
+The tested package was built from `35e85da7549c3fb898f74c5e872f7fc67b36aaed`
+with the shader and preset input patch at
+`var/cfetch-static-work/shader-source.patch` (SHA-256
+`ccb8a3fb16ead377e0bf20256a83e0045c581cde122f1dc9118d2e4d15863ecd`).
+The candidate snapshot is under `var/cfetch-static-work/candidate`, with
+SHA-256 `ce463d479f89bbc2de3bc450ae85852a9a7e69c57ce6b0bd36c1970e1660c5fa`
+over sorted relative paths, each followed by a NUL and the binary SHA-256 of
+the file. The comparison used a copy of the historical `legacy` package from
+`var/cfetch-display-inplace-merged`.
+
+- PresetGen passed pipeline schema validation for `send/disp/cv-sd.json`,
+  `send/sys/rgb-ybr.json` and `send/sys/rgb-yc.json` using
+  `external/presetgen/validate_preset.py pipeline`. The strict build and lint
+  passed with `build.py --lint-shaders --strict-structure`.
+- `scripts/run_unittests.py -j 2 -p test_shader_compilation_presets.py` passed
+  all 11 preset tests. With `SCANLINE_VULKAN_TESTS=1` and a fresh
+  `SCANLINE_VULKAN_CACHE=var/cfetch-static-work/vulkan-cache`,
+  `scripts/run_unittests.py -j 2 -p test_timing_texture_setup.py` passed 15
+  of 16 tests. The remaining test reported three old size/version fixtures.
+  After updating those fixtures and adding tap fetch assertions, the focused
+  rerun passed with
+  `scripts/run_unittests.py -j 1 shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_setup_fetch_contracts`.
+- RetroArch passed all eight selected full-preset compilations, covering
+  stable and nightly on D3D12 and Vulkan. The initial sandboxed run could
+  not open its local control sockets. The retry with local socket access
+  passed.
+
+The validation commands below use the repository's virtual environment.
+
+```powershell
+.\.venv\Scripts\python.exe tests/harness/compile-retroarch.py --backend retroarch --release stable --release nightly --driver d3d12 --driver vulkan --parallel-releases --system md --preset professional/md-rf.slangp --system neogeo --preset consumer/neogeo.slangp
+.\.venv\Scripts\python.exe tests/harness/compile-retroarch.py --backend librashader --portable-config var/cfetch-static-work/comparison-config.json --system md --preset candidate/presets/professional/md-rf.slangp --compare-preset legacy/presets/professional/md-rf.slangp --driver d3d12 --driver vulkan
+.\.venv\Scripts\python.exe tests/harness/compile-retroarch.py --backend librashader --portable-config var/cfetch-static-work/comparison-config.json --system neogeo --preset candidate/presets/consumer/neogeo.slangp --compare-preset legacy/presets/consumer/neogeo.slangp --driver d3d12 --driver vulkan
+```
+
+The matched static-fixture gate is central-10% mean-sRGB CIEDE2000 ? 1.
+The case counts below are compared PNG pairs, excluding individual render
+and compile checks counted by the harness. Measurements and PNGs are under
+`var/librashader-test-runs`.
+
+| Route | D3D12 pairs and maximum | Vulkan pairs and maximum | Run |
+| --- | --- | --- | --- |
+| Professional MD RF | 24/24, 0.014547 | 24/24, 0.000000 | `run-x_q15ije` |
+| Consumer Neo Geo | 3/3, 0.001049 | 3/3, 0.000000 | `run-7077fasl` |
+
 ## Display migration in place and verified
 
 The existing CV, YC, RGB SD and VGA production inputs and display graphs now

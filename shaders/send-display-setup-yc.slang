@@ -28,6 +28,7 @@
 
 #include "include/common.inc"
 #include "include/cfetch-timing.inc"
+#include "include/cfetch-display-setup-yc.inc"
 #include "include/display-cv-setup.inc"
 #include "include/display-yc-sharpen-setup.inc"
 #include "include/display-ybr-design.inc"
@@ -96,7 +97,7 @@ void main()
     }
     int record = int(vTexCoord.x * config.OutputSize.x);
     if (record == 0) {
-        FragColor = vec4(4.0, 0.0, 0.0, 0.0);
+        FragColor = vec4(CFETCH_DISPLAY_SETUP_YC_VERSION, 0.0, 0.0, 0.0);
         return;
     }
     if (record == 6 || record == 7) {
@@ -106,9 +107,31 @@ void main()
         FragColor = vec4(design.fc_norm, design.taps, design.beta, design.gain);
         return;
     }
-    if (record == 3 || record == 4) {
+    int sharpen_offset = int(config.OutputSize.x) - 1 - record;
+    bool sharpen_tap = record >= CFETCH_DISPLAY_SETUP_YC_TAP_START
+        && sharpen_offset <= (SHARPEN_MAX_TAPS - 1) / 2;
+    if (record == 3 || record == 4 || sharpen_tap) {
         vec4 filters = display_yc_sharpen_filters(geometry.z);
-        FragColor = record == 3 ? filters : display_yc_sharpen_params(filters);
+        if (sharpen_tap) {
+            float t = float(sharpen_offset);
+            vec2 omega = 2.0 * PI * filters.xz / geometry.z;
+            FragColor = vec4(gaussian_carrier_kernel(t, filters.y, omega.x),
+                gaussian_carrier_kernel(t, filters.w, omega.y), 0.0, 0.0);
+        } else {
+            FragColor = record == 3 ? filters : display_yc_sharpen_params(filters);
+        }
+        return;
+    }
+    if (record >= CFETCH_DISPLAY_SETUP_YC_YBR_TAP_START) {
+        int tap = record - CFETCH_DISPLAY_SETUP_YC_YBR_TAP_START;
+        float y_taps = display_ybr_kaiser_taps(config.DISPLAY_CUTOFF_Y, config.DISPLAY_STOPBAND_Y, geometry.z);
+        float c_taps = display_ybr_kaiser_taps(config.DISPLAY_CUTOFF_BR, config.DISPLAY_STOPBAND_BR, geometry.z);
+        float beta = kaiser_beta_from_atten(KAISER_ATTEN_DB);
+        int y_center = (int(y_taps) - 1) / 2;
+        int c_center = (int(c_taps) - 1) / 2;
+        float y = tap < int(y_taps) ? kaiser(float(tap - y_center), y_taps, beta) : 0.0;
+        float c = tap < int(c_taps) ? kaiser(float(tap - c_center), c_taps, beta) : 0.0;
+        FragColor = vec4(y, c, 0.0, 0.0);
         return;
     }
     float horizontal_frequency = cfetch_timing_horizontal_frequency(Timing);
@@ -133,5 +156,26 @@ void main()
         FragColor = display_cv_setup_filter(geometry.z, config.DISPLAY_BANDPASS_WIDTH, receiver.x);
         return;
     }
-    FragColor = vec4(receiver.xyz, display_cv_setup_taps(sigma));
+    float taps = display_cv_setup_taps(sigma);
+    if (record == 2) {
+        FragColor = vec4(receiver.xyz, taps);
+    } else if (record == CFETCH_DISPLAY_SETUP_YC_TAP_START - 1) {
+        vec3 sums = vec3(0.0);
+        for (int k = 0; k < int(taps); ++k) {
+            float t = float(k) - (taps - 1.0) / 2.0;
+            float h = gaussian(t, sigma.x);
+            float carrier = cos(receiver.x * t);
+            sums += vec3(h, h * carrier, h * carrier * carrier);
+        }
+        FragColor = vec4(sums, 0.0);
+    } else {
+        int k = record - CFETCH_DISPLAY_SETUP_YC_TAP_START;
+        if (k >= int(taps)) {
+            FragColor = vec4(0.0);
+            return;
+        }
+        float t = float(k) - (taps - 1.0) / 2.0;
+        FragColor = vec4(gaussian_carrier_kernel(t, sigma.x, receiver.x),
+            gaussian_carrier_kernel(t, sigma.y, receiver.x), gaussian(t, sigma.x), 0.0);
+    }
 }

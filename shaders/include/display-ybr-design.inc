@@ -24,6 +24,13 @@
 
 const float KAISER_ATTEN_DB = 40.0;
 
+// Return the odd tap count shared by the design and the transported window.
+float display_ybr_kaiser_taps(float cutoff_mhz, float stopband_mhz, float sample_rate)
+{
+    return display_kaiser_taps(cutoff_mhz * 1.0e6, stopband_mhz * 1.0e6,
+        max(sample_rate, EPS), KAISER_ATTEN_DB, float(DISPLAY_YBR_FILTER_MAX_TAPS));
+}
+
 // Designs a Kaiser-windowed display filter. A too-narrow transition is widened
 // by the shared minimum-transition rule without raising the cutoff.
 //
@@ -40,11 +47,9 @@ KaiserFilter design_kaiser_filter(float cutoff_mhz, float stopband_mhz, float fs
     KaiserFilter filt;
 
     float cutoff = cutoff_mhz * 1.0e6;
-    float stopband = stopband_mhz * 1.0e6;
     filt.fc_norm = min(cutoff / max(fs_out, EPS), 0.5 - EPS);
     filt.beta = kaiser_beta_from_atten(KAISER_ATTEN_DB);
-    filt.taps = display_kaiser_taps(
-        cutoff, stopband, max(fs_out, EPS), KAISER_ATTEN_DB, float(DISPLAY_YBR_FILTER_MAX_TAPS));
+    filt.taps = display_ybr_kaiser_taps(cutoff_mhz, stopband_mhz, fs_out);
     filt.gain = max(kaiser_sinc_gain(filt.fc_norm, filt.taps, filt.beta), EPS);
     filt.Delta = delta;
 

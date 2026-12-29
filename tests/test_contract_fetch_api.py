@@ -161,19 +161,21 @@ class VulkanContractFetchApiTests(unittest.TestCase):
         reader = vulkan_compute.compile_shader(
             Path("unit") / "cfetch-display-rgb-filter-setup-reader.frag", include)
 
-        for version, expected_valid in ((1.0, (1.0, 0.0, 0.0, 0.0)),
-                                        (2.0, (0.0, 1.0, 0.0, 0.0))):
+        for version, expected_valid in ((3.0, (1.0, 0.0, 0.0, 0.0)),
+                                        (4.0, (0.0, 1.0, 0.0, 0.0))):
             with self.subTest(version=version):
                 payload = (
                     version, 0.0, 0.0, 0.0,
                     0.125, 19.0, 5.75, 0.875,
                     1.375, 0.0, 0.0, 0.0,
+                    0.625, 0.0, 0.0, 0.0,
                 )
-                data = struct.pack("<12f", *payload) + bytes((44 - 12) * 4)
+                data = struct.pack("<16f", *payload) + bytes((44 - 16) * 4)
                 raw, _ = vulkan_compute.execute_fragments(
-                    vertex, writer, reader, data, buffer_words=44, source_size=(3, 1))
+                    vertex, writer, reader, data, buffer_words=44, source_size=(256, 1))
                 values = struct.unpack("<44f", raw)
                 texels = [values[index:index + 4] for index in range(0, 44, 4)]
                 self.assertEqual(texels[0], expected_valid)
                 self.assertEqual(texels[1], payload[4:8])
                 self.assertEqual(texels[2], (payload[8], 0.0, 0.0, 0.0))
+                self.assertEqual(texels[3], (payload[12], 0.0, 0.0, 0.0))

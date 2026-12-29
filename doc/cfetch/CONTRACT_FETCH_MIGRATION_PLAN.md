@@ -89,8 +89,12 @@ its exit evidence is recorded.
   cases passed across stable/nightly and D3D12/Vulkan; see the [display migration evidence](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#display-migration-in-place-and-verified).
 - [X] Complete applicable Famicom migration. No production input selects a Famicom graph,
   so Famicom end-to-end comparison is out of scope; do not create a production graph for it.
-- [ ] Audit consumers for heavy texel-static computations that can be done in
-  vertex shaders or send shaders. Migrate to the appropriate shaders.
+- [x] Audit consumers for heavy texel-static computations that can be done in
+  vertex shaders or send shaders. Migrate to the appropriate shaders. System,
+  CV, sharpening, RGB SD/VGA and YBR filters fetch fixed tap weights or window
+  factors. The sharpening vertex stage computes uniform-only gains. See the
+  [initial placement audit](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#texel-static-computation-audit)
+  and [Kaiser and RF follow-up](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#kaiser-window-and-rf-audit-follow-up).
 - [ ] Inventory every public contract fetch API entry point against unit tests;
   add and pass tests for uncovered behavior. Prior bounded tests do not
   establish complete API coverage.

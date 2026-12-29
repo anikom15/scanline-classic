@@ -96,6 +96,12 @@ void main()
         return;
     }
     vec4 filter_design = cfetch_display_rgb_filter_setup_design(FilterSetup);
+    const float tap_capacity = CFETCH_DISPLAY_RGB_FILTER_SETUP_WIDTH
+        - float(CFETCH_DISPLAY_RGB_FILTER_SETUP_TAP_START);
+    if (!(filter_design.y >= 1.0 && filter_design.y <= tap_capacity)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
     kfilt.fc_norm = filter_design.x;
     kfilt.taps = filter_design.y;
     kfilt.beta = filter_design.z;
@@ -153,7 +159,7 @@ void main()
 #endif
 
     FragColor = display_rgb_sample(
-        RGBFilterInput, config.RGBFilterInputSize.xy, vTexCoord * config.OutputSize.xy,
+        RGBFilterInput, FilterSetup, true, config.RGBFilterInputSize.xy, vTexCoord * config.OutputSize.xy,
         kfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
         InputFrameWidth, OutputFrameWidth,
         InputPackedWidth, InputTextureFits, BaseFrameWidthOut,

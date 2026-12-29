@@ -57,21 +57,26 @@ layout(set = 0, binding = 1) uniform sampler2D Timing;
 
 void main()
 {
+    int record = int(vTexCoord.x * config.OutputSize.x);
     KaiserFilter filter_design;
     if (!display_rgb_filter_design_from_timing(Timing, config.TimingSize.xy,
         config.DISPLAY_CUTOFF, config.DISPLAY_STOPBAND, true,
-        config.VGA_OUTPUT_FS, filter_design)) {
+        config.VGA_OUTPUT_FS, record == 1, filter_design)) {
         FragColor = vec4(0.0);
         return;
     }
 
-    int record = int(vTexCoord.x * config.OutputSize.x);
     if (record == 0)
         FragColor = vec4(CFETCH_DISPLAY_RGB_FILTER_SETUP_VGA_VERSION, 0.0, 0.0, 0.0);
     else if (record == 1)
         FragColor = vec4(filter_design.fc_norm, filter_design.taps, filter_design.beta, filter_design.gain);
     else if (record == 2)
         FragColor = vec4(filter_design.Delta, 0.0, 0.0, 0.0);
-    else
-        FragColor = vec4(0.0);
+    else {
+        int tap = record - CFETCH_DISPLAY_RGB_FILTER_SETUP_TAP_START;
+        int center = (int(filter_design.taps) - 1) / 2;
+        float weight = tap < int(filter_design.taps)
+            ? kaiser(float(tap - center), filter_design.taps, filter_design.beta) : 0.0;
+        FragColor = vec4(weight, 0.0, 0.0, 0.0);
+    }
 }

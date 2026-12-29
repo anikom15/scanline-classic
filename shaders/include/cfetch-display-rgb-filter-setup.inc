@@ -11,13 +11,13 @@
 #define CFETCH_DISPLAY_RGB_FILTER_SETUP_INC
 
 // Exact number of texels required in a valid RGB filter setup row.
-#define CFETCH_DISPLAY_RGB_FILTER_SETUP_WIDTH 3.0
+#define CFETCH_DISPLAY_RGB_FILTER_SETUP_WIDTH 256.0
 // Exact number of rows required in a valid RGB filter setup texture.
 #define CFETCH_DISPLAY_RGB_FILTER_SETUP_HEIGHT 1.0
 // Version for the SD RGB filter design payload.
-#define CFETCH_DISPLAY_RGB_FILTER_SETUP_SD_VERSION 1.0
+#define CFETCH_DISPLAY_RGB_FILTER_SETUP_SD_VERSION 3.0
 // Version for the VGA RGB filter design payload.
-#define CFETCH_DISPLAY_RGB_FILTER_SETUP_VGA_VERSION 2.0
+#define CFETCH_DISPLAY_RGB_FILTER_SETUP_VGA_VERSION 4.0
 
 // Returns whether `setup` has exact dimensions and the version selected by `vga`.
 //
@@ -26,7 +26,7 @@
 //   - `size`: actual RGB filter setup dimensions
 //   - `vga`: true to require the VGA payload version, false for SD
 //
-// Returns: true only for the exact 3 x 1 texture with the selected version.
+// Returns: true only for the exact 256 x 1 texture with the selected version.
 bool cfetch_display_rgb_filter_setup_valid(sampler2D setup, vec2 size, bool vga)
 {
     float expected_version = vga
@@ -57,6 +57,15 @@ vec4 cfetch_display_rgb_filter_setup_design(sampler2D setup)
 float cfetch_display_rgb_filter_setup_delta(sampler2D setup)
 {
     return texelFetch(setup, ivec2(2, 0), 0).x;
+}
+
+// The first window record follows the header, design and sample-width ratio.
+const int CFETCH_DISPLAY_RGB_FILTER_SETUP_TAP_START = 3;
+
+// Fetch the fixed Kaiser window weight for a tap in convolution order.
+float cfetch_display_rgb_filter_setup_tap(sampler2D setup, int tap)
+{
+    return texelFetch(setup, ivec2(CFETCH_DISPLAY_RGB_FILTER_SETUP_TAP_START + tap, 0), 0).x;
 }
 
 #endif  // CFETCH_DISPLAY_RGB_FILTER_SETUP_INC

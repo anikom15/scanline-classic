@@ -153,6 +153,13 @@ No production input directly selects Famicom; record any limitation in
 applicable legacy comparison evidence rather than treating standalone gate
 tests as graph comparisons.
 
+The initial texel-static change reached 25 of the 39 pairs. The subsequent
+Kaiser window change reaches all 39 through their SD RGB, VGA RGB or YBR
+display setup. Rows 4, 10 and 30 have focused compilation and matched render
+results against the previous package. Earlier comparisons retain their
+original snapshot attribution. See the
+[Kaiser update and validation record](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#kaiser-window-and-rf-audit-follow-up).
+
 ## Contract fetch API unit coverage
 
 Inventory every contract fetch API entry point against existing unit tests.

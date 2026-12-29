@@ -25,6 +25,7 @@
 #include "zoh.inc"
 #include "filter-taps.inc"
 #include "display-ybr-design.inc"
+#include "cfetch-display-setup-yc.inc"
 #include "contract-storage.inc"
 #include "raster-mapping.inc"
 #include "display-sampling.inc"
@@ -64,7 +65,7 @@ vec3 display_ybr_output(vec3 ybr, vec3 weights, float monochrome)
 }
 
 vec4 display_ycc_sample(
-    sampler2D source, vec2 source_size, vec2 pixel,
+    sampler2D source, sampler2D window_setup, bool cached_window, vec2 source_size, vec2 pixel,
     KaiserFilter yfilt, KaiserFilter cfilt, float OutputFrameHeight,
     float InputDataLength, float OutputDataLength, float InputFrameWidth,
     float OutputFrameWidth, vec3 ybrGain, vec3 ybrBias,
@@ -160,7 +161,8 @@ vec4 display_ycc_sample(
     int center_y = (n_taps_y - 1) / 2;
     for (int k = 0; k < n_taps_y; ++k) {
         int tap_offset = k - center_y;
-        float w = kaiser(float(tap_offset), yfilt.taps, yfilt.beta);
+        float w = cached_window ? cfetch_display_setup_yc_ybr_tap(window_setup, k).x
+            : kaiser(float(tap_offset), yfilt.taps, yfilt.beta);
         float coeff = sinc(float(tap_offset) - frac_offset, yfilt.fc_norm) * w;
         float sample_index = clamp(float(input_index_int + tap_offset), 0.0, input_data_limit);
         y_out += coeff * fetch_input_sample(source, source_size, sample_index, input_storage_width, input_data_limit).r;
@@ -172,7 +174,8 @@ vec4 display_ycc_sample(
     int center_c = (n_taps_c - 1) / 2;
     for (int k = 0; k < n_taps_c; ++k) {
         int tap_offset = k - center_c;
-        float w = kaiser(float(tap_offset), cfilt.taps, cfilt.beta);
+        float w = cached_window ? cfetch_display_setup_yc_ybr_tap(window_setup, k).y
+            : kaiser(float(tap_offset), cfilt.taps, cfilt.beta);
         float coeff = sinc(float(tap_offset) - frac_offset, cfilt.fc_norm) * w;
         float sample_index = clamp(float(input_index_int + tap_offset), 0.0, input_data_limit);
         vec3 sample_value = fetch_input_sample(source, source_size, sample_index, input_storage_width, input_data_limit).rgb;

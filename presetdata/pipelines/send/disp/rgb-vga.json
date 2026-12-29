@@ -13,7 +13,7 @@
         "filter-setup": {
             "alias": "FilterSetup",
             "scale_type": ["absolute", "absolute"],
-            "scale": [3.0, 1.0]
+            "scale": [256.0, 1.0]
         },
         "beam-setup": {
             "alias": "DisplayBeamSetup",

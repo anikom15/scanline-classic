@@ -19,19 +19,19 @@
 #define CFETCH_SYSTEM_YC_FILTER_SETUP_INC
 
 // Exact width required by a valid system Y/C filter setup send.
-#define CFETCH_SYSTEM_YC_FILTER_SETUP_WIDTH 4.0
+#define CFETCH_SYSTEM_YC_FILTER_SETUP_WIDTH 128.0
 // Exact height required by a valid system Y/C filter setup send.
 #define CFETCH_SYSTEM_YC_FILTER_SETUP_HEIGHT 1.0
 // Payload version accepted by the system Y/C filter fetch API.
-#define CFETCH_SYSTEM_YC_FILTER_SETUP_VERSION 1.0
+#define CFETCH_SYSTEM_YC_FILTER_SETUP_VERSION 2.0
 
-// Returns true for an exact 4 x 1 version-1 Y/C filter setup texture.
+// Returns true for an exact 128 x 1 version-2 Y/C filter setup texture.
 //
 // Parameters:
 //   - `setup`: system Y/C filter setup texture to validate
 //   - `size`: actual system Y/C filter setup texture dimensions
 //
-// Returns: true for a valid setup texture, false otherwise.
+// Returns: true for a valid filter setup texture, false otherwise.
 bool cfetch_system_yc_filter_setup_valid(sampler2D setup, vec2 size)
 {
     return size.x == CFETCH_SYSTEM_YC_FILTER_SETUP_WIDTH
@@ -83,6 +83,21 @@ vec4 cfetch_system_yc_chroma_filter_design(sampler2D setup)
 vec4 cfetch_system_yc_chroma_filter_timing(sampler2D setup)
 {
     return texelFetch(setup, ivec2(3, 0), 0);
+}
+
+// Fetch the system Y/C normalization from a validated setup texture.
+vec3 cfetch_system_yc_trap_normalization(sampler2D setup)
+{
+    return texelFetch(setup, ivec2(4, 0), 0).xyz;
+}
+
+// First coefficient record after the system yc filter setup metadata.
+const int CFETCH_SYSTEM_YC_FILTER_SETUP_TAP_START = 5;
+
+// Fetch the luma weight, chroma weight, trap carrier weight and trap DC weight.
+vec4 cfetch_system_yc_filter_tap(sampler2D setup, int tap)
+{
+    return texelFetch(setup, ivec2(CFETCH_SYSTEM_YC_FILTER_SETUP_TAP_START + tap, 0), 0);
 }
 
 #endif  // CFETCH_SYSTEM_YC_FILTER_SETUP_INC

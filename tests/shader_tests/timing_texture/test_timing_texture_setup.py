@@ -17,14 +17,19 @@ from shader_tests.timing_texture.support import _TimingTextureSupport
 class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
     """Check setup and fetch contracts."""
 
+    @staticmethod
+    def kaiser_edge_weight(beta):
+        """Evaluate the reciprocal of the modified Bessel series at the window edge."""
+        return 1.0 / sum((beta * beta / 4.0) ** k / math.factorial(k) ** 2 for k in range(16))
+
     def test_setup_fetch_contracts(self):
         """Check each setup accessor and reject invalid dimensions or version."""
         include = [vulkan_compute.ROOT / "shaders" / "include"]
         reader = vulkan_compute.compile_shader(Path("integration") / "setup-fetch-reader.frag", include)
         writer = vulkan_compute.compile_shader(Path("integration") / "presentation-send-producer.frag", [])
-        for system, size, version in (
-                (1, 3, 2), (0, 8, 4), (2, 3, 1), (3, 4, 1),
-                (4, 3, 2), (5, 7, 1)):
+        for system, size, version, metadata_records in (
+                (1, 3, 2, 3), (0, 512, 6, 8), (2, 64, 2, 3), (3, 128, 2, 4),
+                (4, 3, 2, 3), (5, 7, 1, 7)):
             for actual_size, rows, actual_version, valid in (
                     (size, 1, version, True), (size - 1, 1, version, False),
                     (size + 1, 1, version, False), (size, 2, version, False),
@@ -44,7 +49,7 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
                         self.assertTrue(all(texel == (0.0, 0.0, 0.0, 0.0) for texel in texels))
                         continue
                     self.assertEqual(texels[0], (1.0, 0.0, 0.0, 0.0))
-                    for record in range(1, size):
+                    for record in range(1, metadata_records):
                         if system in (4, 5):
                             expected = tuple(values[(record - 1) * 4:record * 4])
                         else:
@@ -60,10 +65,18 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
                         self.assertEqual(texels[3], (values[8], values[9], 0.0, 0.0))
                     elif system == 5:
                         self.assertEqual(texels[7], tuple(values[24:28]))
-                    if system == 2:
+                    if system == 0:
+                        self.assertEqual(texels[8], (*values[32:35], 0.0))
+                        self.assertEqual(texels[9], tuple(values[36:40]))
+                        self.assertEqual(texels[10], (1.0, 0.0, 0.0, 0.0))
+                    elif system == 2:
                         self.assertEqual(texels[3], (1.25, 0.0, 0.0, 0.0))
+                        self.assertEqual(texels[4], (*values[12:15], 0.0))
+                        self.assertEqual(texels[5], (*values[16:19], 0.0))
                     elif system == 3:
                         self.assertEqual(texels[4], (1.25, 0.0, 0.0, 0.0))
+                        self.assertEqual(texels[5], (*values[16:19], 0.0))
+                        self.assertEqual(texels[6], tuple(values[20:24]))
 
     def test_display_beam_setup_output_height_uses_consumer_image_size(self):
         """Fit presentation height to the beam's actual input allocation."""
@@ -282,13 +295,17 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
                 output, _ = vulkan_compute.execute_fragments(
                     self.shaders[0], self.shaders[1], setup, struct.pack("<44I", *words),
                     buffer_words=44, source_size=(64, 1))
-                records = list(struct.iter_unpack("<4f", output))[:3]
+                records = list(struct.iter_unpack("<4f", output))
                 timing = self.render(mode, height, field=field, source_size=(64, 1))
                 native_pixel_rate = timing[7][1]
                 expected_delta = 1.5e6 / native_pixel_rate
-                self.assertEqual(records[0][0], 2.0)
+                self.assertEqual(records[0][0], 4.0)
                 self.assertAlmostEqual(records[1][0], 6.5e6 / native_pixel_rate, places=5)
                 self.assertAlmostEqual(records[2][0], expected_delta, places=5)
+                # These synthetic native rates select a single centered tap.
+                self.assertEqual(records[1][1], 1.0)
+                self.assertEqual(records[3], (1.0, 0.0, 0.0, 0.0))
+                self.assertEqual(records[4], (0.0, 0.0, 0.0, 0.0))
 
     def test_display_rgb_clamp_setup_consumer_checks_actual_allocations(self):
         """The RGB clamp setup reader validates source and output image allocations on GPU."""
@@ -370,11 +387,14 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
                 self.shaders[0], self.shaders[1], setup, struct.pack("<44I", *words),
                 buffer_words=44, source_size=(64, 1))
             texels = list(struct.iter_unpack("<4f", output))
-            self.assertEqual(texels[0][:2], (1.0, 1.0))
+            self.assertEqual(texels[0][:2], (2.0, 1.0))
             self.assertTrue(all(math.isfinite(value) for value in texels[1]))
             self.assertTrue(all(value > 0.0 for value in texels[1][:3]), texels[:3])
             self.assertGreaterEqual(texels[1][3], 1.0)
             self.assertTrue(all(math.isfinite(value) for value in texels[2]))
+            self.assertTrue(all(value > 0.0 for value in texels[3][:3]))
+            self.assertAlmostEqual(texels[4][0], (1.0 - texels[1][0])
+                                   * texels[1][0] ** (texels[1][3] - 1.0), delta=1.0e-7)
             designs.append(texels[1])
         self.assertNotEqual(designs[0], designs[1])
 
@@ -391,7 +411,7 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
                 self.shaders[0], self.shaders[1], setup, struct.pack("<44I", *words),
                 buffer_words=44, source_size=(64, 1))
             texels = list(struct.iter_unpack("<4f", output))
-            self.assertEqual(texels[0][:2], (1.0, 1.0))
+            self.assertEqual(texels[0][:2], (2.0, 1.0))
             self.assertTrue(all(math.isfinite(value) for value in texels[1]))
             self.assertGreaterEqual(texels[1][1], 1.0)
             self.assertGreater(texels[1][2], 0.0)
@@ -399,6 +419,8 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
             self.assertGreater(texels[2][1], 0.0)
             self.assertTrue(all(math.isfinite(value) for value in texels[3]))
             self.assertGreaterEqual(texels[3][0], 1.0)
+            self.assertAlmostEqual(texels[5][0], 1.0, delta=1.0e-7)
+            self.assertAlmostEqual(texels[6][0], texels[1][0], delta=1.0e-7)
             designs.append(texels[1:4])
         self.assertNotEqual(designs[0], designs[1])
 
@@ -503,12 +525,21 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
             output, _ = vulkan_compute.execute_fragments(
                 self.shaders[0], self.shaders[1], setup, struct.pack("<44I", *words))
             texels = [values for values in struct.iter_unpack("<4f", output)]
-            self.assertEqual(texels[0], (4.0, 0.0, 0.0, 0.0))
+            self.assertEqual(texels[0], (6.0, 0.0, 0.0, 0.0))
             for texel, cutoff in zip(texels[6:8], (5.4, 2.4)):
                 self.assertAlmostEqual(texel[0], cutoff * 1.0e6 / rate, delta=1.0e-7)
                 self.assertGreaterEqual(texel[1], 1.0)
                 self.assertEqual(texel[1] % 2, 1)
                 self.assertGreater(texel[3], 0.0)
+            t = -(texels[2][3] - 1.0) / 2.0
+            dc_weight = math.exp(-t * t / (2.0 * texels[1][0] ** 2))
+            self.assertAlmostEqual(texels[9][2], dc_weight, delta=1.0e-7)
+            self.assertAlmostEqual(texels[9][0], dc_weight * math.cos(texels[2][0] * t),
+                                   delta=1.0e-7)
+            self.assertGreaterEqual(texels[8][0], texels[9][2])
+            for weight, design in zip(texels[10][:2], texels[6:8]):
+                self.assertGreater(design[1], 1.0)
+                self.assertAlmostEqual(weight, self.kaiser_edge_weight(design[2]), places=6)
             outputs.append(texels[6][0])
         self.assertNotEqual(*outputs)
         words[9] = raster.float_bits(1014.0)

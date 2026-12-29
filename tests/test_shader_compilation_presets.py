@@ -306,7 +306,7 @@ class ShaderCompilationPresetTests(unittest.TestCase):
         names = list(image["shaders"])
         self.assertEqual(send["shaders"]["display-setup-yc"], "send-display-setup-yc")
         self.assertEqual(send["options"]["display-setup-yc"]["alias"], "DisplaySetupYC")
-        self.assertEqual(send["options"]["display-setup-yc"]["scale"], [8.0, 1.0])
+        self.assertEqual(send["options"]["display-setup-yc"]["scale"], [512.0, 1.0])
         self.assertEqual(send["options"]["clamp-setup"]["alias"], "DisplayClampSetup")
         self.assertEqual(send["options"]["clamp-setup"]["scale"], [7.0, 1.0])
         self.assertNotIn("display-setup-yc", image["shaders"])
@@ -343,7 +343,7 @@ class ShaderCompilationPresetTests(unittest.TestCase):
                 self.assertEqual(send["shaders"]["filter-setup"], setup_shader)
                 self.assertEqual(send["options"]["clamp-setup"]["alias"], "DisplayClampSetup")
                 self.assertEqual(send["options"]["filter-setup"]["alias"], "FilterSetup")
-                self.assertEqual(send["options"]["filter-setup"]["scale"], [3.0, 1.0])
+                self.assertEqual(send["options"]["filter-setup"]["scale"], [256.0, 1.0])
                 expected_clamp_setup = (
                     "send-display-rgb-vga-clamp-setup"
                     if image_file == "crt-rgb-vga.json"

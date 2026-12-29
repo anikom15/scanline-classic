@@ -11,7 +11,7 @@
         "yc-filter-setup": {
             "alias": "SystemYCFilterSetup",
             "scale_type": ["absolute", "absolute"],
-            "scale": [4.0, 1.0]
+            "scale": [128.0, 1.0]
         }
     }
 }

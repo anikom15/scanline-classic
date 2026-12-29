@@ -85,18 +85,6 @@ layout(set = 0, binding = 1) uniform sampler2D Source;
 layout(set = 0, binding = 2) uniform sampler2D Timing;
 layout(set = 0, binding = 3) uniform sampler2D SystemYCFilterSetup;
 
-struct SysYCFilterState
-{
-    float filter_param;
-    float filter_gain;
-    float chroma_frequency;
-    float trap_frequency;
-    float taps;
-    float chroma_delay;
-    float trap_filter_param;
-    float trap_taps;
-};
-
 void main()
 {
     if (!cfetch_system_yc_filter_setup_valid(
@@ -169,39 +157,25 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    SysYCFilterState filter_state;
-    filter_state.filter_param = filter_design.x;
-    filter_state.filter_gain = filter_design.y;
-    filter_state.chroma_frequency = filter_design.z;
-    filter_state.trap_frequency = filter_design.w;
-    filter_state.taps = filter_timing.x;
-    filter_state.chroma_delay = filter_timing.y;
-    filter_state.trap_filter_param = filter_timing.z;
-    filter_state.trap_taps = filter_timing.w;
+    float chroma_taps = filter_timing.x;
+    float chroma_delay = filter_timing.y;
+    float trap_taps = filter_timing.w;
+    float tap_capacity = config.SystemYCFilterSetupSize.x - float(CFETCH_SYSTEM_YC_FILTER_SETUP_TAP_START);
+    if (max(chroma_taps, trap_taps) > tap_capacity) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    bool use_trap = config.SYS_YC_TRAP > 0.5 && filter_design.w > 0.0;
     float accum = 0.0;
-    float luma_band_accum = 0.0;
-    float luma_band_gain = 0.0;
-    float luma_band_cos_sum = 0.0;
-    float luma_band_weight_sum = 0.0;
-    float luma_dc_accum = 0.0;
-    for (int k = 0; k < int(filter_state.taps); ++k) {
-        float t = filter_type < 0.5
-            ? float(k) - (filter_state.taps - 1.0) / 2.0 : float(k);
-        float h;
-        float sample_index;
-        if (filter_type < 0.5) {
-            h = gaussian(t, filter_state.filter_param);
-            sample_index = index + t;
-        } else {
-            h = pow(max(filter_state.filter_param, EPS), t);
-            sample_index = index - t;
-        }
+    for (int k = 0; k < int(chroma_taps); ++k) {
+        float t = filter_type < 0.5 ? float(k) - (chroma_taps - 1.0) / 2.0 : float(k);
+        float sample_index = filter_type < 0.5 ? index + t : index - t;
 
         vec2 sample_yc = fetch_input_sample(Source, config.SourceSize.xy,
             sample_index, storage_width, ceil(data_length) - 1.0).rg;
         float chroma = sample_yc.y;
-        if (filter_state.chroma_delay != 0.0) {
-            float chroma_index = sample_index - filter_state.chroma_delay;
+        if (chroma_delay != 0.0) {
+            float chroma_index = sample_index - chroma_delay;
             float chroma_floor = floor(chroma_index);
             float c0 = fetch_input_sample(Source, config.SourceSize.xy,
                 chroma_floor, storage_width, ceil(data_length) - 1.0).g;
@@ -210,42 +184,13 @@ void main()
             chroma = mix(c0, c1, fract(chroma_index));
         }
 
-        if (filter_type < 0.5) {
-            accum += gaussian_carrier_kernel(
-                t, filter_state.filter_param, filter_state.chroma_frequency) * chroma;
-        } else {
-            accum += h * cos(filter_state.chroma_frequency * t) * chroma;
-        }
-
-    }
-
-    if (config.SYS_YC_TRAP > 0.5 && filter_state.trap_frequency > 0.0) {
-        for (int k = 0; k < int(filter_state.trap_taps); ++k) {
-            float t = filter_type < 0.5
-                ? float(k) - (filter_state.trap_taps - 1.0) / 2.0
-                : float(k);
-            float h = filter_type < 0.5
-                ? gaussian(t, filter_state.trap_filter_param)
-                : pow(max(filter_state.trap_filter_param, EPS), t);
-            float sample_index = filter_type < 0.5
-                ? index + t
-                : index - t;
-            float y = fetch_input_sample(
-                Source, config.SourceSize.xy, sample_index,
-                storage_width, ceil(data_length) - 1.0).r;
-            float carrier = cos(filter_state.trap_frequency * t);
-            luma_band_accum += h * carrier * y;
-            luma_band_gain += h * carrier * carrier;
-            luma_band_cos_sum += h * carrier;
-            luma_band_weight_sum += h;
-            luma_dc_accum += h * y;
-        }
+        accum += cfetch_system_yc_filter_tap(SystemYCFilterSetup, k).y * chroma;
     }
 
     vec2 original = fetch_input_sample(
         Source, config.SourceSize.xy, index,
         storage_width, ceil(data_length) - 1.0).rg;
-    vec2 yc = vec2(original.x, accum / filter_state.filter_gain);
+    vec2 yc = vec2(original.x, accum / filter_design.y);
 #ifdef OPTION_DEBUG
     if (config.SYS_YC_BANDPASS_BYPASS > 0.5) {
         yc.y = original.y;
@@ -256,14 +201,18 @@ void main()
 #ifdef OPTION_DEBUG
         config.SYS_YC_NOTCH_BYPASS < 0.5 &&
 #endif
-        config.SYS_YC_TRAP > 0.5 &&
-        filter_state.trap_frequency > 0.0) {
+        use_trap) {
+        vec2 luma_accum = vec2(0.0);
+        for (int k = 0; k < int(trap_taps); ++k) {
+            float t = filter_type < 0.5 ? float(k) - (trap_taps - 1.0) / 2.0 : float(k);
+            float sample_index = filter_type < 0.5 ? index + t : index - t;
+            float y = fetch_input_sample(Source, config.SourceSize.xy, sample_index,
+                storage_width, ceil(data_length) - 1.0).r;
+            luma_accum += cfetch_system_yc_filter_tap(SystemYCFilterSetup, k).zw * y;
+        }
+        vec3 sums = cfetch_system_yc_trap_normalization(SystemYCFilterSetup);
         float luma_band = gaussian_dc_orthogonal_notch(
-            luma_band_accum,
-            luma_dc_accum,
-            luma_band_weight_sum,
-            luma_band_cos_sum,
-            luma_band_gain);
+            luma_accum.x, luma_accum.y, sums.x, sums.y, sums.z);
         if (luma_band != 0.0)
             yc.x -= luma_band;
     }

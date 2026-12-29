@@ -3,6 +3,7 @@
 #include "generated-filter-taps.inc"
 #include "timing-send-read.inc"
 #include "cfetch-timing.inc"
+#include "cfetch-display-setup-yc.inc"
 #include "display-cv-setup.inc"
 #include "display-yc-sharpen-setup.inc"
 #include "display-ybr-design.inc"
@@ -27,11 +28,14 @@ struct TestConfig {
 
 void main()
 {
-    TestConfig config = TestConfig(vec4(8.0, 1.0, 0.0, 0.0),
+    TestConfig config = TestConfig(vec4(CFETCH_DISPLAY_SETUP_YC_WIDTH, 1.0, 0.0, 0.0),
         vec4(uintBitsToFloat(input_data.words[41]), uintBitsToFloat(input_data.words[42]), 0.0, 0.0),
         59.94, 1.0, 0.0, 0.0, 0.0, uintBitsToFloat(input_data.words[19]),
         uintBitsToFloat(input_data.words[20]), uintBitsToFloat(input_data.words[21]),
         uintBitsToFloat(input_data.words[22]));
-    vec2 vTexCoord = vec2(gl_FragCoord.x / config.OutputSize.x, 0.0);
+    // Read the first YBR tap in the last slot of the 11-texel test output.
+    float record_center = gl_FragCoord.x < 10.0
+        ? gl_FragCoord.x : float(CFETCH_DISPLAY_SETUP_YC_YBR_TAP_START) + 0.5;
+    vec2 vTexCoord = vec2(record_center / config.OutputSize.x, 0.0);
 @PRODUCTION_FRAGMENT_BODY@
 }

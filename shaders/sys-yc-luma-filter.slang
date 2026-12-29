@@ -121,8 +121,11 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    float filter_param = design.x;
     float taps = design.y;
+    if (taps > config.SystemYCFilterSetupSize.x - float(CFETCH_SYSTEM_YC_FILTER_SETUP_TAP_START)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
     float filter_gain = design.z;
     float luma_delay = design.w;
 #ifdef OPTION_DEBUG
@@ -142,9 +145,7 @@ void main()
     float accum = 0.0;
     for (int k = 0; k < int(taps); ++k) {
         float t = filter_type < 0.5 ? float(k) - (taps - 1.0) / 2.0 : float(k);
-        float h = filter_type < 0.5
-            ? gaussian(t, filter_param)
-            : pow(max(filter_param, EPS), t);
+        float h = cfetch_system_yc_filter_tap(SystemYCFilterSetup, k).x;
         float sample_index = filter_type < 0.5
             ? index + t
             : index + luma_delay - t;

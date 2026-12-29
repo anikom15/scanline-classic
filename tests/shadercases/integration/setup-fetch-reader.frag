@@ -75,6 +75,10 @@ void main()
         result = vec4(cfetch_system_component_filter_gain(Setup), 0.0);
     else if (component && record == 3)
         result = vec4(cfetch_system_component_filter_type(Setup), 0.0, 0.0, 0.0);
+    else if (component && record == 4)
+        result = vec4(cfetch_system_component_filter_normalization(Setup), 0.0);
+    else if (component && record == 5)
+        result = vec4(cfetch_system_component_filter_tap(Setup, 0), 0.0);
     else if (yc_filter && record == 1)
         result = cfetch_system_yc_luma_filter_design(Setup);
     else if (yc_filter && record == 2)
@@ -83,6 +87,10 @@ void main()
         result = cfetch_system_yc_chroma_filter_timing(Setup);
     else if (yc_filter && record == 4)
         result = vec4(cfetch_system_yc_filter_type(Setup), 0.0, 0.0, 0.0);
+    else if (yc_filter && record == 5)
+        result = vec4(cfetch_system_yc_trap_normalization(Setup), 0.0);
+    else if (yc_filter && record == 6)
+        result = cfetch_system_yc_filter_tap(Setup, 0);
     else if (!system && record == 1)
         result = cfetch_display_setup_yc_cv_filter(Setup);
     else if (!system && record == 2)
@@ -97,4 +105,10 @@ void main()
         result = cfetch_display_setup_yc_y_filter(Setup);
     else if (!system && record == 7)
         result = cfetch_display_setup_yc_c_filter(Setup);
+    else if (!system && record == 8)
+        result = vec4(cfetch_display_setup_yc_cv_notch_normalization(Setup), 0.0);
+    else if (!system && record == 9)
+        result = cfetch_display_setup_yc_cv_tap(Setup, 0);
+    else if (!system && record == 10)
+        result = vec4(cfetch_display_setup_yc_sharpen_tap(Setup, 0), 0.0, 0.0);
 }

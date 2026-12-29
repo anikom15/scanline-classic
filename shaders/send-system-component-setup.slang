@@ -81,7 +81,7 @@ void main()
             config.SYS_YC_FILTER_TYPE, 0.0, 0.0);
         return;
     }
-    if (record != 1 && record != 2) {
+    if (record >= CFETCH_SYSTEM_COMPONENT_SETUP_TAP_START + SYS_COMPONENT_MAX_TAPS) {
         FragColor = vec4(0.0);
         return;
     }
@@ -90,10 +90,31 @@ void main()
     float taps;
     sys_component_filter_design(working_rate, config.SYS_YC_FILTER_TYPE,
         config.SYS_BANDWIDTH_Y, config.SYS_BANDWIDTH_BR, sigma, taps, kernel_gain);
-    if (record == 1)
+    int n_taps = int(taps);
+    bool gaussian_filter = config.SYS_YC_FILTER_TYPE < 0.5;
+    if (record == 1) {
         FragColor = vec4(sigma, taps);
-    else if (record == 2)
+    } else if (record == 2) {
         FragColor = vec4(kernel_gain, 0.0);
-    else
-        FragColor = vec4(0.0);
+    } else if (record == 3) {
+        vec3 gain = kernel_gain;
+        if (!gaussian_filter) {
+            gain = vec3(0.0);
+            for (int k = n_taps - 1; k >= 0; --k)
+                gain += (1.0 - sigma) * pow(sigma, vec3(float(k)));
+            gain = max(gain, vec3(EPS));
+        }
+        FragColor = vec4(gain, 0.0);
+    } else {
+        int k = record - CFETCH_SYSTEM_COMPONENT_SETUP_TAP_START;
+        if (k >= n_taps) {
+            FragColor = vec4(0.0);
+            return;
+        }
+        float t = float(k - (n_taps - 1) / 2);
+        vec3 weight = gaussian_filter
+            ? vec3(gaussian(t, sigma.x), gaussian(t, sigma.y), gaussian(t, sigma.z))
+            : (1.0 - sigma) * pow(sigma, vec3(float(n_taps - 1 - k)));
+        FragColor = vec4(weight, 0.0);
+    }
 }

@@ -88,40 +88,29 @@ layout(set = 0, binding = 2) uniform sampler2D Timing;
 layout(set = 0, binding = 3) uniform sampler2D DisplaySetupYC;
 
 vec2 filter_notch_bandpass(float index, float composite, float storage_width,
-    float data_length, vec2 sigma, vec2 gain, float chroma_frequency, float taps)
+    float data_length, float gain, float taps)
 {
 #ifdef OPTION_DEBUG
     if (config.DISPLAY_BANDPASS_BYPASS > 0.5)
         return vec2(composite, 0.0);
 #endif
 
-    vec2 accum = vec2(0.0);
-    float weight = 0.0;
-    float carrier_cos = 0.0;
-    float carrier_square = 0.0;
-    float dc_accum = 0.0;
+    vec3 accum = vec3(0.0);
     for (int k = 0; k < int(taps); ++k) {
         float t = float(k) - (taps - 1.0) / 2.0;
         float sample_cv = fetch_input_sample(InputSignal, config.InputSignalSize.xy,
             index + t, storage_width, ceil(data_length) - 1.0).r;
-        vec2 h = vec2(gaussian(t, sigma.x), gaussian(t, sigma.y));
-        accum.x += gaussian_carrier_kernel(t, sigma.x, chroma_frequency) * sample_cv;
-        accum.y += gaussian_carrier_kernel(t, sigma.y, chroma_frequency) * sample_cv;
-        float carrier = cos(chroma_frequency * t);
-        weight += h.x;
-        carrier_cos += h.x * carrier;
-        carrier_square += h.x * carrier * carrier;
-        dc_accum += h.x * sample_cv;
+        accum += cfetch_display_setup_yc_cv_tap(DisplaySetupYC, k).xyz * sample_cv;
     }
 
-    vec2 band = accum / gain;
+    vec3 sums = cfetch_display_setup_yc_cv_notch_normalization(DisplaySetupYC);
     float notch_component = gaussian_dc_orthogonal_notch(
-        accum.x, dc_accum, weight, carrier_cos, carrier_square);
+        accum.x, accum.z, sums.x, sums.y, sums.z);
     float y = composite - notch_component;
 #ifdef OPTION_DEBUG
     y = config.DISPLAY_NOTCH_BYPASS < 0.5 ? y : composite;
 #endif
-    return vec2(y, band.y);
+    return vec2(y, accum.y / gain);
 }
 
 void main()
@@ -160,6 +149,7 @@ void main()
         || data_length >= 2147483648.0 || isnan(data_length)
         || !(storage_width > 0.0) || isinf(storage_width)
         || !(taps >= 1.0 && taps <= float(DISPLAY_COMPOSITE_MAX_TAPS)) || floor(taps) != taps
+        || taps > float(CFETCH_DISPLAY_SETUP_YC_YBR_TAP_START - CFETCH_DISPLAY_SETUP_YC_TAP_START)
         || !(filter_design.z > 0.0 && filter_design.w > 0.0)
         || any(isnan(filter_design)) || any(isinf(filter_design))
         || any(isnan(signal)) || any(isinf(signal)) || !(signal.y > 0.0)) {
@@ -198,7 +188,7 @@ void main()
 
     vec2 notch = signal.z > 0.5 && signal.x > 0.0
         ? filter_notch_bandpass(index, composite, storage_width, data_length,
-            filter_design.xy, filter_design.zw, signal.x, taps)
+            filter_design.w, taps)
         : vec2(composite, 0.0);
     vec2 yc = notch;
     bool use_comb = config.COLOR_FILTER_MODE >= 1.0;

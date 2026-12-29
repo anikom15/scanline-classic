@@ -19,19 +19,19 @@
 #define CFETCH_DISPLAY_SETUP_YC_INC
 
 // Exact texture width required by a valid Y/C display setup send.
-#define CFETCH_DISPLAY_SETUP_YC_WIDTH 8.0
+#define CFETCH_DISPLAY_SETUP_YC_WIDTH 512.0
 // Exact texture height required by a valid Y/C display setup send.
 #define CFETCH_DISPLAY_SETUP_YC_HEIGHT 1.0
 // Y/C display setup payload version accepted by the public fetch API.
-#define CFETCH_DISPLAY_SETUP_YC_VERSION 4.0
+#define CFETCH_DISPLAY_SETUP_YC_VERSION 6.0
 
-// Returns true for an exact 8 x 1 version-4 Y/C display setup texture.
+// Returns true for an exact 512 x 1 version-6 Y/C display setup texture.
 //
 // Parameters:
 //   - `setup`: Y/C display setup texture to validate
 //   - `size`: actual Y/C display setup texture dimensions
 //
-// Returns: true for an exact 8 x 1 version-4 texture, false otherwise.
+// Returns: true for an exact 512 x 1 version-6 texture, false otherwise.
 bool cfetch_display_setup_yc_valid(sampler2D setup, vec2 size)
 {
     return size.x == CFETCH_DISPLAY_SETUP_YC_WIDTH
@@ -115,6 +115,37 @@ vec4 cfetch_display_setup_yc_y_filter(sampler2D setup)
 vec4 cfetch_display_setup_yc_c_filter(sampler2D setup)
 {
     return texelFetch(setup, ivec2(7, 0), 0);
+}
+
+// Fetch the display composite normalization from a validated setup texture.
+vec3 cfetch_display_setup_yc_cv_notch_normalization(sampler2D setup)
+{
+    return texelFetch(setup, ivec2(8, 0), 0).xyz;
+}
+
+// First coefficient record after the display setup yc metadata.
+const int CFETCH_DISPLAY_SETUP_YC_TAP_START = 9;
+
+// Fetch the two carrier weights and the DC window weight for a composite tap.
+vec4 cfetch_display_setup_yc_cv_tap(sampler2D setup, int tap)
+{
+    return texelFetch(setup, ivec2(CFETCH_DISPLAY_SETUP_YC_TAP_START + tap, 0), 0);
+}
+
+// Fetch the two sharpening weights at a nonnegative distance from the center.
+// Sharpening taps are stored from the right edge toward the YBR records.
+vec2 cfetch_display_setup_yc_sharpen_tap(sampler2D setup, int distance)
+{
+    return texelFetch(setup, ivec2(int(CFETCH_DISPLAY_SETUP_YC_WIDTH) - 1 - distance, 0), 0).xy;
+}
+
+// First YBR window record after the reserved composite tap range.
+const int CFETCH_DISPLAY_SETUP_YC_YBR_TAP_START = 256;
+
+// Fetch the fixed Y and C Kaiser window weights for a tap in convolution order.
+vec2 cfetch_display_setup_yc_ybr_tap(sampler2D setup, int tap)
+{
+    return texelFetch(setup, ivec2(CFETCH_DISPLAY_SETUP_YC_YBR_TAP_START + tap, 0), 0).xy;
 }
 
 #endif  // CFETCH_DISPLAY_SETUP_YC_INC

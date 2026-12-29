@@ -11,19 +11,19 @@
 #define CFETCH_SYSTEM_COMPONENT_SETUP_INC
 
 // Exact texture dimensions required by a valid component-filter setup send.
-#define CFETCH_SYSTEM_COMPONENT_SETUP_WIDTH 3.0
+#define CFETCH_SYSTEM_COMPONENT_SETUP_WIDTH 64.0
 // Exact height required by a valid component-filter setup send.
 #define CFETCH_SYSTEM_COMPONENT_SETUP_HEIGHT 1.0
 // Payload version accepted by the component-filter fetch API.
-#define CFETCH_SYSTEM_COMPONENT_SETUP_VERSION 1.0
+#define CFETCH_SYSTEM_COMPONENT_SETUP_VERSION 2.0
 
-// Returns true for an exact 3 x 1 version-1 component setup texture.
+// Returns true for an exact 64 x 1 version-2 component setup texture.
 //
 // Parameters:
 //   - `setup`: component setup texture to validate
 //   - `size`: actual component setup texture dimensions
 //
-// Returns: true for a valid setup texture, false otherwise.
+// Returns: true for a valid filter setup texture, false otherwise.
 bool cfetch_system_component_setup_valid(sampler2D setup, vec2 size)
 {
     return size.x == CFETCH_SYSTEM_COMPONENT_SETUP_WIDTH
@@ -62,6 +62,21 @@ vec3 cfetch_system_component_filter_gain(sampler2D setup)
 float cfetch_system_component_filter_type(sampler2D setup)
 {
     return texelFetch(setup, ivec2(0, 0), 0).y;
+}
+
+// Fetch the system component normalization from a validated setup texture.
+vec3 cfetch_system_component_filter_normalization(sampler2D setup)
+{
+    return texelFetch(setup, ivec2(3, 0), 0).xyz;
+}
+
+// First coefficient record after the system component setup metadata.
+const int CFETCH_SYSTEM_COMPONENT_SETUP_TAP_START = 4;
+
+// Fetch the Y, B-Y and R-Y weights for a tap in convolution order.
+vec3 cfetch_system_component_filter_tap(sampler2D setup, int tap)
+{
+    return texelFetch(setup, ivec2(CFETCH_SYSTEM_COMPONENT_SETUP_TAP_START + tap, 0), 0).xyz;
 }
 
 #endif  // CFETCH_SYSTEM_COMPONENT_SETUP_INC

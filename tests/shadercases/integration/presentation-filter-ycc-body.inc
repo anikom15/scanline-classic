@@ -6,7 +6,7 @@
         0.0, 0.0, 0.0, 0.0, false, yfilt, cfilt, frame_height, input_length, output_length,
         input_width, output_width, gain, bias, deskew, carry, factor, packed_width, fits, base_width,
         pattern, exceptions);
-    result = display_ycc_sample(Source, source_size.xy, pixel, yfilt, cfilt,
+    result = display_ycc_sample(Source, Source, false, source_size.xy, pixel, yfilt, cfilt,
         frame_height, input_length, output_length, input_width, output_width, vec3(1.0), vec3(0.0),
         deskew, carry, factor, packed_width, fits, base_width, pattern, exceptions, RGB_TO_Y_601,
         false, true, word_float(base + 18u), 0.0, 0.0, 0.0);

@@ -19,7 +19,7 @@ struct TestConfig {
 void main()
 {
     TestConfig config = TestConfig(
-        vec4(3.0, 1.0, 0.0, 0.0),
+        vec4(CFETCH_DISPLAY_RGB_FILTER_SETUP_WIDTH, 1.0, 0.0, 0.0),
         vec4(uintBitsToFloat(input_data.words[41]), uintBitsToFloat(input_data.words[42]), 0.0, 0.0),
         6.5, 8.0, uintBitsToFloat(input_data.words[17]));
     vec2 vTexCoord = vec2(gl_FragCoord.x / config.OutputSize.x, 0.5);

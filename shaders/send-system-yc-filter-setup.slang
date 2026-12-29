@@ -91,17 +91,65 @@ void main()
         SysYCLumaFilterDesign design = sys_yc_luma_filter_design(
             working.z, config.SYS_YC_FILTER_TYPE, config.SYS_BANDWIDTH_Y);
         FragColor = vec4(design.filter_param, design.taps, design.filter_gain, design.delay);
-    } else if ((record == 2 || record == 3) && signal.z > 0.0) {
+    } else if (record >= 2 && record < CFETCH_SYSTEM_YC_FILTER_SETUP_TAP_START
+        && signal.z > 0.0) {
         SysYCFilterState design = sys_yc_filter_design(
             working.z, signal.z, config.SYS_YC_FILTER_TYPE,
             config.SYS_BANDWIDTH_BR, config.SYS_YC_TRAP_WIDTH,
             config.SYS_YC_FILTER_TRACKING_E, config.SYS_YC_TRAP_E,
             config.SYS_YC_TRAP > 0.5);
-        FragColor = record == 2
-            ? vec4(design.filter_param, design.filter_gain,
-                design.chroma_frequency, design.trap_frequency)
-            : vec4(design.taps, design.chroma_delay,
+        if (record == 2) {
+            FragColor = vec4(design.filter_param, design.filter_gain,
+                design.chroma_frequency, design.trap_frequency);
+        } else if (record == 3) {
+            FragColor = vec4(design.taps, design.chroma_delay,
                 design.trap_filter_param, design.trap_taps);
+        } else {
+            vec3 sums = vec3(0.0);
+            for (int k = 0; k < int(design.trap_taps); ++k) {
+                float t = config.SYS_YC_FILTER_TYPE < 0.5
+                    ? float(k) - (design.trap_taps - 1.0) / 2.0 : float(k);
+                float h = config.SYS_YC_FILTER_TYPE < 0.5
+                    ? gaussian(t, design.trap_filter_param)
+                    : pow(max(design.trap_filter_param, EPS), t);
+                float carrier = cos(design.trap_frequency * t);
+                sums += vec3(h, h * carrier, h * carrier * carrier);
+            }
+            FragColor = vec4(sums, 0.0);
+        }
+    } else if (record >= CFETCH_SYSTEM_YC_FILTER_SETUP_TAP_START) {
+        int k = record - CFETCH_SYSTEM_YC_FILTER_SETUP_TAP_START;
+        bool gaussian_filter = config.SYS_YC_FILTER_TYPE < 0.5;
+        vec4 weights = vec4(0.0);
+        if (k < SYS_YC_LUMA_FILTER_MAX_TAPS) {
+            SysYCLumaFilterDesign luma = sys_yc_luma_filter_design(
+                working.z, config.SYS_YC_FILTER_TYPE, config.SYS_BANDWIDTH_Y);
+            if (k < int(luma.taps)) {
+                float t = gaussian_filter ? float(k) - (luma.taps - 1.0) / 2.0 : float(k);
+                weights.x = gaussian_filter ? gaussian(t, luma.filter_param)
+                    : pow(max(luma.filter_param, EPS), t);
+            }
+        }
+        if (signal.z > 0.0 && k < SYS_YC_CHROMA_FILTER_MAX_TAPS) {
+            SysYCFilterState design = sys_yc_filter_design(
+                working.z, signal.z, config.SYS_YC_FILTER_TYPE,
+                config.SYS_BANDWIDTH_BR, config.SYS_YC_TRAP_WIDTH,
+                config.SYS_YC_FILTER_TRACKING_E, config.SYS_YC_TRAP_E,
+                config.SYS_YC_TRAP > 0.5);
+            if (k < int(design.taps)) {
+                float t = gaussian_filter ? float(k) - (design.taps - 1.0) / 2.0 : float(k);
+                weights.y = gaussian_filter
+                    ? gaussian_carrier_kernel(t, design.filter_param, design.chroma_frequency)
+                    : pow(max(design.filter_param, EPS), t) * cos(design.chroma_frequency * t);
+            }
+            if (k < int(design.trap_taps)) {
+                float t = gaussian_filter ? float(k) - (design.trap_taps - 1.0) / 2.0 : float(k);
+                float h = gaussian_filter ? gaussian(t, design.trap_filter_param)
+                    : pow(max(design.trap_filter_param, EPS), t);
+                weights.zw = vec2(h * cos(design.trap_frequency * t), h);
+            }
+        }
+        FragColor = weights;
     } else {
         FragColor = vec4(0.0);
     }

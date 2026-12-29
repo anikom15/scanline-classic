@@ -29,13 +29,13 @@ the deferred performance evaluation are complete.
 | `SystemSetup` (combined) | `send-system-setup.slang` | `shaders/include/cfetch-system-setup.inc` | `cfetch_system_setup_valid()` | RGBA32F | 3 x 1 |
 | `SystemSetup` (SD bandlimit only) | `send-system-bandlimit-setup.slang` | `shaders/include/cfetch-system-setup.inc` | `cfetch_system_setup_sd_bandlimit_valid()` | RGBA32F | 3 x 1 |
 | `SystemSetup` (VGA bandlimit only) | `send-system-bandlimit-vga-setup.slang` | `shaders/include/cfetch-system-setup.inc` | `cfetch_system_setup_vga_bandlimit_valid()` | RGBA32F | 3 x 1 |
-| `SystemComponentSetup` | `send-system-component-setup.slang` | `shaders/include/cfetch-system-component-setup.inc` | `cfetch_system_component_setup_valid()` | RGBA32F | 3 x 1 |
-| `SystemYCFilterSetup` | `send-system-yc-filter-setup.slang` | `shaders/include/cfetch-system-yc-filter-setup.inc` | `cfetch_system_yc_filter_setup_valid()` | RGBA32F | 4 x 1 |
+| `SystemComponentSetup` | `send-system-component-setup.slang` | `shaders/include/cfetch-system-component-setup.inc` | `cfetch_system_component_setup_valid()` | RGBA32F | 64 x 1 |
+| `SystemYCFilterSetup` | `send-system-yc-filter-setup.slang` | `shaders/include/cfetch-system-yc-filter-setup.inc` | `cfetch_system_yc_filter_setup_valid()` | RGBA32F | 128 x 1 |
 | `SystemRFTransmitSetup` | `send-system-rf-transmit-setup.slang` | `shaders/include/cfetch-system-rf-transmit-setup.inc` | `cfetch_system_rf_transmit_header()` version check | RGBA32F | 4 x 1 |
-| `DisplaySetupYC` | `send-display-setup-yc.slang` | `shaders/include/cfetch-display-setup-yc.inc` | `cfetch_display_setup_yc_valid()` | RGBA32F | 8 x 1 |
+| `DisplaySetupYC` | `send-display-setup-yc.slang` | `shaders/include/cfetch-display-setup-yc.inc` | `cfetch_display_setup_yc_valid()` | RGBA32F | 512 x 1 |
 | `DisplayBeamSetup` | `send-display-beam-setup.slang` | `shaders/include/cfetch-display-beam-setup.inc` | `cfetch_display_beam_setup_valid()` | RGBA32F | 3 x 1 |
 | `DisplayClampSetup` (DSP/SD RGB/VGA RGB variants) | `send-display-clamp-setup.slang`, `send-display-rgb-clamp-setup.slang`, `send-display-rgb-vga-clamp-setup.slang` | `shaders/include/cfetch-display-clamp-setup.inc` | `cfetch_display_clamp_setup_valid()` | RGBA32F | 7 x 1 |
-| `DisplayRGBFilterSetup` (SD/VGA variants) | `send-display-rgb-filter-setup.slang`, `send-display-rgb-vga-filter-setup.slang` | `shaders/include/cfetch-display-rgb-filter-setup.inc` | `cfetch_display_rgb_filter_setup_valid()` | RGBA32F | 3 x 1 |
+| `DisplayRGBFilterSetup` (SD/VGA variants) | `send-display-rgb-filter-setup.slang`, `send-display-rgb-vga-filter-setup.slang` | `shaders/include/cfetch-display-rgb-filter-setup.inc` | `cfetch_display_rgb_filter_setup_valid()` | RGBA32F | 256 x 1 |
 
 The profile selector remains in `send-timing.slang`. No consumer fetch accessor
 selects a profile. Contract functions remain appropriate for
@@ -171,22 +171,22 @@ producer is selected for the work consumed by its graph:
 Use `cfetch_system_setup_noise_valid` before reading record 2 as a noise LOD.
 Bandlimit consumers validate the corresponding SD or VGA design variant.
 
-`SystemComponentSetup` requires valid `Timing` and exact dimensions `3 x 1`,
-version `1.0`. It is selected only for graphs containing `sys-ybr`; record 0
-carries the filter type, record 1 carries the three sample-domain sigmas and
-tap count, and record 2 carries the three kernel gains. `sys-ybr` validates
-the setup and fetches this design rather than recomputing it per output texel.
-It is separate from `SystemSetup` because bandlimit/noise routes do not consume
-the component design.
+`SystemComponentSetup` requires valid `Timing` and exact dimensions `64 x 1`,
+version `2.0`. Select it for graphs containing `sys-ybr`. Records 0 and 1 carry
+the filter type, the three sample-domain parameters, and the tap count.
+Record 2 carries the Gaussian gains or the Butterworth centering offsets.
+Record 3 carries the convolution normalization in either mode. Starting at
+record 4, each texel carries the three component weights in accumulation order.
 
-`SystemYCFilterSetup` requires valid `Timing` and exact dimensions `4 x 1`,
-version `1.0`. Select it only for graphs containing both system YC filter
+`SystemYCFilterSetup` requires valid `Timing` and exact dimensions `128 x 1`,
+version `2.0`. Select it only for graphs containing both system YC filter
 passes. Record 0 carries the filter type; record 1 carries the luma filter
 parameter, taps, gain and delay; records 2 and 3 carry the chroma filter
 parameter, gain, carrier frequencies, taps, delay and optional trap design.
-Trap fields are zero when disabled, and chroma design fields are zero when the
-selected timing has no carrier. Both consumers fetch the selected-rate designs
-instead of recomputing them per output texel.
+Record 4 carries the trap window, carrier and squared-carrier sums. Starting
+at record 5, each texel carries the luma, chroma, trap carrier and trap DC
+weights for one tap index. Each filter uses its own tap count. Disabled trap
+and carrierless chroma fields are zero.
 
 `SystemRFTransmitSetup` requires valid `Timing` and exact dimensions
 `4 x 1`. Record 0 carries version `1.0` and the whole-sample Chebyshev
@@ -197,14 +197,18 @@ Invalid producer inputs give a zero version. The header accessor also returns
 zero for incompatible dimensions. `sys-iq-filter` checks the version, reads
 the needed records, and computes IQ storage fit from its actual image sizes.
 
-`DisplaySetupYC` requires valid `Timing` and exact dimensions `8 x 1`, version
-`4.0`, with:
+`DisplaySetupYC` requires valid `Timing` and exact dimensions `512 x 1`, version
+`6.0`, with:
 
 - record 1: CV prefilter design
 - record 2: CV receiver state
 - records 3/4: Y/C sharpen filters and parameters
 - record 5: decoder phase, receiver state, PAL selection, decoder setup
 - records 6/7: Y and C display-filter designs
+- record 8: CV notch window, carrier and squared-carrier sums
+- from record 9 upward: two CV carrier weights and the CV DC weight per tap
+- from record 256 upward: fixed Y and C Kaiser window weights in convolution order
+- from record 511 downward: two symmetric sharpening weights per distance from the center
 
 `DisplayBeamSetup` requires valid `Timing` and exact dimensions `3 x 1`,
 version `2.0`. Place its producer in the pre-`FrameH` display send pipeline.
@@ -226,10 +230,12 @@ exception and legacy phase. Select only the matching producer in a graph.
 Each consumer must recompute its source/output allocation fit using its actual
 image sizes; the send allocation is not an image-fit input.
 
-`DisplayRGBFilterSetup` requires valid `Timing` and exact dimensions `3 x 1`.
-The SD producer writes version `1.0`; the VGA producer writes version `2.0`.
+`DisplayRGBFilterSetup` requires valid `Timing` and exact dimensions `256 x 1`.
+The SD producer writes version `3.0`; the VGA producer writes version `4.0`.
 Record 1 transports the normalized cutoff, tap count, Kaiser beta and gain.
-Record 2 transports the input/output sample-width ratio. The producer uses the
+Record 2 transports the input/output sample-width ratio.
+Starting at record 3, each texel carries a fixed Kaiser window weight in
+convolution order. The producer uses the
 selected Timing working rate and, for VGA, the requested output rate and native
 geometry. Select only the matching producer. The full-resolution filter
 consumer fetches and validates this setup, retains its actual RGB image through

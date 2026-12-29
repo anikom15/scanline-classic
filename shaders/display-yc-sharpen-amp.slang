@@ -77,15 +77,28 @@ layout(std140, set = 0, binding = 0) uniform UBO
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
+layout(location = 1) flat out vec2 vComponentGain;
+layout(location = 2) flat out vec2 vBandGain;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
+    vComponentGain = vec2(db_to_linear(config.DISPLAY_GAIN_Y), db_to_linear(config.DISPLAY_GAIN_C));
+
+    // Piecewise-linear dB targets (final response at center frequencies).
+    float s = clamp(config.USER_SHARPNESS / 100.0, 0.0, 1.0);
+    float t_low = clamp(s / 0.5, 0.0, 1.0);
+    float t_high = clamp((s - 0.5) / 0.5, 0.0, 1.0);
+    float dB_primary = (s < 0.5) ? mix(-6.0, 3.0, t_low) : mix(3.0, 8.0, t_high);
+    float dB_secondary = (s < 0.5) ? mix(-2.0, 3.0, t_low) : mix(3.0, 5.0, t_high);
+    vBandGain = vec2(db_to_linear(dB_primary), db_to_linear(dB_secondary)) - 1.0;
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
+layout(location = 1) flat in vec2 vComponentGain;
+layout(location = 2) flat in vec2 vBandGain;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 layout(set = 0, binding = 2) uniform sampler2D Timing;
@@ -138,8 +151,7 @@ void main()
     }
     float data_limit = ceil(data_length) - 1.0;
     vec4 center_sample = fetch_input_sample(Source, config.SourceSize.xy, sample_index, storage_width, data_limit);
-    vec2 component_gain = vec2(db_to_linear(config.DISPLAY_GAIN_Y),
-        db_to_linear(config.DISPLAY_GAIN_C) * color_lock);
+    vec2 component_gain = vec2(vComponentGain.x, vComponentGain.y * color_lock);
 
 #ifdef OPTION_DEBUG
     if (config.DEBUG_SHARPEN_BYPASS >= 0.5) {
@@ -160,16 +172,7 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    float sharpness = config.USER_SHARPNESS / 100.0;
     float luma = center_sample.r;
-    float emphasis_center_hz = sharpness_filters.x;
-    float emphasis_sigma = sharpness_filters.y;
-    float emphasis2_center_hz = sharpness_filters.z;
-    float emphasis2_sigma = sharpness_filters.w;
-
-    // Zero-phase bandpass: cosine modulation baked into kernel weights.
-    float emphasis_phase_step = 2.0 * PI * emphasis_center_hz / fs;
-    float emphasis2_phase_step = 2.0 * PI * emphasis2_center_hz / fs;
     int n_taps1 = int(sharpness_params.x);
     float gain1 = sharpness_params.y;
     int center1 = (n_taps1 - 1) / 2;
@@ -185,23 +188,16 @@ void main()
         float tap_offset = float(n);
         float sample_luma = (n == 0) ? center_sample.r : fetch_input_sample(
             Source, config.SourceSize.xy, sample_index + tap_offset, storage_width, data_limit).r;
+        vec2 weights = cfetch_display_setup_yc_sharpen_tap(DisplaySetupYC, abs(n));
         if (abs(n) <= center1)
-            band_luma += gaussian_carrier_kernel(tap_offset, emphasis_sigma, emphasis_phase_step) * sample_luma;
+            band_luma += weights.x * sample_luma;
         if (abs(n) <= center2)
-            band2_luma += gaussian_carrier_kernel(tap_offset, emphasis2_sigma, emphasis2_phase_step) * sample_luma;
+            band2_luma += weights.y * sample_luma;
     }
     band_luma /= gain1;
     band2_luma /= gain2;
 
-    // Piecewise-linear dB targets (final response at center frequencies).
-    float s = clamp(sharpness, 0.0, 1.0);
-    float t_low = clamp(s / 0.5, 0.0, 1.0);
-    float t_high = clamp((s - 0.5) / 0.5, 0.0, 1.0);
-    float dB_primary = (s < 0.5) ? mix(-6.0, 3.0, t_low) : mix(3.0, 8.0, t_high);
-    float dB_secondary = (s < 0.5) ? mix(-2.0, 3.0, t_low) : mix(3.0, 5.0, t_high);
-    float bp_primary_gain = db_to_linear(dB_primary) - 1.0;
-    float bp_secondary_gain = db_to_linear(dB_secondary) - 1.0;
-    luma += bp_primary_gain * band_luma;
-    luma += bp_secondary_gain * band2_luma;
+    luma += vBandGain.x * band_luma;
+    luma += vBandGain.y * band2_luma;
     FragColor = apply_display_yc_amp(vec4(luma, center_sample.gba), component_gain);
 }

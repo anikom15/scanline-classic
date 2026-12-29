@@ -33,6 +33,7 @@
 #include "sample-geometry.inc"
 #include "display-raster-timing.inc"
 #include "cfetch-timing.inc"
+#include "cfetch-display-rgb-filter-setup.inc"
 
 #ifndef DISPLAY_RGB_FILTER_INC
 #define DISPLAY_RGB_FILTER_INC
@@ -57,7 +58,7 @@ float display_rgb_delta(float output_width, float input_width)
 }
 
 KaiserFilter display_rgb_filter_design(float working_sample_rate, float native_pixel_rate,
-    float input_width, float output_width, bool vga, float cutoff_mhz, float stopband_mhz)
+    float input_width, float output_width, bool vga, float cutoff_mhz, float stopband_mhz, bool normalize)
 {
     KaiserFilter kfilt;
     kfilt.Delta = !vga && native_pixel_rate > 0.0
@@ -68,13 +69,13 @@ KaiserFilter display_rgb_filter_design(float working_sample_rate, float native_p
     kfilt.beta = kaiser_beta_from_atten(KAISER_ATTEN_DB);
     kfilt.taps = display_kaiser_taps(
         cutoff, stopband, max(working_sample_rate, EPS), KAISER_ATTEN_DB, float(MAX_TAPS));
-    kfilt.gain = kaiser_sinc_gain(kfilt.fc_norm, kfilt.taps, kfilt.beta);
+    kfilt.gain = normalize ? kaiser_sinc_gain(kfilt.fc_norm, kfilt.taps, kfilt.beta) : 0.0;
     return kfilt;
 }
 
 bool display_rgb_filter_design_from_timing(sampler2D timing_texture, vec2 timing_size,
     float cutoff_mhz, float stopband_mhz, bool vga, float vga_output_fs,
-    out KaiserFilter kfilt)
+    bool normalize, out KaiserFilter kfilt)
 {
     if (timing_size.x < CFETCH_TIMING_1015_WIDTH
         || timing_size.y != CFETCH_TIMING_HEIGHT)
@@ -104,7 +105,7 @@ bool display_rgb_filter_design_from_timing(sampler2D timing_texture, vec2 timing
             || isinf(output_geometry.x) || isnan(output_geometry.x))
             return false;
         kfilt = display_rgb_filter_design(yc_signal.y, yc_signal.y,
-            header.z, output_geometry.x, vga, cutoff_mhz, stopband_mhz);
+            header.z, output_geometry.x, vga, cutoff_mhz, stopband_mhz, normalize);
         return !(isnan(kfilt.fc_norm) || isinf(kfilt.fc_norm)
             || isnan(kfilt.taps) || isinf(kfilt.taps)
             || isnan(kfilt.beta) || isinf(kfilt.beta)
@@ -116,7 +117,7 @@ bool display_rgb_filter_design_from_timing(sampler2D timing_texture, vec2 timing
         return false;
 
     kfilt = display_rgb_filter_design(working_geometry.z, yc_signal.y,
-        sample_geometry.x, output_geometry.x, vga, cutoff_mhz, stopband_mhz);
+        sample_geometry.x, output_geometry.x, vga, cutoff_mhz, stopband_mhz, normalize);
     return !(isnan(kfilt.fc_norm) || isinf(kfilt.fc_norm)
         || isnan(kfilt.taps) || isinf(kfilt.taps)
         || isnan(kfilt.beta) || isinf(kfilt.beta)
@@ -170,7 +171,7 @@ void display_rgb_frame(int mode, vec4 original_size, vec4 source_size, vec4 outp
     ClockFactorOut = ClockFactor;
 
     kfilt = display_rgb_filter_design(WorkingSampleRate, fs_original,
-        InputFrameWidth, OutputFrameWidth, vga, cutoff_mhz, stopband_mhz);
+        InputFrameWidth, OutputFrameWidth, vga, cutoff_mhz, stopband_mhz, true);
 }
 
 void display_rgb_frame_from_timing(FrameHState timing, vec4 source_size,
@@ -218,7 +219,7 @@ void display_rgb_frame_from_timing(FrameHState timing, vec4 source_size,
 }
 
 vec4 display_rgb_sample(
-    sampler2D source, vec2 source_size, vec2 pixel,
+    sampler2D source, sampler2D window_setup, bool cached_window, vec2 source_size, vec2 pixel,
     KaiserFilter kfilt, float OutputFrameHeight, float InputDataLength,
     float OutputDataLength, float InputFrameWidth, float OutputFrameWidth, float InputPackedWidth,
     float InputTextureFits, float BaseFrameWidthOut, float DeskewSampleRatio,
@@ -301,7 +302,8 @@ vec4 display_rgb_sample(
     // Standard FIR convolution (Kaiser)
     for (int k = 0; k < n_taps; ++k) {
         int tap_offset = k - center;
-        float w = kaiser(float(tap_offset), kfilt.taps, kfilt.beta);
+        float w = cached_window ? cfetch_display_rgb_filter_setup_tap(window_setup, k)
+            : kaiser(float(tap_offset), kfilt.taps, kfilt.beta);
         float coeff = sinc(float(tap_offset - frac_offset), kfilt.fc_norm) * w;
         float sample_index = clamp(float(input_index_int + tap_offset), 0.0, input_data_limit);
         vec3 rgb = fetch_input_sample(source, source_size, sample_index, input_storage_width, input_data_limit).rgb;

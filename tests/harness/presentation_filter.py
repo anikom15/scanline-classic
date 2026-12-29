@@ -146,7 +146,7 @@ def compile_send_filter(candidate, uniform_fp32=False, uniform_length_fp32=False
         body, r"vec2 timing_size\s*=\s*config\.TimingSize\.xy;",
         _read_shadercase("presentation-send-fixed-timing-size.inc").strip())
     body = _replace_once(body, "vec2 setup_size = config.DisplaySetupYCSize.xy;",
-                         "vec2 setup_size = vec2(8.0, 1.0);")
+                         "vec2 setup_size = vec2(CFETCH_DISPLAY_SETUP_YC_WIDTH, 1.0);")
     body = _replace_once(body, "!cfetch_display_setup_yc_valid(DisplaySetupYC, setup_size)",
                          "false")
     body = _replace_once(body, "cfetch_display_setup_yc_y_filter(DisplaySetupYC)",
@@ -156,6 +156,7 @@ def compile_send_filter(candidate, uniform_fp32=False, uniform_length_fp32=False
     body = _replace_pattern_once(
         body, r"vTexCoord\s*\*\s*config\.OutputSize\.xy",
         _read_shadercase("presentation-send-pixel-coordinate.inc").strip())
+    body = _replace_once(body, "Source, DisplaySetupYC, true,", "Source, Source, false,")
     experiment_includes = ""
     if uniform_length_fp32:
         body = _replace_pattern_once(

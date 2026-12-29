@@ -8,7 +8,7 @@
         "display-setup-yc": {
             "alias": "DisplaySetupYC",
             "scale_type": ["absolute", "absolute"],
-            "scale": [8.0, 1.0]
+            "scale": [512.0, 1.0]
         },
         "clamp-setup": {
             "alias": "DisplayClampSetup",

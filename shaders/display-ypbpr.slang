@@ -178,7 +178,7 @@ void main()
     deskew_bypass = DESKEW_BYPASS;
 #endif
     FragColor = display_ycc_sample(
-        Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
+        Source, Source, false, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         yfilt, cfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
         InputFrameWidth, OutputFrameWidth,
         ybrGain, ybrBias, DeskewSampleRatio,

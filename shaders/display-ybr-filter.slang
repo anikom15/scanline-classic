@@ -142,7 +142,10 @@ void main()
             output_width_f32, timing.pattern, timing.exceptions, config.OutputSize.xy) ? 1.0 : 0.0;
     vec4 y_design = cfetch_display_setup_yc_y_filter(DisplaySetupYC);
     vec4 c_design = cfetch_display_setup_yc_c_filter(DisplaySetupYC);
-    if (any(isnan(y_design)) || any(isinf(y_design))
+    const float tap_capacity = CFETCH_DISPLAY_SETUP_YC_WIDTH
+        - float(CFETCH_DISPLAY_SETUP_YC_YBR_TAP_START + (SHARPEN_MAX_TAPS + 1) / 2);
+    if (max(y_design.y, c_design.y) > tap_capacity
+        || any(isnan(y_design)) || any(isinf(y_design))
         || any(isnan(c_design)) || any(isinf(c_design))
         || !(y_design.x > 0.0 && y_design.x < 0.5 && y_design.y >= 1.0 && y_design.w > 0.0)
         || !(c_design.x > 0.0 && c_design.x < 0.5 && c_design.y >= 1.0 && c_design.w > 0.0)) {
@@ -162,7 +165,7 @@ void main()
     deskew_bypass = config.DESKEW_BYPASS;
 #endif
     FragColor = display_ycc_sample(
-        Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
+        Source, DisplaySetupYC, true, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         kfilty, kfiltc, timing.height, geometry.x, output_length, input_width, output_width_f32,
         vec3(1.0), vec3(0.0), cfetch_timing_output_sample_rate(Timing) / max(pixel_rate, EPS), 0.0, timing.factor,
         geometry.y, fits, timing.width, timing.pattern, timing.exceptions, RGB_TO_Y_601, false, true,
