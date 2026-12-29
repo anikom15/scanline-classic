@@ -52,7 +52,7 @@ binary64-reference residuals matched in every line, treating signed zeros as
 equal. These geometries have nominal-length lines; this observation does not
 cover nonuniform VGA descriptors or larger texture configurations.
 
-The focused [preset sampling regression](../../tests/test_vulkan_pseudo64_consumers.py)
+The focused [preset sampling regression](../../tests/shader_tests/consumer_precision/test_consumer_deskew_clamp.py)
 rechecks PSX, SFC and both shipped VGA presets against independent clock and
 binary64-residual expectations and enforces the fraction and discrete
 criteria. It is not a replacement for the broader exploratory audits.
@@ -61,7 +61,7 @@ With the Vulkan SDK configured, run it on Windows with:
 ```powershell
 $env:SCANLINE_VULKAN_TESTS = '1'
 $env:PYTHONPATH = 'tests'
-.\.venv\Scripts\python.exe -m unittest test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_bounded_offset_deskew_sampling -v
+.\.venv\Scripts\python.exe -m unittest shader_tests.consumer_precision.test_consumer_deskew_clamp.VulkanDeskewClampPrecisionTests.test_preset_bounded_offset_deskew_sampling -v
 ```
 
 An isolated probe of the same expression passed stable and nightly RetroArch

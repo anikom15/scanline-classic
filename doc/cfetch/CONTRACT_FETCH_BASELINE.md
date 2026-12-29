@@ -79,7 +79,7 @@ These are compilation results, not image comparisons or GPU frame timings.
 The historical texture suite command, with `SCANLINE_VULKAN_TESTS=1`:
 
 ```powershell
-python -m unittest discover -s tests -p 'test_vulkan_timing_texture.py' -v
+python -m unittest discover -s tests -p 'test_timing_texture_*.py' -v
 ```
 
 **12 passed in 23.729 seconds**. It exercised the producer fragment with

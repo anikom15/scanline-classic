@@ -65,6 +65,12 @@ no mappings. See [librashader testing](LIBRASHADER_COMPATIBILITY_TESTING.md).
 
 ## Results and limitations
 
+Runs show compact progress indicators by default (`.` pass, `x` expected
+failure, `F` failure, `T` timeout, `E` error), followed by a summary and
+failure diagnostics. Add `--verbose` to show every case and its paths.
+RetroArch's inherited process output is saved in a `.process.log` sidecar.
+Dry runs always list the selected cases.
+
 Each RetroArch case starts a separate process with an empty temporary shader
 cache and stops at the debug audio-driver-start marker. The harness stops only
 the process it started. English log messages and an enabled audio driver that

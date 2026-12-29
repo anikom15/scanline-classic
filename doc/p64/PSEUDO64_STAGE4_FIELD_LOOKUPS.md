@@ -15,7 +15,7 @@ return NaN; the former general P64 fallback is removed. RetroArch's
 `settings/settings_def_video_sync.h` declares the shader-subframe UI range as
 1-16, and the actual callers use that setting or the constant 1.
 
-The RTX 4060 Ti [GPU regression](../../tests/test_vulkan_pseudo64_consumers.py)
+The RTX 4060 Ti [GPU regression](../../tests/shader_tests/consumer_precision/)
 compares the production lookup, contract and an independently rounded oracle
 for 3,904 documented profile/height/frame/field/subframe records.
 Its coverage assertion verifies all 736 distinct catalog
@@ -37,7 +37,7 @@ equivalence remain open.
 
 The [FP64-free lookup](../../tests/experiments/shadercases/integration/pseudo64-famicom-phase.inc)
 used by the phase candidate returns the separately rounded carrier bits for
-each SFC mode. A focused [GPU regression](../../tests/test_vulkan_pseudo64_consumers.py)
+each SFC mode. A focused [GPU regression](../../tests/shader_tests/consumer_precision/)
 compares all four actual production divisions and lookup results with an
 independently JSON-derived binary64 oracle. The finite carrier domain and
 selected lower-priority dispositions are described in the

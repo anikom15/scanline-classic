@@ -116,7 +116,7 @@ Historical evidence command:
 
 ```powershell
 $env:SCANLINE_VULKAN_TESTS='1'
-python -m unittest discover -s tests -p 'test_vulkan_timing_texture.py' -v
+python -m unittest discover -s tests -p 'test_timing_texture_*.py' -v
 ```
 
 **12 passed in 13.729 seconds** at the reconciled revision. This invoked the

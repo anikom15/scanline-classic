@@ -10,7 +10,7 @@ computes phase in integer degrees. SFC mode 2 uses 75 degrees per clock;
 the other modes use 60. PAL inversion and NTSC/PAL offsets precede the
 30-degree gate. The experiment has no 64-bit types or FP64-emulation limbs.
 
-On the RTX 4060 Ti, the [Vulkan regression](../../tests/test_vulkan_pseudo64_consumers.py)
+On the RTX 4060 Ti, the [Vulkan regression](../../tests/shader_tests/consumer_precision/)
 matched an independent JSON-derived rational phase and waveform-decision
 oracle in **702,720** records. It covers SFC modes 1-4, heights 224 and 448,
 both field selections, frames 0 and 1, every integer UI offset from -180 to
@@ -101,7 +101,7 @@ native-FP64 barrier and full-preset/render acceptance remain open.
 
 ## Generated carrier and ratio components
 
-The [lookup regression](../../tests/test_vulkan_pseudo64_consumers.py) compares
+The [lookup regression](../../tests/shader_tests/consumer_precision/) compares
 the production binary64 carrier-tick and pixel-ratio lookups with the
 [generated integer-profile candidate](../../tests/experiments/shadercases/integration/pseudo64-profile-integers.comp)
 and independently parsed timing JSON. On the RTX 4060 Ti, all **23** catalog
@@ -129,7 +129,7 @@ binary32 components for the current catalog. The
 directly demotes the actual generated lookup functions; the
 [reference](../../tests/shadercases/integration/reference-field-clock-values.comp)
 executes their original binary64 versions. A
-[GPU regression](../../tests/test_vulkan_pseudo64_consumers.py) independently
+[GPU regression](../../tests/shader_tests/consumer_precision/) independently
 reads the timing JSON and compares every component bit-for-bit with both paths.
 
 On the RTX 4060 Ti, all eight components match for each of the 23 generated
@@ -194,7 +194,7 @@ The [focused Slang probe](../../tests/experiments/shadercases/integration/pseudo
 passed the [RetroArch compiler matrix](PSEUDO64_STAGE4_COMPILATION.md#candidate-compiler-matrix). This does not claim D3D numerical
 equivalence or full FrameV/phosphor integration.
 
-The [caller regression](../../tests/test_vulkan_pseudo64_consumers.py) feeds
+The [caller regression](../../tests/shader_tests/consumer_precision/) feeds
 the production and candidate GPU field-rate results into the same
 FP64-free [caller probe](../../tests/shadercases/integration/field-rate-callers.comp),
 which executes production `framev_state`, `framev_average_gain`, and

@@ -123,10 +123,10 @@ when absent.
 
 ### 2. Split large tests and add bounded unittest scheduling
 
-1. Split [consumer precision tests](../../tests/test_vulkan_pseudo64_consumers.py)
+1. Split [consumer precision tests](../../tests/shader_tests/consumer_precision/)
    by actual dependencies and subject: storage/raster, Famicom phase/gates,
    field rates, presentation/beam, deskew/clamp, and display/bandlimit sampling.
-   Split [timing texture tests](../../tests/test_vulkan_timing_texture.py) where
+   Split [timing texture tests](../../tests/shader_tests/timing_texture/) where
    transport, setup contracts, and phase/raster consumers form distinct groups.
    Refine these boundaries from the code; do not split by line count.
 2. Keep related cases together. Move shared support to existing harnesses or a

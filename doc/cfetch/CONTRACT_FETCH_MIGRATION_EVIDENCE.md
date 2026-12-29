@@ -300,7 +300,7 @@ $env:PATH = "C:\msys64\clang64\bin;C:\msys64\mingw64\bin;$env:PATH"
 .\.venv\Scripts\python.exe build.py --lint-shaders --strict-structure
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_shader_compilation_presets.py" -v
 $env:SCANLINE_VULKAN_TESTS = "1"
-.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_vulkan_timing_texture.py" -k test_iq_geometry_from_timing_texture -v
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_timing_texture_*.py" -k test_iq_geometry_from_timing_texture -v
 .\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --system md --preset professional\md-rf.slangp --driver d3d12 --driver vulkan
 .\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --system sfc --preset professional\sfc_snes-rf.slangp --driver d3d12 --driver vulkan
 ```
@@ -377,7 +377,7 @@ Focused validation and the serial package build:
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_shader_compilation_presets.py -v
 $env:SCANLINE_VULKAN_TESTS = "1"
-.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_vulkan_timing_texture.py -k display_beam_setup -v
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p 'test_timing_texture_*.py' -k display_beam_setup -v
 .\.venv\Scripts\python.exe build.py --lint-shaders --strict-structure --jobs 1
 ```
 
@@ -447,7 +447,7 @@ negative line-width deltas.
 
 ```powershell
 $env:SCANLINE_VULKAN_TESTS = "1"
-.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_vulkan_timing_texture.py -v
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p 'test_timing_texture_*.py' -v
 .\.venv\Scripts\python.exe build.py --lint-shaders --strict-structure --jobs 1
 .\.venv\Scripts\python.exe scripts\lint_py.py
 ```

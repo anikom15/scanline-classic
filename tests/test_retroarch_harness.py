@@ -489,10 +489,12 @@ class RetroArchHarnessTests(unittest.TestCase):
         process = mock.Mock()
         process.poll.side_effect = [None, None]
 
-        def start(command, cwd):
+        def start(command, cwd, stdout, stderr):
             """Start the mocked process and create its initial log."""
 
             self.assertEqual(cwd, self.root)
+            self.assertEqual(stderr, subprocess.STDOUT)
+            self.assertTrue(stdout.name.endswith(".process.log"))
             self.assertEqual(command[command.index("--set-shader") + 1], str(self.preset))
             self.assertEqual(command[command.index("--config") + 1], str(self.root / "vulkan"))
             self.assertEqual(command[command.index("-L") + 1:], [str(self.root / "core"), str(self.root / "content")])
@@ -546,9 +548,10 @@ class RetroArchHarnessTests(unittest.TestCase):
         process = mock.Mock()
         process.poll.return_value = None
 
-        def start(command, cwd):
+        def start(command, cwd, stdout, stderr):
             """Start the mocked process and write a confirmed success log."""
 
+            self.assertEqual(stderr, subprocess.STDOUT)
             log_path.write_text(
                 '[DEBUG] [Audio] Started audio driver: "test".\n',
                 encoding="utf-8",
@@ -688,12 +691,28 @@ class RetroArchHarnessTests(unittest.TestCase):
                 output = io.StringIO()
                 with contextlib.redirect_stdout(output), mock.patch.object(harness, "ROOT", self.root), \
                      mock.patch.object(harness, "run_case", return_value=(result, errors)) as run:
-                    exit_code = harness.main(self.args + ["--release", "nightly", "--driver", "vulkan"])
+                    exit_code = harness.main(self.args + ["--release", "nightly", "--driver", "vulkan",
+                                                          "--verbose"])
                 self.assertEqual(exit_code, expected_exit)
                 self.assertIn(summary, output.getvalue())
                 self.assertIn("XFAIL:", output.getvalue())
                 self.assertIn(known, output.getvalue())
                 self.assertTrue(run.call_args.kwargs["allow_format_xfail"])
+
+    def test_main_compact_and_verbose_results(self):
+        """Only show successful case details when verbose output is requested."""
+        self.load_config_file()
+        args = self.args + ["--release", "stable", "--driver", "vulkan"]
+        for verbose in (False, True):
+            with self.subTest(verbose=verbose):
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output), mock.patch.object(harness, "ROOT", self.root), \
+                     mock.patch.object(harness, "run_case", return_value=("PASS", [])):
+                    result = harness.main(args + (["--verbose"] if verbose else []))
+                self.assertEqual(result, 0)
+                self.assertIn("Summary: PASS=1", output.getvalue())
+                self.assertEqual("RUN: stable" in output.getvalue(), verbose)
+                self.assertEqual("PASS: stable" in output.getvalue(), verbose)
 
     def test_exited_process_with_audio_start_is_error(self):
         """Do not treat an already-exited process as a successful fast exit."""

@@ -13,6 +13,8 @@ This catches a dark viewport even when the bezel is visible; it is not a
 pixel-by-pixel visual comparison and can reject intentionally dark output.
 The measured luminance is saved in the case log. Logs, rendered images, and
 optional timing sidecars are retained under `var/librashader-test-runs/`.
+The harness shows compact progress by default; use `--verbose` for individual
+case identities and output paths. Failure diagnostics are always shown.
 The harness requests a 1920x1080 (16:9) output viewport independently of the
 input fixture's size. The pinned native Vulkan runtime fails on passes without
 a uniform buffer, and its CLI mishandles resized output; see

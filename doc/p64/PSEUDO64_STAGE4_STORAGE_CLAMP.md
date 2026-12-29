@@ -72,7 +72,7 @@ textures and full renders remain limitations rather than acceptance blockers.
 
 ### Retained timing-send clamp safety check
 
-The [PCE regression](../../tests/test_vulkan_pseudo64_consumers.py) now checks
+The [PCE regression](../../tests/shader_tests/consumer_precision/) now checks
 the production timing-send producer, timing reader and clamp routines for
 shipped `consumer/pce-cv-send.json` modes 22 and 23. It reads back the
 producer's 11 RGBA32F texels, repopulates them in a synthetic signal image,
@@ -116,7 +116,7 @@ disposition for full clamp acceptance; this is deferred to post-migration.
 
 The [production reference](../../tests/shadercases/integration/reference-profile-clamp.comp)
 calls the real `clamp_sample_window`. The
-[regression](../../tests/test_vulkan_pseudo64_consumers.py) compares 45,871
+[regression](../../tests/shader_tests/consumer_precision/) compares 45,871
 profile-derived records against it and an independently rounded rational
 oracle on the NVIDIA RTX 4060 Ti, Vulkan API 1.4.357. All matched, including
 fractional clocks, empty and reversed windows, intersected endpoints,
@@ -139,7 +139,7 @@ at the current line start. This covers clock-window generation and
 pre-sample validity decisions, not subsequent random sample choice, tap
 selection, texture reads, or output correction.
 
-The [sampled consumer regression](../../tests/test_vulkan_pseudo64_consumers.py)
+The [sampled consumer regression](../../tests/shader_tests/consumer_precision/)
 calls production `clamp_sample_components` on an RGBA32F image. Its FP64-free
 candidate recreates two uniform four-sample line windows, deterministic
 random selection, centered tap placement and texture reads; both paths apply
@@ -237,7 +237,7 @@ texture transport or full preset allocation behavior.
 
 ### Adjusted-width storage audit
 
-The updated [real-preset storage regression](../../tests/test_vulkan_pseudo64_consumers.py)
+The updated [real-preset storage regression](../../tests/shader_tests/consumer_precision/)
 compares the production scalar-width storage interface and a binary64
 reference against an independent JSON field-clock oracle using the
 authoritative GPU-produced adjusted width. In the earlier 0-300 MHz menu
@@ -266,7 +266,7 @@ under the adjusted contract.
 
 ### Real-preset storage priorities and production rounding fix
 
-The [real-preset storage regression](../../tests/test_vulkan_pseudo64_consumers.py)
+The [real-preset storage regression](../../tests/shader_tests/consumer_precision/)
 compares production with an independent JSON/binary64 oracle and an
 [FP64-free GPU candidate](../../tests/experiments/shadercases/integration/pseudo64-real-storage.comp).
 The candidate derives the selected geometry, width and field-clock sum on the

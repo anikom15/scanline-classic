@@ -103,6 +103,23 @@ main test tree and shared harnesses in `tests/harness/`.
 Full discovery, when warranted, is
 `python -m unittest discover -s tests -p "test_*.py" -v`.
 
+Vulkan consumer precision and timing texture tests are grouped under
+`tests/shader_tests/`. Select them with discovery patterns
+`test_consumer_*.py` and `test_timing_texture_*.py`, respectively.
+
+For local process-isolated execution, `python scripts/run_unittests.py -j 2`
+discovers the same tests. Use `-j 1` for one worker, `-p "test_NAME.py"` for
+discovery by filename, or supply unittest module, class, or method selectors.
+The runner reports compact unit progress and failure details; add `-v` for
+individual results and all captured output. Native and child-process output
+from failing tests is included without `-v`. The runner terminates its owned
+worker process tree on completion, worker failure, or interruption. Modules
+with module fixtures stay together; other work is grouped by class. Parallel
+settings are not yet benchmarked recommendations. Existing serial unittest
+commands remain supported.
+The split-test ID mapping is described in
+[test parallelization](doc/test/TEST_PARALLELIZATION_ID_MAPPING.md).
+
 ### Vulkan shader execution tests
 
 GPU execution is opt-in via `SCANLINE_VULKAN_TESTS=1`. For prerequisites,
@@ -121,6 +138,8 @@ python tests/harness/compile-retroarch.py --system sfc --release stable --driver
 
 Setup, selectors, safety, and limitations are in
 [RetroArch compilation testing](doc/RETROARCH_COMPILATION_TESTING.md).
+Compilation checks use the same compact progress indicators; add `--verbose`
+for case identities, successful output paths, and timing sidecars.
 
 ### Single-shader compilation
 

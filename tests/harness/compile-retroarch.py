@@ -17,6 +17,10 @@ import time
 
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from scripts.test_results import ResultReporter
+
 DEFAULT_CONFIG = ROOT / ".vscode" / "retroarch.local.json"
 DEFAULT_PORTABLE_CONFIG = ROOT / ".vscode" / "retroarch.json"
 DEFAULT_LIBRASHADER_CLI = Path("external") / "librashader" / "target" / "release" / (
@@ -398,7 +402,8 @@ def run_case(executable, cfg, driver, system, preset, timeout, log_path, allow_f
             "--config", str(cfg), "--appendconfig", str(override),
             "--set-shader", str(preset), "-L", str(system["core"]), str(system["content"]),
         ]
-        process = subprocess.Popen(command, cwd=executable.parent)
+        with log_path.with_suffix(".process.log").open("wb") as output:
+            process = subprocess.Popen(command, cwd=executable.parent, stdout=output, stderr=subprocess.STDOUT)
         started = time.monotonic()
         deadline = started + timeout
         result = "TIMEOUT"
@@ -825,6 +830,7 @@ def main(argv=None):
     parser.add_argument("--compare-preset",
                         help="compare one selected preset against this reference path relative to preset_dir")
     parser.add_argument("--timings", action="store_true", help="write per-case timing sidecars")
+    parser.add_argument("-v", "--verbose", action="store_true", help="show individual case details")
     parser.add_argument("--dry-run", action="store_true",
                         help="list selected cases without launching any compiler")
     args = parser.parse_args(argv)
@@ -963,13 +969,15 @@ def main(argv=None):
                 print(f"Dry run: {count} cases; RetroArch was not launched.")
             return 0
         counts = {"PASS": 0, "XFAIL": 0, "FAIL": 0, "TIMEOUT": 0, "ERROR": 0}
+        reporter = ResultReporter(args.verbose)
         log_dir = ROOT / "var" / "retroarch-test-logs"
         if run_retroarch:
             log_dir.mkdir(parents=True, exist_ok=True)
             log_dir = Path(tempfile.mkdtemp(prefix="run-", dir=log_dir))
         for index, (release, driver, (relative, preset, system_name)) in enumerate(cases, 1):
             log_path = log_dir / f"{index:04d}-{release}-{driver}.log"
-            print(f"RUN: {release} / {driver} / {system_name} / {relative}", flush=True)
+            if args.verbose:
+                print(f"RUN: {release} / {driver} / {system_name} / {relative}", flush=True)
             try:
                 timing_options = {"timing_path": log_path.with_suffix(".timings.json")} if args.timings else {}
                 result, errors = run_case(
@@ -979,15 +987,15 @@ def main(argv=None):
             except OSError as exc:
                 result, errors = "ERROR", [str(exc)]
             counts[result] += 1
-            print(f"{result}: {relative} (log: {log_path})", flush=True)
+            details = list(errors)
             if args.timings and log_path.with_suffix(".timings.json").is_file():
-                print(f"Timings: {log_path.with_suffix('.timings.json')}", flush=True)
+                details.append(f"Timings: {log_path.with_suffix('.timings.json')}")
             if result != "XFAIL" and release == "nightly" and any(
                 NIGHTLY_FORMAT_ERROR.fullmatch(error) for error in errors
             ):
-                print("XFAIL: known RetroArch two-channel format lookup (libretro/RetroArch#20365)", flush=True)
-            for error in errors:
-                print(error, flush=True)
+                details.append("XFAIL: known RetroArch two-channel format lookup (libretro/RetroArch#20365)")
+            reporter.record(result, f"{release} / {driver} / {system_name} / {relative} (log: {log_path})",
+                            "\n".join(details))
         if run_librashader:
             run_root = ROOT / "var" / "librashader-test-runs"
             run_root.mkdir(parents=True, exist_ok=True)
@@ -1013,12 +1021,13 @@ def main(argv=None):
                         stage_label = f" / pass {stage_index}: {stages[stage_index]}"
                     log_path = Path(f"{stage_stem}.log")
                     output_path = Path(f"{stage_stem}.png")
-                    print(
-                        f"RUN: librashader / {driver} / {case['system_name']} / {relative} / "
-                        f"{case['profile_name']}/{mode_name} / {width}x{height} / {fps:.2f} FPS"
-                        f"{stage_label}",
-                        flush=True,
-                    )
+                    if args.verbose:
+                        print(
+                            f"RUN: librashader / {driver} / {case['system_name']} / {relative} / "
+                            f"{case['profile_name']}/{mode_name} / {width}x{height} / {fps:.2f} FPS"
+                            f"{stage_label}",
+                            flush=True,
+                        )
                     try:
                         stage_preset = preset
                         if intermediate:
@@ -1041,15 +1050,13 @@ def main(argv=None):
                     except OSError as exc:
                         result, errors = "ERROR", [str(exc)]
                     counts[result] += 1
-                    print(
-                        f"{result}: {relative} / {case['profile_name']}/{mode_name} "
-                        f"{width}x{height}{stage_label} (log: {log_path}, output: {output_path})",
-                        flush=True,
-                    )
+                    details = list(errors)
                     if args.timings and log_path.with_suffix(".timings.json").is_file():
-                        print(f"Timings: {log_path.with_suffix('.timings.json')}", flush=True)
-                    for error in errors:
-                        print(error, flush=True)
+                        details.append(f"Timings: {log_path.with_suffix('.timings.json')}")
+                    reporter.record(
+                        result, f"librashader / {driver} / {case['system_name']} / {relative} / "
+                        f"{case['profile_name']}/{mode_name} {width}x{height}{stage_label} "
+                        f"(log: {log_path}, output: {output_path})", "\n".join(details))
                     if reference_preset is not None:
                         reference_output = run_dir / f"{stem}-reference.png"
                         reference_log = run_dir / f"{stem}-reference.log"
@@ -1061,10 +1068,9 @@ def main(argv=None):
                         except OSError as exc:
                             ref_result, ref_errors = "ERROR", [str(exc)]
                         counts[ref_result] += 1
-                        print(f"{ref_result}: reference {args.compare_preset} "
-                              f"(log: {reference_log}, output: {reference_output})", flush=True)
-                        for error in ref_errors:
-                            print(error, flush=True)
+                        reporter.record(ref_result, f"reference {args.compare_preset} "
+                                        f"(log: {reference_log}, output: {reference_output})",
+                                        "\n".join(ref_errors))
                         if result == "PASS" and ref_result == "PASS":
                             try:
                                 reference_rgb, candidate_rgb, delta = compare_center_spots(
@@ -1081,12 +1087,13 @@ def main(argv=None):
                                 comparison_path = run_dir / f"{stem}-comparison.json"
                                 comparison_path.write_text(json.dumps(comparison, indent=2) + "\n", encoding="utf-8")
                                 compare_result = "PASS" if delta <= 1.0 else "FAIL"
-                                print(f"{compare_result}: center spot CIEDE2000={delta:.6f} "
-                                      f"(threshold <= 1; {comparison_path})", flush=True)
+                                reporter.record(compare_result, f"center spot CIEDE2000={delta:.6f} "
+                                                f"(threshold <= 1; {comparison_path})")
                             except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
                                 compare_result = "ERROR"
-                                print(f"ERROR: center spot comparison: {exc}", flush=True)
+                                reporter.record(compare_result, f"center spot comparison: {exc}")
                             counts[compare_result] += 1
+        reporter.finish()
         print("Summary: " + ", ".join(f"{key}={value}" for key, value in counts.items()))
         if counts["ERROR"]:
             return 3

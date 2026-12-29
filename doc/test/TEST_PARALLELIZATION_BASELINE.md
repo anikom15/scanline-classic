@@ -28,6 +28,8 @@
 The exact selectors and lane definitions are recorded in
 [TEST_PARALLELIZATION_WORKLOADS.json](TEST_PARALLELIZATION_WORKLOADS.json).
 The baseline runner is [test_parallelization_baseline.py](../../scripts/test_parallelization_baseline.py).
+The manifest uses current test IDs; the recorded results retain their original
+IDs. See the [ID mapping](TEST_PARALLELIZATION_ID_MAPPING.md).
 
 ## Serial observations
 

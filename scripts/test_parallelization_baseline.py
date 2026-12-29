@@ -190,12 +190,14 @@ def run_workload(workload, cache_condition="warm", trials=None):
             environment["SCANLINE_VULKAN_TESTS"] = "1"
     elif kind == "retroarch":
         command = [resolve_python(), "tests/harness/compile-retroarch.py",
+                   "--verbose",
                    "--release", workload.get("release", "stable"),
                    "--driver", workload.get("driver", "vulkan"),
                    "--preset", selector]
         environment = dict(os.environ)
     elif kind == "librashader":
         command = [resolve_python(), "tests/harness/compile-retroarch.py",
+                   "--verbose",
                    "--backend", "librashader", "--driver",
                    workload.get("driver", "vulkan"), "--preset", selector]
         environment = dict(os.environ)

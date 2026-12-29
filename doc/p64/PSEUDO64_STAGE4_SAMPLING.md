@@ -14,7 +14,7 @@ with a bounded filtering-fraction tolerance. Clamping and downstream filter-tap
 operations remain at the call sites. Unsupported sampling inputs produce the
 existing diagnostic.
 
-The [SD regression](../../tests/test_vulkan_pseudo64_consumers.py) checks all
+The [SD regression](../../tests/shader_tests/consumer_precision/test_consumer_sampling.py) checks all
 field lines at four horizontal positions, both deskew settings and complete
 horizontal sweeps on representative lines, against independently evaluated
 binary64 operations. Additional Vulkan audits covered 281,208 requested
@@ -180,7 +180,7 @@ the operation sequence, but this does not establish behavior under every
 compiler contraction policy. The 1 kHz input is a lower bound, not frequency
 quantization.
 
-The [sampled RGB regression](../../tests/test_vulkan_pseudo64_consumers.py)
+The [sampled RGB regression](../../tests/shader_tests/consumer_precision/test_consumer_sampling.py)
 compares production `display_rgb_sample` in debug nearest-sample bypass with
 an FP64-free profile-width and sample-position candidate. Eleven selected
 profile modes/rates and first-line output positions perform actual RGBA32F

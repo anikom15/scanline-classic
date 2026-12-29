@@ -49,7 +49,7 @@ to binary32, and clamps to at least one.
 
 | Priority and selected representative | Disposition |
 |---|---|
-| 0: demote clock-count, product and division to binary32 in the same order | **Implemented in production:** the output-length function uses `precise` binary32 intermediates for uniform and nonuniform descriptors without a mode exception. The [GPU regression](../../tests/test_vulkan_pseudo64_consumers.py) confirms output bits for the intended send presets and the profile controls below. |
+| 0: demote clock-count, product and division to binary32 in the same order | **Implemented in production:** the output-length function uses `precise` binary32 intermediates for uniform and nonuniform descriptors without a mode exception. The [GPU regression](../../tests/shader_tests/consumer_precision/test_consumer_presentation.py) confirms output bits for the intended send presets and the profile controls below. |
 
 For heights 262 and 263, `height * 1365` is respectively 357630 and 358995,
 both exact binary32 integers. Using output width
@@ -74,7 +74,7 @@ compiler results do not substitute for it.
 
 ## Timing-send FP32 profile controls
 
-The [Vulkan regressions](../../tests/test_vulkan_pseudo64_consumers.py) compare
+The [Vulkan regressions](../../tests/shader_tests/consumer_precision/test_consumer_presentation.py) compare
 the production FP32 output length against an independently rounded
 profile-storage oracle for **244** profile-derived field states covering all
 23 generated modes, fixed 32/16 MHz rates and both frame/field settings.
