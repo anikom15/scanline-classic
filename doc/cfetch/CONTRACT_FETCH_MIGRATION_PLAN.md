@@ -7,10 +7,11 @@ contract fetches with the current 1016 [API](CONTRACT_FETCH_API.md); 1015 is
 compatibility-only. Fetch supplements the contract function API. Production
 presets migrate in place; historical packages provide the legacy comparison.
 
-Stage 4 is **open** for evidence reconciliation and visual verification;
-Stage 5 is **open** for performance disposition, cutover and cleanup. Existing
-passing results are inputs to Stage 4, not an automatic declaration of its
-closure. No user decision is currently blocking the remaining work.
+Stage 4 is **closed** for evidence reconciliation and visual verification;
+Stage 5 remains **open** for performance disposition, cutover and cleanup.
+The [Stage 4 reconciliation](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#stage-4-evidence-reconciliation)
+ties the results to the current package and all applicable routes. No user
+decision is currently blocking the remaining work.
 
 Start with the [Stage 3 closure and rerun guide](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#stage-3-closure-and-rerun-guide),
 the [route and domain matrix](CONTRACT_FETCH_INTEGRATION_MATRIX.md), and the
@@ -30,11 +31,12 @@ The final Stage 3 package at worktree revision `9d6d0d6` contains 401 files and
 has package-tree SHA-256
 `6074216902d8e8e990a499c8d48983204ec1ade4d698f052c926da4734a2f703`.
 Its [gate record](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#final-stage-3-gate-current-candidate-snapshot)
-reports 372 tests with one platform-only skip, 252 RetroArch compilation cases,
-and 39 matched preset pairs (805 cases on each of D3D12 and Vulkan). The API
-inventory covers 80 functions and the generated-preset sampler graph test
-passed. The record distinguishes subsequent test-only changes and focused
-follow-up; do not attribute an earlier test run to those changes.
+reports 372 tests with one platform-only skip and 39 matched preset pairs (805
+cases on each of D3D12 and Vulkan). Its RetroArch log has 252 passes for each
+release, stable and nightly, across D3D12 and Vulkan. The API inventory covers
+80 functions and the generated-preset sampler graph test passed. The record
+distinguishes the package snapshot from later build/test changes and records
+their focused follow-up; do not attribute an earlier test run to those edits.
 
 Reuse results only with their tested revision and package hash. For a later
 revision, perform and record change-propagation analysis; refresh affected
@@ -75,38 +77,22 @@ new payloads.
 
 ## Stage 4: compile and visually verify
 
-### Progress and next actions
+The six applicable family rows and all 39 preset-pair assignments are
+reconciled in the [Stage 4 evidence record](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#stage-4-evidence-reconciliation).
+The record includes profile/mode/scan domains, static fixture sizes and
+settings, package identities, runtime release/backend results, per-pair
+comparison values, and retained artifacts. The current generated package is
+byte-identical to the candidate package used by those checks. No affected
+shader or preset inputs require a rerun.
 
-| Measure | Available evidence | Remaining work |
-| --- | --- | --- |
-| Matched production presets | 39/39 pairs passed on each backend in the final Stage 3 snapshot | Reconcile all 39 route rows and their settings, artifacts and current applicability |
-| Runtime compilation | 252 selected RetroArch cases passed across stable/nightly and D3D12/Vulkan; matched librashader cases rendered on both backends | Reconcile runtime/backend/release coverage for each applicable route |
-| Unit and graph checks | 80 API functions inventoried; established suite and sampler graph test passed on the recorded snapshot | Verify applicability to the candidate, including subsequent test-only changes |
-| Famicom | Standalone shader evidence only; no production input selects a Famicom graph | Record the exclusion; do not create a production graph or claim paired coverage |
-
-1. Identify the candidate source revision, package hash and reference package.
-   Review the final gate record, route matrix and valid `output_modes`; apply
-   the evidence-reuse rule before deciding what needs a rerun.
-2. Record a verification row for every migrated family, cross-referencing all
-   39 applicable preset pairs. Include routes/presets, valid profile/mode/scan,
-   fixture dimensions, settings and formats, test and runtime/backend/release
-   results, comparison values, artifacts and evidence identities. Record
-   Famicom separately as the stated scope exception.
-3. Rerun only affected or missing checks using the
-   [rerun guide](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#stage-3-closure-and-rerun-guide).
-   Resolve failures, skips, XFAILs and missing evidence instead of counting
-   them as passes. Record exact commands, results and any outstanding owner.
-4. Count reconciled rows and exceptions in the matrix or linked evidence.
-   Mark Stage 4 closed only after the exit below is met; keep performance
-   separate from this stage.
-
-**Stage 4 exit:** all applicable family rows and 39 preset-pair assignments are
-reconciled to valid evidence; established tests, complete API unit coverage,
-the sampler graph test, full runtime compilation and matched legacy
-comparisons pass on the required backends. Comparisons use static fixtures
-and central-10% mean-sRGB CIEDE2000 <= 1 on each backend. No unresolved
-in-scope failures or missing evidence remain. Famicom paired graph comparison,
-live captures and stronger full-image or temporal gates are out of scope.
+**Stage 4 exit: met.** All applicable family rows and 39 preset-pair
+assignments are reconciled to valid evidence; established tests, complete API
+unit coverage, the sampler graph test, full runtime compilation and matched
+legacy comparisons pass on the required backends. Comparisons use static
+fixtures and central-10% mean-sRGB CIEDE2000 <= 1 on each backend. No
+unresolved in-scope failures or missing evidence remain. Famicom paired graph
+comparison, live captures and stronger full-image or temporal gates are out of
+scope.
 
 ## Stage 5: production cutover and cleanup
 

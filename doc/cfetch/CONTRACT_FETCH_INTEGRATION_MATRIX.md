@@ -71,10 +71,11 @@ reference package identity are in the [final evidence](CONTRACT_FETCH_MIGRATION_
 
 The complete established suite passed 372 tests across 42 units with no
 failures or worker errors; one MSYS/Cygwin-only platform check was skipped.
-RetroArch compilation passed all 252 selected stable/nightly and D3D12/Vulkan
-cases. Matched comparisons use the central-10% mean-sRGB CIEDE2000 threshold
-of 1.0; maxima were 0.018646 on D3D12 and 0.010396 on Vulkan. No intentional
-rendering differences were recorded.
+RetroArch compilation passed 252 cases in each release run (stable and
+nightly), with D3D12 and Vulkan selected and zero failures. Matched
+comparisons use the central-10% mean-sRGB CIEDE2000 threshold of 1.0; maxima
+were 0.018646 on D3D12 and 0.010396 on Vulkan. No intentional rendering
+differences were recorded.
 
 Famicom remains the intentional scope exception: no production input selects
 a Famicom graph. Its standalone shader evidence remains applicable, and the
@@ -242,7 +243,8 @@ Preserve their image/scaling bindings if an upstream send displaces Source.
   distinct from Vulkan-only tests; no custom runner or new layout required.
 
 Stage 3 implementation and verification are closed as summarized above.
-Reconcile Stage 4 paired render settings and results against these routes;
-planned cases alone do not count as passing evidence. See the
-[plan](CONTRACT_FETCH_MIGRATION_PLAN.md#stage-4-compile-and-visually-verify)
-for the remaining progress measures and exit criteria.
+Stage 4 reconciled all six applicable family rows and 39 paired preset
+assignments against these routes; settings, fixtures, results and artifacts
+are recorded in the [evidence record](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#stage-4-evidence-reconciliation).
+See the [plan](CONTRACT_FETCH_MIGRATION_PLAN.md#stage-4-compile-and-visually-verify)
+for the completed exit criteria and separate Stage 5 work.

@@ -914,14 +914,13 @@ The final gate completed on 2026-12-29 at worktree revision `9d6d0d6`. The
 candidate package contains 401 files, matches `out/`, and has package-tree
 SHA-256
 `6074216902d8e8e990a499c8d48983204ec1ade4d698f052c926da4734a2f703`.
-The only tracked source changes made after packaging for this gate were test
-fixes: the DisplaySetupYC boundary assertion expects contract version 6.0,
-and the sampler test used serial PresetGen for the full suite run below.
-The sampler test now uses the default parallel worker count. PresetGen waits
-and retries the affected input when Windows reports a publication lock error.
-Focused follow-up passed all nine `test_build.py` tests, including a simulated
-lock failure, and all seven `test_generated_preset_sampler_bindings.py` tests
-with parallel PresetGen.
+After package generation, the DisplaySetupYC boundary assertion was corrected
+to contract version 6.0. The sampler test used serial PresetGen during the
+full suite run below, then returned to the default parallel worker count.
+`build.py` also gained a bounded retry for transient Windows PresetGen
+publication-lock errors. Focused follow-up passed all nine `test_build.py`
+tests, including a simulated lock failure, and all seven
+`test_generated_preset_sampler_bindings.py` tests with parallel PresetGen.
 
 The previous full 39-pair result was stale because the Kaiser/setup changes
 reached all 39 routes. The final run therefore repeated the full matrix. The
@@ -937,7 +936,7 @@ older digest to this run.
 | Gate | Final result | Artifacts |
 | --- | --- | --- |
 | Established tests | `Ran 372 tests in 196.37s` across 42/42 units; 0 failed, 0 worker errors; one MSYS/Cygwin-only platform check skipped. This includes the full 80-function contract API inventory and generated-preset sampler-binding graph test. | `var/stage3-final-9d6d0d6-unittest-final.log` |
-| RetroArch runtime compilation | 252 pass; 0 XFAIL, fail, timeout or error across stable/nightly and D3D12/Vulkan. | `var/stage3-final-9d6d0d6-retroarch.log` |
+| RetroArch runtime compilation | 252 pass in each release run (stable and nightly), with D3D12 and Vulkan selected; 0 XFAIL, fail, timeout or error. | `var/stage3-final-9d6d0d6-retroarch.log` |
 | Matched legacy matrix | 39/39 preset pairs; 805 D3D12 and 805 Vulkan cases; no failures. Maximum central-10% mean-sRGB CIEDE2000 was 0.018646 on D3D12 and 0.010396 on Vulkan, below the 1.0 threshold. | `var/stage3-final-9d6d0d6/comparison-summary.json`, `comparison-results.json`, `pair-01.log` through `pair-39.log`, and `var/librashader-test-runs/<run-id>/` |
 
 The 39 matched candidate presets comprise 12 MD/MD2 and related arcade or
@@ -977,3 +976,121 @@ above covers both RetroArch releases/drivers and both librashader backends.
 The final package-affecting work did not add or select a Famicom graph, so
 that existing standalone evidence remains applicable. No broader end-to-end
 Famicom claim is made.
+
+## Stage 4 evidence reconciliation
+
+### Candidate applicability and common settings
+
+Reconciliation completed on worktree revision `420f253317e2b02f42bfe33e7c67c48c038bcca9`.
+The rendered candidate is the 401-file package from the final Stage 3 gate,
+SHA-256
+`6074216902d8e8e990a499c8d48983204ec1ade4d698f052c926da4734a2f703`; the
+legacy reference package has 345 files and SHA-256
+`de7f2b87a8e7a50a8cab9ee1c6730dd8f0cc686e6b761ef904057a01ec4a3f97`.
+The current `out/` and preserved candidate trees each contain 401 files and
+have no differing relative paths or file contents. Changes after the candidate
+snapshot affect `build.py`'s transient PresetGen lock retry, tests and these
+documents; none change shader or preset inputs. The lock retry and parallel
+sampler-test follow-up passed the nine `test_build.py` tests and seven
+generated-preset sampler-binding tests. This change-propagation check keeps
+the render and runtime results applicable without relabeling their package
+revision.
+
+The matched matrix used the selected candidate and legacy presets' complete
+preset-defined pipelines, aliases and pass formats. Both packages are
+identified above and retained under
+`var/stage3-final-9d6d0d6/matched-packages/`. The harness rendered frame 1 at
+1920 x 1080, with each mode's average documented field rate (rounded to two
+decimals), `TIMING_MODE=0`, and region selections from the profile remaps.
+Inputs were static mode-sized PNGs under `tests/share/pixmaps/`; all 115
+required profile/mode/size fixtures were present, with no generated fallback
+image selected. Candidate and reference output PNGs were compared by the
+central-10% mean-sRGB CIEDE2000 metric at threshold <= 1.0. The per-case
+comparison JSON stores the RGB means, exact delta and threshold.
+
+| Family / profile | Preset pairs | Valid profile modes, scan and fixture dimensions | Cases per preset/backend |
+| --- | ---: | --- | ---: |
+| Mega Drive (`md`, profile 4) | 12 | `ntsc_256`, `palm_256`, `pal_256`, `paln_256` at 256x192 and 256x224 progressive, and 256x448 interlaced; `pal_256`, `paln_256` at 256x240 progressive; same mode/scan pattern at 320x224, 320x240 and 320x448 | 24 |
+| Neo Geo (profile 5) | 5 | `mvs`, `aes`, `aes_pal`, progressive at 320x224 | 3 |
+| PCE (profile 6) | 5 | `line262`, `line263`, progressive at 282x242, 376x242 and 564x242 | 6 |
+| PSX (profile 2) | 6 | `ntsc`, `pal`, progressive at widths 256, 320, 368, 512 and 640 x240; both interlaced at those widths x480; `pal` progressive at those widths x288 and interlaced at those widths x576 | 30 |
+| SFC (profile 1) | 6 | `ntsc`, `pal`, `palm`, `paln`, progressive at 256x224, 256x239, 512x224 and 512x239; all four interlaced at 256x448, 256x478, 512x448 and 512x478 | 32 |
+| Generic canonical (profile 3) | 5 | `ntsc`, `palm`, progressive at 256x224, 256x240 and 320x240, and interlaced at 640x480 and 720x480; `pal`, `paln`, progressive at 256x288, 320x288 and 512x288, and interlaced at 640x576 and 720x576 | 20 |
+
+The profile and fixture domains are expanded from each profile's `output_modes`,
+not from menu Cartesian products. Pair counts are per backend: the 39 rows
+cover 805 D3D12 and 805 Vulkan cases. The complete established suite passed 372
+tests across 42 units with zero failures or worker errors and one
+MSYS/Cygwin-only platform skip. It includes direct unit coverage of all 80
+public contract-fetch functions and the generated-preset sampler-binding
+graph test. All candidate presets in the 39-pair table were selected by the
+final RetroArch runtime matrix and compiled on both drivers and releases. The
+command ran stable and nightly as separate release lanes, each over D3D12 and
+Vulkan; the retained log has `PASS=252` for each release, with zero XFAIL,
+fail, timeout or error cases. The exact commands and logs remain in the
+[final Stage 3 gate](#final-stage-3-gate-current-candidate-snapshot).
+
+### Matched preset assignments
+
+Each preset path below is relative to its package root: candidate on the left,
+legacy reference on the right. Counts are per backend. Maximum delta values
+are rounded to six decimals here; exact per-case values are in each run's
+`*-comparison.json` files.
+
+| # | System | Candidate preset vs legacy reference | Cases/backend | Max CIEDE2000 D3D12 / Vulkan | Artifacts |
+| ---: | --- | --- | ---: | ---: | --- |
+| 1 | MD | `arcade/m6.slangp` vs `arcade/m6.slangp` | 24 | 0.002637 / 0.000051 | `run-igj69msa` |
+| 2 | Neo Geo | `arcade/neogeo.slangp` vs `arcade/neogeo.slangp` | 3 | 0.000552 / 0.000041 | `run-ur1wzw6q` |
+| 3 | SFC | `arcade/nss.slangp` vs `arcade/nss.slangp` | 32 | 0.002714 / 0.000052 | `run-i8gmiirt` |
+| 4 | PCE | `computer/pckd863g.slangp` vs `computer/pckd863g.slangp` | 6 | 0.000481 / 0.000000 | `run-d8mjvlxx` |
+| 5 | MD | `computer/teradrive.slangp` vs `computer/teradrive.slangp` | 24 | 0.011045 / 0.010396 | `run-k32hj1gf` |
+| 6 | Generic | `consumer/aaa-generic-composite.slangp` vs `consumer/aaa-generic-composite.slangp` | 20 | 0.002090 / 0.000013 | `run-4v1b5x3i` |
+| 7 | MD | `consumer/md-rgb.slangp` vs `consumer/md-rgb.slangp` | 24 | 0.001885 / 0.000037 | `run-v7tdqrza` |
+| 8 | MD | `consumer/md.slangp` vs `consumer/md.slangp` | 24 | 0.016815 / 0.000039 | `run-zyikderw` |
+| 9 | MD | `consumer/md2.slangp` vs `consumer/md2.slangp` | 24 | 0.016477 / 0.000103 | `run-nq3rl623` |
+| 10 | Neo Geo | `consumer/neogeo.slangp` vs `consumer/neogeo.slangp` | 3 | 0.001049 / 0.000000 | `run-b6d61lp9` |
+| 11 | PCE | `consumer/pce.slangp` vs `consumer/pce.slangp` | 6 | 0.007751 / 0.000000 | `run-tlzrwfq2` |
+| 12 | PCE | `consumer/pceav.slangp` vs `consumer/pceav.slangp` | 6 | 0.003549 / 0.000000 | `run-4_piioft` |
+| 13 | SFC | `consumer/sfc_snes.slangp` vs `consumer/sfc_snes.slangp` | 32 | 0.018646 / 0.000013 | `run-_oqpxq99` |
+| 14 | PSX | `hdtv/psx-rgb-ws.slangp` vs `hdtv/psx-rgb-ws.slangp` | 30 | 0.001501 / 0.000052 | `run-8o177rwt` |
+| 15 | PSX | `hdtv/psx-rgb.slangp` vs `hdtv/psx-rgb.slangp` | 30 | 0.001345 / 0.000036 | `run-87l7dky4` |
+| 16 | PSX | `hdtv/psx-ws.slangp` vs `hdtv/psx-ws.slangp` | 30 | 0.002762 / 0.000026 | `run-79i2jfkm` |
+| 17 | PSX | `hdtv/psx.slangp` vs `hdtv/psx.slangp` | 30 | 0.002641 / 0.000026 | `run-_5stof3t` |
+| 18 | Generic | `professional/aaa-generic-composite.slangp` vs `professional/aaa-generic-composite.slangp` | 20 | 0.001701 / 0.000020 | `run-v81_xbgy` |
+| 19 | Generic | `professional/aaa-generic-rf.slangp` vs `professional/aaa-generic-rf.slangp` | 20 | 0.003655 / 0.000013 | `run-jyq_fdzy` |
+| 20 | Generic | `professional/aaa-generic-rgb.slangp` vs `professional/aaa-generic-rgb.slangp` | 20 | 0.001661 / 0.000057 | `run-eo41lezx` |
+| 21 | Generic | `professional/aaa-generic-svideo.slangp` vs `professional/aaa-generic-svideo.slangp` | 20 | 0.000923 / 0.000036 | `run-lh5h63nn` |
+| 22 | MD | `professional/md-rf.slangp` vs `professional/md-rf.slangp` | 24 | 0.014547 / 0.000020 | `run-plqkjmyv` |
+| 23 | MD | `professional/md-rgb.slangp` vs `professional/md-rgb.slangp` | 24 | 0.001800 / 0.000034 | `run-l8627uh4` |
+| 24 | MD | `professional/md.slangp` vs `professional/md.slangp` | 24 | 0.015647 / 0.000039 | `run-pb4rlh23` |
+| 25 | MD | `professional/md2-rf.slangp` vs `professional/md2-rf.slangp` | 24 | 0.014216 / 0.000115 | `run-jshfbiae` |
+| 26 | MD | `professional/md2-rgb.slangp` vs `professional/md2-rgb.slangp` | 24 | 0.002530 / 0.000033 | `run-r1di6u5z` |
+| 27 | MD | `professional/md2.slangp` vs `professional/md2.slangp` | 24 | 0.015158 / 0.000061 | `run-9rd8mk4t` |
+| 28 | Neo Geo | `professional/neogeo-composite.slangp` vs `professional/neogeo-composite.slangp` | 3 | 0.000828 / 0.000012 | `run-i_4r58ey` |
+| 29 | Neo Geo | `professional/neogeo-rf.slangp` vs `professional/neogeo-rf.slangp` | 3 | 0.003662 / 0.000020 | `run-f_vhkdm0` |
+| 30 | Neo Geo | `professional/neogeo.slangp` vs `professional/neogeo.slangp` | 3 | 0.000359 / 0.000021 | `run-w1try2rp` |
+| 31 | PCE | `professional/pce.slangp` vs `professional/pce.slangp` | 6 | 0.007005 / 0.000000 | `run-9264h3yq` |
+| 32 | PCE | `professional/pceav.slangp` vs `professional/pceav.slangp` | 6 | 0.002232 / 0.000020 | `run-yq70xsun` |
+| 33 | PSX | `professional/psx-svideo.slangp` vs `professional/psx-svideo.slangp` | 30 | 0.001064 / 0.000023 | `run-q7uohoqs` |
+| 34 | PSX | `professional/psx.slangp` vs `professional/psx.slangp` | 30 | 0.001614 / 0.000025 | `run-nn8q7viw` |
+| 35 | SFC | `professional/sfc.slangp` vs `professional/sfc.slangp` | 32 | 0.002196 / 0.000044 | `run-k586rom2` |
+| 36 | SFC | `professional/sfc_snes-composite.slangp` vs `professional/sfc_snes-composite.slangp` | 32 | 0.017280 / 0.000027 | `run-a651mlpy` |
+| 37 | SFC | `professional/sfc_snes-rf.slangp` vs `professional/sfc_snes-rf.slangp` | 32 | 0.017508 / 0.000014 | `run-n3yl6ylk` |
+| 38 | SFC | `professional/sfc_snes-svideo.slangp` vs `professional/sfc_snes-svideo.slangp` | 32 | 0.017160 / 0.000020 | `run-i_4xuxyx` |
+| 39 | MD | `professional/wmega.slangp` vs `professional/wmega.slangp` | 24 | 0.015287 / 0.000020 | `run-ltneb3w2` |
+
+All 39 pairs passed with no failed, skipped, timed-out or error cases. The
+aggregate exact maxima are 0.018646093227844218 on D3D12 and
+0.010396491550649435 on Vulkan; each is below 1.0. Pair logs are
+`var/stage3-final-9d6d0d6/pair-01.log` through `pair-39.log`; aggregate data
+is in `var/stage3-final-9d6d0d6/comparison-results.json` and
+`var/stage3-final-9d6d0d6/comparison-summary.json`. Each
+`var/librashader-test-runs/<run-id>/` directory above retains the rendered
+PNGs and comparison sidecars.
+
+Famicom is recorded separately as the sole scope exception: no production
+input selects a Famicom graph. Its standalone `famicom-rgb` evidence remains
+applicable to the unchanged package and does not claim paired production-graph
+coverage. Stage 4 is closed with six reconciled family rows, 39/39 preset-pair
+assignments, 805 passing comparisons per backend, and no unresolved in-scope
+failure or missing evidence. Performance evaluation remains Stage 5 work.
