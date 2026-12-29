@@ -3,8 +3,9 @@
 The [plan](CONTRACT_FETCH_MIGRATION_PLAN.md) owns gates; the
 [dependency map](CONTRACT_FETCH_DEPENDENCY_MAP.md) owns exact consumer data,
 helper/stage changes, aliases and allocations. This matrix owns source routes,
-valid domains and validation assignments. Stage 2 mapping is complete;
-rows below are not claims of completed Stage 3 migration or end-to-end tests.
+valid domains and validation assignments. Stage 2 mapping is complete. The
+final Stage 3 completion status is summarized below; the route rows remain the
+source assignment for applicable validation.
 
 ## Send pipeline placement
 
@@ -48,6 +49,39 @@ consumer and limit sends to size-independent precomputation.
 - Record profile/mode/scan, dimensions, UI/frontend/frame/subframe inputs,
   send/image formats, aliases, oracle, expected output and disposition.
   Invalid, skipped, unavailable and expected-failure cases are not passes.
+
+## Stage 3 final verification
+
+The final candidate package contains 401 files and matches the current `out/`
+tree. Its package-tree SHA-256 is
+`6074216902d8e8e990a499c8d48983204ec1ade4d698f052c926da4734a2f703`.
+Applicable established tests, full RetroArch runtime compilation and matched
+legacy comparisons pass for this snapshot. Exact commands, logs and the
+reference package identity are in the [final evidence](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#final-stage-3-gate-current-candidate-snapshot).
+
+| Matched preset group | Candidate presets | Result |
+| --- | ---: | --- |
+| MD, MD2 and related arcade/computer presets | 12 | All paired cases passed |
+| Neo Geo | 5 | All paired cases passed |
+| SFC and arcade NSS | 6 | All paired cases passed |
+| PCE/PCEAV and PC-KD863G | 5 | All paired cases passed |
+| PSX | 6 | All paired cases passed |
+| Generic composite, RF, RGB and S-Video | 5 | All paired cases passed |
+| **Total** | **39** | **805 D3D12 and 805 Vulkan cases passed** |
+
+The complete established suite passed 372 tests across 42 units with no
+failures or worker errors; one MSYS/Cygwin-only platform check was skipped.
+RetroArch compilation passed all 252 selected stable/nightly and D3D12/Vulkan
+cases. Matched comparisons use the central-10% mean-sRGB CIEDE2000 threshold
+of 1.0; maxima were 0.018646 on D3D12 and 0.010396 on Vulkan. No intentional
+rendering differences were recorded.
+
+Famicom remains the intentional scope exception: no production input selects
+a Famicom graph. Its standalone shader evidence remains applicable, and the
+final production changes do not add or select such a graph; therefore it is
+not one of the 39 paired production presets. The final run used the preserved
+on-disk legacy package with its measured hash recorded in the evidence; that
+hash differs from the older historical digest listed there.
 
 ## Valid catalog domain
 

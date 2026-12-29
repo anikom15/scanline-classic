@@ -78,8 +78,8 @@ class BuildTests(unittest.TestCase):
             self.assertNotIn("scale_type1 =", text)
             self.assertNotIn("scale_type_x1 =", text)
 
-    def test_run_presetgen_uses_each_input_and_staged_generated_shaders(self):
-        """Each JSON input is passed to PresetGen with a staged shader tree."""
+    def test_run_presetgen_retries_locked_input_with_staged_shaders(self):
+        """Generate each input and wait before retrying the one that hit a lock."""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             data = root / "presetdata"
@@ -95,19 +95,29 @@ class BuildTests(unittest.TestCase):
             (out / "shaders" / "generated.inc").write_text("generated", encoding="utf-8")
             captured = []
 
-            def run(command, check):
+            def run(command, *, check, **kwargs):
                 """Inspect the staged configuration while its temporary directory exists."""
                 self.assertTrue(check)
                 config = json.loads(Path(command[command.index("--config") + 1]).read_text())
                 self.assertEqual((Path(config["root_path"]) / "generated.inc").read_text(), "generated")
                 self.assertEqual(config["pipeline_root"], str(data / "pipelines"))
-                captured.append(Path(command[command.index("--input") + 1]).name)
+                name = Path(command[command.index("--input") + 1]).name
+                captured.append(name)
+                if name == "one.json" and captured.count(name) == 1:
+                    raise subprocess.CalledProcessError(
+                        1, command,
+                        stderr="PermissionError: [WinError 5] Access is denied: "
+                        "'C:\\\\out\\\\shaders\\\\.shader-copy.lock'\n",
+                    )
+                return subprocess.CompletedProcess(command, 0, stderr="")
 
             with mock.patch.multiple(build, ROOT=str(root), OUT=str(out), PRESETDATA=str(data)), \
                  mock.patch.object(build, "get_python_executable", return_value="python"), \
-                 mock.patch.object(build.subprocess, "run", side_effect=run):
-                build.run_presetgen(jobs=1)
-            self.assertCountEqual(captured, ["one.json", "two.JSON"])
+                 mock.patch.object(build.subprocess, "run", side_effect=run), \
+                 mock.patch.object(build.time, "sleep") as wait:
+                build.run_presetgen(jobs=2)
+            self.assertCountEqual(captured, ["one.json", "one.json", "two.JSON"])
+            wait.assert_called_once_with(0.1)
 
     def test_build_rejects_strict_structure_without_shader_lint(self):
         """Invalid lint combinations fail before output is modified."""

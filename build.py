@@ -25,6 +25,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 from scripts.generate_filter_taps import generate_filter_taps
 from scripts.generate_timing_profiles import generate_timing_profiles
@@ -134,7 +135,8 @@ def run_presetgen(verbose=False, jobs=1):
 
     Side effects:
         Writes generated presets into ``OUT`` through the external presetgen process.
-        Launches one external Python process per discovered ``.json`` input.
+        Launches an external Python process per discovered ``.json`` input,
+        retrying transient Windows errors on PresetGen's publication locks.
         The input list is sorted before submission, but completed-process ordering
         is not guaranteed.
 
@@ -181,7 +183,27 @@ def run_presetgen(verbose=False, jobs=1):
             if verbose:
                 cmd.append('-v')
                 print(f"Running: {' '.join(cmd)}")
-            subprocess.run(cmd, check=True)
+            for attempt in range(4):
+                try:
+                    result = subprocess.run(cmd, check=True, stderr=subprocess.PIPE,
+                                            text=True, errors='replace')
+                except subprocess.CalledProcessError as exc:
+                    diagnostic = (exc.stderr or '').rstrip().splitlines()
+                    # Windows can deny exclusive creation while another worker removes the lock.
+                    lock_failure = diagnostic and re.fullmatch(
+                        r'PermissionError: \[WinError (?:5|32|33)\] .*'
+                        r'[\\/](?:\.shader-copy|menu-manifest\.json)\.lock[\'\"]',
+                        diagnostic[-1],
+                    )
+                    if not lock_failure or attempt == 3:
+                        if exc.stderr:
+                            sys.stderr.write(exc.stderr)
+                        raise
+                    time.sleep(0.1 * 2 ** attempt)
+                else:
+                    if result.stderr:
+                        sys.stderr.write(result.stderr)
+                    return
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as executor:
             futures = {executor.submit(run_one, infile): infile for infile in input_files}

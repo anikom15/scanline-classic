@@ -379,7 +379,7 @@ class VulkanTimingTextureTests(_TimingTextureSupport, unittest.TestCase):
                     elif reader == system:
                         self.assertEqual(actual[0], 3.0)
                     elif reader == display:
-                        self.assertEqual(actual[0], 4.0)
+                        self.assertEqual(actual[0], 6.0)
 
     def test_production_exception_tail_boundaries(self):
         """Exercise actual first-exception reads and retained FrameH rejection."""

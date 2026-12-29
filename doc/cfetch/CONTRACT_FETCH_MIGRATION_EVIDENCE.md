@@ -489,10 +489,10 @@ Candidate/reference PNGs, logs and measurement sidecars are under
 `var/librashader-test-runs/<run-id>/`. The m6 comparison is `run-_3gcm4kw`;
 the Teradrive comparison with the matrix maxima is `run-ad_2c80e`.
 
-This closes the 39-pair matched static-fixture matrix for this candidate
-package. Stage 3 remains in progress: API unit coverage, the generated-preset
-sampler-binding test and remaining applicable runtime, established-test and
-family implementation gates are still open.
+This earlier 39-pair run closed its matched static-fixture matrix only. At
+that snapshot, API unit coverage, the generated-preset sampler-binding test
+and remaining applicable runtime and established-test gates were still open.
+The final Stage 3 gate below supersedes that status.
 
 The comparison harness rendered frame 1 at 1920 x 1080, with automatic timing
 selection and the fixture-specific FPS and region remap. The manifest records
@@ -787,8 +787,10 @@ $env:PATH = 'C:\msys64\clang64\bin;C:\msys64\mingw64\bin;' + $env:PATH
 .\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system pce --preset computer/pckd863g.slangp --driver d3d12 --driver vulkan --timings
 ```
 
-These are full-preset render/compile checks, not matched legacy comparisons or
-RetroArch stable/nightly compilation. The RGB SD/VGA family remains in progress.
+At that earlier checkpoint, these full-preset render/compile checks were not
+matched legacy comparisons or RetroArch stable/nightly compilation, and the
+RGB SD/VGA family remained in progress. The final Stage 3 gate below closes
+those applicable checks for the current candidate snapshot.
 
 ## Famicom line-tracked active-left correction
 
@@ -823,3 +825,73 @@ $env:PATH = "C:\msys64\clang64\bin;C:\msys64\mingw64\bin;$env:PATH"
 .\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config .vscode\retroarch.shaders-stable-d3d12.json --system sfc --release stable --driver d3d12 --preset shaders/aaa-generic-famicom-rgb.slangp
 .\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config .vscode\retroarch.shaders-stable-vulkan.json --system sfc --release stable --driver vulkan --preset shaders/aaa-generic-famicom-rgb.slangp
 ```
+
+## Final Stage 3 gate: current candidate snapshot
+
+The final gate completed on 2026-12-29 at worktree revision `9d6d0d6`. The
+candidate package contains 401 files, matches `out/`, and has package-tree
+SHA-256
+`6074216902d8e8e990a499c8d48983204ec1ade4d698f052c926da4734a2f703`.
+The only tracked source changes made after packaging for this gate were test
+fixes: the DisplaySetupYC boundary assertion expects contract version 6.0,
+and the sampler test used serial PresetGen for the full suite run below.
+The sampler test now uses the default parallel worker count. PresetGen waits
+and retries the affected input when Windows reports a publication lock error.
+Focused follow-up passed all nine `test_build.py` tests, including a simulated
+lock failure, and all seven `test_generated_preset_sampler_bindings.py` tests
+with parallel PresetGen.
+
+The previous full 39-pair result was stale because the Kaiser/setup changes
+reached all 39 routes. The final run therefore repeated the full matrix. The
+preserved legacy package staged at
+`var/stage3-final-9d6d0d6/matched-packages/legacy` contains 345 files and has
+package-tree SHA-256
+`de7f2b87a8e7a50a8cab9ee1c6730dd8f0cc686e6b761ef904057a01ec4a3f97`.
+Earlier evidence records a different legacy digest
+(`1543b1638e879b638b9bf6161fc8359a597cc12a147d385997d697a2e3d462fe`); the
+final results identify the actual staged bytes used and do not attribute the
+older digest to this run.
+
+| Gate | Final result | Artifacts |
+| --- | --- | --- |
+| Established tests | `Ran 372 tests in 196.37s` across 42/42 units; 0 failed, 0 worker errors; one MSYS/Cygwin-only platform check skipped. This includes the full 80-function contract API inventory and generated-preset sampler-binding graph test. | `var/stage3-final-9d6d0d6-unittest-final.log` |
+| RetroArch runtime compilation | 252 pass; 0 XFAIL, fail, timeout or error across stable/nightly and D3D12/Vulkan. | `var/stage3-final-9d6d0d6-retroarch.log` |
+| Matched legacy matrix | 39/39 preset pairs; 805 D3D12 and 805 Vulkan cases; no failures. Maximum central-10% mean-sRGB CIEDE2000 was 0.018646 on D3D12 and 0.010396 on Vulkan, below the 1.0 threshold. | `var/stage3-final-9d6d0d6/comparison-summary.json`, `comparison-results.json`, `pair-01.log` through `pair-39.log`, and `var/librashader-test-runs/<run-id>/` |
+
+The 39 matched candidate presets comprise 12 MD/MD2 and related arcade or
+computer presets, five Neo Geo, six SFC/NSS, five PCE/PCEAV/PC-KD863G, six
+PSX, and five generic composite/RF/RGB/S-Video presets. The manifest's former
+`pce-rf-send` and `pceav-send` candidate labels were mapped to the current
+in-place `pce.slangp` and `pceav.slangp` names. All candidate presets selected
+by the full RetroArch run also compiled on both releases and drivers. No
+intentional rendering differences were observed.
+
+Commands used:
+
+```powershell
+$env:SCANLINE_VULKAN_TESTS = '1'
+$env:SCANLINE_VULKAN_CACHE = Join-Path (Get-Location) 'var/stage3-final-9d6d0d6-escalated-vulkan-cache'
+.\.venv\Scripts\python.exe scripts\run_unittests.py -j 2
+```
+
+```powershell
+$env:PATH = 'C:\msys64\clang64\bin;C:\msys64\mingw64\bin;' + $env:PATH
+.\.venv\Scripts\python.exe -u tests\harness\compile-retroarch.py --backend retroarch --release stable --release nightly --driver d3d12 --driver vulkan --parallel-releases
+```
+
+```powershell
+.\.venv\Scripts\python.exe -u var\stage3-final-9d6d0d6\run-matrix.py
+```
+
+The final matrix runner used `var/stage3-system-verified/comparison-manifest.json`
+with the staged packages and `matched-packages/config.json`. It rendered frame
+1 at 1920 x 1080 using each static fixture's timing, FPS and region remap. The
+runner log is `var/stage3-final-9d6d0d6-matrix-runner.log`; per-pair runs and
+measurement sidecars are under `var/librashader-test-runs/`.
+
+Famicom remains out of paired production graph coverage because no production
+input selects a Famicom graph. The standalone `famicom-rgb` evidence recorded
+above covers both RetroArch releases/drivers and both librashader backends.
+The final package-affecting work did not add or select a Famicom graph, so
+that existing standalone evidence remains applicable. No broader end-to-end
+Famicom claim is made.

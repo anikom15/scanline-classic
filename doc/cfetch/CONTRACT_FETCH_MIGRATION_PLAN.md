@@ -2,8 +2,8 @@
 
 ## Status and scope
 
-Stages 1 and 2 are complete; **Stage 3 is in progress**. Migrate applicable
-production shader graphs to fragment-only contract fetches using the current
+Stages 1, 2 and 3 are complete. Applicable production shader graphs use
+fragment-only contract fetches with the current
 1016 [API](CONTRACT_FETCH_API.md); 1015 is compatibility-only. Fetch supplements
 the contract function API rather than replacing it. The PCE prototype and the
 pre-`FrameH` send layout are established; their results do not close other
@@ -64,14 +64,14 @@ Change source inputs, not generated `out/` or `out-trim/` files.
   send. Reuse shared math and the existing Timing send. Update the API and
   dependency map for any new payload.
 
-## Stage 3: next actions
+## Stage 3: completed implementation and verification
 
-Work in graph order, using the map and matrix to identify each source route
-and its applicable presets. For each family, retain a reproducible legacy
-reference, implement the candidate and only its needed pre-`FrameH` sends,
-audit computation placement and image/size bindings, then run and record the
-applicable tests and comparisons below. Do not mark a family complete until
-its exit evidence is recorded.
+Work proceeded in graph order, using the map and matrix to identify each
+source route and its applicable presets. For each family, a reproducible
+legacy reference was retained, the candidate and its needed pre-`FrameH`
+sends were implemented, computation placement and image/size bindings were
+audited, and applicable tests and comparisons were run and recorded. Each
+family was marked complete after its exit evidence was recorded.
 
 - [x] Standardize the PCE composite prototype and establish granular
   pre-`FrameH` send pipelines.
@@ -102,20 +102,24 @@ its exit evidence is recorded.
 - [x] Implement and pass the single generated-preset sampler-binding graph
   test exactly as specified in [sampler test instructions](CONTRACT_FETCH_SAMPLER_TEST.md).
   Existing standalone catalog tests do not replace it.
-- [ ] Complete applicable established tests, full runtime compilation and
-  matched legacy comparisons for every family. Update the matrix with
-  shader/preset progress and any intentional differences.
+- [x] Complete applicable established tests, full runtime compilation and
+  matched legacy comparisons for every family. The final candidate's suite
+  completed 372 tests with no failures or worker errors (one platform-only
+  skip); all 252 selected RetroArch runtime cases and all 39 matched legacy
+  preset pairs passed on both backends. The [final Stage 3 evidence](CONTRACT_FETCH_MIGRATION_EVIDENCE.md#final-stage-3-gate-current-candidate-snapshot)
+  and [matrix status](CONTRACT_FETCH_INTEGRATION_MATRIX.md#stage-3-final-verification)
+  record package identity, family coverage and the Famicom scope exception.
 
-### Current family handoff
+### Stage 3 family status
 
-| Family | Current state | Next action |
+| Family | Current state | Stage 3 disposition |
 | --- | --- | --- |
-| PCE composite | Consumer/professional send routes render and compare on both backends | Complete remaining applicable established and compilation tests |
-| SFC/PSX/MD/Neo Geo system/signal | Timing and setup routes are implemented. The placement and binding audit includes the RF transmit send. | Finish applicable family tests, runtime compilation and matched comparisons |
-| CV/YC SD display | Production display routes select fetch consumers in place; the 39-route matched matrix and selected RetroArch cases pass for the identified package. | No family-specific work remains. |
-| RGB SD/VGA | Compact clamp/filter sends and in-place presentation fetch routes are implemented. The identified package passes the matched matrix and selected RetroArch cases, including PC-KD863G and Teradrive. | No family-specific work remains. Preserve `RGBFilterInput`. |
-| Famicom RGB/YC/TTL | `famicom-rgb` active-left fixed. The standalone shader passed both RetroArch drivers and releases and both librashader backends. | Record coverage with the final Stage 3 revision |
-| IQ/RF | IQ consumers and PCE RF candidates implemented; PCE comparisons passed | Complete applicable established tests and full compilation coverage |
+| PCE composite | Consumer/professional send routes render and compare on both backends | Applicable tests and full runtime compilation passed; all five PCE matrix presets passed matched comparisons |
+| SFC/PSX/MD/Neo Geo system/signal | Timing and setup routes are implemented. The placement and binding audit includes the RF transmit send. | Applicable tests, full runtime compilation and all matched rows passed |
+| CV/YC SD display | Production display routes select fetch consumers in place; final package matrix covers the candidate presets and paired routes. | No family-specific work remains. |
+| RGB SD/VGA | Compact clamp/filter sends and in-place presentation fetch routes are implemented. The final matrix includes PC-KD863G and Teradrive. | No family-specific work remains. Preserve `RGBFilterInput`. |
+| Famicom RGB/YC/TTL | `famicom-rgb` active-left fixed. Standalone shader evidence covers both RetroArch releases/drivers and both librashader backends. | Reuse standalone evidence; no production input selects a Famicom graph, so paired graph comparison is excluded |
+| IQ/RF | IQ consumers and PCE RF candidates implemented; PCE routes are in the final runtime and matched matrix | Applicable tests and full runtime compilation passed; all matched rows passed |
 | Presentation/post | Fetch-based FrameV, phosphor and beam are selected by the production display graphs; matched static-fixture comparisons and full-preset compilation pass | No family-specific work remains. |
 | Timing-independent nodes | No fetch required | Preserve bindings and allocations in migrated graphs |
 
