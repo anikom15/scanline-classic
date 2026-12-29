@@ -45,6 +45,45 @@ the release-lane limits.
 Complete each correctness gate before using its results to select concurrency.
 Milestones 3 and 4 can be implemented independently after milestone 1.
 
+### Progress
+
+- Milestone 1: baseline and workload inventory committed in `734b2d1`.
+- Milestone 2: the test split, ID mapping, and bounded unittest runner were
+  committed in `c2bb0de`. The mapping regression checks the recorded inventory;
+  performance recommendations and final confirmation remain in Milestone 5.
+- Milestone 3: release lanes, cross-process ownership, runtime isolation, and
+  their focused correctness checks are implemented, including forced
+  supervisor and guardian termination. The selected stable and
+  nightly Vulkan reference cases pass in serial and parallel modes. Concurrent
+  releases are currently limited to isolated SFC/SMC content; other content
+  remains serial. D3D12 remains deferred to Milestone 5.
+- Milestones 4 and 5: not started.
+
+Milestone 3 validation on the reference worktree:
+
+```powershell
+& .\var\milestone3-venv\Scripts\python.exe build.py --jobs 1
+& .\var\milestone3-venv\Scripts\python.exe scripts\run_unittests.py -j 2 test_retroarch_harness test_parallel_unittest_runner
+& .\var\milestone3-venv\Scripts\python.exe scripts\lint_py.py
+& .\var\milestone3-venv\Scripts\python.exe tests\harness\compile-retroarch.py --system sfc --driver vulkan --preset consumer/sfc_snes.slangp --timings --verbose
+& .\var\milestone3-venv\Scripts\python.exe tests\harness\compile-retroarch.py --system sfc --driver vulkan --preset consumer/sfc_snes.slangp --timings --verbose --parallel-releases
+$env:PATH = "C:\msys64\usr\bin;$env:PATH"
+& C:\msys64\usr\bin\python3.exe -m unittest discover -s tests -p "test_retroarch_harness.py" -k broker -k scheduler_crash -k supervisor_crash -k guardian_crash -k ownership_records -k interruption -k two_harness -v
+```
+
+The build and lint passed. The combined runner reported 83 tests and one
+intentional GPU skip, with no failures; nine focused MSYS POSIX tests passed.
+The tests cover overlapping release lanes, two harness processes, nested shared
+paths, errors, timeouts, and interruption, scheduler-crash, and
+supervisor-crash cleanup. An independent guardian holds
+leases until owned processes have exited. Persistent records fail closed if the
+guardian itself dies, and require manual recovery after verifying that owned
+processes have exited. Both compilation commands returned `PASS` for both
+selected cases, matching the Milestone 1 verdicts, and returned after owned
+process cleanup. Warnings for unconfigured non-SFC systems were expected.
+These checks are not a performance comparison;
+unrelated GPU activity was not independently monitored.
+
 ### 1. Establish coverage and timing baselines
 
 1. Record the source revision, Python version, CPU, RAM, GPU, driver, OS,

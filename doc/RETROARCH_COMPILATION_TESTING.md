@@ -14,6 +14,9 @@ does not establish rendering correctness.
    core and content; both releases use the same core and content paths.
 3. Use dedicated test cfg files and content. Config saves are disabled, but
    RetroArch and cores may still write saves or other data.
+   Stable and nightly must be in separate installation directories and their
+   configured system directories must not overlap. Config includes are not
+   supported by the isolation check.
 
 The shared [retroarch.json](../.vscode/retroarch.json) specifies `preset_dir`,
 `timeout_seconds`, and system `presets` patterns. Patterns are case-sensitive
@@ -37,6 +40,18 @@ Start with the cases relevant to the change, for example:
 python tests/harness/compile-retroarch.py --system sfc --release stable --driver vulkan
 python tests/harness/compile-retroarch.py --system sfc --release stable --driver vulkan --preset consumer/sfc_snes.slangp
 ```
+
+Add `--parallel-releases` to run stable and nightly concurrently. Each release
+remains serial across drivers and presets; without the flag the run is serial.
+Parallel releases currently require SFC/SMC content, which can be copied
+independently for each case. Other content remains supported in serial mode.
+Cross-process locks also enforce one case per release across harness
+invocations. Lock acquisition waits up to 120 seconds, then reports an error.
+Locks are advisory and do not control RetroArch processes started separately.
+An independent, authenticated loopback guardian retains leases until owned
+children have exited, including after a scheduler or supervisor crash. If the
+guardian itself dies, persistent ownership records prevent conflicting cases
+from starting while cleanup may still be in progress.
 
 Selectors can be repeated. `--preset` requires the exact path relative to
 `preset_dir`, using `/` separators, including on Windows. To test an unmapped
@@ -76,6 +91,22 @@ cache and stops at the debug audio-driver-start marker. The harness stops only
 the process it started. English log messages and an enabled audio driver that
 emits the marker are required. It checks the final log for `[ERROR] [Slang]`,
 `[ERROR] [Vulkan]`, `[ERROR] D3DCompile`, and `[ERROR] [GLCore]`.
+Save, state, cache, screenshot, playlist, recording and remapping directories
+are temporary per case. Core options and configuration/remapping inputs are
+copied when present; history paths are private and runtime logging is disabled.
+SFC/SMC content is copied into that temporary directory; other content is
+locked between harness cases but remains in place, so use dedicated content and
+do not rely on this harness to protect it from core writes. Installation and
+system directories are also locked across harness invocations. Lock files
+remain under the Windows Public folder or `/tmp` on POSIX; they do not
+represent live ownership when no process holds a lock. Unlike the lock files,
+ownership records under the `leases` subdirectory can remain after a guardian
+crash. A conflicting run reports the specific record and fails closed. Check
+that the owned RetroArch processes for the release and paths recorded in that
+file have exited, then remove only that record before retrying. Never remove an
+active record. Other, nonconflicting cases can still run. These protections
+require cooperating harness versions; they do not control separately started
+RetroArch processes.
 
 Nightly's exact two-channel format lookup errors tracked in
 [RetroArch #20365](https://github.com/libretro/RetroArch/issues/20365) are

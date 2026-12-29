@@ -140,6 +140,9 @@ Setup, selectors, safety, and limitations are in
 [RetroArch compilation testing](doc/RETROARCH_COMPILATION_TESTING.md).
 Compilation checks use the same compact progress indicators; add `--verbose`
 for case identities, successful output paths, and timing sidecars.
+For isolated SFC/SMC workloads, `--parallel-releases` allows stable and nightly
+to overlap while keeping each release serial. Serial execution remains the
+default; see the testing guide for ownership and isolation limits.
 
 ### Single-shader compilation
 

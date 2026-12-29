@@ -2,17 +2,27 @@
 """Compile built presets with RetroArch and optionally librashader."""
 
 import argparse
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+import contextlib
+import errno
 import fnmatch
+import hashlib
 import itertools
 import json
 import math
+import os
 from fractions import Fraction
 from pathlib import Path
 import re
+import secrets
+import shutil
+import signal
+import socket
 import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 
@@ -20,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from scripts.test_results import ResultReporter
+from scripts import unittest_process_guard
 
 DEFAULT_CONFIG = ROOT / ".vscode" / "retroarch.local.json"
 DEFAULT_PORTABLE_CONFIG = ROOT / ".vscode" / "retroarch.json"
@@ -46,6 +57,559 @@ SHADER_START = re.compile(r'\[Slang\] Compiling shader: "([^"]+)"')
 RSLC_COMPLETE = re.compile(r'\[Slang\] Compiled "([^"]+)" with rslc\.')
 HLSL_START = "[Slang] Using the compiler's HLSL and its tables directly."
 DISPLAY_SERVER_FOUND = re.compile(r'\[Video\] Found display server: "([^"]+)"\.')
+LANE_WAIT_SECONDS = 120.0
+LOCK_BROKER_ENV = "_SCANLINE_RETROARCH_LOCK_BROKER"
+LOCK_BROKER = None
+LOCK_ANCHOR = None
+
+
+def lock_root():
+    """Find a machine-wide lock directory independent of process environment."""
+    if os.name != "nt":
+        return Path("/tmp") / "scanline-classic-retroarch-locks"
+    import ctypes
+    import uuid
+
+    shell = ctypes.WinDLL("shell32", use_last_error=True)
+    ole = ctypes.WinDLL("ole32", use_last_error=True)
+    shell.SHGetKnownFolderPath.argtypes = (
+        ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p))
+    shell.SHGetKnownFolderPath.restype = ctypes.c_long
+    ole.CoTaskMemFree.argtypes = (ctypes.c_void_p,)
+    folder_id = (ctypes.c_ubyte * 16).from_buffer_copy(
+        uuid.UUID("dfdf76a2-c82a-4d63-906a-5644ac457385").bytes_le)
+    result = ctypes.c_void_p()
+    status = shell.SHGetKnownFolderPath(ctypes.byref(folder_id), 0, None, ctypes.byref(result))
+    if status:
+        raise OSError(f"cannot resolve the Windows Public folder (HRESULT {status:#x})")
+    try:
+        return Path(ctypes.wstring_at(result.value)) / "scanline-classic-retroarch-locks"
+    finally:
+        ole.CoTaskMemFree(result)
+
+
+LOCK_ROOT = None
+
+
+def lock_file(stream, exclusive):
+    """Acquire one nonblocking shared or exclusive lock and return its unlock callback."""
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+        import msvcrt
+
+        class Overlapped(ctypes.Structure):
+            """Match the Windows OVERLAPPED structure used by file locking."""
+            _fields_ = [
+                ("internal", ctypes.c_size_t), ("internal_high", ctypes.c_size_t),
+                ("offset", wintypes.DWORD), ("offset_high", wintypes.DWORD), ("event", wintypes.HANDLE),
+            ]
+
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.LockFileEx.argtypes = (
+            wintypes.HANDLE, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD,
+            ctypes.POINTER(Overlapped))
+        kernel.LockFileEx.restype = wintypes.BOOL
+        kernel.UnlockFileEx.argtypes = (
+            wintypes.HANDLE, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, ctypes.POINTER(Overlapped))
+        kernel.UnlockFileEx.restype = wintypes.BOOL
+        handle = msvcrt.get_osfhandle(stream.fileno())
+        overlapped = Overlapped()
+        flags = 1 | (2 if exclusive else 0)
+        if not kernel.LockFileEx(handle, flags, 0, 1, 0, ctypes.byref(overlapped)):
+            error = ctypes.get_last_error()
+            if error in (32, 33):
+                raise BlockingIOError(errno.EAGAIN, "file lock is occupied")
+            raise ctypes.WinError(error)
+
+        def unlock():
+            """Release the Windows byte-range lock."""
+            if not kernel.UnlockFileEx(handle, 0, 1, 0, ctypes.byref(overlapped)):
+                raise ctypes.WinError(ctypes.get_last_error())
+        return unlock
+
+    import fcntl
+    fcntl.flock(stream.fileno(), (fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH) | fcntl.LOCK_NB)
+    return lambda: fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
+
+
+@contextlib.contextmanager
+def resource_locks(names, timeout=LANE_WAIT_SECONDS, cancelled=None):
+    """Hold machine-wide advisory locks until all acquired resources are released."""
+    if not isinstance(names, dict):
+        names = dict.fromkeys(names, True)
+    root = LOCK_ROOT if LOCK_ROOT is not None else lock_root()
+    root.mkdir(parents=True, exist_ok=True)
+    deadline = time.monotonic() + timeout
+    with contextlib.ExitStack() as stack:
+        for name, exclusive in sorted(names.items()):
+            path = root / (hashlib.sha256(name.encode("utf-8")).hexdigest() + ".lock")
+            stream = stack.enter_context(path.open("a+b"))
+            while True:
+                if cancelled is not None and cancelled.is_set():
+                    raise InterruptedError("RetroArch lock acquisition was cancelled")
+                try:
+                    unlock = lock_file(stream, exclusive)
+                    stack.callback(unlock)
+                    break
+                except OSError as exc:
+                    if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+                        raise
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError(f"timed out waiting for RetroArch ownership: {name}") from exc
+                    time.sleep(0.05)
+        yield
+
+
+@contextlib.contextmanager
+def lease_record(names, preserve_on_error=False):
+    """Persist ownership until a case has finished or its process tree is reaped."""
+    root = LOCK_ROOT if LOCK_ROOT is not None else lock_root()
+    directory = root / "leases"
+    directory.mkdir(parents=True, exist_ok=True)
+    if not isinstance(names, dict):
+        names = dict.fromkeys(names, True)
+    for existing in directory.glob("*.json"):
+        try:
+            previous = json.loads(existing.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            continue
+        except (OSError, ValueError) as exc:
+            raise OSError(f"cannot inspect RetroArch ownership record {existing}: {exc}") from exc
+        if (not isinstance(previous, dict) or any(
+                not isinstance(name, str) or not isinstance(exclusive, bool)
+                for name, exclusive in previous.items())):
+            raise OSError(f"invalid RetroArch ownership record: {existing}")
+        if any(name in previous and (exclusive or previous[name]) for name, exclusive in names.items()):
+            raise OSError(
+                f"abandoned RetroArch ownership record: {existing}; verify the owned processes have "
+                "exited before removing this record"
+            )
+    identifier = secrets.token_hex(16)
+    temporary = directory / f".{identifier}.tmp"
+    record = directory / f"{identifier}.json"
+    created = False
+    try:
+        with temporary.open("x", encoding="utf-8") as stream:
+            created = True
+            json.dump(names, stream, sort_keys=True)
+            stream.write("\n")
+        os.replace(temporary, record)
+    finally:
+        if created:
+            try:
+                temporary.unlink()
+            except FileNotFoundError:
+                pass
+    completed = False
+    try:
+        yield
+        completed = True
+    finally:
+        if completed or not preserve_on_error:
+            record.unlink()
+
+
+def receive_lock_message(connection, cancelled=None):
+    """Read one bounded JSON message, returning None on closure or cancellation."""
+    data = bytearray()
+    while b"\n" not in data:
+        if cancelled is not None and cancelled.is_set():
+            return None
+        try:
+            chunk = connection.recv(65536)
+        except socket.timeout:
+            if cancelled is None:
+                raise TimeoutError("RetroArch lock broker did not respond")
+            continue
+        if not chunk:
+            return None
+        data.extend(chunk)
+        if len(data) > 1024 * 1024:
+            raise ValueError("RetroArch lock broker message is too large")
+    return json.loads(data.partition(b"\n")[0].decode("utf-8"))
+
+
+def send_lock_message(connection, message):
+    """Send one JSON message to the local lock broker."""
+    connection.sendall((json.dumps(message) + "\n").encode("utf-8"))
+
+
+class ReleaseLockBroker:
+    """Hold scheduler leases until explicit release or owned-process cleanup."""
+
+    def __init__(self, ready=None, require_anchor=False):
+        """Create a private loopback endpoint for this supervisor."""
+        self.listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self.listener.bind(("127.0.0.1", 0))
+        self.listener.listen()
+        self.listener.settimeout(0.1)
+        self.token = secrets.token_hex(32)
+        self.finished = threading.Event()
+        self.stopping = threading.Event()
+        self.ready = ready if ready is not None else threading.Event()
+        if ready is None:
+            self.ready.set()
+        self.anchor_ready = threading.Event()
+        if not require_anchor:
+            self.anchor_ready.set()
+        self.anchor = None
+        self.anchor_lock = threading.Lock()
+        self.group = None
+        self.workers = []
+        self.errors = []
+        self.acceptor = threading.Thread(target=self.accept, daemon=True)
+
+    def start(self):
+        """Start accepting scheduler requests and return its private configuration."""
+        self.acceptor.start()
+        return json.dumps({"port": self.listener.getsockname()[1], "token": self.token, "pid": os.getpid()})
+
+    def accept(self):
+        """Start one lease handler per authenticated scheduler connection."""
+        while not self.stopping.is_set():
+            try:
+                connection, _ = self.listener.accept()
+            except socket.timeout:
+                continue
+            except OSError as exc:
+                if not self.stopping.is_set():
+                    self.errors.append(exc)
+                return
+            worker = threading.Thread(target=self.serve, args=(connection,), daemon=True)
+            self.workers.append(worker)
+            worker.start()
+
+    def serve(self, connection):
+        """Keep an abandoned lease until the supervisor has reaped its process tree."""
+        with connection:
+            connection.settimeout(0.1)
+            try:
+                request = receive_lock_message(connection, self.stopping)
+                if (not isinstance(request, dict) or not isinstance(request.get("token"), str)
+                        or not secrets.compare_digest(request["token"], self.token)):
+                    raise ValueError("invalid RetroArch lock broker request")
+                while not self.ready.wait(0.1):
+                    if self.stopping.is_set():
+                        return
+                if request.get("anchor") is True:
+                    pid = request.get("pid")
+                    with self.anchor_lock:
+                        if self.stopping.is_set():
+                            return
+                        if (os.name != "posix" or not isinstance(pid, int) or self.anchor is not None
+                                or os.getpgid(pid) != self.group):
+                            raise ValueError("invalid RetroArch cleanup anchor")
+                        self.anchor = connection
+                        self.anchor_ready.set()
+                        send_lock_message(connection, {"ready": True})
+                    self.finished.wait()
+                    return
+                while not self.anchor_ready.wait(0.1):
+                    if self.stopping.is_set():
+                        return
+                names = request.get("names")
+                if (not isinstance(names, dict) or any(
+                        not isinstance(name, str) or not isinstance(exclusive, bool)
+                        for name, exclusive in names.items())):
+                    raise ValueError("invalid RetroArch lock resource list")
+                released = False
+                with resource_locks(names, cancelled=self.stopping), lease_record(names, preserve_on_error=True):
+                    try:
+                        send_lock_message(connection, {"acquired": True})
+                        message = receive_lock_message(connection, self.finished)
+                    except (OSError, ValueError, UnicodeError):
+                        message = None
+                    if message != {"release": True} or self.stopping.is_set():
+                        self.finished.wait()
+                    else:
+                        released = True
+                if released:
+                    send_lock_message(connection, {"released": True})
+            except (OSError, ValueError, UnicodeError, json.JSONDecodeError) as exc:
+                if not self.stopping.is_set():
+                    try:
+                        send_lock_message(connection, {"error": str(exc)})
+                    except OSError:
+                        pass
+
+    def stop(self):
+        """Stop accepting new leases while retaining any existing ownership."""
+        self.stopping.set()
+        self.acceptor.join()
+        self.listener.close()
+
+    def close(self):
+        """Release abandoned leases only after the supervisor has reaped its children."""
+        self.stop()
+        self.finished.set()
+        for worker in self.workers:
+            worker.join()
+        if self.errors:
+            raise OSError(f"RetroArch lock broker failed: {self.errors[0]}")
+
+
+@contextlib.contextmanager
+def owned_resource_locks(names):
+    """Acquire resources in the supervisor when running as its scheduler."""
+    if LOCK_BROKER is None:
+        with resource_locks(names), lease_record(names):
+            yield
+        return
+    with socket.create_connection(("127.0.0.1", LOCK_BROKER["port"]), timeout=5) as connection:
+        connection.settimeout(LANE_WAIT_SECONDS + 5)
+        send_lock_message(connection, {"token": LOCK_BROKER["token"], "names": names})
+        response = receive_lock_message(connection)
+        if not isinstance(response, dict) or response.get("acquired") is not True:
+            raise OSError(f"RetroArch lock broker: {response}")
+        try:
+            yield
+        finally:
+            send_lock_message(connection, {"release": True})
+            response = receive_lock_message(connection)
+            if not isinstance(response, dict) or response.get("released") is not True:
+                raise OSError(f"RetroArch lock broker release failed: {response}")
+
+
+def enter_lock_broker():
+    """Move the private broker configuration out of the scheduler environment."""
+    global LOCK_BROKER, LOCK_ANCHOR
+    LOCK_BROKER = json.loads(os.environ.pop(LOCK_BROKER_ENV))
+    if os.name == "posix":
+        LOCK_ANCHOR = subprocess.Popen(
+            [sys.executable, str(Path(__file__).resolve()), "--_lock-anchor"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True,
+            env={**os.environ, LOCK_BROKER_ENV: json.dumps(LOCK_BROKER)},
+        )
+        if LOCK_ANCHOR.stdout.readline().strip() != "ready":
+            raise RuntimeError("RetroArch cleanup anchor failed to start")
+        LOCK_ANCHOR.stdout.close()
+
+
+def run_lock_anchor():
+    """Remain in the owned POSIX group and terminate it if the guardian disappears."""
+    configuration = json.loads(os.environ.pop(LOCK_BROKER_ENV))
+    try:
+        with socket.create_connection(("127.0.0.1", configuration["port"]), timeout=5) as connection:
+            connection.settimeout(None)
+            send_lock_message(connection, {
+                "token": configuration["token"], "anchor": True, "pid": os.getpid(),
+            })
+            if receive_lock_message(connection) != {"ready": True}:
+                raise RuntimeError("RetroArch cleanup anchor was not accepted")
+            print("ready", flush=True)
+            receive_lock_message(connection)
+    finally:
+        os.killpg(os.getpgrp(), signal.SIGKILL)
+
+
+def report_guardian_error(message):
+    """Report cleanup trouble without abandoning locks if stderr has closed."""
+    try:
+        print(message, file=sys.stderr, flush=True)
+    except OSError:
+        pass
+
+
+def run_lock_guardian():
+    """Own leases independently and clean up the job if the supervisor disappears."""
+    global LOCK_ROOT
+    initial = sys.stdin.readline()
+    if not initial:
+        return 3
+    settings = json.loads(initial)
+    if settings["lock_root"] is not None:
+        LOCK_ROOT = Path(settings["lock_root"])
+    ready = threading.Event()
+    broker = ReleaseLockBroker(ready=ready, require_anchor=os.name == "posix")
+    configuration = broker.start()
+    print(configuration, flush=True)
+    job = None
+    identity = None
+    clean_shutdown = False
+    try:
+        message = sys.stdin.readline()
+        if not message:
+            return 0
+        identity = json.loads(message)["identity"]
+        if os.name == "nt":
+            job = unittest_process_guard.WindowsJob(identity)
+        else:
+            broker.group = identity
+        ready.set()
+        try:
+            print("ready", flush=True)
+        except BrokenPipeError:
+            message = ""
+        else:
+            message = sys.stdin.readline()
+        if message:
+            if json.loads(message) != {"done": True}:
+                raise ValueError("invalid RetroArch guardian shutdown message")
+            clean_shutdown = True
+        return 0
+    finally:
+        broker.stop()
+        if not clean_shutdown and identity is not None:
+            if job is not None:
+                while True:
+                    try:
+                        job.terminate()
+                        break
+                    except (OSError, RuntimeError) as exc:
+                        report_guardian_error(f"ERROR: waiting for RetroArch job cleanup: {exc}")
+                        time.sleep(1)
+            elif os.name == "posix":
+                with broker.anchor_lock:
+                    anchor = broker.anchor
+                if anchor is not None:
+                    try:
+                        send_lock_message(anchor, {"terminate": True})
+                    except OSError as exc:
+                        report_guardian_error(f"ERROR: RetroArch cleanup anchor failed: {exc}")
+                reported = False
+                while True:
+                    try:
+                        os.killpg(identity, 0)
+                    except ProcessLookupError:
+                        break
+                    except OSError as exc:
+                        report_guardian_error(f"ERROR: checking RetroArch process group: {exc}")
+                    if not reported:
+                        report_guardian_error(
+                            "Waiting for owned RetroArch processes before releasing ownership.")
+                        reported = True
+                    time.sleep(0.05)
+        broker.close()
+        if job is not None:
+            job.close()
+
+
+def supervise_retroarch(script, arguments):
+    """Keep leases in a guardian that survives unexpected supervisor termination."""
+    options = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt"
+               else {"start_new_session": True})
+    guardian = subprocess.Popen(
+        [sys.executable, str(Path(__file__).resolve()), "--_lock-guardian"],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1, **options,
+    )
+    expected_exit = threading.Event()
+    unexpected_exit = threading.Event()
+    monitor_errors = []
+    monitor = None
+
+    def send(message):
+        """Send a control message to the guardian."""
+        guardian.stdin.write(json.dumps(message) + "\n")
+        guardian.stdin.flush()
+
+    def ready(identity):
+        """Give the guardian ownership of the job or process group before execution."""
+        nonlocal monitor
+        send({"identity": identity})
+        if guardian.stdout.readline().strip() != "ready":
+            raise RuntimeError("RetroArch lock guardian failed to take ownership")
+
+        def watch_guardian():
+            """Stop the owned Windows job if its lock owner unexpectedly exits."""
+            guardian.wait()
+            if expected_exit.is_set():
+                return
+            unexpected_exit.set()
+            if os.name == "nt":
+                try:
+                    job = unittest_process_guard.WindowsJob(identity)
+                    try:
+                        job.terminate()
+                    finally:
+                        job.close()
+                except (OSError, RuntimeError) as exc:
+                    monitor_errors.append(exc)
+                    report_guardian_error(f"ERROR: could not stop owned RetroArch processes: {exc}")
+
+        monitor = threading.Thread(target=watch_guardian, daemon=True)
+        monitor.start()
+
+    try:
+        send({"lock_root": str(LOCK_ROOT) if LOCK_ROOT is not None else None})
+        configuration = guardian.stdout.readline().strip()
+        if not configuration:
+            raise RuntimeError("RetroArch lock guardian failed to start")
+        status = unittest_process_guard.supervise(
+            script, arguments, environment_overrides={LOCK_BROKER_ENV: configuration},
+            wait_for_group=True, on_ready=ready,
+        )
+        if unexpected_exit.is_set() or guardian.poll() is not None:
+            raise RuntimeError("RetroArch lock guardian exited unexpectedly")
+        expected_exit.set()
+        send({"done": True})
+    finally:
+        expected_exit.set()
+        guardian.stdin.close()
+        guardian.stdout.close()
+        guardian.wait()
+        if monitor is not None:
+            monitor.join()
+    if monitor_errors:
+        raise RuntimeError(f"RetroArch guardian cleanup failed: {monitor_errors[0]}")
+    if guardian.returncode:
+        raise RuntimeError(f"RetroArch lock guardian failed with status {guardian.returncode}")
+    return status
+
+
+def resource_path(path):
+    """Normalize a filesystem resource for cross-invocation locking."""
+    return os.path.normcase(str(path.resolve()))
+
+
+def path_locks(paths):
+    """Protect directories and descendants while allowing unrelated siblings to overlap."""
+    locks = {}
+    for path in paths:
+        path = path.resolve()
+        for parent in path.parents:
+            locks.setdefault(f"path:{resource_path(parent)}", False)
+        locks[f"path:{resource_path(path)}"] = True
+    return locks
+
+
+def configured_path(cfg, executable, key, default):
+    """Resolve a RetroArch path setting relative to the installation."""
+    value = None
+    for line in cfg.read_text(encoding="utf-8-sig").splitlines():
+        if re.match(r"\s*#include\b", line):
+            raise ValueError(f"RetroArch config includes are unsupported for isolation: {cfg}")
+        if re.match(rf"^\s*{re.escape(key)}\s*=", line):
+            match = re.match(rf'^\s*{re.escape(key)}\s*=\s*"([^"]*)"\s*$', line)
+            if not match:
+                raise ValueError(f"cannot resolve {key} in RetroArch config: {cfg}")
+            value = match.group(1)
+    if not value:
+        return (executable.parent / default).resolve()
+    if value.startswith(":"):
+        return (executable.parent / value[1:].lstrip("\\/").replace("\\", os.sep)).resolve()
+    path = Path(value).expanduser()
+    return (path if path.is_absolute() else executable.parent / path).resolve()
+
+
+def system_directory(cfg, executable):
+    """Resolve the configured RetroArch system directory for one installation."""
+    return configured_path(cfg, executable, "system_directory", "system")
+
+
+def validate_release_isolation(releases, drivers):
+    """Reject installations and system directories shared by the two releases."""
+    stable, nightly = releases["stable"], releases["nightly"]
+    if (os.path.samefile(stable, nightly) or stable.parent == nightly.parent or stable.parent in nightly.parent.parents
+            or nightly.parent in stable.parent.parents):
+        raise ValueError("stable and nightly RetroArch must use separate installation directories")
+    stable_dirs = [system_directory(cfg, stable) for cfg in drivers.values()]
+    nightly_dirs = [system_directory(cfg, nightly) for cfg in drivers.values()]
+    for first in [stable.parent, *stable_dirs]:
+        for second in [nightly.parent, *nightly_dirs]:
+            if first == second or first in second.parents or second in first.parents:
+                raise ValueError(f"stable and nightly share mutable installation or system paths: "
+                                 f"{first} and {second}")
 
 
 def file_path(value, base, label):
@@ -386,7 +950,32 @@ def run_case(executable, cfg, driver, system, preset, timeout, log_path, allow_f
              timing_path=None):
     """Run one isolated RetroArch process and return its result and diagnostics."""
     with tempfile.TemporaryDirectory(prefix="retroarch-compile-") as directory:
-        override = Path(directory) / "override.cfg"
+        temporary = Path(directory)
+        override = temporary / "override.cfg"
+        writable = {}
+        for key in ("savefile_directory", "savestate_directory", "cache_directory",
+                    "screenshot_directory", "playlist_directory", "recording_output_directory",
+                    "recording_config_directory", "input_remapping_directory", "rgui_config_directory"):
+            writable[key] = temporary / key
+            writable[key].mkdir()
+        for key, default in (("input_remapping_directory", "config/remaps"),
+                             ("rgui_config_directory", "config")):
+            source = configured_path(cfg, executable, key, default)
+            if source.is_dir():
+                shutil.copytree(source, writable[key], dirs_exist_ok=True)
+        options = temporary / "core-options.cfg"
+        source_options = configured_path(cfg, executable, "core_options_path", "retroarch-core-options.cfg")
+        if source_options.is_file():
+            shutil.copy2(source_options, options)
+        writable["core_options_path"] = options
+        for key in ("content_history_path", "content_favorites_path", "content_image_history_path",
+                    "content_music_history_path", "content_video_history_path"):
+            writable[key] = temporary / (key + ".lpl")
+        content = system["content"]
+        if content.suffix.lower() in (".sfc", ".smc"):
+            copied_content = temporary / content.name
+            shutil.copy2(content, copied_content)
+            content = copied_content
         override.write_text(
             f'video_driver = "{driver}"\n'
             'video_shader_enable = "true"\n'
@@ -394,13 +983,15 @@ def run_case(executable, cfg, driver, system, preset, timeout, log_path, allow_f
             'video_threaded = "false"\n'
             'auto_overrides_enable = "false"\n'
             'config_save_on_exit = "false"\n'
-            f'cache_directory = "{directory}"\n',
+            'content_runtime_log = "false"\n'
+            'content_runtime_log_aggregate = "false"\n'
+            + "".join(f'{key} = "{value}"\n' for key, value in writable.items()),
             encoding="utf-8",
         )
         command = [
             str(executable), "--verbose", "--log-file", str(log_path),
             "--config", str(cfg), "--appendconfig", str(override),
-            "--set-shader", str(preset), "-L", str(system["core"]), str(system["content"]),
+            "--set-shader", str(preset), "-L", str(system["core"]), str(content),
         ]
         with log_path.with_suffix(".process.log").open("wb") as output:
             process = subprocess.Popen(command, cwd=executable.parent, stdout=output, stderr=subprocess.STDOUT)
@@ -432,8 +1023,18 @@ def run_case(executable, cfg, driver, system, preset, timeout, log_path, allow_f
         finally:
             stopped = time.monotonic()
             polled = process.poll()
+            termination_error = None
             if polled is None:
-                process.terminate()
+                try:
+                    process.terminate()
+                except OSError as exc:
+                    if process.poll() is None:
+                        termination_error = exc
+                        try:
+                            process.kill()
+                        except OSError:
+                            process.wait()
+                            raise
             else:
                 exit_code = polled
             try:
@@ -441,6 +1042,8 @@ def run_case(executable, cfg, driver, system, preset, timeout, log_path, allow_f
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait()
+            if termination_error is not None:
+                raise OSError(f"failed to terminate RetroArch cleanly: {termination_error}") from termination_error
         text = read_log(log_path)
         errors, _ = inspect_log(text)
         if unexpected_video_errors(errors, allow_format_xfail):
@@ -456,6 +1059,68 @@ def run_case(executable, cfg, driver, system, preset, timeout, log_path, allow_f
                 "observations": observations,
             }, indent=2) + "\n", encoding="utf-8")
         return result, errors
+
+
+def run_release_case(case, releases, drivers, systems, timeout, log_dir, timings):
+    """Run a case under release, installation, and shared-system ownership."""
+    index, (release, driver, (relative, preset, system_name)) = case
+    log_path = log_dir / f"{index:04d}-{release}-{driver}.log"
+    executable = releases[release]
+    cfg = drivers[driver]
+    try:
+        paths = [executable.parent, system_directory(cfg, executable)]
+        content = systems[system_name]["content"]
+        if content.suffix.lower() not in (".sfc", ".smc"):
+            paths.append(content)
+        names = path_locks(paths)
+        names[f"release:{release}"] = True
+        with owned_resource_locks(names):
+            timing_options = {"timing_path": log_path.with_suffix(".timings.json")} if timings else {}
+            result, errors = run_case(
+                executable, cfg, driver, systems[system_name], preset, timeout, log_path,
+                allow_format_xfail=release == "nightly", **timing_options,
+            )
+    except (OSError, ValueError) as exc:
+        result, errors = "ERROR", [str(exc)]
+    return release, driver, relative, system_name, log_path, result, errors
+
+
+def release_results(cases, releases, drivers, systems, timeout, log_dir, timings, parallel, verbose):
+    """Yield results as cases finish, with at most one active case per release."""
+    def announce(case):
+        """Report a case when it is actually submitted."""
+        _, (release, driver, (relative, _, system_name)) = case
+        if verbose:
+            print(f"RUN: {release} / {driver} / {system_name} / {relative}", flush=True)
+
+    if not parallel:
+        for case in cases:
+            announce(case)
+            yield run_release_case(case, releases, drivers, systems, timeout, log_dir, timings)
+        return
+    lanes = {release: iter([case for case in cases if case[1][0] == release]) for release in releases}
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        pending = {}
+
+        def submit_next(release):
+            """Submit the next case only after the release's previous case finishes."""
+            case = next(lanes[release], None)
+            if case is not None:
+                announce(case)
+                future = executor.submit(
+                    run_release_case, case, releases, drivers, systems, timeout, log_dir, timings,
+                )
+                pending[future] = release
+
+        for release in releases:
+            submit_next(release)
+        while pending:
+            finished, _ = wait(pending, return_when=FIRST_COMPLETED)
+            for future in finished:
+                release = pending.pop(future)
+                result = future.result()
+                yield result
+                submit_next(release)
 
 
 def subprocess_text(value):
@@ -830,6 +1495,8 @@ def main(argv=None):
     parser.add_argument("--compare-preset",
                         help="compare one selected preset against this reference path relative to preset_dir")
     parser.add_argument("--timings", action="store_true", help="write per-case timing sidecars")
+    parser.add_argument("--parallel-releases", action="store_true",
+                        help="run stable and nightly in separate serial lanes")
     parser.add_argument("-v", "--verbose", action="store_true", help="show individual case details")
     parser.add_argument("--dry-run", action="store_true",
                         help="list selected cases without launching any compiler")
@@ -855,6 +1522,8 @@ def main(argv=None):
         releases, drivers, systems, assignments, timeout = load_config(
             args.config, args.portable_config, retroarch=run_retroarch, selected_systems=args.system,
         )
+        if run_retroarch:
+            validate_release_isolation(releases, drivers)
         librashader_cli = None
         librashader_image = None
         timing_profiles = None
@@ -908,6 +1577,14 @@ def main(argv=None):
                 raise ValueError("reference and selected presets must use the same timing profile")
         selected_releases = [name for name in releases if not args.release or name in args.release]
         selected_drivers = [name for name in drivers if not args.driver or name in args.driver]
+        if args.parallel_releases and len(selected_releases) > 1:
+            unsupported = sorted({
+                system_name for _, _, system_name in selected
+                if systems[system_name]["content"].suffix.lower() not in (".sfc", ".smc")
+            })
+            if unsupported:
+                raise ValueError("parallel releases require isolated SFC/SMC content; use serial mode for: "
+                                 + ", ".join(unsupported))
         cases = itertools.product(selected_releases, selected_drivers, selected)
         librashader_cases = []
         stages_by_preset = {}
@@ -974,18 +1651,12 @@ def main(argv=None):
         if run_retroarch:
             log_dir.mkdir(parents=True, exist_ok=True)
             log_dir = Path(tempfile.mkdtemp(prefix="run-", dir=log_dir))
-        for index, (release, driver, (relative, preset, system_name)) in enumerate(cases, 1):
-            log_path = log_dir / f"{index:04d}-{release}-{driver}.log"
-            if args.verbose:
-                print(f"RUN: {release} / {driver} / {system_name} / {relative}", flush=True)
-            try:
-                timing_options = {"timing_path": log_path.with_suffix(".timings.json")} if args.timings else {}
-                result, errors = run_case(
-                    releases[release], drivers[driver], driver, systems[system_name], preset, timeout, log_path,
-                    allow_format_xfail=release == "nightly", **timing_options,
-                )
-            except OSError as exc:
-                result, errors = "ERROR", [str(exc)]
+        indexed_cases = list(enumerate(cases, 1))
+        results = release_results(
+            indexed_cases, releases, drivers, systems, timeout, log_dir, args.timings,
+            args.parallel_releases, args.verbose,
+        )
+        for release, driver, relative, system_name, log_path, result, errors in results:
             counts[result] += 1
             details = list(errors)
             if args.timings and log_path.with_suffix(".timings.json").is_file():
@@ -1106,4 +1777,16 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    if sys.argv[1:] == ["--_lock-guardian"]:
+        sys.exit(run_lock_guardian())
+    if sys.argv[1:] == ["--_lock-anchor"]:
+        sys.exit(run_lock_anchor())
+    if unittest_process_guard.GUARD_ENV in os.environ:
+        unittest_process_guard.enter_guard()
+        enter_lock_broker()
+        sys.exit(main())
+    try:
+        sys.exit(supervise_retroarch(Path(__file__), sys.argv[1:]))
+    except (OSError, RuntimeError) as exc:
+        print(f"ERROR: RetroArch supervisor failed: {exc}", file=sys.stderr)
+        sys.exit(3)

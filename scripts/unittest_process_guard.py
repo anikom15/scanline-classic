@@ -13,8 +13,8 @@ GUARD_ENV = "_SCANLINE_UNITTEST_GUARD"
 class WindowsJob:
     """Keep the runner and its descendants in a kill-on-close Windows job."""
 
-    def __init__(self):
-        """Create a private job with an unpredictable name."""
+    def __init__(self, name=None):
+        """Create a private job or open one for termination and accounting."""
         import ctypes
         from ctypes import wintypes
         import uuid
@@ -60,6 +60,8 @@ class WindowsJob:
         self.kernel = ctypes.WinDLL("kernel32", use_last_error=True)
         self.kernel.CreateJobObjectW.argtypes = (ctypes.c_void_p, wintypes.LPCWSTR)
         self.kernel.CreateJobObjectW.restype = wintypes.HANDLE
+        self.kernel.OpenJobObjectW.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR)
+        self.kernel.OpenJobObjectW.restype = wintypes.HANDLE
         self.kernel.SetInformationJobObject.argtypes = (
             wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD)
         self.kernel.SetInformationJobObject.restype = wintypes.BOOL
@@ -70,10 +72,13 @@ class WindowsJob:
         self.kernel.TerminateJobObject.restype = wintypes.BOOL
         self.kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
         self.kernel.CloseHandle.restype = wintypes.BOOL
-        self.name = f"Local\\scanline-unittest-{uuid.uuid4().hex}"
-        self.handle = self.kernel.CreateJobObjectW(None, self.name)
+        self.name = name or f"Local\\scanline-unittest-{uuid.uuid4().hex}"
+        self.handle = (self.kernel.OpenJobObjectW(0x000C, False, self.name) if name
+                       else self.kernel.CreateJobObjectW(None, self.name))
         if not self.handle:
             raise ctypes.WinError(ctypes.get_last_error())
+        if name:
+            return
         try:
             limits = ExtendedLimits()
             limits.basic.flags = 0x2000
@@ -133,13 +138,17 @@ def join_windows_job(name):
             raise ctypes.WinError(ctypes.get_last_error())
 
 
-def supervise(script, arguments):
+def supervise(script, arguments, environment_overrides=None, wait_for_group=False, on_ready=None):
     """Run the scheduler in an owned process tree and clean it up on exit."""
     environment = os.environ.copy()
+    if environment_overrides:
+        environment.update(environment_overrides)
     command = [sys.executable, str(script), *arguments]
     if os.name == "nt":
         job = WindowsJob()
         try:
+            if on_ready is not None:
+                on_ready(job.name)
             environment[GUARD_ENV] = job.name
             process = subprocess.Popen(
                 command, env=environment, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
@@ -177,6 +186,8 @@ def supervise(script, arguments):
     os.close(write_fd)
     interrupted = False
     try:
+        if on_ready is not None:
+            on_ready(process.pid)
         os.read(read_fd, 1)
     except KeyboardInterrupt:
         interrupted = True
@@ -187,6 +198,18 @@ def supervise(script, arguments):
         except ProcessLookupError:
             pass
         status = process.wait()
+        if wait_for_group:
+            reported = False
+            deadline = time.monotonic() + 5
+            while True:
+                try:
+                    os.killpg(process.pid, 0)
+                except ProcessLookupError:
+                    break
+                if not reported and time.monotonic() >= deadline:
+                    print("Waiting for owned processes to exit before releasing ownership.", file=sys.stderr)
+                    reported = True
+                time.sleep(0.05)
     if interrupted:
         print("\nInterrupted; owned processes have been reaped.", file=sys.stderr)
         return 130

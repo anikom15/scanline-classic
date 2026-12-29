@@ -4,10 +4,16 @@ import importlib.util
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
+import re
 import shutil
+import signal
 import subprocess
+import sys
 import tempfile
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -33,8 +39,16 @@ class RetroArchHarnessTests(unittest.TestCase):
         self.preset.touch()
         for name in ("stable", "nightly", "vulkan", "d3d12", "core", "content"):
             (self.root / name).touch()
+        for name in ("stable", "nightly"):
+            (self.root / f"{name}-installation").mkdir()
+            (self.root / f"{name}-installation" / name).touch()
+        lock_patch = mock.patch.object(harness, "LOCK_ROOT", self.root / "locks")
+        lock_patch.start()
+        self.addCleanup(lock_patch.stop)
         self.config = {
-            "retroarch": {"stable": "stable", "nightly": "nightly"},
+            "retroarch": {
+                name: f"{name}-installation/{name}" for name in ("stable", "nightly")
+            },
             "drivers": {"vulkan": "vulkan", "d3d12": "d3d12"},
             "systems": {"sfc": {"core": "core", "content": "content"}},
         }
@@ -47,6 +61,38 @@ class RetroArchHarnessTests(unittest.TestCase):
         self.portable_dir.mkdir()
         self.portable_path = self.portable_dir / "config.json"
         self.args = ["--config", str(self.config_path), "--portable-config", str(self.portable_path)]
+
+    def process_is_running(self, pid):
+        """Check whether an owned subprocess is still running."""
+        if sys.platform != "win32":
+            if sys.platform == "cygwin":
+                state = subprocess.run(["ps", "-p", str(pid)], capture_output=True, text=True, check=False)
+                return len(state.stdout.splitlines()) > 1 and "<defunct>" not in state.stdout
+            state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)],
+                                   capture_output=True, text=True, check=False)
+            return bool(state.stdout.strip() and not state.stdout.strip().startswith("Z"))
+        import ctypes
+        from ctypes import wintypes
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        kernel.OpenProcess.restype = wintypes.HANDLE
+        kernel.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+        kernel.WaitForSingleObject.restype = wintypes.DWORD
+        kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+        handle = kernel.OpenProcess(0x100000, False, pid)
+        if handle:
+            try:
+                state = kernel.WaitForSingleObject(handle, 0)
+                self.assertIn(state, (0, 258))
+                return state == 258
+            finally:
+                kernel.CloseHandle(handle)
+        self.assertEqual(ctypes.get_last_error(), 87)
+        return False
+
+    def assert_process_exited(self, pid):
+        """Check that an owned subprocess is no longer running."""
+        self.assertFalse(self.process_is_running(pid))
 
     def load(self):
         """Write and load the test configuration."""
@@ -541,6 +587,21 @@ class RetroArchHarnessTests(unittest.TestCase):
         process.terminate.assert_called_once()
         process.kill.assert_called_once()
 
+    def test_termination_error_kills_and_reaps_owned_process(self):
+        """Do not release ownership while a failed termination leaves the child alive."""
+        process = mock.Mock()
+        process.poll.return_value = None
+        process.terminate.side_effect = OSError("termination failed")
+        with mock.patch.object(harness.subprocess, "Popen", return_value=process):
+            with self.assertRaisesRegex(OSError, "failed to terminate RetroArch cleanly"):
+                harness.run_case(
+                    self.root / "stable", self.root / "vulkan", "vulkan",
+                    {"core": self.root / "core", "content": self.root / "content"},
+                    self.preset, 0, self.root / "missing.log",
+                )
+        process.kill.assert_called_once()
+        process.wait.assert_called_once()
+
     def test_run_case_stops_at_audio_start_without_shader_success_marker(self):
         """Stop after audio startup if no video failure was logged."""
 
@@ -744,6 +805,781 @@ class RetroArchHarnessTests(unittest.TestCase):
         self.assertEqual({call.args[0].name for call in run.call_args_list}, {"stable", "nightly"})
         self.assertEqual({call.args[2] for call in run.call_args_list}, {"vulkan", "d3d12"})
         self.assertEqual({call.args[4] for call in run.call_args_list}, {self.preset, second})
+
+    def test_release_lanes_overlap_without_overlapping_same_release(self):
+        """Parallel lanes overlap while each release stays serial across drivers."""
+        (self.root / "content.sfc").write_bytes(b"fixture")
+        self.config["systems"]["sfc"]["content"] = "content.sfc"
+        self.load_config_file()
+        barrier = threading.Barrier(2)
+        mutex = threading.Lock()
+        active = {"stable": 0, "nightly": 0}
+        maximum = {"stable": 0, "nightly": 0, "total": 0}
+        started = set()
+
+        def run(executable, cfg, driver, system, preset, timeout, log_path, allow_format_xfail=False):
+            """Record concurrent executions and force both lanes to meet."""
+            release = executable.name
+            with mutex:
+                active[release] += 1
+                maximum[release] = max(maximum[release], active[release])
+                maximum["total"] = max(maximum["total"], sum(active.values()))
+                first = release not in started
+                started.add(release)
+            if first:
+                barrier.wait(timeout=5)
+            time.sleep(0.05)
+            with mutex:
+                active[release] -= 1
+            return ("TIMEOUT", []) if release == "stable" and driver == "vulkan" else ("PASS", [])
+
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), mock.patch.object(harness, "ROOT", self.root), \
+             mock.patch.object(harness.sys, "platform", "win32"), \
+             mock.patch.object(harness, "run_case", side_effect=run):
+            result = harness.main(self.args + ["--parallel-releases"])
+        self.assertEqual(result, 2)
+        self.assertEqual(maximum, {"stable": 1, "nightly": 1, "total": 2})
+        self.assertIn("PASS=3, XFAIL=0, FAIL=0, TIMEOUT=1, ERROR=0", output.getvalue())
+
+    def test_cross_process_release_lock_timeout_and_recovery(self):
+        """A second process cannot acquire an occupied lane and can acquire it after exit."""
+        script = (
+            "import importlib.util,sys,time; from pathlib import Path; "
+            "s=importlib.util.spec_from_file_location('harness',sys.argv[1]); "
+            "m=importlib.util.module_from_spec(s); s.loader.exec_module(m); "
+            "m.LOCK_ROOT=Path(sys.argv[2]); "
+            "lock=m.resource_locks(['release:stable'],5); lock.__enter__(); "
+            "print('ready',flush=True); time.sleep(1); lock.__exit__(None,None,None)"
+        )
+        process = subprocess.Popen(
+            [sys.executable, "-c", script, str(HARNESS_PATH.resolve()), str(harness.LOCK_ROOT)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        try:
+            self.assertEqual(process.stdout.readline().strip(), "ready")
+            with self.assertRaisesRegex(TimeoutError, "release:stable"):
+                with harness.resource_locks(["release:stable"], timeout=0.1):
+                    self.fail("occupied lane was acquired")
+            _, stderr = process.communicate(timeout=10)
+            self.assertEqual(process.returncode, 0, stderr)
+            with harness.resource_locks(["release:stable"], timeout=1):
+                pass
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+
+    def test_cross_process_path_locks_detect_nested_paths_but_allow_siblings(self):
+        """Nested mutable paths conflict across processes without serializing siblings."""
+        parent = self.root / "shared"
+        nested = parent / "nested"
+        sibling = self.root / "other"
+        script = (
+            "import importlib.util,sys,time; from pathlib import Path; "
+            "s=importlib.util.spec_from_file_location('harness',sys.argv[1]); "
+            "m=importlib.util.module_from_spec(s); s.loader.exec_module(m); "
+            "m.LOCK_ROOT=Path(sys.argv[2]); "
+            "lock=m.resource_locks(m.path_locks([Path(sys.argv[3])]),5); lock.__enter__(); "
+            "print('ready',flush=True); time.sleep(1); lock.__exit__(None,None,None)"
+        )
+        process = subprocess.Popen(
+            [sys.executable, "-c", script, str(HARNESS_PATH.resolve()), str(harness.LOCK_ROOT), str(nested)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        try:
+            self.assertEqual(process.stdout.readline().strip(), "ready")
+            with harness.resource_locks(harness.path_locks([sibling]), timeout=0.1):
+                pass
+            with self.assertRaises(TimeoutError):
+                with harness.resource_locks(harness.path_locks([parent]), timeout=0.1):
+                    self.fail("overlapping directory was acquired")
+            _, stderr = process.communicate(timeout=10)
+            self.assertEqual(process.returncode, 0, stderr)
+            with harness.resource_locks(harness.path_locks([parent]), timeout=1):
+                pass
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+
+    def test_broker_cancels_pending_acquisition_after_cleanup(self):
+        """A waiting broker request does not delay supervisor shutdown."""
+        broker = harness.ReleaseLockBroker()
+        configuration = broker.start()
+        attempted = threading.Event()
+        real_lock_file = harness.lock_file
+
+        def lock_file(stream, exclusive):
+            """Record the broker's attempt before trying the actual lock."""
+            attempted.set()
+            return real_lock_file(stream, exclusive)
+
+        script = """
+import importlib.util
+import json
+import sys
+spec = importlib.util.spec_from_file_location('harness', sys.argv[1])
+harness = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(harness)
+harness.LOCK_BROKER = json.loads(sys.argv[2])
+try:
+    with harness.owned_resource_locks({'release:stable': True}):
+        raise RuntimeError('occupied lane was acquired')
+except OSError:
+    sys.exit(3)
+"""
+        process = None
+        try:
+            with harness.resource_locks(["release:stable"]), \
+                 mock.patch.object(harness, "lock_file", side_effect=lock_file):
+                process = subprocess.Popen(
+                    [sys.executable, "-c", script, str(HARNESS_PATH.resolve()), configuration],
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                )
+                self.assertTrue(attempted.wait(5), "broker did not attempt the occupied lock")
+                broker.close()
+                stdout, stderr = process.communicate(timeout=5)
+                self.assertEqual(process.returncode, 3, stdout + stderr)
+        finally:
+            if not broker.finished.is_set():
+                broker.close()
+            if process is not None and process.poll() is None:
+                process.kill()
+                process.wait()
+
+    def test_broker_reports_lock_release_failure(self):
+        """Do not report a successful case if the broker fails to release its lock."""
+        broker = harness.ReleaseLockBroker()
+        configuration = json.loads(broker.start())
+        real_lock_file = harness.lock_file
+
+        def lock_file(stream, exclusive):
+            """Release the actual lock before simulating a reported failure."""
+            unlock = real_lock_file(stream, exclusive)
+
+            def fail_release():
+                """Simulate a lock-release error."""
+                unlock()
+                raise OSError("simulated unlock error")
+            return fail_release
+
+        try:
+            with mock.patch.object(harness, "LOCK_BROKER", configuration), \
+                 mock.patch.object(harness, "lock_file", side_effect=lock_file):
+                with self.assertRaisesRegex(OSError, "simulated unlock error"):
+                    with harness.owned_resource_locks({"release:stable": True}):
+                        pass
+        finally:
+            broker.close()
+
+    def test_ownership_records_distinguish_shared_and_exclusive_paths(self):
+        """Stale records block overlapping exclusive paths, but not shared ancestors."""
+        with harness.lease_record({"ancestor": False, "installation-a": True}):
+            with harness.lease_record({"ancestor": False, "installation-b": True}):
+                pass
+            with self.assertRaisesRegex(OSError, "abandoned RetroArch ownership record"):
+                with harness.lease_record({"ancestor": True}):
+                    self.fail("exclusive access must not bypass an ownership record")
+
+    def test_broker_ownership_record_survives_unexpected_error(self):
+        """A broker failure cannot silently erase evidence of a possibly live child."""
+        with self.assertRaisesRegex(RuntimeError, "simulated broker failure"):
+            with harness.lease_record({"release:stable": True}, preserve_on_error=True):
+                raise RuntimeError("simulated broker failure")
+        with self.assertRaisesRegex(OSError, "abandoned RetroArch ownership record"):
+            with harness.lease_record({"release:stable": True}):
+                self.fail("the failed broker's ownership record must remain")
+
+    def test_two_harness_invocations_respect_release_limits_after_errors(self):
+        """Two harness processes retain both release ceilings through error and timeout results."""
+        (self.root / "content.sfc").write_bytes(b"fixture")
+        self.config["systems"]["sfc"]["content"] = "content.sfc"
+        self.load_config_file()
+        script = """
+import importlib.util
+import json
+import os
+import sys
+import time
+from pathlib import Path
+from unittest import mock
+spec = importlib.util.spec_from_file_location("harness", sys.argv[1])
+harness = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(harness)
+from scripts import unittest_process_guard as guard
+harness.ROOT = Path(sys.argv[2])
+harness.LOCK_ROOT = Path(sys.argv[3])
+if guard.GUARD_ENV not in os.environ:
+    print("ready", flush=True)
+    sys.stdin.readline()
+    sys.exit(harness.supervise_retroarch(Path(__file__), sys.argv[1:]))
+guard.enter_guard()
+harness.enter_lock_broker()
+def run(executable, cfg, driver, system, preset, timeout, log_path, allow_format_xfail=False):
+    start = time.monotonic()
+    time.sleep(0.35)
+    log_path.with_suffix(".event.json").write_text(json.dumps({
+        "release": executable.name, "start": start, "end": time.monotonic(),
+    }))
+    if executable.name == "stable":
+        raise OSError("simulated launch failure")
+    return "TIMEOUT", []
+with mock.patch.object(harness, "run_case", side_effect=run):
+    status = harness.main(["--config", sys.argv[4], "--portable-config", sys.argv[5],
+                           "--driver", "vulkan", "--parallel-releases"])
+sys.exit(status)
+"""
+        script_path = self.root / "two-harnesses.py"
+        script_path.write_text(script, encoding="utf-8")
+        processes = []
+        try:
+            for _ in range(2):
+                process = subprocess.Popen(
+                    [sys.executable, str(script_path), str(HARNESS_PATH.resolve()), str(self.root),
+                     str(harness.LOCK_ROOT), str(self.config_path), str(self.portable_path)],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                )
+                processes.append(process)
+            for process in processes:
+                self.assertEqual(process.stdout.readline().strip(), "ready")
+            for process in processes:
+                process.stdin.write("\n")
+                process.stdin.flush()
+            for process in processes:
+                stdout, stderr = process.communicate(timeout=15)
+                self.assertEqual(process.returncode, 3, stderr)
+                self.assertIn("TIMEOUT=1, ERROR=1", stdout)
+            events = [json.loads(path.read_text(encoding="utf-8")) for path in
+                      (self.root / "var" / "retroarch-test-logs").rglob("*.event.json")]
+            self.assertEqual(len(events), 4)
+            for release in ("stable", "nightly"):
+                selected = sorted((event for event in events if event["release"] == release),
+                                  key=lambda event: event["start"])
+                self.assertEqual(len(selected), 2)
+                self.assertLessEqual(selected[0]["end"], selected[1]["start"])
+            self.assertTrue(any(
+                first["release"] != second["release"]
+                and max(first["start"], second["start"]) < min(first["end"], second["end"])
+                for first in events for second in events
+            ))
+        finally:
+            for process in processes:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait()
+
+    def test_interruption_releases_lane_without_stopping_unowned_process(self):
+        """Interrupt the supervisor and verify its child and lane are cleaned up."""
+        self.load_config_file()
+        pid_path = self.root / "owned-pid"
+        script_path = self.root / "guarded-harness.py"
+        child_code = (
+            "import os,time; from pathlib import Path; "
+            f"Path({str(pid_path)!r}).write_text(str(os.getpid())); time.sleep(30)"
+        )
+        script_path.write_text(f"""
+import importlib.util
+import os
+from pathlib import Path
+import subprocess
+import sys
+from unittest import mock
+sys.path.insert(0, {str(HARNESS_PATH.resolve().parents[2])!r})
+from scripts import unittest_process_guard as guard
+spec = importlib.util.spec_from_file_location('harness', {str(HARNESS_PATH.resolve())!r})
+harness = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(harness)
+harness.ROOT = Path({str(self.root)!r})
+harness.LOCK_ROOT = Path({str(harness.LOCK_ROOT)!r})
+if guard.GUARD_ENV not in os.environ:
+    sys.exit(harness.supervise_retroarch(Path(__file__), []))
+guard.enter_guard()
+harness.enter_lock_broker()
+def run(*args, **kwargs):
+    child = subprocess.Popen([sys.executable, '-c', {child_code!r}])
+    child.wait()
+    return 'PASS', []
+with mock.patch.object(harness, 'run_case', side_effect=run):
+    sys.exit(harness.main(['--config', {str(self.config_path)!r},
+                           '--portable-config', {str(self.portable_path)!r},
+                           '--release', 'stable', '--driver', 'vulkan']))
+""", encoding="utf-8")
+        flags = ({"creationflags": subprocess.CREATE_NEW_CONSOLE | subprocess.CREATE_NEW_PROCESS_GROUP}
+                 if sys.platform == "win32" else {"start_new_session": True})
+        unowned = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+        process = subprocess.Popen([sys.executable, str(script_path)], cwd=HARNESS_PATH.resolve().parents[2],
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, **flags)
+        try:
+            deadline = time.monotonic() + 15
+            while not pid_path.is_file() and time.monotonic() < deadline:
+                time.sleep(0.02)
+            self.assertTrue(pid_path.is_file(), "owned child did not start")
+            pid = int(pid_path.read_text(encoding="utf-8"))
+            if sys.platform == "win32":
+                sender = """
+import ctypes, sys
+k = ctypes.WinDLL('kernel32', use_last_error=True)
+k.FreeConsole()
+if not k.AttachConsole(int(sys.argv[1])): raise ctypes.WinError(ctypes.get_last_error())
+if not k.GenerateConsoleCtrlEvent(1, int(sys.argv[1])): raise ctypes.WinError(ctypes.get_last_error())
+"""
+                subprocess.run([sys.executable, "-c", sender, str(process.pid)],
+                               check=True, capture_output=True, text=True, timeout=10)
+            else:
+                process.send_signal(signal.SIGINT)
+            stdout, stderr = process.communicate(timeout=15)
+            self.assertEqual(process.returncode, 130, stdout + stderr)
+            self.assertIn("Interrupted", stderr)
+            self.assertIsNone(unowned.poll())
+            with harness.resource_locks(["release:stable"], timeout=1):
+                pass
+            self.assert_process_exited(pid)
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+            if unowned.poll() is None:
+                unowned.kill()
+                unowned.wait()
+
+    def test_scheduler_crash_keeps_lane_until_owned_child_is_reaped(self):
+        """A crashed scheduler cannot release its lane while its child still runs."""
+        self.load_config_file()
+        pid_path = self.root / "crash-child-pid"
+        cleanup_started = self.root / "cleanup-started"
+        permit_cleanup = self.root / "permit-cleanup"
+        script_path = self.root / "crashing-harness.py"
+        child_code = (
+            "import os,time; from pathlib import Path; "
+            f"Path({str(pid_path)!r}).write_text(str(os.getpid())); time.sleep(30)"
+        )
+        script_path.write_text(f"""
+import importlib.util
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import time
+from unittest import mock
+sys.path.insert(0, {str(HARNESS_PATH.resolve().parents[2])!r})
+from scripts import unittest_process_guard as guard
+spec = importlib.util.spec_from_file_location('harness', {str(HARNESS_PATH.resolve())!r})
+harness = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(harness)
+harness.ROOT = Path({str(self.root)!r})
+harness.LOCK_ROOT = Path({str(harness.LOCK_ROOT)!r})
+if guard.GUARD_ENV not in os.environ:
+    def pause_cleanup():
+        Path({str(cleanup_started)!r}).touch()
+        deadline = time.monotonic() + 20
+        while not Path({str(permit_cleanup)!r}).exists():
+            if time.monotonic() >= deadline:
+                raise RuntimeError('cleanup was not released')
+            time.sleep(0.02)
+    if os.name == 'nt':
+        original = guard.WindowsJob.terminate
+        def delayed(job):
+            pause_cleanup()
+            return original(job)
+        guard.WindowsJob.terminate = delayed
+    else:
+        original = os.killpg
+        def delayed(pid, sig):
+            if sig == signal.SIGKILL:
+                pause_cleanup()
+            return original(pid, sig)
+        os.killpg = delayed
+    sys.exit(harness.supervise_retroarch(Path(__file__), []))
+guard.enter_guard()
+harness.enter_lock_broker()
+def run(*args, **kwargs):
+    child = subprocess.Popen([sys.executable, '-c', {child_code!r}])
+    deadline = time.monotonic() + 15
+    while not Path({str(pid_path)!r}).is_file():
+        if time.monotonic() >= deadline:
+            raise RuntimeError('child did not start')
+        time.sleep(0.02)
+    os._exit(23)
+with mock.patch.object(harness, 'run_case', side_effect=run):
+    sys.exit(harness.main(['--config', {str(self.config_path)!r},
+                           '--portable-config', {str(self.portable_path)!r},
+                           '--release', 'stable', '--driver', 'vulkan']))
+""", encoding="utf-8")
+        unowned = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+        process = subprocess.Popen([sys.executable, str(script_path)], cwd=HARNESS_PATH.resolve().parents[2],
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            deadline = time.monotonic() + 15
+            while not cleanup_started.is_file() and time.monotonic() < deadline:
+                time.sleep(0.02)
+            self.assertTrue(cleanup_started.is_file(), "supervisor did not detect the scheduler crash")
+            pid = int(pid_path.read_text(encoding="utf-8"))
+            with self.assertRaisesRegex(TimeoutError, "release:stable"):
+                with harness.resource_locks(["release:stable"], timeout=0.2):
+                    self.fail("lane released before the owned process was terminated")
+            self.assertIsNone(unowned.poll())
+            permit_cleanup.touch()
+            stdout, stderr = process.communicate(timeout=20)
+            self.assertEqual(process.returncode, 23, stdout + stderr)
+            self.assert_process_exited(pid)
+            self.assertIsNone(unowned.poll())
+            with harness.resource_locks(["release:stable"], timeout=1):
+                pass
+        finally:
+            permit_cleanup.touch()
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+            if unowned.poll() is None:
+                unowned.kill()
+                unowned.wait()
+
+    def test_supervisor_crash_keeps_lane_until_owned_child_exits(self):
+        """A killed supervisor must not release its lane while its child still runs."""
+        self.run_forced_owner_crash("supervisor")
+
+    def test_guardian_crash_stops_owned_processes(self):
+        """An unexpectedly killed guardian stops the owned process tree."""
+        self.run_forced_owner_crash("guardian")
+
+    def run_forced_owner_crash(self, victim):
+        """Exercise forced termination of the supervisor or its lock guardian."""
+        self.load_config_file()
+        pid_path = self.root / "supervisor-crash-child"
+        scheduler_path = self.root / "supervisor-crash-scheduler"
+        job_path = self.root / "supervisor-crash-job"
+        guardian_path = self.root / "supervisor-crash-guardian"
+        supervisor_path = self.root / "supervisor-crash-supervisor"
+        script_path = self.root / "supervisor-crash.py"
+        child_code = (
+            "import os,time; from pathlib import Path; "
+            f"Path({str(pid_path)!r}).write_text(str(os.getpid())); time.sleep(30)"
+        )
+        script_path.write_text(f"""
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from unittest import mock
+sys.path.insert(0, {str(HARNESS_PATH.resolve().parents[2])!r})
+from scripts import unittest_process_guard as guard
+spec = importlib.util.spec_from_file_location('harness', {str(HARNESS_PATH.resolve())!r})
+harness = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(harness)
+harness.ROOT = Path({str(self.root)!r})
+harness.LOCK_ROOT = Path({str(harness.LOCK_ROOT)!r})
+if guard.GUARD_ENV not in os.environ:
+    Path({str(supervisor_path)!r}).write_text(str(os.getpid()))
+    original_supervise = guard.supervise
+    def remember_guardian(*args, **kwargs):
+        configuration = json.loads(kwargs['environment_overrides'][harness.LOCK_BROKER_ENV])
+        Path({str(guardian_path)!r}).write_text(str(configuration['pid']))
+        return original_supervise(*args, **kwargs)
+    guard.supervise = remember_guardian
+    if os.name == 'nt':
+        original = guard.WindowsJob.__init__
+        def remember_job(job, name=None):
+            original(job, name)
+            if name is None:
+                Path({str(job_path)!r}).write_text(job.name)
+        guard.WindowsJob.__init__ = remember_job
+    sys.exit(harness.supervise_retroarch(Path(__file__), []))
+guard.enter_guard()
+harness.enter_lock_broker()
+Path({str(scheduler_path)!r}).write_text(str(os.getpid()))
+def run(*args, **kwargs):
+    child = subprocess.Popen([sys.executable, '-c', {child_code!r}])
+    child.wait()
+    return 'PASS', []
+with mock.patch.object(harness, 'run_case', side_effect=run):
+    sys.exit(harness.main(['--config', {str(self.config_path)!r},
+                           '--portable-config', {str(self.portable_path)!r},
+                           '--release', 'stable', '--driver', 'vulkan']))
+""", encoding="utf-8")
+        contender = """
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+spec = importlib.util.spec_from_file_location('harness', sys.argv[1])
+harness = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(harness)
+harness.LOCK_ROOT = Path(sys.argv[2])
+pid = int(sys.argv[3])
+print('ready', flush=True)
+with harness.resource_locks(['release:stable'], timeout=10):
+    if os.name == 'nt':
+        import ctypes
+        from ctypes import wintypes
+        kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+        kernel.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        kernel.OpenProcess.restype = wintypes.HANDLE
+        kernel.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+        kernel.WaitForSingleObject.restype = wintypes.DWORD
+        kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+        handle = kernel.OpenProcess(0x100000, False, pid)
+        if handle:
+            running = kernel.WaitForSingleObject(handle, 0) == 258
+            kernel.CloseHandle(handle)
+        else:
+            error = ctypes.get_last_error()
+            if error != 87:
+                raise ctypes.WinError(error)
+            running = False
+    else:
+        if sys.platform == 'cygwin':
+            state = subprocess.run(['ps', '-p', str(pid)], capture_output=True, text=True, check=False)
+            running = len(state.stdout.splitlines()) > 1 and '<defunct>' not in state.stdout
+        else:
+            state = subprocess.run(['ps', '-o', 'stat=', '-p', str(pid)],
+                                   capture_output=True, text=True, check=False)
+            running = bool(state.stdout.strip() and not state.stdout.strip().startswith('Z'))
+    print(json.dumps({'running': running}), flush=True)
+"""
+        owner = subprocess.Popen([sys.executable, str(script_path)], cwd=HARNESS_PATH.resolve().parents[2],
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        unowned = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+        challenger = None
+        job_handle = None
+        guardian_handle = None
+        supervisor_handle = None
+        guardian_pid = None
+        supervisor_pid = None
+        guardian_suspended = False
+        supervisor_suspended = False
+        kernel = None
+        ntdll = None
+        scheduler_pid = None
+        try:
+            deadline = time.monotonic() + 15
+            while not pid_path.is_file() and time.monotonic() < deadline:
+                time.sleep(0.02)
+            self.assertTrue(pid_path.is_file(), "owned child did not start")
+            child_pid = int(pid_path.read_text(encoding="utf-8"))
+            scheduler_pid = int(scheduler_path.read_text(encoding="utf-8"))
+            guardian_pid = int(guardian_path.read_text(encoding="utf-8"))
+            supervisor_pid = int(supervisor_path.read_text(encoding="utf-8"))
+            if sys.platform == "win32":
+                import ctypes
+                from ctypes import wintypes
+                kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+                kernel.OpenJobObjectW.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR)
+                kernel.OpenJobObjectW.restype = wintypes.HANDLE
+                kernel.TerminateJobObject.argtypes = (wintypes.HANDLE, wintypes.UINT)
+                kernel.TerminateJobObject.restype = wintypes.BOOL
+                kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+                kernel.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+                kernel.OpenProcess.restype = wintypes.HANDLE
+                kernel.TerminateProcess.argtypes = (wintypes.HANDLE, wintypes.UINT)
+                kernel.TerminateProcess.restype = wintypes.BOOL
+                kernel.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+                kernel.WaitForSingleObject.restype = wintypes.DWORD
+                ntdll = ctypes.WinDLL("ntdll")
+                ntdll.NtSuspendProcess.argtypes = (wintypes.HANDLE,)
+                ntdll.NtSuspendProcess.restype = ctypes.c_long
+                ntdll.NtResumeProcess.argtypes = (wintypes.HANDLE,)
+                ntdll.NtResumeProcess.restype = ctypes.c_long
+                job_handle = kernel.OpenJobObjectW(0x000C, False, job_path.read_text(encoding="utf-8"))
+                if not job_handle:
+                    raise ctypes.WinError(ctypes.get_last_error())
+                guardian_handle = kernel.OpenProcess(0x100801, False, guardian_pid)
+                if not guardian_handle:
+                    raise ctypes.WinError(ctypes.get_last_error())
+                supervisor_handle = kernel.OpenProcess(0x0801, False, supervisor_pid)
+                if not supervisor_handle:
+                    raise ctypes.WinError(ctypes.get_last_error())
+            with self.assertRaisesRegex(TimeoutError, "release:stable"):
+                with harness.resource_locks(["release:stable"], timeout=0.3):
+                    self.fail("lane was not held before the supervisor was stopped")
+            if victim == "supervisor":
+                challenger = subprocess.Popen(
+                    [sys.executable, "-c", contender, str(HARNESS_PATH.resolve()), str(harness.LOCK_ROOT),
+                     str(child_pid)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                )
+                self.assertEqual(challenger.stdout.readline().strip(), "ready")
+                if guardian_handle:
+                    self.assertEqual(ntdll.NtSuspendProcess(guardian_handle), 0)
+                else:
+                    os.kill(guardian_pid, signal.SIGSTOP)
+                guardian_suspended = True
+                if supervisor_handle:
+                    self.assertTrue(kernel.TerminateProcess(supervisor_handle, 1))
+                else:
+                    os.kill(supervisor_pid, signal.SIGKILL)
+                owner.wait(timeout=10)
+                self.assertTrue(self.process_is_running(guardian_pid), "guardian exited while suspended")
+                self.assertTrue(self.process_is_running(child_pid))
+                self.assertIsNone(unowned.poll())
+                with self.assertRaisesRegex(TimeoutError, "release:stable"):
+                    with harness.resource_locks(["release:stable"], timeout=0.3):
+                        self.fail("lane released while guardian cleanup was paused")
+                if guardian_handle:
+                    self.assertEqual(ntdll.NtResumeProcess(guardian_handle), 0)
+                else:
+                    os.kill(guardian_pid, signal.SIGCONT)
+                guardian_suspended = False
+                stdout, stderr = challenger.communicate(timeout=15)
+                self.assertEqual(challenger.returncode, 0, stdout + stderr)
+                self.assertFalse(json.loads(stdout.strip())["running"],
+                                 "the lane was released before the owned child exited")
+            else:
+                if guardian_handle:
+                    self.assertEqual(ntdll.NtSuspendProcess(supervisor_handle), 0)
+                    supervisor_suspended = True
+                    self.assertTrue(kernel.TerminateProcess(guardian_handle, 1))
+                    self.assertEqual(kernel.WaitForSingleObject(guardian_handle, 10000), 0)
+                    self.assertTrue(self.process_is_running(child_pid))
+                else:
+                    os.kill(guardian_pid, signal.SIGKILL)
+                    deadline = time.monotonic() + 10
+                    while self.process_is_running(guardian_pid) and time.monotonic() < deadline:
+                        time.sleep(0.02)
+                    self.assertFalse(self.process_is_running(guardian_pid))
+                broker = harness.ReleaseLockBroker()
+                configuration = json.loads(broker.start())
+                try:
+                    with mock.patch.object(harness, "LOCK_BROKER", configuration):
+                        with self.assertRaisesRegex(OSError, "abandoned RetroArch ownership record"):
+                            with harness.owned_resource_locks({"release:stable": True}):
+                                self.fail("a stale lease must prevent another case from starting")
+                        with harness.owned_resource_locks({"release:nightly": True}):
+                            pass
+                finally:
+                    broker.close()
+                if supervisor_suspended:
+                    self.assertEqual(ntdll.NtResumeProcess(supervisor_handle), 0)
+                    supervisor_suspended = False
+                stdout, stderr = owner.communicate(timeout=20)
+                self.assertNotEqual(owner.returncode, 0, stdout + stderr)
+                self.assertIn("guardian", stderr.lower())
+            self.assert_process_exited(child_pid)
+            self.assertIsNone(unowned.poll())
+            records = list((harness.LOCK_ROOT / "leases").glob("*.json"))
+            if victim == "guardian":
+                self.assertEqual(len(records), 1)
+                records[0].unlink()
+                with harness.owned_resource_locks(["release:stable"]):
+                    pass
+            else:
+                self.assertEqual(records, [])
+        finally:
+            if supervisor_suspended:
+                ntdll.NtResumeProcess(supervisor_handle)
+            if guardian_suspended:
+                if guardian_handle:
+                    ntdll.NtResumeProcess(guardian_handle)
+                elif guardian_pid is not None:
+                    os.kill(guardian_pid, signal.SIGCONT)
+            if owner.poll() is None:
+                if supervisor_handle:
+                    kernel.TerminateProcess(supervisor_handle, 1)
+                elif supervisor_pid is not None and sys.platform != "win32":
+                    try:
+                        os.kill(supervisor_pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                owner.kill()
+                owner.wait()
+            if challenger is not None and challenger.poll() is None:
+                challenger.kill()
+                challenger.wait()
+            if challenger is not None:
+                challenger.stdout.close()
+                challenger.stderr.close()
+            if job_handle:
+                kernel.TerminateJobObject(job_handle, 1)
+                kernel.CloseHandle(job_handle)
+            if guardian_handle:
+                kernel.CloseHandle(guardian_handle)
+            elif scheduler_pid is not None and sys.platform != "win32":
+                try:
+                    os.killpg(scheduler_pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            if supervisor_handle:
+                kernel.CloseHandle(supervisor_handle)
+            owner.stdout.close()
+            owner.stderr.close()
+            if unowned.poll() is None:
+                unowned.kill()
+                unowned.wait()
+
+    def test_release_isolation_rejects_shared_installation_and_system_directory(self):
+        """Reject shared mutable installation and system paths before any case starts."""
+        self.config["retroarch"]["nightly"] = self.config["retroarch"]["stable"]
+        self.load_config_file()
+        with contextlib.redirect_stderr(io.StringIO()), mock.patch.object(harness, "run_case") as run:
+            self.assertEqual(harness.main(self.args), 3)
+            run.assert_not_called()
+        self.config["retroarch"]["nightly"] = "nightly-installation/nightly"
+        self.load_config_file()
+        (self.root / "vulkan").write_text(f'system_directory = "{self.root / "shared-system"}"\n',
+                                          encoding="utf-8")
+        with contextlib.redirect_stderr(io.StringIO()), mock.patch.object(harness, "run_case") as run:
+            self.assertEqual(harness.main(self.args), 3)
+            run.assert_not_called()
+
+    def test_parallel_releases_reject_unisolated_content(self):
+        """Do not overlap releases using content the harness cannot isolate."""
+        self.load_config_file()
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr), mock.patch.object(harness, "run_case") as run:
+            self.assertEqual(harness.main(self.args + ["--parallel-releases"]), 3)
+            run.assert_not_called()
+        self.assertIn("use serial mode", stderr.getvalue())
+
+    def test_sfc_content_and_writable_directories_are_isolated(self):
+        """Launch with a private copy of SFC content and private runtime directories."""
+        content = self.root / "game.sfc"
+        content.write_bytes(b"fixture")
+        config_dir = self.root / "config-input"
+        config_dir.mkdir()
+        (config_dir / "settings.cfg").write_text("config input", encoding="utf-8")
+        options = self.root / "core-input.cfg"
+        options.write_text("core input", encoding="utf-8")
+        (self.root / "vulkan").write_text(
+            f'rgui_config_directory = "{config_dir}"\ncore_options_path = "{options}"\n', encoding="utf-8")
+        process = mock.Mock()
+        process.poll.return_value = None
+
+        def start(command, cwd, stdout, stderr):
+            """Inspect the temporary launch inputs while they exist."""
+            copied = Path(command[-1])
+            self.assertNotEqual(copied, content)
+            self.assertEqual(copied.read_bytes(), b"fixture")
+            override = Path(command[command.index("--appendconfig") + 1]).read_text(encoding="utf-8")
+            for key in ("savefile_directory", "savestate_directory", "cache_directory",
+                        "screenshot_directory", "playlist_directory"):
+                match = re.search(rf'^{key} = "([^"]+)"$', override, re.MULTILINE)
+                self.assertIsNotNone(match)
+                self.assertTrue(Path(match.group(1)).is_dir())
+            config_match = re.search(r'^rgui_config_directory = "([^"]+)"$', override, re.MULTILINE)
+            options_match = re.search(r'^core_options_path = "([^"]+)"$', override, re.MULTILINE)
+            self.assertIsNotNone(config_match)
+            self.assertIsNotNone(options_match)
+            copied_config = Path(config_match.group(1)) / "settings.cfg"
+            copied_options = Path(options_match.group(1))
+            self.assertEqual(copied_config.read_text(encoding="utf-8"), "config input")
+            self.assertEqual(copied_options.read_text(encoding="utf-8"), "core input")
+            copied_config.write_text("changed", encoding="utf-8")
+            copied_options.write_text("changed", encoding="utf-8")
+            (self.root / "case.log").write_text('[DEBUG] [Audio] Started audio driver\n', encoding="utf-8")
+            return process
+
+        with mock.patch.object(harness.subprocess, "Popen", side_effect=start):
+            self.assertEqual(harness.run_case(
+                self.root / "stable", self.root / "vulkan", "vulkan",
+                {"core": self.root / "core", "content": content}, self.preset, 1, self.root / "case.log",
+            ), ("PASS", []))
+        self.assertEqual(content.read_bytes(), b"fixture")
+        self.assertEqual((config_dir / "settings.cfg").read_text(encoding="utf-8"), "config input")
+        self.assertEqual(options.read_text(encoding="utf-8"), "core input")
 
     def test_both_backends_dry_run_previews_retroarch_and_librashader(self):
         """Preview every timing-profile size/mode pair alongside RetroArch."""
