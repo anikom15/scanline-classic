@@ -5,8 +5,6 @@
   "platform": "Windows-10-10.0.19045-SP0",
   "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
   "workload_ids": [
-    "experiments.test_vulkan_pseudo64_clamp_add.VulkanClampAddExperiment.test_fractional_clock_scaling",
-    "experiments.test_vulkan_pseudo64_clamp_add.VulkanClampAddExperiment.test_rounding_and_alignment",
     "experiments.test_vulkan_pseudo64_field_phase.PhaseOracleTests.test_fraction_rounding",
     "experiments.test_vulkan_pseudo64_field_phase.PhaseOracleTests.test_summary_treats_wrap_endpoints_as_equal",
     "experiments.test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_profile_ratio_validation",
@@ -320,7 +318,7 @@
     "test_vulkan_timing_texture.VulkanTimingTextureTests.test_valid_catalog_mode_scan_payloads",
     "test_vulkan_timing_texture.VulkanTimingTextureTests.test_vga_geometry_from_transported_clock"
   ],
-  "count": 314,
+  "count": 312,
   "tools": {
     "gcc": {
       "path": "C:\\msys64\\mingw64\\bin\\gcc.EXE",
@@ -340,18 +338,8 @@
     }
   },
   "serial_discovery": {
-    "count": 314,
+    "count": 312,
     "tests": {
-      "experiments.test_vulkan_pseudo64_clamp_add.VulkanClampAddExperiment.test_fractional_clock_scaling": {
-        "outcome": "skip",
-        "reason": "GPU test not requested",
-        "elapsed_seconds": 7e-06
-      },
-      "experiments.test_vulkan_pseudo64_clamp_add.VulkanClampAddExperiment.test_rounding_and_alignment": {
-        "outcome": "skip",
-        "reason": "GPU test not requested",
-        "elapsed_seconds": 3e-06
-      },
       "experiments.test_vulkan_pseudo64_field_phase.PhaseOracleTests.test_fraction_rounding": {
         "outcome": "pass",
         "elapsed_seconds": 0.000128

@@ -56,9 +56,10 @@ its RetroArch probe passed stable/nightly Vulkan and Windows D3D12 in `run-z__go
 compiler checks, not D3D numerical execution. Nightly logs confirm RSLC and
 compiler-table reflection on Vulkan and the compiler's HLSL path on D3D12.
 
-For the profile-based legacy and VGA beam, a separate
-[reference](../../tests/shadercases/integration/reference-profile-beam-width.comp)
-calls the actual `beam_frame` procedure. The
+For the profile-based legacy and VGA beam, the historical
+`tests/shadercases/integration/reference-profile-beam-width.comp` reference
+shader called the former `beam_frame` procedure. It was retired with the legacy
+beam path and is not current evidence. The
 [FP64-free candidate](../../tests/experiments/shadercases/integration/pseudo64-profile-beam-width.comp)
 returns the high component of the GPU-generated output width. All **1,772**
 records from 39 shipped presets matched the actual binary32 output and the
