@@ -1,0 +1,245 @@
+[INFO] RetroArch 1.22.2 (Git 9561845)
+[INFO] === Build =================================================
+[INFO] CPU Model Name: Intel(R) Core(TM) i5-14600KF
+[INFO] Capabilities: MMX MMXEXT SSE SSE2 SSE3 SSSE3 SSE4 SSE42 AES PCLMUL AVX AVX2 FMA3 LZCNT SHA1 SHA256 
+[INFO] Version: 1.22.2
+[INFO] Git: 9561845
+[INFO] Built: Dec 21 2026
+[INFO] Started: 2026-12-21 00:47:23
+[INFO] ===========================================================
+[INFO] [Input] Found input driver: "dinput".
+[INFO] [Core] Loading dynamic libretro core from: "C:\bin\emu\RetroArch\cores\bsnes-jg_libretro.dll".
+[INFO] [Override] Redirecting save file to "C:\bin\emu\RetroArch.nightly\saves\bsnes-jg\240pSuite.srm".
+[INFO] [Override] Redirecting save state to "C:\bin\emu\RetroArch.nightly\states\bsnes-jg\240pSuite.state".
+[INFO] [Environ] GET_CORE_OPTIONS_VERSION.
+[INFO] [Environ] GET_LANGUAGE: "0".
+[INFO] [Environ] SET_CORE_OPTIONS_INTL.
+[INFO] [Environ] SET_CONTROLLER_INFO.
+[DEBUG] Port 1:
+[DEBUG]    "Gamepad" (1)
+[DEBUG]    "Mouse" (2)
+[DEBUG] Port 2:
+[DEBUG]    "Gamepad" (1)
+[DEBUG]    "Mouse" (2)
+[DEBUG]    "Multitap" (257)
+[DEBUG]    "SuperScope" (260)
+[DEBUG]    "Justifier" (516)
+[INFO] [Environ] GET_LOG_INTERFACE.
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_coproc_delaysync = "off"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_coproc_preferhle = "off"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_hotfixes = "off"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_rsqual = "best"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_competition_timer = "6"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_low_latency_audio = "on"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_spc_interp = "gaussian"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_aspect = "Auto"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_overscan_t = "0"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_overscan_b = "0"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_overscan_l = "0"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_overscan_r = "0"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_luminance = "100"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_saturation = "100"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_gamma = "100"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_ntsc_filter = "off"
+[DEBUG] [Environ] SET_GEOMETRY: 256x240, Aspect: 1.219.
+[INFO] [Content] Loading content file: "E:\ROM\Util\240pTestSuite-SNES-1.10\240pSuite.sfc".
+[INFO] [Environ] SET_PIXEL_FORMAT: XRGB8888.
+[INFO] [Environ] GET_SYSTEM_DIRECTORY: "C:\bin\emu\RetroArch.nightly\system".
+[INFO] [Environ] GET_SAVE_DIRECTORY: "C:\bin\emu\RetroArch.nightly\saves\bsnes-jg".
+[INFO] [Environ] SET_SUPPORT_ACHIEVEMENTS: yes.
+[libretro DEBUG] Loaded SuperFamicom.bml
+[INFO] [Environ] SET_INPUT_DESCRIPTORS.
+[DEBUG] Port 1:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "A"
+[DEBUG]    "Y Button (Left)" => "Y"
+[DEBUG]    "X Button (Top)" => "X"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L"
+[DEBUG]    "R Button (Shoulder)" => "R"
+[DEBUG] Port 2:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "A"
+[DEBUG]    "Y Button (Left)" => "Y"
+[DEBUG]    "X Button (Top)" => "X"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L"
+[DEBUG]    "R Button (Shoulder)" => "R"
+[DEBUG] Port 3:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "A"
+[DEBUG]    "Y Button (Left)" => "Y"
+[DEBUG]    "X Button (Top)" => "X"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L"
+[DEBUG]    "R Button (Shoulder)" => "R"
+[DEBUG] Port 4:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "A"
+[DEBUG]    "Y Button (Left)" => "Y"
+[DEBUG]    "X Button (Top)" => "X"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L"
+[DEBUG]    "R Button (Shoulder)" => "R"
+[DEBUG] Port 5:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "A"
+[DEBUG]    "Y Button (Left)" => "Y"
+[DEBUG]    "X Button (Top)" => "X"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L"
+[DEBUG]    "R Button (Shoulder)" => "R"
+[DEBUG] Port 6:
+[DEBUG] Port 7:
+[DEBUG] Port 8:
+[DEBUG] [State] Save state scanning finished, used slots (in range): 0 (0), max:0, load index 0, gap index 0, delete index 4294967295.
+[INFO] [SRAM] Skipping SRAM load.
+[INFO] [Core] Version of libretro API: 1, Compiled against API: 1
+[INFO] [Core] Geometry: 256x240, Aspect: 1.2190, FPS: 60.0988, Sample rate: 48000 Hz.
+[INFO] [Video] Set video size to: fullscreen.
+[INFO] [Vulkan] Vulkan dynamic library loaded.
+[DEBUG] [Vulkan] Instance extension supported: VK_KHR_surface.
+[DEBUG] [Vulkan] Instance extension supported: VK_KHR_win32_surface.
+[DEBUG] [Vulkan] Found vulkan context: "vk_w".
+[DEBUG] [Vulkan] Detecting screen resolution: 3840x2160.
+[INFO] [Video] Fullscreen set to 3840x2160 @ 120Hz on device \\.\DISPLAY1.
+[INFO] [Vulkan] Found GPU #0: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [Vulkan] Using GPU #0: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [Vulkan] CPU-written buffers in device-local host-visible memory (type 4, 16107 MB heap).
+[INFO] [Vulkan] Using fences for WSI acquire, mailbox emulation available.
+[INFO] [Vulkan] Queue family 0 supports 16 sub-queues.
+[DEBUG] [Vulkan] Device extension supported: VK_KHR_swapchain.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_sampler_mirror_clamp_to_edge.
+[DEBUG] [Vulkan] Optional device extension supported: VK_EXT_full_screen_exclusive.
+[DEBUG] [Vulkan] Optional device extension NOT supported: VK_KHR_portability_subset.
+[DEBUG] [Vulkan] Optional device extension NOT supported: VK_GOOGLE_display_timing.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_timeline_semaphore.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_unified_image_layouts.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_present_id.
+[DEBUG] [Vulkan] Optional device extension supported: VK_NV_low_latency2.
+[DEBUG] [Vulkan] Optional device extension NOT supported: VK_AMD_anti_lag.
+[DEBUG] [Vulkan] Optional device extension supported: VK_EXT_hdr_metadata.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_external_memory.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_external_memory_win32.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_external_semaphore.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_external_semaphore_win32.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_dedicated_allocation.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_get_memory_requirements2.
+[INFO] [Vulkan] Video decode: family 3, copies on family 1 from queue 0, 1 at once.
+[INFO] [Vulkan] Low-latency release available (VK_NV_low_latency2 revision 3).
+[DEBUG] [Vulkan] Swapchain supports present mode: FIFO.
+[DEBUG] [Vulkan] Swapchain supports present mode: FIFO_RELAXED.
+[DEBUG] [Vulkan] Swapchain supports present mode: MAILBOX.
+[DEBUG] [Vulkan] Swapchain supports present mode: IMMEDIATE.
+[INFO] [Vulkan] Got 2 swapchain images.
+[DEBUG] [Vulkan] Creating swapchain with present mode: IMMEDIATE.
+[INFO] [Vulkan] Using resolution 3840x2160.
+[INFO] [Vulkan] Source is SDR (32-bit), swapchain SDR.
+[INFO] [Vulkan] Using BGRA8888 format.
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[ERROR] [Slang] Failed to find format "R16G16_SFLOAT".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[ERROR] [Slang] Failed to find format "R16G16_SFLOAT".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[ERROR] [Slang] Failed to find format "R16G16_SFLOAT".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[ERROR] [Slang] Failed to find format "R16G16_SFLOAT".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[ERROR] [Slang] Failed to find format "R16G16_SFLOAT".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[DEBUG] [Shaders] Load parameter value: "USER_H_SIZE" = 56.000000.
+[DEBUG] [Shaders] Load parameter value: "USER_V_SIZE" = 56.000000.
+[DEBUG] [Shaders] Load parameter value: "MAGNETIC_CORRECTION" = 40.000000.
+[DEBUG] [Shaders] Load parameter value: "SCANLINE_BLANK_WEIGHT" = 75.000000.
+[DEBUG] [Shaders] Load parameter value: "DISPLAY_CONVERSION" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "COLOR_FILTER_MODE" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "DEFLECTION_ANGLE" = 110.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_H" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_V" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "TVL" = 340.000000.
+[DEBUG] [Shaders] Load parameter value: "MASK_TYPE" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "ENCODER_SETUP" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "CARRIER_SHAPE" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "SUM_GW" = 0.580000.
+[DEBUG] [Shaders] Load parameter value: "SUM_BW" = 0.760000.
+[DEBUG] [Shaders] Load parameter value: "TIMING_PROFILE" = 6.000000.
+[DEBUG] [Shaders] Load parameter value: "TIMING_SEND_ENABLE" = 1.000000.
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\shaders\menus\menu-pceav-send-42e1ea82c341af4d.slang".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\shaders\menus\menu-pceav-send-42e1ea82c341af4d.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: e7b5021f704ab4d3...
+[INFO] [Vulkan] Using render target format R8G8B8A8_UNORM for pass output #0.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\shaders\send-timing.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\config\options.cfg".
+[ERROR] [Slang] rslc rejected the vertex stage of "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\shaders\send-timing.slang" (pass dc73057a07a6ae1a): rslc: expected a type, got dvec4 (timing-profiles.inc:2217)
+[ERROR] [Slang] Failed to compile vertex shader stage.
+[ERROR] [Vulkan] Failed to compile shader: "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\shaders\send-timing.slang".
+[ERROR] [Vulkan] Failed to create preset: "C:\Users\Westley\source\repos\scanline-classic\var\preset-compilation\presets\consumer\pceav-send.slangp".
+[DEBUG] [Vulkan] Stock chain allocated.
+[DEBUG] [Vulkan] Building pass #0 (N/A).
+[DEBUG] [Vulkan] Chain UBO ready.
+[DEBUG] [Vulkan] Chain history ready.
+[DEBUG] [Vulkan] Chain feedback ready.
+[DEBUG] [Vulkan] Stock chain built.
+[DEBUG] [Vulkan] Filter chain ready.
+[DEBUG] [Vulkan] Context input driver ready.
+[INFO] [XInput] Found XInput v1.4.
+[INFO] [Input] Found joypad driver: "dinput".
+[WARN] [Input] Configured joypad driver "xinput" failed to initialise; falling back to "dinput".
+[INFO] [Video] Found display server: "win32".
+[DEBUG] [Input] Grab mouse state => ON (reasons 0x18)
+[INFO] [Audio] Set audio input rate to: 48000.00 Hz.
+[INFO] [Audio] Starting threaded audio driver...
+[INFO] [Audio] Audio thread priority raised.
+[DEBUG] [XAudio2] Requesting 32-bit 2-channel client with WAVE_FORMAT_IEEE_FLOAT samples at 48000Hz 32ms.
+[INFO] [XAudio2] Requesting 32 ms latency, using 32 ms latency.
+[INFO] [Audio] Threaded pipeline: Ring holds 4096 frames of 2-channel int16 core audio.

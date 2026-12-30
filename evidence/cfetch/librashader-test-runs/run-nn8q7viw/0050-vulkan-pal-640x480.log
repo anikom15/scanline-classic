@@ -1,0 +1,7 @@
+Command: ["C:\\Users\\Westley\\source\\repos\\scanline-classic\\external\\librashader\\target\\release\\librashader-cli.exe", "render", "--preset", "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\presets\\professional\\psx.slangp", "--image", "C:\\Users\\Westley\\source\\repos\\scanline-classic\\tests\\share\\pixmaps\\psx\\pal_640x480.png", "--out", "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\librashader-test-runs\\run-nn8q7viw\\0050-vulkan-pal-640x480.png", "--runtime", "vulkan", "--frame", "1", "--dimensions", "1920x1080", "--frames-per-second", "50.00", "--params", "TIMING_MODE=0,REGION_SELECT_525=1,REGION_SELECT_625=1"]
+Exit code: 0
+Center spot luminance: 0.2681054323571528
+STDOUT:
+
+STDERR:
+

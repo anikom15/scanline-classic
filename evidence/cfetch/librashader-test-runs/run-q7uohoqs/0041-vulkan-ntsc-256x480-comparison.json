@@ -1,0 +1,16 @@
+{
+  "reference": "legacy/presets/professional/psx-svideo.slangp",
+  "candidate": "candidate/presets/professional/psx-svideo.slangp",
+  "reference_rgb": [
+    0.25446282679738563,
+    0.25780890674170903,
+    0.45315128752118133
+  ],
+  "candidate_rgb": [
+    0.25446282679738563,
+    0.25780890674170903,
+    0.45315128752118133
+  ],
+  "delta_e_2000": 0.0,
+  "threshold": 1.0
+}

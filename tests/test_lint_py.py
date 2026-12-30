@@ -5,6 +5,7 @@ import io
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from scripts.lint_py import iter_python_files, lint_python_file, main
 
@@ -51,6 +52,22 @@ class LintPyTests(unittest.TestCase):
             paths = iter_python_files([root])
 
             self.assertEqual(paths, [root.resolve() / "source.py"])
+
+    def test_iter_python_files_skips_frozen_evidence_snapshots(self):
+        """Evidence snapshots are skipped, but the archive script is linted."""
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir).resolve()
+            snapshot = root / "evidence" / "subject"
+            snapshot.mkdir(parents=True)
+            (snapshot / "runner.py").write_text("value = 1\n", encoding="utf-8")
+            script = root / "evidence" / "archive.py"
+            script.write_text('"""Script."""\n', encoding="utf-8")
+
+            with mock.patch("scripts.lint_py.ROOT", root):
+                paths = iter_python_files([root])
+
+            self.assertEqual(paths, [script])
 
     def test_lint_python_file_accepts_documented_source(self):
         """Module, class, and function docstrings satisfy the lint."""

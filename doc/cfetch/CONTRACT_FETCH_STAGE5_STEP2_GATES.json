@@ -614,7 +614,7 @@
         "scope": "full test_timing_texture_transport.py",
         "result": "PASS, 16 tests in 64 seconds, no skips.",
         "command": "scripts/run_unittests.py -s tests -p test_timing_texture_transport.py -j 1 -v",
-        "log": "var/stage5-step2-baseline-transport.log"
+        "log": "evidence/cfetch/stage5-step2-baseline-transport.log"
       }
     ],
     "status": "COMPLETE: steps 1-4 recorded. The only baseline difference is the expected D13 rejection.",
@@ -645,22 +645,22 @@
         {
           "scope": "test_timing_texture_transport.py",
           "result": "16 tests; 15 pass, 1 subcase of 1 test differs.",
-          "log": "var/stage5-step2-g1step3.log"
+          "log": "evidence/cfetch/stage5-step2-g1step3.log"
         },
         {
           "scope": "test_timing_texture_phase_raster.py",
           "result": "PASS, 8 tests.",
-          "log": "var/stage5-step2-g1step3-other.log"
+          "log": "evidence/cfetch/stage5-step2-g1step3-other.log"
         },
         {
           "scope": "test_timing_cfetch_storage",
           "result": "PASS, 1 test.",
-          "log": "var/stage5-step2-g1step3-other.log"
+          "log": "evidence/cfetch/stage5-step2-g1step3-other.log"
         },
         {
           "scope": "test_timing_texture_setup.py",
           "result": "PASS, 16 tests.",
-          "log": "var/stage5-step2-g1step3-setup.log"
+          "log": "evidence/cfetch/stage5-step2-g1step3-setup.log"
         }
       ],
       "difference": {
@@ -768,13 +768,13 @@
     "earlier_attempts": "Two interrupted runs without an aggregate result.",
     "first_complete_run": {
       "result": "FAIL, 1 unit: test_profile_send_matches_json_phase_reference expected 1.0 in the removed comparison lane.",
-      "log": "var/stage5-step2-review2-unittest.log"
+      "log": "evidence/cfetch/stage5-step2-review2-unittest.log"
     },
     "after_fix": {
       "command": "scripts/run_unittests.py",
       "environment": "SCANLINE_VULKAN_TESTS=1",
       "result": "PASS: 376 tests, 44 units, 0 failed; one MSYS/Cygwin platform check skipped.",
-      "log": "var/stage5-step2-review2-unittest-fixed.log"
+      "log": "evidence/cfetch/stage5-step2-review2-unittest-fixed.log"
     },
     "lint_result": "PASS, 229 files.",
     "status": "PASS"

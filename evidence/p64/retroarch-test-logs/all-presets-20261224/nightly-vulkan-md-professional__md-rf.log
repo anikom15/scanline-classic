@@ -1,0 +1,662 @@
+[INFO] RetroArch 1.22.2 (Git fdfc695)
+[INFO] === Build =================================================
+[INFO] CPU Model Name: Intel(R) Core(TM) i5-14600KF
+[INFO] Capabilities: MMX MMXEXT SSE SSE2 SSE3 SSSE3 SSE4 SSE42 AES PCLMUL AVX AVX2 FMA3 LZCNT SHA1 SHA256 
+[INFO] Version: 1.22.2
+[INFO] Git: fdfc695
+[INFO] Built: Dec 24 2026
+[INFO] Started: 2026-12-24 15:12:24
+[INFO] OpenXR support: enabled
+[INFO] ===========================================================
+[INFO] [Input] Found input driver: "dinput".
+[INFO] [Core] Loading dynamic libretro core from: "C:\bin\emu\RetroArch\cores\genesis_plus_gx_libretro.dll".
+[INFO] [Override] Redirecting save file to "C:\bin\emu\RetroArch.nightly\saves\Genesis Plus GX\240pSuite-1.32_emu.srm".
+[INFO] [Override] Redirecting save state to "C:\bin\emu\RetroArch.nightly\states\Genesis Plus GX\240pSuite-1.32_emu.state".
+[INFO] [Environ] GET_CORE_OPTIONS_VERSION.
+[INFO] [Environ] GET_LANGUAGE: "0".
+[INFO] [Environ] SET_CORE_OPTIONS_V2_INTL.
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: genesis_plus_gx_show_advanced_audio_settings = hidden
+[INFO] [Environ] SET_CONTROLLER_INFO.
+[DEBUG] Port 1:
+[DEBUG]    "Joypad Auto" (1)
+[DEBUG]    "Joypad Port Empty" (0)
+[DEBUG]    "MD Joypad 3 Button" (257)
+[DEBUG]    "MD Joypad 6 Button" (513)
+[DEBUG]    "MS Joypad 2 Button" (769)
+[DEBUG]    "MD Joypad 3 Button + 4-WayPlay" (1025)
+[DEBUG]    "MD Joypad 6 Button + 4-WayPlay" (1281)
+[DEBUG]    "MD Joypad 3 Button + Teamplayer" (1537)
+[DEBUG]    "MD Joypad 6 Button + Teamplayer" (1793)
+[DEBUG]    "MS Joypad 2 Button + Master Tap" (2049)
+[DEBUG]    "MS Light Phaser" (260)
+[DEBUG]    "MS Paddle Control" (261)
+[DEBUG]    "MS Sports Pad" (517)
+[DEBUG]    "MS Graphic Board" (262)
+[DEBUG]    "MD XE-1AP" (773)
+[DEBUG]    "MD Mouse" (2)
+[DEBUG] Port 2:
+[DEBUG]    "Joypad Auto" (1)
+[DEBUG]    "Joypad Port Empty" (0)
+[DEBUG]    "MD Joypad 3 Button" (257)
+[DEBUG]    "MD Joypad 6 Button" (513)
+[DEBUG]    "MS Joypad 2 Button" (769)
+[DEBUG]    "MD Joypad 3 Button + 4-WayPlay" (1025)
+[DEBUG]    "MD Joypad 6 Button + 4-WayPlay" (1281)
+[DEBUG]    "MD Joypad 3 Button + Teamplayer" (1537)
+[DEBUG]    "MD Joypad 6 Button + Teamplayer" (1793)
+[DEBUG]    "MS Joypad 2 Button + Master Tap" (2049)
+[DEBUG]    "MD Menacer" (516)
+[DEBUG]    "MD Justifiers" (772)
+[DEBUG]    "MS Light Phaser" (260)
+[DEBUG]    "MS Paddle Control" (261)
+[DEBUG]    "MS Sports Pad" (517)
+[DEBUG]    "MS Graphic Board" (262)
+[DEBUG]    "MD XE-1AP" (773)
+[DEBUG]    "MD Mouse" (2)
+[INFO] [Environ] SET_INPUT_DESCRIPTORS.
+[DEBUG] Port 1:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "C"
+[DEBUG]    "Y Button (Left)" => "A"
+[DEBUG]    "X Button (Top)" => "Y"
+[DEBUG]    "Select Button" => "Mode"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "X"
+[DEBUG]    "R Button (Shoulder)" => "Z"
+[DEBUG] Port 2:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "C"
+[DEBUG]    "Y Button (Left)" => "A"
+[DEBUG]    "X Button (Top)" => "Y"
+[DEBUG]    "Select Button" => "Mode"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "X"
+[DEBUG]    "R Button (Shoulder)" => "Z"
+[DEBUG] Port 3:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "C"
+[DEBUG]    "Y Button (Left)" => "A"
+[DEBUG]    "X Button (Top)" => "Y"
+[DEBUG]    "Select Button" => "Mode"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "X"
+[DEBUG]    "R Button (Shoulder)" => "Z"
+[DEBUG] Port 4:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "C"
+[DEBUG]    "Y Button (Left)" => "A"
+[DEBUG]    "X Button (Top)" => "Y"
+[DEBUG]    "Select Button" => "Mode"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "X"
+[DEBUG]    "R Button (Shoulder)" => "Z"
+[DEBUG] Port 5:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "C"
+[DEBUG]    "Y Button (Left)" => "A"
+[DEBUG]    "X Button (Top)" => "Y"
+[DEBUG]    "Select Button" => "Mode"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "X"
+[DEBUG]    "R Button (Shoulder)" => "Z"
+[DEBUG] Port 6:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "C"
+[DEBUG]    "Y Button (Left)" => "A"
+[DEBUG]    "X Button (Top)" => "Y"
+[DEBUG]    "Select Button" => "Mode"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "X"
+[DEBUG]    "R Button (Shoulder)" => "Z"
+[DEBUG] Port 7:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "C"
+[DEBUG]    "Y Button (Left)" => "A"
+[DEBUG]    "X Button (Top)" => "Y"
+[DEBUG]    "Select Button" => "Mode"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "X"
+[DEBUG]    "R Button (Shoulder)" => "Z"
+[DEBUG] Port 8:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "C"
+[DEBUG]    "Y Button (Left)" => "A"
+[DEBUG]    "X Button (Top)" => "Y"
+[DEBUG]    "Select Button" => "Mode"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "X"
+[DEBUG]    "R Button (Shoulder)" => "Z"
+[INFO] [Environ] SET_CONTENT_INFO_OVERRIDE.
+[INFO] [Content Override] File Extension: 'mdx' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: ' md' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: 'bin' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: 'smd' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: 'gen' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: 'bms' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: 'sms' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: ' gg' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: ' sg' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: '68k' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: 'sgd' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Environ] GET_VFS_INTERFACE. Core requested version >= V2, providing V7.
+[INFO] [Environ] GET_LED_INTERFACE.
+[DEBUG] [Environ] SET_PERFORMANCE_LEVEL: 1 (Deprecated).
+[INFO] [Environ] GET_LOG_INTERFACE.
+[DEBUG] [Environ] SET_PERFORMANCE_LEVEL: 7 (Deprecated).
+[INFO] [Environ] SET_SERIALIZATION_QUIRKS.
+[INFO] [Environ] SET_DISK_CONTROL_INTERFACE.
+[INFO] [Content] Loading content file: "E:\ROM\Util\240pTestSuite-MD_Genesis-1.32\240pSuite-1.32_emu.bin".
+[INFO] [Environ] GET_GAME_INFO_EXT.
+[INFO] [Environ] SET_PIXEL_FORMAT: RGB565.
+[libretro INFO] Frontend supports RGB565 - will use that instead of XRGB1555.
+[INFO] [Environ] GET_SYSTEM_DIRECTORY: "C:\bin\emu\RetroArch.nightly\system".
+[INFO] [Environ] GET_SAVE_DIRECTORY: "C:\bin\emu\RetroArch.nightly\saves\Genesis Plus GX".
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_system_bram = "per bios"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_cart_size = "4meg"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_cart_bram = "per cart"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_system_hw = "auto"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_bios = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_region_detect = "auto"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_vdp_mode = "auto"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_force_dtack = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_addr_error = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_cd_latency = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_cd_precache = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_add_on = "auto"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_lock_on = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_ym2413 = "auto"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_ym2413_core = "mame"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sound_output = "stereo"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_psg_preamp = "150"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_fm_preamp = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_cdda_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_pcm_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_audio_filter = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_lowpass_range = "60"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_audio_eq_low = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_audio_eq_mid = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_audio_eq_high = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_ym2612 = "mame (ym2612)"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_frameskip = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_frameskip_threshold = "33"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_blargg_ntsc_filter = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_lcd_filter = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_overscan = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_gg_extra = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_aspect_ratio = "auto"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_render = "single field"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_gun_cursor = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_gun_input = "lightgun"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_invert_mouse = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_left_border = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_overclock = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_no_sprite_limit = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_enhanced_vscroll = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_enhanced_vscroll_limit = "8"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_psg_channel_0_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_psg_channel_1_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_psg_channel_2_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_psg_channel_3_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_md_channel_0_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_md_channel_1_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_md_channel_2_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_md_channel_3_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_md_channel_4_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_md_channel_5_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_0_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_1_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_2_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_3_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_4_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_5_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_6_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_7_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_8_volume = "100"
+[libretro DEBUG] Game Genie ROM should be located at: "C:\bin\emu\RetroArch.nightly\system\ggenie.bin".
+[libretro DEBUG] Action Replay (Pro) ROM should be located at: "C:\bin\emu\RetroArch.nightly\system\areplay.bin".
+[libretro DEBUG] Sonic & Knuckles (2 MB) ROM should be located at: "C:\bin\emu\RetroArch.nightly\system\sk.bin".
+[libretro DEBUG] Sonic & Knuckles UPMEM (256 KB) ROM should be located at: "C:\bin\emu\RetroArch.nightly\system\sk2chip.bin".
+[libretro DEBUG] Mega Drive TMSS BOOTROM should be located at: "C:\bin\emu\RetroArch.nightly\system\bios_MD.bin".
+[libretro DEBUG] Game Gear TMSS BOOTROM should be located at: "C:\bin\emu\RetroArch.nightly\system\bios.gg".
+[libretro DEBUG] Master System (PAL) BOOTROM should be located at: "C:\bin\emu\RetroArch.nightly\system\bios_E.sms".
+[libretro DEBUG] Master System (NTSC-U) BOOTROM should be located at: "C:\bin\emu\RetroArch.nightly\system\bios_U.sms".
+[libretro DEBUG] Master System (NTSC-J) BOOTROM should be located at: "C:\bin\emu\RetroArch.nightly\system\bios_J.sms".
+[libretro DEBUG] Mega CD (PAL) BIOS should be located at: "C:\bin\emu\RetroArch.nightly\system\bios_CD_E.bin".
+[libretro DEBUG] Sega CD (NTSC-U) BIOS should be located at: "C:\bin\emu\RetroArch.nightly\system\bios_CD_U.bin".
+[libretro DEBUG] Mega CD (NTSC-J) BIOS should be located at: "C:\bin\emu\RetroArch.nightly\system\bios_CD_J.bin".
+[libretro DEBUG] Mega CD (PAL) BRAM is located at: "C:\bin\emu\RetroArch.nightly\saves\Genesis Plus GX\scd_E.brm".
+[libretro DEBUG] Sega CD (NTSC-U) BRAM is located at: "C:\bin\emu\RetroArch.nightly\saves\Genesis Plus GX\scd_U.brm".
+[libretro DEBUG] Mega CD (NTSC-J) BRAM is located at: "C:\bin\emu\RetroArch.nightly\saves\Genesis Plus GX\scd_J.brm".
+[libretro DEBUG] Sega/Mega CD RAM CART is located at: "C:\bin\emu\RetroArch.nightly\saves\Genesis Plus GX\4Mbit_cart.brm".
+[libretro ERROR] Unable to open CD BIOS: "C:\bin\emu\RetroArch.nightly\system\bios_CD_U.bin".
+[INFO] [Environ] SET_DISK_CONTROL_INTERFACE.
+[INFO] [Environ] SET_AUDIO_BUFFER_STATUS_CALLBACK.
+[DEBUG] [State] Save state scanning finished, used slots (in range): 0 (0), max:0, load index 0, gap index 0, delete index 4294967295.
+[INFO] [SRAM] Skipping SRAM load.
+[INFO] [Core] Version of libretro API: 1, Compiled against API: 1
+[INFO] [Core] Geometry: 256x192, Aspect: 1.5238, FPS: 59.9227, Sample rate: 44100 Hz.
+[INFO] [Video] Set video size to: fullscreen.
+[INFO] [Vulkan] Vulkan dynamic library loaded.
+[DEBUG] [Vulkan] Instance extension supported: VK_KHR_surface.
+[DEBUG] [Vulkan] Instance extension supported: VK_KHR_win32_surface.
+[DEBUG] [Vulkan] Found vulkan context: "vk_w".
+[DEBUG] [Vulkan] Detecting screen resolution: 3840x2160.
+[INFO] [Video] Fullscreen set to 3840x2160 @ 120Hz on device \\.\DISPLAY1.
+[INFO] [Vulkan] Found GPU #0: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [Vulkan] Using GPU #0: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [Vulkan] CPU-written buffers in device-local host-visible memory (type 4, 16107 MB heap).
+[INFO] [Vulkan] Using fences for WSI acquire, mailbox emulation available.
+[INFO] [Vulkan] Queue family 0 supports 16 sub-queues.
+[DEBUG] [Vulkan] Device extension supported: VK_KHR_swapchain.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_sampler_mirror_clamp_to_edge.
+[DEBUG] [Vulkan] Optional device extension supported: VK_EXT_full_screen_exclusive.
+[DEBUG] [Vulkan] Optional device extension NOT supported: VK_KHR_portability_subset.
+[DEBUG] [Vulkan] Optional device extension NOT supported: VK_GOOGLE_display_timing.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_timeline_semaphore.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_unified_image_layouts.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_present_id.
+[DEBUG] [Vulkan] Optional device extension supported: VK_NV_low_latency2.
+[DEBUG] [Vulkan] Optional device extension NOT supported: VK_AMD_anti_lag.
+[DEBUG] [Vulkan] Optional device extension supported: VK_EXT_hdr_metadata.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_external_memory.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_external_memory_win32.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_external_semaphore.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_external_semaphore_win32.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_dedicated_allocation.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_get_memory_requirements2.
+[INFO] [Vulkan] Video decode: family 3, copies on family 1 from queue 0, 1 at once.
+[INFO] [Vulkan] Low-latency release available (VK_NV_low_latency2 revision 3).
+[DEBUG] [Vulkan] Swapchain supports present mode: FIFO.
+[DEBUG] [Vulkan] Swapchain supports present mode: FIFO_RELAXED.
+[DEBUG] [Vulkan] Swapchain supports present mode: MAILBOX.
+[DEBUG] [Vulkan] Swapchain supports present mode: IMMEDIATE.
+[INFO] [Vulkan] Got 2 swapchain images.
+[DEBUG] [Vulkan] Creating swapchain with present mode: IMMEDIATE.
+[INFO] [Vulkan] Using resolution 3840x2160.
+[INFO] [Vulkan] Source is SDR (16-bit), swapchain SDR.
+[INFO] [Vulkan] Using RGB565 format.
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Shaders] Load parameter value: "USER_H_SIZE" = 56.000000.
+[DEBUG] [Shaders] Load parameter value: "USER_V_SIZE" = 56.000000.
+[DEBUG] [Shaders] Load parameter value: "ZOOM" = 97.000000.
+[DEBUG] [Shaders] Load parameter value: "S_CORRECTION_V" = 2.000000.
+[DEBUG] [Shaders] Load parameter value: "TRAPEZOIDAL_CORRECTION" = 8.000000.
+[DEBUG] [Shaders] Load parameter value: "MAGNETIC_CORRECTION" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "SCANLINE_BLANK_WEIGHT" = 100.000000.
+[DEBUG] [Shaders] Load parameter value: "COLOR_FILTER_MODE" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "DEFLECTION_ANGLE" = 90.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_H" = 25.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_V" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "TVL" = 450.000000.
+[DEBUG] [Shaders] Load parameter value: "MASK_TYPE" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "ENCODER_SETUP" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "CARRIER_SHAPE" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "SYS_BANDWIDTH_Y" = 2.500000.
+[DEBUG] [Shaders] Load parameter value: "SYS_BANDWIDTH_BR" = 1.700000.
+[DEBUG] [Shaders] Load parameter value: "SYS_YC_TRAP" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "SYS_YC_TRAP_WIDTH" = 1.900000.
+[DEBUG] [Shaders] Load parameter value: "SYS_YC_FILTER_TRACKING_E" = 10.000000.
+[DEBUG] [Shaders] Load parameter value: "SYS_YC_TRAP_E" = 35.000000.
+[DEBUG] [Shaders] Load parameter value: "YC_CARRIER_LEAKAGE" = -31.000000.
+[DEBUG] [Shaders] Load parameter value: "YC_IQ_GAIN_IMBALANCE" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "YC_IQ_PHASE_IMBALANCE" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "TRACE_LAYOUT" = 2.000000.
+[DEBUG] [Shaders] Load parameter value: "TIMING_PROFILE" = 4.000000.
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\menus\menu-md-rf-d20585860ee42b08.slang".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\menus\menu-md-rf-d20585860ee42b08.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 525f4dd95b22906b...
+[INFO] [Vulkan] Using render target format R8G8B8A8_UNORM for pass output #0.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\frameh.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\frameh.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: c66d43648e15ed8d...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #1.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-sys-sync.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-sys-sync.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: b88bcde56ba23efb...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #2.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-noise-dac.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-noise-dac.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 758b67358d28f678...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #3.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\noise-trace.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\noise-trace.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 6bc4b7dcc0ca8a01...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #4.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-bandlimit.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-bandlimit.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: f501ff533c3bfeda...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #5.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-yc.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-yc.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: fd61ee83f675ccec...
+[INFO] [Vulkan] Using render target format R16G16_SFLOAT for pass output #6.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-yc-chroma-filter.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-yc-chroma-filter.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: a37a3d1fc7748a09...
+[INFO] [Vulkan] Using render target format R16G16_SFLOAT for pass output #7.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-yc-luma-filter.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-yc-luma-filter.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 8f3df17c13167827...
+[INFO] [Vulkan] Using render target format R16G16_SFLOAT for pass output #8.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-cv-amp.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-cv-amp.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 1569d40414bc8a92...
+[INFO] [Vulkan] Using render target format R16_SFLOAT for pass output #9.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-noise-txrx-dsp.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-noise-txrx-dsp.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: fc1523ea4f4902a1...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #10.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-cv-rf-iq.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-cv-rf-iq.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 59441585023e88f1...
+[INFO] [Vulkan] Using render target format R16_SFLOAT for pass output #11.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-iq-filter.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-iq-filter.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 22cda1e10e6e3d68...
+[INFO] [Vulkan] Using render target format R16G16_SFLOAT for pass output #12.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\noise-txrx-iq.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\noise-txrx-iq.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 3b89f7edc4116acd...
+[INFO] [Vulkan] Using render target format R16G16_SFLOAT for pass output #13.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-iq-filter.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-iq-filter.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 46e3a487e08b1a46...
+[INFO] [Vulkan] Using render target format R16_SFLOAT for pass output #14.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-cv-rf-iq.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-cv-rf-iq.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 579572becd42eedb...
+[INFO] [Vulkan] Using render target format R16_SFLOAT for pass output #15.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-cv.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-cv.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 1b87fda30a49720f...
+[INFO] [Vulkan] Using render target format R16G16_SFLOAT for pass output #16.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-input-yc.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-input-yc.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 2f9fa3ac486a7c74...
+[INFO] [Vulkan] Using render target format R16G16_SFLOAT for pass output #17.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-clamp-yc.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-clamp-yc.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 5a96e13ba7322f7c...
+[INFO] [Vulkan] Using render target format R16G16_SFLOAT for pass output #18.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-yc-sharpen-amp.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-yc-sharpen-amp.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 080e8a756f027c6a...
+[INFO] [Vulkan] Using render target format R16G16_SFLOAT for pass output #19.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\limiter-yc.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\limiter-yc.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 3ca07c490d8a1d09...
+[INFO] [Vulkan] Using render target format R16G16_SFLOAT for pass output #20.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-yc-demod.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-yc-demod.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: ed02667a007164a4...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #21.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-clamp-ybr.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-clamp-ybr.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: da7f80f1d1d57df5...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #22.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-ybr-filter.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-ybr-filter.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 484f4291482ff385...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #23.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-rgb-amp.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-rgb-amp.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: cb3fd180b856958c...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #24.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\limiter-rgb.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\limiter-rgb.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 9a1ca998f9e124db...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #25.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\crt-linear.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\crt-linear.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 991f5b738d800af3...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #26.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-framev.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-framev.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 21525d16178a580b...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #27.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-phosphor-trichrome.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-phosphor-trichrome.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: a3493f2b0f394c21...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #28.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-beam.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-beam.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 04f9edf3ab6a7b3a...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #29.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\mask.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\mask.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 997f960ada2adb4e...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #30.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\crt-curve.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\crt-curve.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 1ad079538370198b...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #31.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\color.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\color.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: f3409e9e226d7b6e...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #32.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\bezel.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\bezel.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: c51e49d92330cdb2...
+[WARN] [Vulkan] Using explicit format for last pass in chain, but it is not rendered to framebuffer, using swapchain format instead.
+[DEBUG] [Vulkan] Building pass #0 (Menu).
+[INFO] [Vulkan] Creating framebuffer 512x512 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 0 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #1 (FrameH).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 1 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #2 (SysSync).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 2 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #3 (NoiseDAC).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 3 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #4 (NoiseTrace).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 4 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #5 (SysRGBBandlimit).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 5 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #6 (SysComponentYC).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 6 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #7 (SysYCChromaFilter).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 7 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #8 (SysYCLumaFilter).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 8 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #9 (CVAmplifier).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 9 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #10 (NoiseTxRx).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 10 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #11 (SysCvRfIq).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 11 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #12 (SysIqFilter).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 12 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #13 (SysDisplayNoiseTxRxIq).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 13 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #14 (DisplayIqFilter).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 14 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #15 (DisplayCvRfIq).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 15 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #16 (DisplayCV).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 16 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #17 (DisplayInputYC).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 17 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #18 (DisplayClampYC).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 18 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #19 (DisplayYCSharpenAmp).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 19 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #20 (LimiterYC).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 20 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #21 (DisplayYCDemod).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 21 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #22 (DisplayClampYBR).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 22 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #23 (DisplayYBRFilter).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 23 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #24 (DisplayRGBAmp).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 24 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #25 (LimiterRGB).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 25 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #26 (CRTLinear).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 26 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #27 (FrameV).
+[INFO] [Vulkan] Creating framebuffer 2048x626 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 27 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #28 (Phosphor3).
+[INFO] [Vulkan] Creating framebuffer 2048x626 (max 4294967295 level(s)).
+[INFO] [Slang] Reflected pass 28 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #29 (CRTBeam).
+[INFO] [Vulkan] Creating framebuffer 2880x2160 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 29 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #30 (CRTMask).
+[INFO] [Vulkan] Creating framebuffer 2880x2160 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 30 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #31 (Curve).
+[INFO] [Vulkan] Creating framebuffer 2880x2160 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 31 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #32 (Color).
+[INFO] [Vulkan] Creating framebuffer 2880x2160 (max 4294967295 level(s)).
+[INFO] [Slang] Reflected pass 32 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #33 (Bezel).
+[INFO] [Slang] Reflected pass 33 from the compiler's tables.
+[DEBUG] [Vulkan] Chain UBO ready.
+[DEBUG] [Vulkan] Chain history ready.
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Vulkan] Using framebuffer feedback for pass #26.
+[INFO] [Vulkan] Creating framebuffer 2048x626 (max 4294967295 level(s)).
+[INFO] [Vulkan] Using framebuffer feedback for pass #28.
+[DEBUG] [Vulkan] Chain feedback ready.
+[DEBUG] [Vulkan] Filter chain ready.
+[DEBUG] [Vulkan] Context input driver ready.
+[INFO] [XInput] Found XInput v1.4.
+[INFO] [Input] Found joypad driver: "dinput".
+[WARN] [Input] Configured joypad driver "xinput" failed to initialise; falling back to "dinput".
+[INFO] [Video] Found display server: "win32".
+[DEBUG] [Input] Grab mouse state => ON (reasons 0x18)
+[INFO] [Audio] Set audio input rate to: 44100.00 Hz.
+[INFO] [Audio] Starting threaded audio driver...
+[INFO] [Audio] Audio thread priority raised.
+[DEBUG] [XAudio2] Requesting 32-bit 2-channel client with WAVE_FORMAT_IEEE_FLOAT samples at 48000Hz 32ms.
+[INFO] [XAudio2] Requesting 32 ms latency, using 32 ms latency.
+[INFO] [Audio] Threaded pipeline: Ring holds 4096 frames of 2-channel int16 core audio.
+[INFO] [Audio] Driver "xaudio" reports a 12288-byte buffer: 32.0 ms of 2-channel float at 48000 Hz against a 32 ms latency setting; rate control holds it near 16.0 ms.
+[DEBUG] [Audio] Started audio driver: "xaudio".
+[INFO] [Display] Found display driver: "vulkan".

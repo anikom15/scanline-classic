@@ -1,0 +1,16 @@
+{
+  "reference": "legacy/presets/professional/psx.slangp",
+  "candidate": "candidate/presets/professional/psx.slangp",
+  "reference_rgb": [
+    0.2511929617526023,
+    0.2538489469862019,
+    0.47658954399661096
+  ],
+  "candidate_rgb": [
+    0.2511965550108933,
+    0.2538525402444929,
+    0.4765969196320503
+  ],
+  "delta_e_2000": 0.00039601438647314085,
+  "threshold": 1.0
+}

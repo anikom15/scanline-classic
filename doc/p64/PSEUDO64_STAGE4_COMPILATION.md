@@ -165,7 +165,8 @@ audio-start markers.
 | Nightly D3D12 | `professional/md2-rf.slangp` | MD | 71.35 s |
 
 These are observed maxima, not guaranteed upper bounds. Logs and timing
-sidecars: `var/retroarch-test-logs/all-presets-20261224` and
-`var/retroarch-test-logs/all-presets-20261224-retry`. The separately packaged
+sidecars: `evidence/p64/retroarch-test-logs/all-presets-20261224` and
+`evidence/p64/retroarch-test-logs/all-presets-20261224-retry`. The `var/` logs
+of the isolated probes above were not preserved. The separately packaged
 Famicom shader passed the four-target isolated matrix. Compilation alone does
 not establish rendered output or D3D12 numerical equivalence.

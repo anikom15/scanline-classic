@@ -1,0 +1,16 @@
+{
+  "reference": "legacy/presets/consumer/aaa-generic-composite.slangp",
+  "candidate": "candidate/presets/consumer/aaa-generic-composite.slangp",
+  "reference_rgb": [
+    0.2397283874969741,
+    0.23976394184216895,
+    0.4487304451101428
+  ],
+  "candidate_rgb": [
+    0.2397187424352457,
+    0.23975562061244252,
+    0.4487561652747519
+  ],
+  "delta_e_2000": 0.0020903857354259243,
+  "threshold": 1.0
+}

@@ -1,0 +1,128 @@
+...........F.............F................F.
+FAIL: shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_all_preset_automatic_presentation_fitting, shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_display_delta_priority_controls, shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_preset_filter_texture_states, shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_preset_presentation_full_filter, shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_profile_beam_output_width, shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_profile_presentation_dispatch_and_fallback, shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_realized_presentation_fitting, shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_realized_vga_zero_working_rate_storage_lengths, shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_send_fit_profile_controls, shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_send_output_length_descriptors, shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_send_output_length_profile_controls, shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_vga_presentation_float_fit_boundaries
+....E.......
+======================================================================
+ERROR: test_profile_beam_output_width (shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_profile_beam_output_width)
+Check profile beam output widths against the adjusted scalar contract.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Westley\source\repos\scanline-classic\tests\shader_tests\consumer_precision\test_consumer_presentation.py", line 581, in test_profile_beam_output_width
+    reference = vulkan_compute.compile_shader(
+        Path("integration") / "reference-profile-beam-width.comp",
+        [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
+  File "C:\Users\Westley\source\repos\scanline-classic\tests\harness\vulkan_compute.py", line 156, in compile_shader
+    preprocessed = run_checked([str(compiler), "-E", *include_flags, str(source)]).stdout
+                   ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Westley\source\repos\scanline-classic\tests\harness\vulkan_compute.py", line 33, in run_checked
+    raise RuntimeError(
+    ...<2 lines>...
+    )
+RuntimeError: Command failed (2): C:\VulkanSDK\1.4.370.0\Bin\glslangValidator.EXE -E -IC:\Users\Westley\source\repos\scanline-classic\var\vulkan-tests\timing-37af45f6dfed550bc420f643c36a06fb855b45ba15488eb04250685c16159d33 -IC:\Users\Westley\source\repos\scanline-classic\shaders\include C:\Users\Westley\source\repos\scanline-classic\tests\shadercases\integration\reference-profile-beam-width.comp
+
+ERROR: C:\Users\Westley\source\repos\scanline-classic\tests\shadercases\integration\reference-profile-beam-width.comp:5: '#include' : Could not process include directive for header name: beam-frame.inc
+ERROR: 1 compilation errors.  No code generated.
+
+
+
+
+----------------------------------------------------------------------
+Ran 12 tests in 32.104s
+
+FAILED (errors=1)
+FAIL: test_parallel_unittest_runner.ParallelUnittestRunnerTests.test_bounded_units_and_fixtures, test_parallel_unittest_runner.ParallelUnittestRunnerTests.test_concurrent_cold_cache_publication, test_parallel_unittest_runner.ParallelUnittestRunnerTests.test_expected_failure_and_unexpected_success, test_parallel_unittest_runner.ParallelUnittestRunnerTests.test_failure_subtests_skips_and_verbose_output, test_parallel_unittest_runner.ParallelUnittestRunnerTests.test_interrupt_reaps_spawned_child, test_parallel_unittest_runner.ParallelUnittestRunnerTests.test_module_fixtures_are_not_duplicated, test_parallel_unittest_runner.ParallelUnittestRunnerTests.test_native_failure_diagnostics_exclude_successful_test_output, test_parallel_unittest_runner.ParallelUnittestRunnerTests.test_native_fixture_failure_diagnostics, test_parallel_unittest_runner.ParallelUnittestRunnerTests.test_split_ids_map_to_baseline_without_omissions, test_parallel_unittest_runner.ParallelUnittestRunnerTests.test_worker_crash_is_not_retried, test_parallel_unittest_runner.ParallelUnittestRunnerTests.test_worker_crash_reaps_other_workers, test_parallel_unittest_runner.ParallelUnittestRunnerTests.test_worker_crash_reaps_spawned_child
+........F...
+======================================================================
+FAIL: test_split_ids_map_to_baseline_without_omissions (test_parallel_unittest_runner.ParallelUnittestRunnerTests.test_split_ids_map_to_baseline_without_omissions)
+Map every split baseline case by package and unique method name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Westley\source\repos\scanline-classic\tests\test_parallel_unittest_runner.py", line 432, in test_split_ids_map_to_baseline_without_omissions
+    self.assertEqual(sorted(value.rsplit(".", 1)[-1] for value in old),
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                     sorted(value.rsplit(".", 1)[-1] for value in current))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['tes[2332 chars]send_beam_output_width', 'test_send_clamp_phys[924 chars]des'] != ['tes[2332 chars]send_fit_profile_controls', 'test_send_output_[666 chars]des']
+
+First differing element 57:
+'test_send_beam_output_width'
+'test_send_fit_profile_controls'
+
+First list contains 6 additional elements.
+First extra element 74:
+'test_vga_presentation_float_fit_boundaries'
+
+Diff is 3585 characters long. Set self.maxDiff to None to see it.
+
+----------------------------------------------------------------------
+Ran 12 tests in 6.301s
+
+FAILED (failures=1)
+FAIL: shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_cfetch_multi_exception_tail, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_cfetch_raster_exception_tail, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_famicom_gate_decisions_from_transported_state, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_famicom_gate_state_through_texture, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_field_and_subframe_rates_through_texture, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_frameh_reads_timing_exceptions, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_header_and_size_validation, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_invalid_profile_invalidates_scalar_send, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_iq_geometry_from_timing_texture, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_production_exception_tail_boundaries, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_profile_send_matches_json_phase_reference, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_profile_zero_does_not_crash_producer, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_selected_mode_changes_through_texture, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_timing_validation_at_consumer_boundaries, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_valid_catalog_mode_scan_payloads, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_vga_geometry_from_transported_clock
+......FFFF..F......
+======================================================================
+FAIL: test_header_and_size_validation (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_header_and_size_validation) (version=1013.0)
+Reject an invalid version and invalid supplied texture dimensions.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Westley\source\repos\scanline-classic\tests\shader_tests\timing_texture\test_timing_texture_transport.py", line 130, in test_header_and_size_validation
+    self.assertEqual(texels[0][3], 0.0)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+AssertionError: 1.0 != 0.0
+
+======================================================================
+FAIL: test_header_and_size_validation (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_header_and_size_validation) (version=1014.0)
+Reject an invalid version and invalid supplied texture dimensions.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Westley\source\repos\scanline-classic\tests\shader_tests\timing_texture\test_timing_texture_transport.py", line 130, in test_header_and_size_validation
+    self.assertEqual(texels[0][3], 0.0)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+AssertionError: 1.0 != 0.0
+
+======================================================================
+FAIL: test_header_and_size_validation (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_header_and_size_validation) (version=1015.0)
+Reject an invalid version and invalid supplied texture dimensions.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Westley\source\repos\scanline-classic\tests\shader_tests\timing_texture\test_timing_texture_transport.py", line 130, in test_header_and_size_validation
+    self.assertEqual(texels[0][3], 0.0)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+AssertionError: 1.0 != 0.0
+
+======================================================================
+FAIL: test_header_and_size_validation (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_header_and_size_validation) (version=1017.0)
+Reject an invalid version and invalid supplied texture dimensions.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Westley\source\repos\scanline-classic\tests\shader_tests\timing_texture\test_timing_texture_transport.py", line 130, in test_header_and_size_validation
+    self.assertEqual(texels[0][3], 0.0)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+AssertionError: 1.0 != 0.0
+
+======================================================================
+FAIL: test_production_exception_tail_boundaries (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_production_exception_tail_boundaries)
+Exercise actual first-exception reads and retained FrameH rejection.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Westley\source\repos\scanline-classic\tests\shader_tests\timing_texture\test_timing_texture_transport.py", line 392, in test_production_exception_tail_boundaries
+    self.assertEqual(struct.unpack_from("<4f", output), (1.0, 0.0, 0.0, 0.0))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (1.0, 259.0, -4.0, 0.0) != (1.0, 0.0, 0.0, 0.0)
+
+First differing element 1:
+259.0
+0.0
+
+- (1.0, 259.0, -4.0, 0.0)
+?       ^^^    ^^
+
++ (1.0, 0.0, 0.0, 0.0)
+?       ^    ^
+
+
+----------------------------------------------------------------------
+Ran 16 tests in 59.223s
+
+FAILED (failures=5)
+Skipped: 1 MSYS/Cygwin platform check
+Ran 371 tests in 91.89s (44/44 units, 3 failed, 0 worker errors)

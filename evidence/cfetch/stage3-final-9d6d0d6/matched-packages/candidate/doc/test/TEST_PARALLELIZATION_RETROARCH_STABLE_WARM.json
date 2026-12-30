@@ -1,0 +1,42 @@
+{
+  "manifest": "C:\\Users\\Westley\\source\\repos\\scanline-classic.worktrees\\test-parallelization-plan-milestone1\\doc\\TEST_PARALLELIZATION_WORKLOADS.json",
+  "revision": "eb86c7b4737b5f495f87fcc7cff920ab46ee9931",
+  "cache_condition": "warm",
+  "workloads": [
+    {
+      "id": "retroarch-stable-vulkan",
+      "selector": "consumer/sfc_snes.slangp",
+      "kind": "retroarch",
+      "command": [
+        "C:\\Users\\Westley\\source\\repos\\scanline-classic.worktrees\\test-parallelization-plan-milestone1\\var\\test-baseline-venv\\Scripts\\python.exe",
+        "tests/harness/compile-retroarch.py",
+        "--release",
+        "stable",
+        "--driver",
+        "vulkan",
+        "--preset",
+        "consumer/sfc_snes.slangp"
+      ],
+      "samples": [
+        {
+          "trial": 1,
+          "elapsed_seconds": 5.521302,
+          "returncode": 0,
+          "cache_condition": "warm"
+        },
+        {
+          "trial": 2,
+          "elapsed_seconds": 6.583544,
+          "returncode": 0,
+          "cache_condition": "warm"
+        },
+        {
+          "trial": 3,
+          "elapsed_seconds": 6.441627,
+          "returncode": 0,
+          "cache_condition": "warm"
+        }
+      ]
+    }
+  ]
+}

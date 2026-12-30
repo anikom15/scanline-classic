@@ -1,0 +1,16 @@
+{
+  "reference": "legacy/presets/hdtv/psx-rgb-ws.slangp",
+  "candidate": "candidate/presets/hdtv/psx-rgb-ws.slangp",
+  "reference_rgb": [
+    0.2496499409949165,
+    0.25640148420479303,
+    0.480036424291939
+  ],
+  "candidate_rgb": [
+    0.24965334513435003,
+    0.25641094014766397,
+    0.4800436108085209
+  ],
+  "delta_e_2000": 0.0007992647925709526,
+  "threshold": 1.0
+}

@@ -757,8 +757,8 @@ Vulkan SDK 1.4.370.0. D3D12 and package builds were not run.
 
 | Command | Result |
 | --- | --- |
-| `SCANLINE_VULKAN_TESTS=1`, `.venv/Scripts/python.exe scripts/run_unittests.py` | FAIL: 371 tests, 44 units, 3 units failed. Log: `var/stage5-step2-review-unittest.log`. |
-| `.venv/Scripts/python.exe scripts/lint_shaders.py --strict-structure` | PASS (exit 0). Log: `var/stage5-step2-review-lint.log`. |
+| `SCANLINE_VULKAN_TESTS=1`, `.venv/Scripts/python.exe scripts/run_unittests.py` | FAIL: 371 tests, 44 units, 3 units failed. Log: `evidence/cfetch/stage5-step2-review-unittest.log`. |
+| `.venv/Scripts/python.exe scripts/lint_shaders.py --strict-structure` | PASS (exit 0). Log: `evidence/cfetch/stage5-step2-review-lint.log`. |
 
 The eight `WinError 10013` RetroArch harness errors in section 13 did not recur.
 The transport file, reported in section 13 as stopped without output, finishes
@@ -832,21 +832,21 @@ are under `var/`, which is not tracked.
 
 The first complete run after the section 15 fixes failed one unit:
 `test_profile_send_matches_json_phase_reference` (three cases, log
-`var/stage5-step2-review2-unittest.log`). The D18 fix removed the comparison lane
+`evidence/cfetch/stage5-step2-review2-unittest.log`). The D18 fix removed the comparison lane
 from `timing-cfetch-reader.frag`, and this assertion still expected 1.0 in that
 lane. It now compares the first three lanes, as the other D18 assertions do. The
 focused runs in section 15 did not include this test.
 
 | Command | Result |
 | --- | --- |
-| `SCANLINE_VULKAN_TESTS=1`, `.venv/Scripts/python.exe scripts/run_unittests.py` | PASS: 376 tests, 44 units, 0 failed; one MSYS/Cygwin platform check skipped. Log: `var/stage5-step2-review2-unittest-fixed.log`. |
+| `SCANLINE_VULKAN_TESTS=1`, `.venv/Scripts/python.exe scripts/run_unittests.py` | PASS: 376 tests, 44 units, 0 failed; one MSYS/Cygwin platform check skipped. Log: `evidence/cfetch/stage5-step2-review2-unittest-fixed.log`. |
 | `.venv/Scripts/python.exe scripts/lint_shaders.py --strict-structure` | PASS, 229 files checked. |
 
 ### 16b. Gate evidence added or corrected
 
 - **G1 baseline.** The full baseline `test_timing_texture_transport.py` file
   passes: 16 tests in 64 seconds, no skips (log
-  `var/stage5-step2-baseline-transport.log`). This supersedes the unfinished
+  `evidence/cfetch/stage5-step2-baseline-transport.log`). This supersedes the unfinished
   attempts in section 15; their cause is not known. With the setup file (16),
   phase/raster tests (8) and storage test (1), G1 step 1 is recorded.
 - **G1 step 4.** At `46f63b3`, `disp/crt-cv-sd.json` and

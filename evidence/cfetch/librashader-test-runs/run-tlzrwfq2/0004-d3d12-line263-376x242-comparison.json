@@ -1,0 +1,16 @@
+{
+  "reference": "legacy/presets/consumer/pce.slangp",
+  "candidate": "candidate/presets/consumer/pce.slangp",
+  "reference_rgb": [
+    0.2785285796417332,
+    0.23878789941902687,
+    0.4224533254659889
+  ],
+  "candidate_rgb": [
+    0.278498698862261,
+    0.23875877511498425,
+    0.42248377360203343
+  ],
+  "delta_e_2000": 0.004727437532668346,
+  "threshold": 1.0
+}

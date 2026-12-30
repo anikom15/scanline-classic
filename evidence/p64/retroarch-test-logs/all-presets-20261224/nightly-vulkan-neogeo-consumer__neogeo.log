@@ -1,0 +1,62 @@
+[INFO] RetroArch 1.22.2 (Git fdfc695)
+[INFO] === Build =================================================
+[INFO] CPU Model Name: Intel(R) Core(TM) i5-14600KF
+[INFO] Capabilities: MMX MMXEXT SSE SSE2 SSE3 SSSE3 SSE4 SSE42 AES PCLMUL AVX AVX2 FMA3 LZCNT SHA1 SHA256 
+[INFO] Version: 1.22.2
+[INFO] Git: fdfc695
+[INFO] Built: Dec 24 2026
+[INFO] Started: 2026-12-24 15:11:28
+[INFO] OpenXR support: enabled
+[INFO] ===========================================================
+[INFO] [Input] Found input driver: "dinput".
+[INFO] [Core] Loading dynamic libretro core from: "C:\bin\emu\RetroArch\cores\geolith_libretro.dll".
+[INFO] [Override] Redirecting save file to "C:\bin\emu\RetroArch.nightly\saves\Geolith\240ptest.srm".
+[INFO] [Override] Redirecting save state to "C:\bin\emu\RetroArch.nightly\states\Geolith\240ptest.state".
+[INFO] [Environ] GET_CORE_OPTIONS_VERSION.
+[INFO] [Environ] GET_LANGUAGE: "0".
+[INFO] [Environ] SET_CORE_OPTIONS_V2_INTL.
+[INFO] [Environ] GET_LOG_INTERFACE.
+[INFO] [Environ] GET_VFS_INTERFACE. Core requested version >= V1, providing V7.
+[DEBUG] [Environ] GET_VARIABLE: geolith_system_type = "aes"
+[DEBUG] [Environ] GET_VARIABLE: geolith_cd_system_type = "cdz"
+[DEBUG] [Environ] GET_VARIABLE: geolith_unibios_hw = "mvs"
+[DEBUG] [Environ] GET_VARIABLE: geolith_region = "us"
+[DEBUG] [Environ] GET_VARIABLE: geolith_4player = "off"
+[DEBUG] [Environ] GET_VARIABLE: geolith_settingmode = "off"
+[DEBUG] [Environ] GET_VARIABLE: geolith_cd_speed_hack = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: geolith_cd_dma_len_limit = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: geolith_cd_skip_loading = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: geolith_memcard = "on"
+[DEBUG] [Environ] GET_VARIABLE: geolith_memcard_wp = "off"
+[DEBUG] [Environ] GET_VARIABLE: geolith_freeplay = "off"
+[DEBUG] [Environ] GET_VARIABLE: geolith_overscan_t = "8"
+[DEBUG] [Environ] GET_VARIABLE: geolith_overscan_b = "8"
+[DEBUG] [Environ] GET_VARIABLE: geolith_overscan_l = "8"
+[DEBUG] [Environ] GET_VARIABLE: geolith_overscan_r = "8"
+[DEBUG] [Environ] GET_VARIABLE: geolith_palette = "resnet"
+[DEBUG] [Environ] GET_VARIABLE: geolith_aspect = "1:1"
+[DEBUG] [Environ] GET_VARIABLE: geolith_sprlimit = "96"
+[DEBUG] [Environ] GET_VARIABLE: geolith_oc = "off"
+[DEBUG] [Environ] GET_VARIABLE: geolith_disable_adpcm_wrap = "off"
+[INFO] [Environ] GET_CALENDAR_TIME_INTERFACE.
+[INFO] [Content] Content loading skipped. Implementation will load it on its own.
+[INFO] [Environ] SET_PIXEL_FORMAT: XRGB8888.
+[INFO] [Environ] GET_SYSTEM_DIRECTORY: "C:\bin\emu\RetroArch.nightly\system".
+[libretro DEBUG] RTC start from the frontend: 1798153888 (UTC offset -28800)
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: geolith_system_type = visible
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: geolith_unibios_hw = visible
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: geolith_memcard = visible
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: geolith_memcard_wp = visible
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: geolith_settingmode = visible
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: geolith_4player = visible
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: geolith_freeplay = visible
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: geolith_cd_system_type = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: geolith_cd_speed_hack = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: geolith_cd_dma_len_limit = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: geolith_cd_skip_loading = hidden
+[libretro ERROR] Failed to load bios at: C:\bin\emu\RetroArch.nightly\system\aes.zip
+[ERROR] [Content] Failed to load content.
+[INFO] [Core] Unloading core...
+[INFO] [Core] Unloading core symbols...
+[INFO] [Core] Saved core options file to "C:\bin\emu\RetroArch.nightly\config\Geolith\Geolith.opt".
+[INFO] [Core] No content, starting dummy core.

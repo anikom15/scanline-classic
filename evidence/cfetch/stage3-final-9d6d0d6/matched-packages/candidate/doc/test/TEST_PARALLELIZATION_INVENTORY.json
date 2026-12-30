@@ -1,0 +1,1784 @@
+{
+  "revision": "eb86c7b4737b5f495f87fcc7cff920ab46ee9931",
+  "python_executable": "C:\\Users\\Westley\\source\\repos\\scanline-classic.worktrees\\test-parallelization-plan-milestone1\\var\\test-baseline-venv\\Scripts\\python.exe",
+  "python": "3.14.2 (tags/v3.14.2:df79316, Dec  5 2025, 17:18:21) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "workload_ids": [
+    "experiments.test_vulkan_pseudo64_clamp_add.VulkanClampAddExperiment.test_fractional_clock_scaling",
+    "experiments.test_vulkan_pseudo64_clamp_add.VulkanClampAddExperiment.test_rounding_and_alignment",
+    "experiments.test_vulkan_pseudo64_field_phase.PhaseOracleTests.test_fraction_rounding",
+    "experiments.test_vulkan_pseudo64_field_phase.PhaseOracleTests.test_summary_treats_wrap_endpoints_as_equal",
+    "experiments.test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_profile_ratio_validation",
+    "experiments.test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_ratio_rounding",
+    "experiments.test_vulkan_pseudo64_profile_geometry.ProfileGeometryDomainTests.test_oversized_profile_clocks_are_rejected",
+    "experiments.test_vulkan_pseudo64_profile_geometry.VulkanPseudo64ProfileGeometryTests.test_frequency_floor_and_invalid_mode",
+    "experiments.test_vulkan_pseudo64_profile_geometry.VulkanPseudo64ProfileGeometryTests.test_invalid_coordinates_and_field_inputs_are_rejected",
+    "experiments.test_vulkan_pseudo64_profile_geometry.VulkanPseudo64ProfileGeometryTests.test_nonuniform_boundary_rounding",
+    "test_build.BuildTests.test_beam_pipelines_require_mipmapped_input",
+    "test_build.BuildTests.test_build_rejects_strict_structure_without_shader_lint",
+    "test_build.BuildTests.test_lint_subprocess_failure_stops_build",
+    "test_build.BuildTests.test_normalize_preset_paths_and_final_scale_only",
+    "test_build.BuildTests.test_prepare_out_copies_sources_without_ide_prototypes",
+    "test_build.BuildTests.test_run_presetgen_uses_each_input_and_staged_generated_shaders",
+    "test_build.TrimBuildTests.test_copy_and_trim_preserves_source_and_rewrites_presets",
+    "test_build.TrimBuildTests.test_missing_source_exits_with_failure",
+    "test_build.TrimBuildTests.test_trim_rules_keep_examples_and_apply_patterns",
+    "test_contract_fetch_api.VulkanContractFetchApiTests.test_display_rgb_filter_setup_public_api",
+    "test_contract_fetch_api.VulkanContractFetchApiTests.test_exception_offsets_and_famicom_capacity",
+    "test_contract_fetch_api.VulkanContractFetchApiTests.test_frameh_state_composition",
+    "test_contract_fetch_api.VulkanContractFetchApiTests.test_system_rf_transmit_setup_public_api",
+    "test_contract_fetch_api.VulkanContractFetchApiTests.test_timing_valid_boundaries",
+    "test_generators.FilterGeneratorTests.test_gaussian_and_kaiser_design_bounds",
+    "test_generators.FilterGeneratorTests.test_generator_writes_only_to_selected_output_and_is_stable",
+    "test_generators.FilterGeneratorTests.test_hilbert_coefficients_are_antisymmetric",
+    "test_generators.FilterGeneratorTests.test_numeric_expressions_reject_code_and_unsupported_operators",
+    "test_generators.FilterGeneratorTests.test_parameter_validation_and_duplicate_constants",
+    "test_generators.FilterGeneratorTests.test_reference_tap_caps_near_fixed_rate",
+    "test_generators.RfGeneratorTests.test_chebyshev_impulse_has_normalized_carrier_and_stopband_rejection",
+    "test_generators.RfGeneratorTests.test_chebyshev_sections_are_stable_and_normalized",
+    "test_generators.RfGeneratorTests.test_hamming_kernel_conjugate_symmetry",
+    "test_generators.RfGeneratorTests.test_hamming_tables_have_unit_carrier_gain_and_zero_vsb_shelf",
+    "test_generators.RfGeneratorTests.test_response_and_group_delay_of_delayed_impulse",
+    "test_generators.TimingGeneratorTests.test_catalog_generates_all_expected_runtime_includes",
+    "test_generators.TimingGeneratorTests.test_duplicate_profile_id_and_invalid_clock_are_rejected",
+    "test_generators.TimingGeneratorTests.test_invalid_line_override_contradicting_field_clocks_is_rejected",
+    "test_generators.TimingGeneratorTests.test_rational_clock_bounds_and_bool_rejection",
+    "test_generators.TimingGeneratorTests.test_split_runtime_modules_have_disjoint_definitions_and_include_paths",
+    "test_generators.TimingGeneratorTests.test_storage_clock_sum_preserves_alternating_lines_and_overrides",
+    "test_git_hook.PreCommitHookTests.test_runs_both_linters_in_order",
+    "test_git_hook.PreCommitHookTests.test_stops_when_shader_linter_fails",
+    "test_librashader_pixmaps.LibrashaderPixmapTests.test_conversion_uses_lanczos_exact_size_and_keeps_valid_png",
+    "test_librashader_pixmaps.LibrashaderPixmapTests.test_jobs_use_harness_system_and_fixture_names",
+    "test_lint_py.LintPyTests.test_invalid_syntax_reports_the_source_line",
+    "test_lint_py.LintPyTests.test_iter_python_files_excludes_external_directory",
+    "test_lint_py.LintPyTests.test_iter_python_files_excludes_var_directory",
+    "test_lint_py.LintPyTests.test_lint_python_file_accepts_documented_source",
+    "test_lint_py.LintPyTests.test_lint_python_file_reports_missing_module_docstring",
+    "test_lint_py.LintPyTests.test_main_reports_failure_and_honors_exclusion",
+    "test_lint_shaders.ShaderLintTests.test_format_fixes_and_dry_run",
+    "test_lint_shaders.ShaderLintTests.test_fragment_candidates_outrank_multiple_vertex_candidates",
+    "test_lint_shaders.ShaderLintTests.test_preprocessor_and_control_flow_style",
+    "test_lint_shaders.ShaderLintTests.test_production_fp64_checks_ignore_comments_and_report_code",
+    "test_lint_shaders.ShaderLintTests.test_pseudo64_registration_accepts_direct_slang_and_include_consumers",
+    "test_lint_shaders.ShaderLintTests.test_pseudo64_registration_does_not_propagate_through_includes",
+    "test_lint_shaders.ShaderLintTests.test_pseudo64_registration_exempts_implementation_tests_and_tools",
+    "test_lint_shaders.ShaderLintTests.test_pseudo64_registration_rejects_stale_and_nonproduction_paths",
+    "test_lint_shaders.ShaderLintTests.test_pseudo64_registration_reports_malformed_json",
+    "test_lint_shaders.ShaderLintTests.test_pseudo64_registration_reports_missing_catalog",
+    "test_lint_shaders.ShaderLintTests.test_pseudo64_registration_requires_direct_usage_and_ignores_comments",
+    "test_lint_shaders.ShaderLintTests.test_pseudo64_registration_validates_required_and_optional_metadata",
+    "test_lint_shaders.ShaderLintTests.test_push_constants_enforce_128_byte_worst_case",
+    "test_lint_shaders.ShaderLintTests.test_shader_coordinate_convention",
+    "test_lint_shaders.ShaderLintTests.test_shader_file_discovery_filters_extensions",
+    "test_lint_shaders.ShaderLintTests.test_shader_wrappers_follow_includes_and_reject_duplicate_stages",
+    "test_lint_shaders.ShaderLintTests.test_stage_flow_enforces_order_and_rejects_stages_in_includes",
+    "test_lint_shaders.ShaderLintTests.test_std430_vector_matrix_and_conditional_layout",
+    "test_lint_shaders.ShaderLintTests.test_strict_fix_accounts_for_promoted_member_alignment",
+    "test_lint_shaders.ShaderLintTests.test_strict_fix_preserves_comments_and_conditionally_nonempty_ubos",
+    "test_lint_shaders.ShaderLintTests.test_strict_push_layout_detects_fragment_semantic_aliases",
+    "test_lint_shaders.ShaderLintTests.test_strict_push_layout_preserves_nondebug_fragment_priority",
+    "test_lint_shaders.ShaderLintTests.test_strict_push_layout_promotes_mvp_when_it_fits",
+    "test_lint_shaders.ShaderLintTests.test_strict_push_layout_reports_conditional_fragment_priority",
+    "test_lint_shaders.ShaderLintTests.test_strict_push_layout_swaps_mvp_first_for_fragment_data",
+    "test_lint_shaders.ShaderLintTests.test_strip_comments_preserves_line_boundaries",
+    "test_lint_shaders.ShaderLintTests.test_timing_storage_data_is_not_exempt_from_pseudo64_registration",
+    "test_lint_shaders.ShaderLintTests.test_transitive_includes_detect_missing_files_and_cycles",
+    "test_lint_shaders.ShaderLintTests.test_vertex_position_requires_frontend_mvp",
+    "test_retroarch_harness.RetroArchHarnessTests.test_all_affected_two_channel_formats_are_expected",
+    "test_retroarch_harness.RetroArchHarnessTests.test_ambiguous_system_specific_preset_is_rejected",
+    "test_retroarch_harness.RetroArchHarnessTests.test_both_backends_dry_run_previews_retroarch_and_librashader",
+    "test_retroarch_harness.RetroArchHarnessTests.test_ciede2000_reference_values",
+    "test_retroarch_harness.RetroArchHarnessTests.test_color_comparison_measures_center_and_rejects_mismatched_dimensions",
+    "test_retroarch_harness.RetroArchHarnessTests.test_dry_run_honors_focused_unmapped_selection_and_reports_warnings",
+    "test_retroarch_harness.RetroArchHarnessTests.test_dry_run_previews_full_matrix_without_running_or_creating_logs",
+    "test_retroarch_harness.RetroArchHarnessTests.test_dry_run_rejects_invalid_or_empty_selection",
+    "test_retroarch_harness.RetroArchHarnessTests.test_exited_process_with_audio_start_is_error",
+    "test_retroarch_harness.RetroArchHarnessTests.test_exited_process_without_success_is_error",
+    "test_retroarch_harness.RetroArchHarnessTests.test_expected_format_error_does_not_hide_timeout_or_exit",
+    "test_retroarch_harness.RetroArchHarnessTests.test_final_render_rejects_wrong_output_dimensions",
+    "test_retroarch_harness.RetroArchHarnessTests.test_final_spot_requires_luminance_strictly_above_one_percent",
+    "test_retroarch_harness.RetroArchHarnessTests.test_generic_presets_run_on_every_system_and_support_focus",
+    "test_retroarch_harness.RetroArchHarnessTests.test_intermediate_alpha_removal_failure_is_reported",
+    "test_retroarch_harness.RetroArchHarnessTests.test_intermediate_discards_alpha_without_compositing",
+    "test_retroarch_harness.RetroArchHarnessTests.test_intermediate_pass_skips_dark_failure_but_reports_luminance",
+    "test_retroarch_harness.RetroArchHarnessTests.test_intermediate_rejects_missing_passes_and_references",
+    "test_retroarch_harness.RetroArchHarnessTests.test_intermediate_renders_keep_prefixes_and_continue_after_failure",
+    "test_retroarch_harness.RetroArchHarnessTests.test_intermediate_stage_dimensions_follow_preset_scaling",
+    "test_retroarch_harness.RetroArchHarnessTests.test_invalid_portable_mapping_is_rejected_even_without_local_system",
+    "test_retroarch_harness.RetroArchHarnessTests.test_known_format_error_does_not_stop_before_later_errors",
+    "test_retroarch_harness.RetroArchHarnessTests.test_legacy_local_portable_settings_are_rejected",
+    "test_retroarch_harness.RetroArchHarnessTests.test_librashader_case_requires_png_and_reports_cli_failures",
+    "test_retroarch_harness.RetroArchHarnessTests.test_librashader_center_spot_threshold_and_invalid_png",
+    "test_retroarch_harness.RetroArchHarnessTests.test_librashader_fps_uses_profile_field_rates",
+    "test_retroarch_harness.RetroArchHarnessTests.test_librashader_only_needs_no_local_retroarch_configuration",
+    "test_retroarch_harness.RetroArchHarnessTests.test_librashader_only_supports_explicit_system_without_portable_mappings",
+    "test_retroarch_harness.RetroArchHarnessTests.test_librashader_prefers_preset_profile_and_falls_back_for_standalone",
+    "test_retroarch_harness.RetroArchHarnessTests.test_librashader_profiles_define_rates_for_supported_output_scans",
+    "test_retroarch_harness.RetroArchHarnessTests.test_librashader_reports_spot_measurement_errors",
+    "test_retroarch_harness.RetroArchHarnessTests.test_librashader_runs_once_per_driver_not_per_retroarch_release",
+    "test_retroarch_harness.RetroArchHarnessTests.test_log_recognizes_audio_start_formats_not_shutdown",
+    "test_retroarch_harness.RetroArchHarnessTests.test_log_reports_only_video_failure_markers",
+    "test_retroarch_harness.RetroArchHarnessTests.test_main_reports_expected_format_failures_and_preserves_other_failures",
+    "test_retroarch_harness.RetroArchHarnessTests.test_main_runs_all_releases_and_drivers_for_each_preset",
+    "test_retroarch_harness.RetroArchHarnessTests.test_matrix_assignments_and_relative_paths",
+    "test_retroarch_harness.RetroArchHarnessTests.test_nightly_format_failure_is_expected_only_without_other_failures",
+    "test_retroarch_harness.RetroArchHarnessTests.test_no_runnable_presets_is_an_error",
+    "test_retroarch_harness.RetroArchHarnessTests.test_partial_format_error_waits_for_the_complete_line",
+    "test_retroarch_harness.RetroArchHarnessTests.test_portable_mapping_for_unconfigured_system_is_skipped",
+    "test_retroarch_harness.RetroArchHarnessTests.test_preset_comparison_rejects_mismatched_profiles_and_reports_failed_render",
+    "test_retroarch_harness.RetroArchHarnessTests.test_preset_comparison_runs_matched_cases_and_enforces_threshold",
+    "test_retroarch_harness.RetroArchHarnessTests.test_run_case_stops_at_audio_start_without_shader_success_marker",
+    "test_retroarch_harness.RetroArchHarnessTests.test_run_case_uses_requested_inputs_and_prioritizes_final_errors",
+    "test_retroarch_harness.RetroArchHarnessTests.test_runs_store_logs_in_separate_persistent_var_directories",
+    "test_retroarch_harness.RetroArchHarnessTests.test_shared_mappings_cover_current_source_presets",
+    "test_retroarch_harness.RetroArchHarnessTests.test_timeout_terminates_only_the_launched_process",
+    "test_retroarch_harness.RetroArchHarnessTests.test_timing_observes_complete_lines_once",
+    "test_retroarch_harness.RetroArchHarnessTests.test_timing_records_natural_exit",
+    "test_retroarch_harness.RetroArchHarnessTests.test_timing_timeout_has_no_natural_exit",
+    "test_retroarch_harness.RetroArchHarnessTests.test_unmapped_preset_can_run_with_explicit_system",
+    "test_retroarch_harness.RetroArchHarnessTests.test_unmatched_presets_warn_without_blocking_mapped_presets",
+    "test_retroarch_harness.RetroArchHarnessTests.test_video_failure_prefixes_need_no_description",
+    "test_shader_compilation_presets.ShaderCompilationPresetTests.test_all_generated_inputs_are_valid_and_have_one_subject",
+    "test_shader_compilation_presets.ShaderCompilationPresetTests.test_bandlimit_consumes_the_preceding_image_as_source",
+    "test_shader_compilation_presets.ShaderCompilationPresetTests.test_catalog_covers_each_shader_and_its_sampler_dependencies",
+    "test_shader_compilation_presets.ShaderCompilationPresetTests.test_cli_selects_only_requested_release_driver_pairs",
+    "test_shader_compilation_presets.ShaderCompilationPresetTests.test_display_beam_setup_does_not_query_future_image_size",
+    "test_shader_compilation_presets.ShaderCompilationPresetTests.test_display_setup_sends_are_outside_image_pipeline",
+    "test_shader_compilation_presets.ShaderCompilationPresetTests.test_preset_send_pipelines_precede_frameh_and_match_routes",
+    "test_shader_compilation_presets.ShaderCompilationPresetTests.test_presetgen_builds_independent_subjects_and_generated_menu",
+    "test_shader_compilation_presets.ShaderCompilationPresetTests.test_release_and_driver_options_are_isolated",
+    "test_shader_compilation_presets.ShaderCompilationPresetTests.test_rgb_setup_sends_preserve_clamp_input_and_filter_domain",
+    "test_shader_compilation_presets.ShaderCompilationPresetTests.test_send_pipelines_are_granular",
+    "test_test_parallelization_baseline.TestParallelizationBaselineTests.test_compilation_records_one_sample_and_output",
+    "test_test_parallelization_baseline.TestParallelizationBaselineTests.test_discovery_inventory_is_deduplicated_and_matches_loader",
+    "test_test_parallelization_baseline.TestParallelizationBaselineTests.test_failed_subtest_and_expected_failure_are_recorded",
+    "test_test_parallelization_baseline.TestParallelizationBaselineTests.test_inventory_revision_and_count_are_populated",
+    "test_test_parallelization_baseline.TestParallelizationBaselineTests.test_manifest_has_fixed_selectors_for_required_lanes",
+    "test_tools.GaussianToolTests.test_gaussian_parameters_and_normalized_kernel",
+    "test_tools.GaussianToolTests.test_plot_response_is_headless",
+    "test_tools.HexSwapTests.test_main_preserves_whitespace_and_reports_line_number",
+    "test_tools.HexSwapTests.test_swap_and_invalid_tokens",
+    "test_tools.KaiserToolTests.test_filter_is_symmetric_and_normalized_for_attenuation_ranges",
+    "test_tools.KaiserToolTests.test_kaiser_plot_cli",
+    "test_tools.KaiserToolTests.test_tap_override_uses_attenuation_and_rounds_up_even_counts",
+    "test_tools.SharpenToolTests.test_gain_interpolation_and_clamping",
+    "test_tools.SharpenToolTests.test_kernel_symmetry_and_unity_response",
+    "test_tools.SharpenToolTests.test_sharpener_plot_cli",
+    "test_vulkan_frame_width.VulkanHarnessTests.test_invalid_gpu_selection_fails",
+    "test_vulkan_frame_width.VulkanHarnessTests.test_shader_cache_tracks_includes",
+    "test_vulkan_noise_render.VulkanNoiseRenderTests.test_carrier_absence_preserves_rgb_and_noise",
+    "test_vulkan_pseudo64_api.VulkanPseudo64ApiTests.test_addition_matches_binary64_oracle",
+    "test_vulkan_pseudo64_api.VulkanPseudo64ApiTests.test_binary32_promotion_round_trip_and_classification",
+    "test_vulkan_pseudo64_api.VulkanPseudo64ApiTests.test_binary64_to_binary32_rounding_boundaries",
+    "test_vulkan_pseudo64_api.VulkanPseudo64ApiTests.test_division_matches_binary64_oracle",
+    "test_vulkan_pseudo64_api.VulkanPseudo64ApiTests.test_multiplication_matches_binary64_oracle",
+    "test_vulkan_pseudo64_api.VulkanPseudo64ApiTests.test_ordered_comparisons_match_binary64_semantics",
+    "test_vulkan_pseudo64_api.VulkanPseudo64ApiTests.test_profile_metadata_matches_timing_catalog",
+    "test_vulkan_pseudo64_api.VulkanPseudo64ApiTests.test_profile_storage_length_matches_binary64_oracle",
+    "test_vulkan_pseudo64_api.VulkanPseudo64ApiTests.test_rounding_and_fraction_match_binary64_oracle",
+    "test_vulkan_pseudo64_api.VulkanPseudo64ApiTests.test_subframe_field_rate_matches_production_reference",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_all_preset_automatic_presentation_fitting",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_bandlimit_adjusted_width_priorities",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_bandlimit_real_width_full_filter",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_bandlimit_same_width_texture_sampling",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_bandlimit_sample_positions",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_beam_full_mip_count",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_bounded_physical_deskew",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_clamp_sample_selection_and_texture_reads",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_deskew_below_one_rounding",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_deskew_rejects_unsupported_inputs",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_display_delta_priority_controls",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_display_line_width_domains",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_famicom_carrier_lookup",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_famicom_carrier_ratio_phase_and_gates",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_famicom_fractional_gate_boundaries",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_famicom_fragment_packed_texture",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_famicom_integer_gate_rational_oracle",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_famicom_production_initial_phase_gates",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_famicom_profile_phase_and_gates",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_field_clock_lookup_fp32",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_field_rate_framev_and_phosphor_consumers",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_field_rate_precomputed_lookup",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_noise_iq_half_width",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_pixel_clamp_texture_matches_p64",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_pixel_descriptor_clock_lines",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_bounded_offset_deskew_sampling",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_filter_texture_states",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_frameh_storage",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_noise_rf_yc_frame_states",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_nonuniform_adjusted_raster",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_pixel_clamp_windows",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_pixel_positions",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_pixel_raster_boundaries",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_presentation_full_filter",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_working_raster_boundaries",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_working_raster_field_ends",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_beam_output_width",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_clamp_rejects_unsupported_inputs",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_clamp_window_generation_and_validity",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_clamp_windows",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_deskew_rejects_unsupported_inputs",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_display_nearest_sampling",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_exceptional_field_storage_length",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_famicom_gate_candidate",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_field_rate_invalid_domains",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_field_rate_limb_candidate",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_geometry_drives_physical_deskew",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_integer_lookups",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_nominal_width_fallback",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_presentation_dispatch_and_fallback",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_sampling_and_precomputation",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_pseudo64_raster_line_range_matches_binary64",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_real_preset_profile_storage_length",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_realized_field_rate_preset_integrations",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_realized_presentation_fitting",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_realized_vga_zero_working_rate_storage_lengths",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_sd_display_sample_positions",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_beam_output_width",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_clamp_physical_porch_and_texture_reads",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_fit_profile_controls",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_output_length_descriptors",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_output_length_profile_controls",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_preset_filter_texture_states",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_preset_presentation_fitting",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_preset_presentation_full_filter",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_uniform_presentation_fp32",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_timing_send_storage_transport",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_uniform_adjusted_raster_boundaries_and_positions",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_uniform_raster_representable_boundaries",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_uniform_working_line_range_boundaries",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_uxga_85_raster_on_4096_domain",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_vga_4096_texture_filter",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_vga_display_sampling_priorities",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_vga_display_split_boundaries",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_vga_presentation_float_fit_boundaries",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_vga_selectable_raster_domain",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_vga_storage_ui_domain_and_bounds",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_working_clamp_reports_unsupported_raster",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_working_raster_rejects_unsupported_geometry",
+    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_ycc_frame_delta_for_catalog_and_invalid_modes",
+    "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_full_range_normalized_offsets",
+    "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_generated_profile_and_receiver",
+    "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_legacy_offset_equivalents",
+    "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_modular_multiply_overflow_boundaries",
+    "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_nonzero_offset",
+    "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_offset_near_cancellation",
+    "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_phase_endpoint_consumers",
+    "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_production_phase_offset_boundaries",
+    "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_production_profile_and_receiver_domain",
+    "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_profile_field_phase",
+    "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_profile_invalid_and_legacy",
+    "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_profile_phase_error_bound",
+    "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_receiver_overrides",
+    "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_signed_zero_consumers",
+    "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_synthetic_gcd_and_overflow",
+    "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_tiny_normal_offset",
+    "test_vulkan_pseudo64_phase.VulkanPseudo64PhaseTests.test_modular_multiply_at_limb_and_integer_boundaries",
+    "test_vulkan_pseudo64_profile_geometry.VulkanPseudo64ProfileGeometryTests.test_zero_length_nonuniform_lines",
+    "test_vulkan_pseudo64_width.VulkanPseudo64WidthTests.test_adjusted_fp32_width_rate_error",
+    "test_vulkan_pseudo64_width.VulkanPseudo64WidthTests.test_precomputed_fp32_width_rate_error",
+    "test_vulkan_pseudo64_width.VulkanPseudo64WidthTests.test_production_adjusted_sample_geometry",
+    "test_vulkan_pseudo64_width.VulkanPseudo64WidthTests.test_scalar_width_and_overflow",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_bandlimit_setup_producers_compute_in_their_respective_domains",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_cfetch_multi_exception_tail",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_cfetch_raster_exception_tail",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_display_beam_setup_output_height_uses_consumer_image_size",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_display_beam_setup_precomputes_frame_state",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_display_beam_vga_setup_uses_requested_sample_geometry",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_display_clamp_setup_precomputes_shared_state",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_display_rgb_clamp_setup_consumer_checks_actual_allocations",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_display_rgb_clamp_setup_transports_native_pixel_state",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_display_rgb_vga_filter_setup_uses_native_pixel_geometry",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_display_setup_uses_transported_working_rate",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_famicom_active_left_uses_transported_placement",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_famicom_gate_decisions_from_transported_state",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_famicom_gate_state_through_texture",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_field_and_subframe_rates_through_texture",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_frameh_reads_timing_exceptions",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_frameh_record_fetch_contracts",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_header_and_size_validation",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_invalid_profile_invalidates_scalar_send",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_iq_geometry_from_timing_texture",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_phase_endpoints_and_subnormals",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_phase_near_wrap",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_production_exception_tail_boundaries",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_profile_send_matches_legacy_and_phase_reference",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_profile_zero_does_not_crash_producer",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_selected_mode_changes_through_texture",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_setup_fetch_contracts",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_system_component_setup_precomputes_filter_design",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_system_setup_validates_timing_and_transport",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_system_setup_variants_fetch_only_available_precomputations",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_system_yc_filter_setup_precomputes_filter_designs",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_texture_demodulation_pal_line_parity",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_texture_demodulation_phase",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_texture_deskew_subunit_profile_start",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_texture_phase_discrete_gate",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_texture_width_and_descriptor_feed_deskew",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_texture_width_and_descriptor_feed_raster",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_timing_validation_at_consumer_boundaries",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_valid_catalog_mode_scan_payloads",
+    "test_vulkan_timing_texture.VulkanTimingTextureTests.test_vga_geometry_from_transported_clock"
+  ],
+  "count": 315,
+  "tools": {
+    "gcc": {
+      "path": "C:\\msys64\\mingw64\\bin\\gcc.EXE",
+      "output": "gcc.EXE (Rev9, Built by MSYS2 project) 16.2.0\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+    },
+    "glslangValidator": {
+      "path": "C:\\msys64\\mingw64\\bin\\glslangValidator.EXE",
+      "output": "Glslang Version: 11:16.7.0\nESSL Version: OpenGL ES GLSL 3.20 glslang Khronos. 16.7.0\nGLSL Version: 4.60 glslang Khronos. 16.7.0\nSPIR-V Version 0x00010600, Revision 1\nGLSL.std.450 Version 100, Revision 1\nKhronos Tool ID 8\nSPIR-V Generator Version 11\nGL_KHR_vulkan_glsl version 100\nARB_GL_gl_spirv version 100"
+    },
+    "spirv-val": {
+      "path": "C:\\msys64\\mingw64\\bin\\spirv-val.EXE",
+      "output": "SPIRV-Tools v2026.5 unknown hash, 2026-12-18T22:52:18+00:00\nTargets:\n  SPIR-V 1.0\n  SPIR-V 1.1\n  SPIR-V 1.2\n  SPIR-V 1.3\n  SPIR-V 1.4\n  SPIR-V 1.5\n  SPIR-V 1.6\n  SPIR-V 1.2 (under OpenCL 2.2 Full Profile semantics)\n  SPIR-V 1.0 (under Vulkan 1.0 semantics)\n  SPIR-V 1.3 (under Vulkan 1.1 semantics)\n  SPIR-V 1.4 (under Vulkan 1.1 semantics)\n  SPIR-V 1.5 (under Vulkan 1.2 semantics)\n  SPIR-V 1.6 (under Vulkan 1.3 semantics) SPIR-V 1.6 (under Vulkan 1.4 semantics)"
+    },
+    "vulkaninfo": {
+      "path": "C:\\WINDOWS\\system32\\vulkaninfo.EXE",
+      "output": "vulkaninfo - Summarize Vulkan information in relation to the current environment.\n\nUSAGE: \n    vulkaninfo.EXE --summary\n    vulkaninfo.EXE -o <filename> | --output <filename>\n    vulkaninfo.EXE -j | -j=<gpu-number> | --json | --json=<gpu-number>\n    vulkaninfo.EXE --text\n    vulkaninfo.EXE --html\n    vulkaninfo.EXE --show-all\n    vulkaninfo.EXE --show-formats\n    vulkaninfo.EXE --show-tool-props\n    vulkaninfo.EXE --show-promoted-structs\n    vulkaninfo.EXE --show-video-props\n\nOPTIONS:\n[-h, --help]         Print this help.\nNote: --summary, --text, --html, --json, and --vkconfig_output select the output\n      format and are mutually exclusive; specify at most one.\n[--summary]          Show a summary of the instance and GPU's on a system.\n[-o <filename>, --output <filename>]\n                     Print output to a new file whose name is specified by filename.\n                     File will be written to the current working directory.\n[--text]             Produce a text version of vulkaninfo output to stdout. This is\n                     the default output.\n[--html]             Produce an html version of vulkaninfo output, saved as\n                     \"vulkaninfo.html\" in the directory in which the command\n                     is run.\n[-j, --json]         Produce a json version of vulkaninfo output conforming to the Vulkan\n                     Profiles schema, saved as \n                     \"VP_VULKANINFO_[DEVICE_NAME]_[DRIVER_VERSION].json\"\n                     of the first gpu in the system.\n[-j=<gpu-number>, --json=<gpu-number>]\n                     For a multi-gpu system, a single gpu can be targeted by\n                     specifying the gpu-number associated with the gpu of \n                     interest. This number can be determined by running\n                     vulkaninfo without any options specified.\n[--no-date]          Omit the date from JSON output.\n[--show-all]         Show everything (includes all the below options)\n[--show-tool-props]  Show the active VkPhysicalDeviceToolPropertiesEXT that vulkaninfo finds.\n[--show-formats]     Display the format properties of each physical device.\n                     Note: This only affects text output.\n[--show-promoted-structs] Include structs promoted to core in pNext Chains.\n[--show-video-props]\n                     Display the video profile info, video capabilities and\n                     video format properties of each video profile supported\n                     by each physical device.\n                     Note: This only affects text output which by default\n                     only contains the list of supported video profile names."
+    }
+  },
+  "serial_discovery": {
+    "count": 315,
+    "tests": {
+      "experiments.test_vulkan_pseudo64_clamp_add.VulkanClampAddExperiment.test_fractional_clock_scaling": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 7e-06
+      },
+      "experiments.test_vulkan_pseudo64_clamp_add.VulkanClampAddExperiment.test_rounding_and_alignment": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 3e-06
+      },
+      "experiments.test_vulkan_pseudo64_field_phase.PhaseOracleTests.test_fraction_rounding": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000128
+      },
+      "experiments.test_vulkan_pseudo64_field_phase.PhaseOracleTests.test_summary_treats_wrap_endpoints_as_equal": {
+        "outcome": "pass",
+        "elapsed_seconds": 9.3e-05
+      },
+      "experiments.test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_profile_ratio_validation": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 2e-06
+      },
+      "experiments.test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_ratio_rounding": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "experiments.test_vulkan_pseudo64_profile_geometry.ProfileGeometryDomainTests.test_oversized_profile_clocks_are_rejected": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.001935
+      },
+      "experiments.test_vulkan_pseudo64_profile_geometry.VulkanPseudo64ProfileGeometryTests.test_frequency_floor_and_invalid_mode": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 3e-06
+      },
+      "experiments.test_vulkan_pseudo64_profile_geometry.VulkanPseudo64ProfileGeometryTests.test_invalid_coordinates_and_field_inputs_are_rejected": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "experiments.test_vulkan_pseudo64_profile_geometry.VulkanPseudo64ProfileGeometryTests.test_nonuniform_boundary_rounding": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_build.BuildTests.test_beam_pipelines_require_mipmapped_input": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.001633
+      },
+      "test_build.BuildTests.test_build_rejects_strict_structure_without_shader_lint": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000459
+      },
+      "test_build.BuildTests.test_lint_subprocess_failure_stops_build": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.00017
+      },
+      "test_build.BuildTests.test_normalize_preset_paths_and_final_scale_only": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.002242
+      },
+      "test_build.BuildTests.test_prepare_out_copies_sources_without_ide_prototypes": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.007775
+      },
+      "test_build.BuildTests.test_run_presetgen_uses_each_input_and_staged_generated_shaders": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.008538
+      },
+      "test_build.TrimBuildTests.test_copy_and_trim_preserves_source_and_rewrites_presets": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.008107
+      },
+      "test_build.TrimBuildTests.test_missing_source_exits_with_failure": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000311
+      },
+      "test_build.TrimBuildTests.test_trim_rules_keep_examples_and_apply_patterns": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.001079
+      },
+      "test_contract_fetch_api.VulkanContractFetchApiTests.test_display_rgb_filter_setup_public_api": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 3e-06
+      },
+      "test_contract_fetch_api.VulkanContractFetchApiTests.test_exception_offsets_and_famicom_capacity": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 2e-06
+      },
+      "test_contract_fetch_api.VulkanContractFetchApiTests.test_frameh_state_composition": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_contract_fetch_api.VulkanContractFetchApiTests.test_system_rf_transmit_setup_public_api": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_contract_fetch_api.VulkanContractFetchApiTests.test_timing_valid_boundaries": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_generators.FilterGeneratorTests.test_gaussian_and_kaiser_design_bounds": {
+        "outcome": "pass",
+        "elapsed_seconds": 3.4e-05
+      },
+      "test_generators.FilterGeneratorTests.test_generator_writes_only_to_selected_output_and_is_stable": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.010497
+      },
+      "test_generators.FilterGeneratorTests.test_hilbert_coefficients_are_antisymmetric": {
+        "outcome": "pass",
+        "elapsed_seconds": 3.1e-05
+      },
+      "test_generators.FilterGeneratorTests.test_numeric_expressions_reject_code_and_unsupported_operators": {
+        "outcome": "pass",
+        "elapsed_seconds": 9.9e-05
+      },
+      "test_generators.FilterGeneratorTests.test_parameter_validation_and_duplicate_constants": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.002055
+      },
+      "test_generators.FilterGeneratorTests.test_reference_tap_caps_near_fixed_rate": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.004447
+      },
+      "test_generators.RfGeneratorTests.test_chebyshev_impulse_has_normalized_carrier_and_stopband_rejection": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.01561
+      },
+      "test_generators.RfGeneratorTests.test_chebyshev_sections_are_stable_and_normalized": {
+        "outcome": "pass",
+        "elapsed_seconds": 5.3e-05
+      },
+      "test_generators.RfGeneratorTests.test_hamming_kernel_conjugate_symmetry": {
+        "outcome": "pass",
+        "elapsed_seconds": 2.7e-05
+      },
+      "test_generators.RfGeneratorTests.test_hamming_tables_have_unit_carrier_gain_and_zero_vsb_shelf": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000765
+      },
+      "test_generators.RfGeneratorTests.test_response_and_group_delay_of_delayed_impulse": {
+        "outcome": "pass",
+        "elapsed_seconds": 1.8e-05
+      },
+      "test_generators.TimingGeneratorTests.test_catalog_generates_all_expected_runtime_includes": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.041531
+      },
+      "test_generators.TimingGeneratorTests.test_duplicate_profile_id_and_invalid_clock_are_rejected": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.001233
+      },
+      "test_generators.TimingGeneratorTests.test_invalid_line_override_contradicting_field_clocks_is_rejected": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000439
+      },
+      "test_generators.TimingGeneratorTests.test_rational_clock_bounds_and_bool_rejection": {
+        "outcome": "pass",
+        "elapsed_seconds": 5.6e-05
+      },
+      "test_generators.TimingGeneratorTests.test_split_runtime_modules_have_disjoint_definitions_and_include_paths": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.013087
+      },
+      "test_generators.TimingGeneratorTests.test_storage_clock_sum_preserves_alternating_lines_and_overrides": {
+        "outcome": "pass",
+        "elapsed_seconds": 2e-05
+      },
+      "test_git_hook.PreCommitHookTests.test_runs_both_linters_in_order": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.164615
+      },
+      "test_git_hook.PreCommitHookTests.test_stops_when_shader_linter_fails": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.110125
+      },
+      "test_librashader_pixmaps.LibrashaderPixmapTests.test_conversion_uses_lanczos_exact_size_and_keeps_valid_png": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.00328
+      },
+      "test_librashader_pixmaps.LibrashaderPixmapTests.test_jobs_use_harness_system_and_fixture_names": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.007773
+      },
+      "test_lint_py.LintPyTests.test_invalid_syntax_reports_the_source_line": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.001236
+      },
+      "test_lint_py.LintPyTests.test_iter_python_files_excludes_external_directory": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.001124
+      },
+      "test_lint_py.LintPyTests.test_iter_python_files_excludes_var_directory": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.001139
+      },
+      "test_lint_py.LintPyTests.test_lint_python_file_accepts_documented_source": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.001021
+      },
+      "test_lint_py.LintPyTests.test_lint_python_file_reports_missing_module_docstring": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000967
+      },
+      "test_lint_py.LintPyTests.test_main_reports_failure_and_honors_exclusion": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.002589
+      },
+      "test_lint_shaders.ShaderLintTests.test_format_fixes_and_dry_run": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.002154
+      },
+      "test_lint_shaders.ShaderLintTests.test_fragment_candidates_outrank_multiple_vertex_candidates": {
+        "outcome": "pass",
+        "elapsed_seconds": 9.8e-05
+      },
+      "test_lint_shaders.ShaderLintTests.test_preprocessor_and_control_flow_style": {
+        "outcome": "pass",
+        "elapsed_seconds": 4.1e-05
+      },
+      "test_lint_shaders.ShaderLintTests.test_production_fp64_checks_ignore_comments_and_report_code": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.001801
+      },
+      "test_lint_shaders.ShaderLintTests.test_pseudo64_registration_accepts_direct_slang_and_include_consumers": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.002793
+      },
+      "test_lint_shaders.ShaderLintTests.test_pseudo64_registration_does_not_propagate_through_includes": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.003433
+      },
+      "test_lint_shaders.ShaderLintTests.test_pseudo64_registration_exempts_implementation_tests_and_tools": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.004005
+      },
+      "test_lint_shaders.ShaderLintTests.test_pseudo64_registration_rejects_stale_and_nonproduction_paths": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.002177
+      },
+      "test_lint_shaders.ShaderLintTests.test_pseudo64_registration_reports_malformed_json": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000809
+      },
+      "test_lint_shaders.ShaderLintTests.test_pseudo64_registration_reports_missing_catalog": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000563
+      },
+      "test_lint_shaders.ShaderLintTests.test_pseudo64_registration_requires_direct_usage_and_ignores_comments": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.005771
+      },
+      "test_lint_shaders.ShaderLintTests.test_pseudo64_registration_validates_required_and_optional_metadata": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.002796
+      },
+      "test_lint_shaders.ShaderLintTests.test_push_constants_enforce_128_byte_worst_case": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000236
+      },
+      "test_lint_shaders.ShaderLintTests.test_shader_coordinate_convention": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.021749
+      },
+      "test_lint_shaders.ShaderLintTests.test_shader_file_discovery_filters_extensions": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000814
+      },
+      "test_lint_shaders.ShaderLintTests.test_shader_wrappers_follow_includes_and_reject_duplicate_stages": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.001253
+      },
+      "test_lint_shaders.ShaderLintTests.test_stage_flow_enforces_order_and_rejects_stages_in_includes": {
+        "outcome": "pass",
+        "elapsed_seconds": 5.3e-05
+      },
+      "test_lint_shaders.ShaderLintTests.test_std430_vector_matrix_and_conditional_layout": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000102
+      },
+      "test_lint_shaders.ShaderLintTests.test_strict_fix_accounts_for_promoted_member_alignment": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.003097
+      },
+      "test_lint_shaders.ShaderLintTests.test_strict_fix_preserves_comments_and_conditionally_nonempty_ubos": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.00058
+      },
+      "test_lint_shaders.ShaderLintTests.test_strict_push_layout_detects_fragment_semantic_aliases": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000567
+      },
+      "test_lint_shaders.ShaderLintTests.test_strict_push_layout_preserves_nondebug_fragment_priority": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000645
+      },
+      "test_lint_shaders.ShaderLintTests.test_strict_push_layout_promotes_mvp_when_it_fits": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000498
+      },
+      "test_lint_shaders.ShaderLintTests.test_strict_push_layout_reports_conditional_fragment_priority": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000448
+      },
+      "test_lint_shaders.ShaderLintTests.test_strict_push_layout_swaps_mvp_first_for_fragment_data": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000451
+      },
+      "test_lint_shaders.ShaderLintTests.test_strip_comments_preserves_line_boundaries": {
+        "outcome": "pass",
+        "elapsed_seconds": 1.1e-05
+      },
+      "test_lint_shaders.ShaderLintTests.test_timing_storage_data_is_not_exempt_from_pseudo64_registration": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.002743
+      },
+      "test_lint_shaders.ShaderLintTests.test_transitive_includes_detect_missing_files_and_cycles": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.006953
+      },
+      "test_lint_shaders.ShaderLintTests.test_vertex_position_requires_frontend_mvp": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.004572
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_all_affected_two_channel_formats_are_expected": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.009098
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_ambiguous_system_specific_preset_is_rejected": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.003523
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_both_backends_dry_run_previews_retroarch_and_librashader": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.007058
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_ciede2000_reference_values": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.001649
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_color_comparison_measures_center_and_rejects_mismatched_dimensions": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.21656
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_dry_run_honors_focused_unmapped_selection_and_reports_warnings": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.004414
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_dry_run_previews_full_matrix_without_running_or_creating_logs": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.004584
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_dry_run_rejects_invalid_or_empty_selection": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.007798
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_exited_process_with_audio_start_is_error": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.002965
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_exited_process_without_success_is_error": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.00215
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_expected_format_error_does_not_hide_timeout_or_exit": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.003559
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_final_render_rejects_wrong_output_dimensions": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.002374
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_final_spot_requires_luminance_strictly_above_one_percent": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.004672
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_generic_presets_run_on_every_system_and_support_focus": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.012452
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_intermediate_alpha_removal_failure_is_reported": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.006103
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_intermediate_discards_alpha_without_compositing": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.084175
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_intermediate_pass_skips_dark_failure_but_reports_luminance": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.009278
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_intermediate_rejects_missing_passes_and_references": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.00316
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_intermediate_renders_keep_prefixes_and_continue_after_failure": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.015787
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_intermediate_stage_dimensions_follow_preset_scaling": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.003497
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_invalid_portable_mapping_is_rejected_even_without_local_system": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.003342
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_known_format_error_does_not_stop_before_later_errors": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.006038
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_legacy_local_portable_settings_are_rejected": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.005531
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_librashader_case_requires_png_and_reports_cli_failures": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.003582
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_librashader_center_spot_threshold_and_invalid_png": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.106177
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_librashader_fps_uses_profile_field_rates": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.002969
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_librashader_only_needs_no_local_retroarch_configuration": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.009659
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_librashader_only_supports_explicit_system_without_portable_mappings": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.005833
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_librashader_prefers_preset_profile_and_falls_back_for_standalone": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.003869
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_librashader_profiles_define_rates_for_supported_output_scans": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.005076
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_librashader_reports_spot_measurement_errors": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.005203
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_librashader_runs_once_per_driver_not_per_retroarch_release": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.009513
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_log_recognizes_audio_start_formats_not_shutdown": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.001406
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_log_reports_only_video_failure_markers": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.001311
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_main_reports_expected_format_failures_and_preserves_other_failures": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.005824
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_main_runs_all_releases_and_drivers_for_each_preset": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.00504
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_matrix_assignments_and_relative_paths": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.003223
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_nightly_format_failure_is_expected_only_without_other_failures": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.008202
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_no_runnable_presets_is_an_error": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.003596
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_partial_format_error_waits_for_the_complete_line": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.004241
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_portable_mapping_for_unconfigured_system_is_skipped": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.004201
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_preset_comparison_rejects_mismatched_profiles_and_reports_failed_render": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.009898
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_preset_comparison_runs_matched_cases_and_enforces_threshold": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.010444
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_run_case_stops_at_audio_start_without_shader_success_marker": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.003398
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_run_case_uses_requested_inputs_and_prioritizes_final_errors": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.00873
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_runs_store_logs_in_separate_persistent_var_directories": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.007077
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_shared_mappings_cover_current_source_presets": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.019408
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_timeout_terminates_only_the_launched_process": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.002206
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_timing_observes_complete_lines_once": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.001437
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_timing_records_natural_exit": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.005622
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_timing_timeout_has_no_natural_exit": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.003097
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_unmapped_preset_can_run_with_explicit_system": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.005886
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_unmatched_presets_warn_without_blocking_mapped_presets": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.004311
+      },
+      "test_retroarch_harness.RetroArchHarnessTests.test_video_failure_prefixes_need_no_description": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.001366
+      },
+      "test_shader_compilation_presets.ShaderCompilationPresetTests.test_all_generated_inputs_are_valid_and_have_one_subject": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.373416
+      },
+      "test_shader_compilation_presets.ShaderCompilationPresetTests.test_bandlimit_consumes_the_preceding_image_as_source": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.011639
+      },
+      "test_shader_compilation_presets.ShaderCompilationPresetTests.test_catalog_covers_each_shader_and_its_sampler_dependencies": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.023214
+      },
+      "test_shader_compilation_presets.ShaderCompilationPresetTests.test_cli_selects_only_requested_release_driver_pairs": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.011198
+      },
+      "test_shader_compilation_presets.ShaderCompilationPresetTests.test_display_beam_setup_does_not_query_future_image_size": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000524
+      },
+      "test_shader_compilation_presets.ShaderCompilationPresetTests.test_display_setup_sends_are_outside_image_pipeline": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000107
+      },
+      "test_shader_compilation_presets.ShaderCompilationPresetTests.test_preset_send_pipelines_precede_frameh_and_match_routes": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.003968
+      },
+      "test_shader_compilation_presets.ShaderCompilationPresetTests.test_presetgen_builds_independent_subjects_and_generated_menu": {
+        "outcome": "pass",
+        "elapsed_seconds": 1.777321
+      },
+      "test_shader_compilation_presets.ShaderCompilationPresetTests.test_release_and_driver_options_are_isolated": {
+        "outcome": "pass",
+        "elapsed_seconds": 3.974291
+      },
+      "test_shader_compilation_presets.ShaderCompilationPresetTests.test_rgb_setup_sends_preserve_clamp_input_and_filter_domain": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000528
+      },
+      "test_shader_compilation_presets.ShaderCompilationPresetTests.test_send_pipelines_are_granular": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.00215
+      },
+      "test_test_parallelization_baseline.TestParallelizationBaselineTests.test_compilation_records_one_sample_and_output": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000187
+      },
+      "test_test_parallelization_baseline.TestParallelizationBaselineTests.test_discovery_inventory_is_deduplicated_and_matches_loader": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.004916
+      },
+      "test_test_parallelization_baseline.TestParallelizationBaselineTests.test_failed_subtest_and_expected_failure_are_recorded": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.001067
+      },
+      "test_test_parallelization_baseline.TestParallelizationBaselineTests.test_inventory_revision_and_count_are_populated": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.020152
+      },
+      "test_test_parallelization_baseline.TestParallelizationBaselineTests.test_manifest_has_fixed_selectors_for_required_lanes": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000156
+      },
+      "test_tools.GaussianToolTests.test_gaussian_parameters_and_normalized_kernel": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000215
+      },
+      "test_tools.GaussianToolTests.test_plot_response_is_headless": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.050365
+      },
+      "test_tools.HexSwapTests.test_main_preserves_whitespace_and_reports_line_number": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000159
+      },
+      "test_tools.HexSwapTests.test_swap_and_invalid_tokens": {
+        "outcome": "pass",
+        "elapsed_seconds": 6.2e-05
+      },
+      "test_tools.KaiserToolTests.test_filter_is_symmetric_and_normalized_for_attenuation_ranges": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000904
+      },
+      "test_tools.KaiserToolTests.test_kaiser_plot_cli": {
+        "outcome": "pass",
+        "elapsed_seconds": 2.182067
+      },
+      "test_tools.KaiserToolTests.test_tap_override_uses_attenuation_and_rounds_up_even_counts": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000846
+      },
+      "test_tools.SharpenToolTests.test_gain_interpolation_and_clamping": {
+        "outcome": "pass",
+        "elapsed_seconds": 5.5e-05
+      },
+      "test_tools.SharpenToolTests.test_kernel_symmetry_and_unity_response": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.000179
+      },
+      "test_tools.SharpenToolTests.test_sharpener_plot_cli": {
+        "outcome": "pass",
+        "elapsed_seconds": 0.468711
+      },
+      "test_vulkan_frame_width.VulkanHarnessTests.test_invalid_gpu_selection_fails": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 4e-06
+      },
+      "test_vulkan_frame_width.VulkanHarnessTests.test_shader_cache_tracks_includes": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_noise_render.VulkanNoiseRenderTests.test_carrier_absence_preserves_rgb_and_noise": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 2e-06
+      },
+      "test_vulkan_pseudo64_api.VulkanPseudo64ApiTests.test_addition_matches_binary64_oracle": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 2e-06
+      },
+      "test_vulkan_pseudo64_api.VulkanPseudo64ApiTests.test_binary32_promotion_round_trip_and_classification": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_api.VulkanPseudo64ApiTests.test_binary64_to_binary32_rounding_boundaries": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_api.VulkanPseudo64ApiTests.test_division_matches_binary64_oracle": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_api.VulkanPseudo64ApiTests.test_multiplication_matches_binary64_oracle": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_api.VulkanPseudo64ApiTests.test_ordered_comparisons_match_binary64_semantics": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_api.VulkanPseudo64ApiTests.test_profile_metadata_matches_timing_catalog": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_api.VulkanPseudo64ApiTests.test_profile_storage_length_matches_binary64_oracle": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_api.VulkanPseudo64ApiTests.test_rounding_and_fraction_match_binary64_oracle": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_api.VulkanPseudo64ApiTests.test_subframe_field_rate_matches_production_reference": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_all_preset_automatic_presentation_fitting": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_bandlimit_adjusted_width_priorities": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_bandlimit_real_width_full_filter": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_bandlimit_same_width_texture_sampling": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_bandlimit_sample_positions": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_beam_full_mip_count": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_bounded_physical_deskew": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_clamp_sample_selection_and_texture_reads": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_deskew_below_one_rounding": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_deskew_rejects_unsupported_inputs": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_display_delta_priority_controls": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_display_line_width_domains": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_famicom_carrier_lookup": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_famicom_carrier_ratio_phase_and_gates": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_famicom_fractional_gate_boundaries": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_famicom_fragment_packed_texture": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_famicom_integer_gate_rational_oracle": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_famicom_production_initial_phase_gates": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_famicom_profile_phase_and_gates": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_field_clock_lookup_fp32": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_field_rate_framev_and_phosphor_consumers": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_field_rate_precomputed_lookup": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_noise_iq_half_width": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_pixel_clamp_texture_matches_p64": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_pixel_descriptor_clock_lines": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_bounded_offset_deskew_sampling": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_filter_texture_states": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_frameh_storage": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_noise_rf_yc_frame_states": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_nonuniform_adjusted_raster": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_pixel_clamp_windows": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_pixel_positions": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_pixel_raster_boundaries": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_presentation_full_filter": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_working_raster_boundaries": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_working_raster_field_ends": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_beam_output_width": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_clamp_rejects_unsupported_inputs": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_clamp_window_generation_and_validity": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_clamp_windows": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_deskew_rejects_unsupported_inputs": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_display_nearest_sampling": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_exceptional_field_storage_length": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_famicom_gate_candidate": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_field_rate_invalid_domains": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_field_rate_limb_candidate": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_geometry_drives_physical_deskew": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_integer_lookups": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_nominal_width_fallback": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_presentation_dispatch_and_fallback": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_sampling_and_precomputation": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_pseudo64_raster_line_range_matches_binary64": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 2e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_real_preset_profile_storage_length": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_realized_field_rate_preset_integrations": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_realized_presentation_fitting": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_realized_vga_zero_working_rate_storage_lengths": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_sd_display_sample_positions": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_beam_output_width": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_clamp_physical_porch_and_texture_reads": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_fit_profile_controls": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_output_length_descriptors": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_output_length_profile_controls": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_preset_filter_texture_states": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_preset_presentation_fitting": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_preset_presentation_full_filter": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_send_uniform_presentation_fp32": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_timing_send_storage_transport": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_uniform_adjusted_raster_boundaries_and_positions": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 2e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_uniform_raster_representable_boundaries": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_uniform_working_line_range_boundaries": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_uxga_85_raster_on_4096_domain": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 2e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_vga_4096_texture_filter": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_vga_display_sampling_priorities": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_vga_display_split_boundaries": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_vga_presentation_float_fit_boundaries": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_vga_selectable_raster_domain": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_vga_storage_ui_domain_and_bounds": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_working_clamp_reports_unsupported_raster": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_working_raster_rejects_unsupported_geometry": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_ycc_frame_delta_for_catalog_and_invalid_modes": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_full_range_normalized_offsets": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 2e-06
+      },
+      "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_generated_profile_and_receiver": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_legacy_offset_equivalents": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_modular_multiply_overflow_boundaries": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 2e-06
+      },
+      "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_nonzero_offset": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_offset_near_cancellation": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_phase_endpoint_consumers": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_production_phase_offset_boundaries": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_production_profile_and_receiver_domain": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_profile_field_phase": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_profile_invalid_and_legacy": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_profile_phase_error_bound": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_receiver_overrides": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_signed_zero_consumers": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_synthetic_gcd_and_overflow": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_field_phase.VulkanFieldPhaseTests.test_tiny_normal_offset": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_phase.VulkanPseudo64PhaseTests.test_modular_multiply_at_limb_and_integer_boundaries": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_profile_geometry.VulkanPseudo64ProfileGeometryTests.test_zero_length_nonuniform_lines": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_width.VulkanPseudo64WidthTests.test_adjusted_fp32_width_rate_error": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 2e-06
+      },
+      "test_vulkan_pseudo64_width.VulkanPseudo64WidthTests.test_precomputed_fp32_width_rate_error": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_width.VulkanPseudo64WidthTests.test_production_adjusted_sample_geometry": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_pseudo64_width.VulkanPseudo64WidthTests.test_scalar_width_and_overflow": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_bandlimit_setup_producers_compute_in_their_respective_domains": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 2e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_cfetch_multi_exception_tail": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_cfetch_raster_exception_tail": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_display_beam_setup_output_height_uses_consumer_image_size": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_display_beam_setup_precomputes_frame_state": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_display_beam_vga_setup_uses_requested_sample_geometry": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_display_clamp_setup_precomputes_shared_state": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_display_rgb_clamp_setup_consumer_checks_actual_allocations": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_display_rgb_clamp_setup_transports_native_pixel_state": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_display_rgb_vga_filter_setup_uses_native_pixel_geometry": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_display_setup_uses_transported_working_rate": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_famicom_active_left_uses_transported_placement": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_famicom_gate_decisions_from_transported_state": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_famicom_gate_state_through_texture": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_field_and_subframe_rates_through_texture": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_frameh_reads_timing_exceptions": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_frameh_record_fetch_contracts": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_header_and_size_validation": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_invalid_profile_invalidates_scalar_send": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_iq_geometry_from_timing_texture": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_phase_endpoints_and_subnormals": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_phase_near_wrap": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 2e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_production_exception_tail_boundaries": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_profile_send_matches_legacy_and_phase_reference": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_profile_zero_does_not_crash_producer": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_selected_mode_changes_through_texture": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_setup_fetch_contracts": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_system_component_setup_precomputes_filter_design": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_system_setup_validates_timing_and_transport": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_system_setup_variants_fetch_only_available_precomputations": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_system_yc_filter_setup_precomputes_filter_designs": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 2e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_texture_demodulation_pal_line_parity": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_texture_demodulation_phase": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_texture_deskew_subunit_profile_start": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_texture_phase_discrete_gate": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_texture_width_and_descriptor_feed_deskew": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_texture_width_and_descriptor_feed_raster": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_timing_validation_at_consumer_boundaries": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_valid_catalog_mode_scan_payloads": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      },
+      "test_vulkan_timing_texture.VulkanTimingTextureTests.test_vga_geometry_from_transported_clock": {
+        "outcome": "skip",
+        "reason": "GPU test not requested",
+        "elapsed_seconds": 1e-06
+      }
+    },
+    "subtests": [],
+    "counts": {
+      "pass": 148,
+      "skip": 167,
+      "fail": 0,
+      "error": 0,
+      "expected_failure": 0,
+      "unexpected_success": 0
+    }
+  }
+}

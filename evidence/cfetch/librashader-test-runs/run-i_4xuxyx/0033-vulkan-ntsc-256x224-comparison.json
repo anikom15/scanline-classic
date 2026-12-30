@@ -1,0 +1,16 @@
+{
+  "reference": "legacy/presets/professional/sfc_snes-svideo.slangp",
+  "candidate": "candidate/presets/professional/sfc_snes-svideo.slangp",
+  "reference_rgb": [
+    0.2558759229000242,
+    0.2521816751391915,
+    0.4535739681675139
+  ],
+  "candidate_rgb": [
+    0.2558759229000242,
+    0.2521816751391915,
+    0.4535739681675139
+  ],
+  "delta_e_2000": 0.0,
+  "threshold": 1.0
+}

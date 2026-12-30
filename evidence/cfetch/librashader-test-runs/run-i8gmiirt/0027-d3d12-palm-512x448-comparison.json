@@ -1,0 +1,16 @@
+{
+  "reference": "legacy/presets/arcade/nss.slangp",
+  "candidate": "candidate/presets/arcade/nss.slangp",
+  "reference_rgb": [
+    0.25361387224642945,
+    0.2538457319656257,
+    0.4800755718954249
+  ],
+  "candidate_rgb": [
+    0.25361708726700555,
+    0.25384856874848705,
+    0.4800768957274268
+  ],
+  "delta_e_2000": 0.0002486041773548098,
+  "threshold": 1.0
+}

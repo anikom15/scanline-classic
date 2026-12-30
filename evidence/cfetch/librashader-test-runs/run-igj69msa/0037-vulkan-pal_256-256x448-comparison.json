@@ -1,0 +1,16 @@
+{
+  "reference": "legacy/presets/arcade/m6.slangp",
+  "candidate": "candidate/presets/arcade/m6.slangp",
+  "reference_rgb": [
+    0.24718628963931252,
+    0.2499096011861535,
+    0.46460300169450497
+  ],
+  "candidate_rgb": [
+    0.24718628963931252,
+    0.24990922294843862,
+    0.46460300169450497
+  ],
+  "delta_e_2000": 3.752326974995845e-05,
+  "threshold": 1.0
+}

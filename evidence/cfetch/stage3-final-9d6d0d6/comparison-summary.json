@@ -1,0 +1,10 @@
+{
+  "candidate_package_sha256": "6074216902d8e8e990a499c8d48983204ec1ade4d698f052c926da4734a2f703",
+  "legacy_package_sha256": "de7f2b87a8e7a50a8cab9ee1c6730dd8f0cc686e6b761ef904057a01ec4a3f97",
+  "pairs": 39,
+  "failures": [],
+  "d3d12_cases": 805,
+  "vulkan_cases": 805,
+  "d3d12_max": 0.018646093227844218,
+  "vulkan_max": 0.010396491550649435
+}
