@@ -35,7 +35,7 @@ void main()
     vec2 pixel = vec2(mod(index, state.packed_width), floor(index / state.packed_width));
     if (operation != 0u && operation != 4u) {
         result = clamp_ybr_sample(Source, size, pixel, state, mode,
-            frame, operation == 2u, count, false);
+            frame, count, false);
         return;
     }
     vec4 reference;

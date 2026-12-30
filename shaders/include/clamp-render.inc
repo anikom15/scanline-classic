@@ -288,24 +288,21 @@ bool clamp_reference(sampler2D source, vec2 source_size, float index,
 //   - `pixel`: output pixel coordinate
 //   - `state`, `mode`: clamp state and mode
 //   - `frame`: frame counter for the sample walk
-//   - `bypass`: return the unmodified stored sample
 //   - `offset_mask`: per-channel mask; 1 subtracts the reference
 //   - `horizontal_count`: maximum taps per line
 //   - `pixel_domain`: the pixel is a pixel-domain coordinate
 //
 // Returns: corrected sample; magenta when the setup is invalid; zero past the data
 vec4 clamp_sample_components(sampler2D source, vec2 source_size, vec2 pixel,
-    ClampState state, int mode, uint frame, bool bypass, vec4 offset_mask,
+    ClampState state, int mode, uint frame, vec4 offset_mask,
     float horizontal_count, bool pixel_domain)
 {
-    if ((bypass ? state.texture_fits : state.valid) < 0.5)
+    if (state.valid < 0.5)
         return vec4(1.0, 0.0, 1.0, 1.0);
     float x = floor(pixel.x);
     float index = floor(pixel.y) * state.packed_width + x;
     if (x >= state.packed_width || index >= state.data_length)
         return vec4(0.0);
-    if (bypass)
-        return fetch_input_sample(source, source_size, index, state.packed_width, state.data_length - 1.0);
     vec4 offset;
     if (!clamp_reference(source, source_size, index,
         state, mode, frame, horizontal_count, pixel_domain, offset))
@@ -320,11 +317,11 @@ vec4 clamp_sample_components(sampler2D source, vec2 source_size, vec2 pixel,
 //
 // Returns: corrected sample with alpha included
 vec4 clamp_sample(sampler2D source, vec2 source_size, vec2 pixel,
-    ClampState state, int mode, uint frame, bool bypass,
+    ClampState state, int mode, uint frame,
     float horizontal_count, bool pixel_domain)
 {
     return clamp_sample_components(source, source_size, pixel, state, mode,
-        frame, bypass, vec4(1.0), horizontal_count, pixel_domain);
+        frame, vec4(1.0), horizontal_count, pixel_domain);
 }
 
 // Removes the DC offset from luma, B-Y and R-Y; alpha passes through.
@@ -333,11 +330,11 @@ vec4 clamp_sample(sampler2D source, vec2 source_size, vec2 pixel,
 //
 // Returns: corrected sample with alpha unchanged
 vec4 clamp_ybr_sample(sampler2D source, vec2 source_size, vec2 pixel,
-    ClampState state, int mode, uint frame, bool bypass,
+    ClampState state, int mode, uint frame,
     float horizontal_count, bool pixel_domain)
 {
     return clamp_sample_components(source, source_size, pixel, state, mode,
-        frame, bypass, vec4(1.0, 1.0, 1.0, 0.0), horizontal_count, pixel_domain);
+        frame, vec4(1.0, 1.0, 1.0, 0.0), horizontal_count, pixel_domain);
 }
 
 #endif  // CLAMP_RENDER_INC

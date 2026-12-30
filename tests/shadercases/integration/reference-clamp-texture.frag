@@ -41,6 +41,6 @@ void main()
         : mask_mode == 2u ? vec4(0.0, 1.0, 1.0, 0.0) : vec4(1.0);
     result = clamp_sample_components(Source, vec2(textureSize(Source, 0)),
         vec2(uintBitsToFloat(input_data.words[base + 1u]), 0.0), state, 1,
-        input_data.words[base], mask_mode == 4u, offset_mask,
+        input_data.words[base], offset_mask,
         uintBitsToFloat(input_data.words[base + 2u]), false);
 }

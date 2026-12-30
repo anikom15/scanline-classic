@@ -83,11 +83,19 @@ layout(set = 0, binding = 2) uniform sampler2D DisplayClampSetup;
 // Fragment stage: removes the clamp reference from the sampled signal.
 void main()
 {
-    bool bypass = false;
+#ifdef OPTION_DEBUG
+    // Debug bypass: a texel passthrough. It reads no setup and checks nothing, so it
+    // runs before the setup read; the texel is clamped to the texture.
+    if (config.CLAMP_RGB_BYPASS > 0.5) {
+        ivec2 texel = clamp(ivec2(vTexCoord * config.ClampInputSize.xy), ivec2(0),
+            textureSize(ClampInput, 0) - ivec2(1));
+        FragColor = texelFetch(ClampInput, texel, 0);
+        return;
+    }
+#endif  // OPTION_DEBUG
     float horizontal_count = 16.0;
 
 #ifdef OPTION_DEBUG
-    bypass = config.CLAMP_RGB_BYPASS > 0.5;
     horizontal_count = clamp(floor(config.CLAMP_RGB_HORIZONTAL_SAMPLES + 0.5), 1.0, 32.0);
 #endif  // OPTION_DEBUG
 
@@ -101,6 +109,6 @@ void main()
     FragColor = clamp_sample(
         ClampInput, config.ClampInputSize.xy,
         vTexCoord * config.OutputSize.xy, state, mode, config.FrameCount,
-        bypass, horizontal_count, false
+        horizontal_count, false
     );
 }

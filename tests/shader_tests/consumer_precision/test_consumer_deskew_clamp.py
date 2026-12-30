@@ -502,9 +502,11 @@ class VulkanDeskewClampPrecisionTests(unittest.TestCase):
                       float(10 - sample) / 8.0, 1.0)
             words.extend(raster.float_bits(value) for value in values)
         counts = (1.0, 2.0, 3.0, 4.0, 8.0)
+        # Mask 4 is a debug bypass in the experiment candidate only; the production
+        # renderer has no bypass, so it is excluded from this comparison.
         for case in range(11):
             words.extend((case * 137, raster.float_bits(float(4 + case % 4)),
-                          raster.float_bits(counts[case % len(counts)]), case % 5))
+                          raster.float_bits(counts[case % len(counts)]), case % 4))
         data = struct.pack("<88I", *words)
         actual, _ = vulkan_compute.execute_fragments(
             vertex, producer, reference, data, buffer_words=88)
@@ -609,12 +611,12 @@ class VulkanDeskewClampPrecisionTests(unittest.TestCase):
 
                 records = [(line, count, frame, operation)
                            for line in range(line_count) for count in (1, 16, 32)
-                           for operation in (0, 4, 1, 2)]
+                           for operation in (0, 4, 1)]
                 pixels, other = run(setup_header, records, size)
                 self.assertEqual(device, other)
-                for position in range(0, len(records), 4):
+                for position in range(0, len(records), 3):
                     line, count, _, _ = records[position]
-                    taps, windows, output, bypass = pixels[position:position + 4]
+                    taps, windows, output = pixels[position:position + 3]
                     label = (mode, frame, field, line, count)
                     for lane, current in enumerate((line, line - 1 if line else 1)):
                         first, end = windows[lane * 2:lane * 2 + 2]
@@ -638,7 +640,6 @@ class VulkanDeskewClampPrecisionTests(unittest.TestCase):
                     input_index = math.ceil(Fraction(line) * Fraction.from_float(actual_width))
                     self.assertLess(input_index, data_length, label)
                     original = source(input_index)
-                    self.assertEqual(bypass, original, label)
                     reference = []
                     for channel in range(4):
                         averages = []
@@ -681,16 +682,21 @@ class VulkanDeskewClampPrecisionTests(unittest.TestCase):
         shader = vulkan_compute.compile_shader(
             Path("integration") / "reference-clamp-texture.frag",
             [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
-        words = [raster.float_bits(0.5)] * 44
-        words.extend((0, raster.float_bits(4.0), raster.float_bits(1.0), 5))
-        words.extend((0, raster.float_bits(8.0), raster.float_bits(1.0), 5))
-        words.extend((0, raster.float_bits(4.0), raster.float_bits(1.0), 4) * 9)
-        actual, _ = vulkan_compute.execute_fragments(
-            vertex, producer, shader, struct.pack("<88I", *words), buffer_words=88)
-        pixels = list(struct.iter_unpack("<4I", actual))
+        def run(tail_mask):
+            """Render the unsupported-raster records with the given mask for records 2 to 10."""
+            words = [raster.float_bits(0.5)] * 44
+            words.extend((0, raster.float_bits(4.0), raster.float_bits(1.0), 5))
+            words.extend((0, raster.float_bits(8.0), raster.float_bits(1.0), 5))
+            words.extend((0, raster.float_bits(4.0), raster.float_bits(1.0), tail_mask) * 9)
+            actual, _ = vulkan_compute.execute_fragments(
+                vertex, producer, shader, struct.pack("<88I", *words), buffer_words=88)
+            return list(struct.iter_unpack("<4I", actual))
+
+        pixels = run(4)
         self.assertEqual(pixels[0], (raster.float_bits(1.0), 0, raster.float_bits(1.0), raster.float_bits(1.0)))
         self.assertEqual(pixels[1], (0, 0, 0, 0))
-        self.assertEqual(pixels[2], (raster.float_bits(0.5),) * 4)
+        # Mask 4 is no longer a bypass: it must match the normal path (mask 0), not the source texel.
+        self.assertEqual(pixels[2], run(0)[2])
 
     def test_pixel_clamp_texture_matches_p64(self):
         """Compare pixel-domain clamp rendering against the prior P64 raster."""

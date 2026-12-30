@@ -232,3 +232,61 @@ other GPU files under `tests/shader_tests/` were not run.
 
 Remaining mention: `test_generators.py` keeps one string assertion that
 `TIMING_RASTER_EXCEPTIONS` is absent. It is the check the plan asks for.
+
+## Work order 3: bypass at the top of `main`
+
+### Decisions
+
+- **Bypass runs before the setup read.** Each production image pass checks
+  `CLAMP_*_BYPASS` at the top of `main`, under `OPTION_DEBUG`. It returns the texel at
+  the output pixel centre (`texelFetch`, clamped to the source texture) without reading
+  setup, so a bypass works with invalid setup too.
+- **`bypass` is removed from the renderers.** `clamp_sample_components`, `clamp_sample`
+  and `clamp_ybr_sample` no longer take it. The renderers keep only the magenta check
+  for an invalid setup.
+- **Mask 4 is no longer a bypass in the renderer.** `reference-clamp-texture.frag` used
+  to bypass for `mask_mode == 4u`. It now takes the normal path; the bypass is tested
+  at the pass level instead.
+- **Bypass stage test.** `tests/shader_tests/test_clamp_bypass_stage.py` compiles each
+  production pass body into `tests/shadercases/integration/clamp-pass-wrapper.frag.in`
+  (the body replaces `@PRODUCTION_FRAGMENT_BODY@`) and runs it on a generated source
+  row. It covers a valid and an invalid setup, texels past the stored data, and source
+  widths 5, 11 and 20 against output width 11, with the expected values computed in
+  Python.
+
+### Deviations and test changes
+
+- **Operation 2 removed from the deskew records.** In `send-clamp-safety.frag`, the
+  YBR path used to skip for operation 2 through the bypass flag. Operation 2 now runs
+  the same path as operation 1, so the fourth "bypass" slot in
+  `test_consumer_deskew_clamp.py` no longer equals the source texel. The record group
+  is now operations 0, 4 and 1. The bypass is covered by the stage test.
+- **Mask 4 excluded from the reference-vs-candidate comparison.**
+  `test_clamp_sample_selection_and_texture_reads` compares production against
+  `tests/experiments/.../pseudo64-clamp-texture.frag`, which keeps its own bypass for
+  mask 4. The comparison uses masks 0 to 3 only. The experiment is not edited.
+- **Unsupported-raster pixel 2 follows the normal path.** Its record uses mask 4. The
+  test now asserts that it equals the same record run with mask 0, not the 0.5 source
+  texel.
+- **Writer pattern tolerance.** `presentation-send-producer.frag` divides on the GPU.
+  Synthesized texels past the 11 stored texels are compared at 1e-6 absolute, because
+  SPIR-V float division can be a few ulp off the correctly rounded Python value. Stored
+  texels are compared exactly.
+
+### Validation
+
+Environment as in the earlier sections. Run with `SCANLINE_VULKAN_TESTS=1` through
+`scripts/run_unittests.py -p`, one file per call.
+
+| Check | Result |
+| --- | --- |
+| `check_stages` on `display-clamp-rgb`, `display-clamp-rgb-vga`, `display-clamp-ybr`, `send-display-clamp-setup`, `send-display-rgb-vga-clamp-setup` | All ok |
+| `scripts/lint_shaders.py --strict-structure` | Passed, 226 files |
+| `scripts/lint_py.py` | Passed, 91 files |
+| `test_clamp_bypass_stage.py` (new, GPU) | 4 passed |
+| `test_consumer_deskew_clamp.py` (GPU) | 14 passed |
+| `test_clamp_pure_functions.py` (GPU) | 12 passed |
+| `test_timing_texture_setup.py` (GPU) | 16 passed |
+| `test_shader_compilation_presets.py` | 11 passed |
+
+Not run: RetroArch, the full suite, and the step 7 compilation suite.
