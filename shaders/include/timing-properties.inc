@@ -17,6 +17,8 @@
 //
 // IDE-only declarations; the build generates the runtime include.
 
+#include "timing-line-standard.inc"
+
 #ifndef TIMING_PROPERTIES_INC
 #define TIMING_PROPERTIES_INC
 
@@ -36,6 +38,15 @@ float timing_profile_centered_overscan(int mode, float unprofiled_value);
 float timing_profile_active_left_tracks_line(int mode, float unprofiled_value);
 float timing_profile_nominal_width(int mode, float width, float unprofiled_value);
 float timing_profile_clock_factor(int mode, float width);
+// Returns the square-pixel reference clock of one progressive field.
+//
+// Parameters:
+//   - `mode`: generated timing mode
+//
+// Returns: the clock declared by the profile; otherwise 135/22 MHz for 525-line
+//   modes, 7.375 MHz for 625-line modes and 0.0 for mode zero and modes without
+//   fixed horizontal divisors. NaN for an invalid mode.
+float timing_profile_reference_clock_hz(int mode);
 float timing_profile_active_top(int mode, float source_height, float unprofiled_value);
 float timing_profile_active_left(int mode, float line_width, float source_width,
                                  float clock_factor, float unprofiled_value);

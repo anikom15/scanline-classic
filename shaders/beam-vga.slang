@@ -36,9 +36,7 @@
 layout(push_constant) uniform Push
 {
     vec4 SourceSize;     // xy = input size in pixels
-    vec4 OriginalSize;   // xy = input size in pixels
     vec4 DisplayBeamSetupSize;
-    float OriginalAspect;
     float BEAM_FOCUS;
     float CORNER_CORRECTION;      // %
     float DEFLECTION_ANGLE; // degrees
@@ -114,10 +112,12 @@ void main()
     vec4 dimensions = cfetch_display_beam_setup_frame(DisplayBeamSetup);
     vec4 bout = cfetch_display_beam_setup_output(DisplayBeamSetup);
     vec2 active_center = cfetch_display_beam_setup_active_center(DisplayBeamSetup);
+    float pixel_aspect = cfetch_display_beam_setup_pixel_aspect(DisplayBeamSetup);
     if (!(dimensions.y > 0.0) || any(isnan(dimensions)) || any(isinf(dimensions))
         || !(bout.x > 0.0) || !(bout.z > 0.0) || !(bout.w > 0.0)
         || any(isnan(bout)) || any(isinf(bout))
-        || any(isnan(active_center)) || any(isinf(active_center))) {
+        || any(isnan(active_center)) || any(isinf(active_center))
+        || !(pixel_aspect > 0.0) || isinf(pixel_aspect)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
@@ -137,7 +137,7 @@ void main()
     geometry_bypass = GEOMETRY_BYPASS;
     beam_filter_type = BEAM_FILTER_TYPE;
 #endif
-    FragColor = beam_render(Source, config.SourceSize, config.OriginalSize, config.OriginalAspect,
+    FragColor = beam_render(Source, config.SourceSize, pixel_aspect,
         vTexCoord, dimensions.y, dimensions.z, dimensions.w, bout.x,
         bout.y, bout.z, output_height, active_center, geometry,
         BEAM_BLOOM, BEAM_FOCUS, geometry_bypass, beam_filter_type);

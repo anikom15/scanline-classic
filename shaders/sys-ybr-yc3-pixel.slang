@@ -31,6 +31,7 @@
 #include "include/common.inc"
 #include "include/contract-storage.inc"
 #include "include/frameh-state.inc"
+#include "include/timing-properties.inc"
 #include "include/region-select.inc"
 #include "include/cfetch-timing.inc"
 #include "include/sys-yc3-pixel-render.inc"
@@ -48,7 +49,6 @@ layout(push_constant) uniform Push
 {
     vec4 OutputSize;
     vec4 TimingSize;
-    float OriginalFPS;
     float ENCODER_SETUP;
     float CARRIER_SHAPE;
     float REGION_SELECT_525;
@@ -125,7 +125,8 @@ void main()
     p.raster_pattern = timing.pattern;
     p.raster_exceptions = exceptions;
     p.pal = signal.w;
-    p.encoder_setup = region_resolve_encoder_setup(config.ENCODER_SETUP, config.OriginalFPS, config.REGION_SELECT_525);
+    p.encoder_setup = region_resolve_encoder_setup(config.ENCODER_SETUP,
+        timing_profile_line_standard(int(header.y)), config.REGION_SELECT_525);
     p.carrier_shape = config.CARRIER_SHAPE;
 #ifdef OPTION_DEBUG
     if (config.DEBUG_PAL > 0.5)

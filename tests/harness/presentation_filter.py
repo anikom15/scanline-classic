@@ -198,7 +198,8 @@ def compile_display_setup():
     digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
     path = vulkan_compute.CACHE / ("display-setup-" + digest) / "display-setup.frag"
     timing_texture.cache_text(path, source)
-    return vulkan_compute.compile_shader(path, [_filter_taps(), root / "shaders" / "include"])
+    return vulkan_compute.compile_shader(
+        path, [vulkan_compute.generate_timing_include(), _filter_taps(), root / "shaders" / "include"])
 
 
 def compile_system_setup(shader_name="send-system-setup.slang"):

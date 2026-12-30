@@ -2,12 +2,6 @@
 
 This document is not for the discussion of implementation details, nor is it a ChangeLog.  It is simply a place to state work that needs to be done.  New entries should provide enough context to get started, but nothing further.
 
-## Contract Fetch Migration
-
-See the [migration plan](doc/cfetch/CONTRACT_FETCH_MIGRATION_PLAN.md).
-
-  * Remove legacy production selections and close out migration
-
 ## Evidence freeze
 
 Audit doc for references to evidence in volatile directories like var/. Direct these references to the tracked directory evidence/. Only evidence directly referenced or depended on by other direct references are stored.

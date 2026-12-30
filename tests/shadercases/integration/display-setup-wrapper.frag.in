@@ -1,5 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
+#include "timing-test-profiles.inc"
 #include "generated-filter-taps.inc"
 #include "cfetch-timing.inc"
 #include "cfetch-display-setup-yc.inc"
@@ -14,7 +15,6 @@ layout(location = 0) out vec4 FragColor;
 struct TestConfig {
     vec4 OutputSize;
     vec4 TimingSize;
-    float OriginalFPS;
     float DISPLAY_BANDPASS_WIDTH;
     float DECODER_SETUP;
     float REGION_SELECT_525;
@@ -29,7 +29,7 @@ void main()
 {
     TestConfig config = TestConfig(vec4(CFETCH_DISPLAY_SETUP_YC_WIDTH, 1.0, 0.0, 0.0),
         vec4(uintBitsToFloat(input_data.words[41]), uintBitsToFloat(input_data.words[42]), 0.0, 0.0),
-        59.94, 1.0, 0.0, 0.0, 0.0, uintBitsToFloat(input_data.words[19]),
+        1.0, 0.0, 0.0, 0.0, uintBitsToFloat(input_data.words[19]),
         uintBitsToFloat(input_data.words[20]), uintBitsToFloat(input_data.words[21]),
         uintBitsToFloat(input_data.words[22]));
     // Read the first YBR tap in the last slot of the 11-texel test output.

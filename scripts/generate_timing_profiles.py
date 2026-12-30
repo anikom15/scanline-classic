@@ -73,6 +73,26 @@ def _binary64_words(value):
     return bits & 0xffffffff, bits >> 32
 
 
+def _reference_clock(value, name):
+    """Return a declared square-pixel reference clock as an exact fraction.
+
+    Args:
+        value: Positive integer hertz, or a positive ``[numerator, denominator]``.
+        name: Profile and mode used in the error message.
+
+    Returns:
+        The clock in hertz, at most 500 MHz.
+
+    Raises:
+        ValueError: If the value is malformed or out of range.
+    """
+    parts = value if isinstance(value, list) else [value, 1]
+    if (len(parts) != 2 or any(type(part) is not int or part <= 0 for part in parts)
+            or not 1 <= Fraction(*parts) <= 500_000_000):
+        raise ValueError(f'Invalid reference clock for {name}')
+    return Fraction(*parts)
+
+
 def _field_clocks(value, name):
     """Validate and convert integer or rational field-clocks data.
 
@@ -251,6 +271,11 @@ def generate_source_parts(data, include_reference=False):
                 raise ValueError(f'Invalid standard or subcarrier for {name}/{mode_name}')
             if 'standard' not in mode:
                 mode['standard'] = 'off'
+            line_standard = mode.get('line_standard')
+            if type(line_standard) is not int or line_standard not in (525, 625):
+                raise ValueError(f'Line standard must be 525 or 625 for {name}/{mode_name}')
+            if 'reference_clock_hz' in mode:
+                _reference_clock(mode['reference_clock_hz'], f'{name}/{mode_name}')
             if ('pixel_clock_multiplier' in mode) == ('pixel_clock_hz' in mode):
                 raise ValueError(f'Exactly one pixel clock specification is required for {name}/{mode_name}')
             if 'pixel_clock_hz' in mode:
@@ -697,6 +722,32 @@ def generate_source_parts(data, include_reference=False):
                 lines += ['        return unprofiled_value;']
             lines += ['    }']
         lines += ['    return uintBitsToFloat(0x7fc00000u);', '}', '']
+    # Mode 0 keeps the unprofiled 13.5 MHz, 858-clock raster, which is 525-line.
+    line_standard_start = len(lines)
+    lines += ['float timing_profile_line_standard(int mode)', '{',
+              '    switch (mode) {', '    case 0: return 525.0;']
+    for index, mode in enumerate(modes, 1):
+        lines += [f"    case {index}: return {_glsl(float(mode['line_standard']))};"]
+    lines += ['    default: return uintBitsToFloat(0x7fc00000u);',
+              '    }', '}', '']
+    line_standard_end = len(lines)
+    # Square-pixel sampling clocks of one progressive field's line grid. A mode
+    # may declare its own (monitor classes beyond the broadcast standards).
+    # Otherwise it follows the line standard, except that modes without fixed
+    # horizontal divisors only estimate a clock factor and report zero.
+    reference_clocks = {525: Fraction(135_000_000, 22), 625: Fraction(7_375_000)}
+    lines += ['float timing_profile_reference_clock_hz(int mode)', '{',
+              '    switch (mode) {', '    case 0: return 0.0;']
+    for index, mode in enumerate(modes, 1):
+        if 'reference_clock_hz' in mode:
+            reference = _reference_clock(mode['reference_clock_hz'], mode['name'])
+        elif mode['raster'].get('horizontal_modes'):
+            reference = reference_clocks[mode['line_standard']]
+        else:
+            reference = Fraction(0)
+        lines += [f'    case {index}: return {_glsl(float(reference))};']
+    lines += ['    default: return uintBitsToFloat(0x7fc00000u);',
+              '    }', '}', '']
     lines += ['float timing_profile_active_top(int mode, float source_height, float unprofiled_value)', '{',
               '    if (mode == 0)', '        return unprofiled_value;']
     for index, mode in enumerate(modes, 1):
@@ -1145,8 +1196,15 @@ def generate_source_parts(data, include_reference=False):
         selection_lines, 'TIMING_SELECTION_INC')
     raster = standalone(
         lines[raster_start:raster_end], 'TIMING_RASTER_INC')
+    # Line standard is emitted inside the properties section but shipped on its
+    # own so consumers can take it without the substantial property tables.
+    line_standard = standalone(
+        lines[line_standard_start:line_standard_end], 'TIMING_LINE_STANDARD_INC')
     properties = standalone(
-        lines[properties_start:properties_end], 'TIMING_PROPERTIES_INC')
+        ['#include "timing-line-standard.inc"', '',
+         *lines[properties_start:line_standard_start],
+         *lines[line_standard_end:properties_end]],
+        'TIMING_PROPERTIES_INC')
     general = standalone(
         ['#include "fp32x-scaling.inc"', '',
          *lines[line_range_start + 2:fast_start],
@@ -1168,6 +1226,7 @@ def generate_source_parts(data, include_reference=False):
     sources = {
         'timing-selection.inc': selection,
         'timing-raster.inc': raster,
+        'timing-line-standard.inc': line_standard,
         'timing-properties.inc': properties,
         'timing-presentation-fast.inc': fast,
         'timing-presentation.inc': general,

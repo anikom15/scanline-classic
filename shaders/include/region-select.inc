@@ -56,122 +56,149 @@ float region_resolve_625(float region_override)
 #endif
 }
 
-// original_fps selects the 525/625 family; region arguments use the menu encoding
-// accepted by region_resolve_525/625. Returns -1 to follow the system carrier;
-// invalid timing or region selections return NaN.
-float region_display_carrier_mode(float original_fps, float region_525, float region_625)
-{
-    float invalid = uintBitsToFloat(0x7fc00000u);
-    if (!(original_fps > 0.0) || isinf(original_fps))
-        return invalid;
-    if (original_fps > 55.0) {
-        float region = region_resolve_525(region_525);
-        if (!(region >= 0.0 && region <= 2.0 && region == floor(region)))
-            return invalid;
-        return -1.0;
-    }
-    float region = region_resolve_625(region_625);
-    if (!(region >= 0.0 && region <= 5.0 && region == floor(region)))
-        return invalid;
-    return -1.0;
-}
+// Parameters shared by the helpers below:
+//   - `line_standard`: 525.0 or 625.0 from timing_profile_line_standard()
+//   - `region_525`, `region_625`: region menu values accepted by
+//     region_resolve_525/625
 
-// Color lock is approximated from the source frequency and the receiver's
-// nominal regional carrier, rather than a sampled color burst.
-float region_color_lock(float system_hz, float original_fps, float region_525, float region_625)
+// Returns 1.0 when the system carrier is within 1 kHz of the receiver region's
+// nominal carrier, otherwise 0.0. Color lock is approximated this way rather
+// than from a sampled color burst.
+//
+// Parameters:
+//   - `system_hz`: non-negative system subcarrier frequency, zero when disabled
+//   - `line_standard`: timing line standard
+//   - `region_525`: 525-line region menu value
+//   - `region_625`: 625-line region menu value
+//
+// Returns: the lock flag, or NaN for invalid inputs.
+float region_color_lock(float system_hz, float line_standard, float region_525, float region_625)
 {
     float invalid = uintBitsToFloat(0x7fc00000u);
-    if (!(system_hz >= 0.0) || isinf(system_hz) ||
-        !(original_fps > 0.0) || isinf(original_fps))
+    if (!(system_hz >= 0.0) || isinf(system_hz))
         return invalid;
     float nominal_hz;
-    if (original_fps > 55.0) {
+    if (line_standard == 525.0) {
         float region = region_resolve_525(region_525);
         if (!(region >= 0.0 && region <= 2.0 && region == floor(region)))
             return invalid;
         nominal_hz = region == 2.0 ? 3575611.0 : 3579545.0;
-    } else {
+    } else if (line_standard == 625.0) {
         float region = region_resolve_625(region_625);
         if (!(region >= 0.0 && region <= 5.0 && region == floor(region)))
             return invalid;
         nominal_hz = region == 4.0 ? 3582056.25 : 4433618.75;
+    } else {
+        return invalid;
     }
     return system_hz > 0.0 && abs(system_hz - nominal_hz) <= 1000.0 ? 1.0 : 0.0;
 }
 
-// Returns system_pal unchanged except for 525-line region 2, which forces PAL.
-// Invalid 525-line region selections return NaN; 625-line timing ignores the override.
-float region_display_pal(float system_pal, float original_fps, float region_525)
+// Returns the decoder PAL selection, which 525-line region 2 (PAL-M) forces on.
+//
+// Parameters:
+//   - `system_pal`: PAL selection of the system signal
+//   - `line_standard`: timing line standard
+//   - `region_525`: 525-line region menu value, ignored for 625 lines
+//
+// Returns: 1.0 for PAL-M, otherwise `system_pal`; NaN for invalid inputs.
+float region_display_pal(float system_pal, float line_standard, float region_525)
 {
-    if (original_fps > 55.0) {
-        float region = region_resolve_525(region_525);
-        if (!(region >= 0.0 && region <= 2.0 && region == floor(region)))
-            return uintBitsToFloat(0x7fc00000u);
-        if (region == 2.0)
-            return 1.0;
-    }
-    return system_pal;
-}
-
-// Only NTSC-M uses setup; NTSC-J, PAL-M, and 625-line regions do not.
-// Invalid timing/region selections return NaN.
-float region_default_decoder_setup(float original_fps, float region_select_525)
-{
-    if (!(original_fps > 0.0) || isinf(original_fps))
+    if (line_standard == 625.0)
+        return system_pal;
+    float region = region_resolve_525(region_525);
+    if (line_standard != 525.0
+        || !(region >= 0.0 && region <= 2.0 && region == floor(region)))
         return uintBitsToFloat(0x7fc00000u);
-    if (original_fps > 55.0) {
-        float region = region_resolve_525(region_select_525);
-        if (region < 0.0 || region > 2.0 || region != floor(region))
-            return uintBitsToFloat(0x7fc00000u);
-        return region > 0.5 && region < 1.5 ? 1.0 : 0.0;
-    }
-    return 0.0;
+    return region == 2.0 ? 1.0 : system_pal;
 }
 
-// setup is an integer menu value: zero selects the regional default, and positive
-// values map to zero-based IDs by subtracting one. Explicit values are not range-
-// checked; automatic selection propagates NaN from invalid timing/region inputs.
-float region_resolve_decoder_setup(float setup, float original_fps, float region_select_525)
+// Returns the regional setup default. Only NTSC-M uses setup; NTSC-J, PAL-M and
+// 625-line regions do not.
+//
+// Parameters:
+//   - `line_standard`: timing line standard
+//   - `region_select_525`: 525-line region menu value
+//
+// Returns: 1.0 with setup, 0.0 without, or NaN for invalid inputs.
+float region_default_decoder_setup(float line_standard, float region_select_525)
+{
+    if (line_standard == 625.0)
+        return 0.0;
+    float region = region_resolve_525(region_select_525);
+    if (line_standard != 525.0
+        || !(region >= 0.0 && region <= 2.0 && region == floor(region)))
+        return uintBitsToFloat(0x7fc00000u);
+    return region == 1.0 ? 1.0 : 0.0;
+}
+
+// Resolves the decoder setup menu selection.
+//
+// Parameters:
+//   - `setup`: menu value; zero selects the regional default, positive values
+//     map to zero-based IDs without range checking
+//   - `line_standard`: timing line standard
+//   - `region_select_525`: 525-line region menu value
+//
+// Returns: the setup ID, or NaN when the regional default is invalid.
+float region_resolve_decoder_setup(float setup, float line_standard, float region_select_525)
 {
     return setup < 0.5
-        ? region_default_decoder_setup(original_fps, region_select_525)
+        ? region_default_decoder_setup(line_standard, region_select_525)
         : setup - 1.0;
 }
 
-// setup is an integer menu value: zero selects the regional default, and positive
-// values map to zero-based IDs by subtracting one. Explicit values are not range-
-// checked; automatic selection propagates NaN from invalid timing/region inputs.
-float region_resolve_encoder_setup(float setup, float original_fps, float region_select_525)
+// Resolves the encoder setup menu selection.
+//
+// Parameters:
+//   - `setup`: menu value; zero selects the regional default, positive values
+//     map to zero-based IDs without range checking
+//   - `line_standard`: timing line standard
+//   - `region_select_525`: 525-line region menu value
+//
+// Returns: the setup ID, or NaN when the regional default is invalid.
+float region_resolve_encoder_setup(float setup, float line_standard, float region_select_525)
 {
     return setup < 0.5
-        ? region_default_decoder_setup(original_fps, region_select_525)
+        ? region_default_decoder_setup(line_standard, region_select_525)
         : setup - 1.0;
 }
 
-// preset is an integer menu value: zero requests an automatic choice; positive
-// values are one-based explicit choices mapped to zero-based IDs without range
-// checking. Automatic mode returns the regional default or NaN for invalid inputs.
-float region_resolve_colorimetry(float preset, float original_fps, float region_select_525)
+// Resolves the colorimetry menu selection.
+//
+// Parameters:
+//   - `preset`: menu value; zero selects the regional default, positive values
+//     map to zero-based IDs without range checking
+//   - `line_standard`: timing line standard
+//   - `region_select_525`: 525-line region menu value
+//
+// Returns: the colorimetry ID, or NaN when the regional default is invalid.
+float region_resolve_colorimetry(float preset, float line_standard, float region_select_525)
 {
     if (preset > 0.5)
         return preset - 1.0;
-    if (!(original_fps > 0.0) || isinf(original_fps))
+    if (line_standard == 625.0)
+        return 3.0;
+    float region = region_resolve_525(region_select_525);
+    if (line_standard != 525.0
+        || !(region >= 0.0 && region <= 2.0 && region == floor(region)))
         return uintBitsToFloat(0x7fc00000u);
-    if (original_fps > 55.0) {
-        float region = region_resolve_525(region_select_525);
-        if (region < 0.0 || region > 2.0 || region != floor(region))
-            return uintBitsToFloat(0x7fc00000u);
-        return region < 0.5 ? 2.0 : 1.0;
-    }
-    return 3.0;
+    return region == 0.0 ? 2.0 : 1.0;
 }
 
-// Selects the display conversion weight for the source's 525/625-line family.
-float region_resolve_conversion_weight(float original_fps, float weight_525, float weight_625)
+// Selects the display conversion weight for a line standard.
+//
+// Parameters:
+//   - `line_standard`: timing line standard
+//   - `weight_525`: weight for 525-line timing
+//   - `weight_625`: weight for 625-line timing
+//
+// Returns: the selected weight, or NaN for an invalid line standard.
+float region_resolve_conversion_weight(float line_standard, float weight_525, float weight_625)
 {
-    if (!(original_fps > 0.0) || isinf(original_fps))
-        return uintBitsToFloat(0x7fc00000u);
-    return original_fps > 55.0 ? weight_525 : weight_625;
+    if (line_standard == 525.0)
+        return weight_525;
+    return line_standard == 625.0 ? weight_625 : uintBitsToFloat(0x7fc00000u);
 }
 
 #endif  // REGION_SELECT_INC

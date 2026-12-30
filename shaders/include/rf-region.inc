@@ -21,12 +21,16 @@
 #ifndef RF_REGION_INC
 #define RF_REGION_INC
 
-// original_fps selects 525/625 timing; region_select_625 is the 625-line menu value.
-// Returns the generated IQ_RF_SET_* channel for that region, or -1 for invalid
-// timing or region selection. 525-line timing always uses System M/N.
-int rf_region_filter_set(float original_fps, float region_select_625)
+// Returns the RF channel filter set for a line standard and region.
+//
+// Parameters:
+//   - `line_standard`: 525.0 or 625.0 from timing_profile_line_standard()
+//   - `region_select_625`: 625-line region menu value
+//
+// Returns: the generated IQ_RF_SET_* channel, or -1 for an invalid line
+//   standard or region. 525-line timing always uses System M/N.
+int rf_region_filter_set(float line_standard, float region_select_625)
 {
-    const float LINE_FAMILY_FPS_BOUNDARY = 55.0;
     const float REGION_625_G = 0.0;
     const float REGION_625_I = 1.0;
     const float REGION_625_B = 2.0;
@@ -34,10 +38,10 @@ int rf_region_filter_set(float original_fps, float region_select_625)
     const float REGION_625_N = 4.0;
     const float REGION_625_DK = 5.0;
 
-    if (!(original_fps > 0.0) || isinf(original_fps))
-        return -1;
-    if (original_fps > LINE_FAMILY_FPS_BOUNDARY)
+    if (line_standard == 525.0)
         return IQ_RF_SET_M_N;
+    if (line_standard != 625.0)
+        return -1;
     float region = region_resolve_625(region_select_625);
     if (region < REGION_625_G || region > REGION_625_DK || region != floor(region))
         return -1;

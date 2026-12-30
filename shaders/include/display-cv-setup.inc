@@ -51,14 +51,25 @@ vec4 display_cv_setup_filter(float fs, float display_bandpass_width, float chrom
     return vec4(sigma, gain);
 }
 
+// Returns the receiver signal state for the display setup send.
+//
+// Parameters:
+//   - `system_carrier_hz`: system subcarrier frequency
+//   - `fs`: working sample rate in Hz
+//   - `horizontal_frequency`: line frequency in Hz
+//   - `line_standard`: timing line standard
+//   - `region_525`: 525-line region menu value
+//   - `region_625`: 625-line region menu value
+//
+// Returns: carrier radians per sample in x, line frequency in y, color lock in
+//   z and display carrier frequency in w.
 vec4 display_cv_setup_signal(float system_carrier_hz, float fs, float horizontal_frequency,
-    float original_fps, float region_525, float region_625)
+    float line_standard, float region_525, float region_625)
 {
-    float color_lock = region_color_lock(system_carrier_hz, original_fps, region_525, region_625);
-    float receiver_mode = region_display_carrier_mode(original_fps, region_525, region_625);
-    float display_carrier_hz = compute_receiver_subcarrier_freq(receiver_mode, system_carrier_hz);
-    float chroma_frequency = 2.0 * PI * display_carrier_hz / max(fs, EPS);
-    return vec4(chroma_frequency, horizontal_frequency, color_lock, display_carrier_hz);
+    float color_lock = region_color_lock(system_carrier_hz, line_standard, region_525, region_625);
+    // The receiver follows the system carrier.
+    float chroma_frequency = 2.0 * PI * system_carrier_hz / max(fs, EPS);
+    return vec4(chroma_frequency, horizontal_frequency, color_lock, system_carrier_hz);
 }
 
 #endif  // DISPLAY_CV_SETUP_INC

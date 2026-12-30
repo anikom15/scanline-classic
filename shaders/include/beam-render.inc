@@ -185,8 +185,45 @@ int beam_full_mip_count(ivec2 size)
     return findMSB(max(size.x, size.y)) + 1;
 }
 
-vec4 beam_render(sampler2D source, vec4 source_size, vec4 original_size,
-    float original_aspect, vec2 uv, float maskAR, float OriginalFrameWidth,
+// Returns the scale that fits the whole video frame onto the 4:3 reference
+// raster, filling its smaller axis. The tube shape then stretches that raster,
+// so a wider mask widens the picture instead of zooming it.
+//
+// Parameters:
+//   - `content_aspect`: positive display aspect of the full video frame
+//
+// Returns: per-axis magnification, one on the axis that exactly fills.
+vec2 beam_reference_fill_scale(float content_aspect)
+{
+    const float REFERENCE_ASPECT = 4.0 / 3.0;
+    return max(vec2(content_aspect / REFERENCE_ASPECT,
+        REFERENCE_ASPECT / content_aspect), vec2(1.0));
+}
+
+// Renders one beam pass pixel from the packed frame.
+//
+// Parameters:
+//   - `source`: packed frame image
+//   - `source_size`: source dimensions in xy and reciprocals in zw
+//   - `pixel_aspect`: source pixel width divided by height
+//   - `uv`: output coordinate in [0,1]
+//   - `maskAR`: selected display aspect ratio
+//   - `OriginalFrameWidth`: whole line width in source pixels
+//   - `OriginalFrameHeight`: field height in lines
+//   - `OriginalFullFrameHeight`: full frame height in lines
+//   - `IsInterlaced`: 1.0 for interlaced frames, otherwise 0.0
+//   - `OutputFrameWidth`: stored frame width in samples
+//   - `OutputFrameHeight`: stored frame height in lines
+//   - `ActiveCenterOffset`: active image center relative to the frame center
+//   - `g`: beam geometry controls
+//   - `beam_bloom`: bloom control
+//   - `beam_focus`: focus control in percent
+//   - `geometry_bypass`: debug geometry bypass toggle
+//   - `beam_filter_type`: debug resampling filter selection
+//
+// Returns: non-negative color with the source alpha.
+vec4 beam_render(sampler2D source, vec4 source_size,
+    float pixel_aspect, vec2 uv, float maskAR, float OriginalFrameWidth,
     float OriginalFrameHeight, float OriginalFullFrameHeight, float IsInterlaced,
     float OutputFrameWidth, float OutputFrameHeight, vec2 ActiveCenterOffset,
     BeamGeometry g, float beam_bloom, float beam_focus, float geometry_bypass,
@@ -197,28 +234,14 @@ vec4 beam_render(sampler2D source, vec4 source_size, vec4 original_size,
         (IsInterlaced < 0.5) ? OriginalFrameHeight : OriginalFullFrameHeight,
         1.0);
 
-    // Aspect ratios for full video
-    float original_dar = original_aspect;
-    float original_sar = original_size.x * original_size.w;
-    float original_par = original_dar / max(original_sar, EPS);
-
-    float full_dar = original_par * OriginalFrameWidth / FrameHeight;
+    // Display aspect ratio of the full video frame
+    float full_dar = pixel_aspect * OriginalFrameWidth / FrameHeight;
 
     vec2 active_uv = uv;
 
-    // Fill to mask border (zoom): scale so the smaller axis fills the mask border
+    // Fill the reference raster; the mask aspect stretches it afterwards.
     vec2 uv_zoom = 2.0 * active_uv - 1.0;
-    float content_aspect = full_dar;
-    float target_aspect = maskAR;
-    vec2 scale = vec2(1.0);
-
-    if (content_aspect > target_aspect) {
-        // Content is wider: scale x up (crop sides)
-        scale.x = content_aspect / target_aspect;
-    } else {
-        // Content is taller: scale y up (crop top/bottom)
-        scale.y = target_aspect / content_aspect;
-    }
+    vec2 scale = beam_reference_fill_scale(full_dar);
     uv_zoom /= scale;
     active_uv = 0.5 * (uv_zoom + 1.0);
 

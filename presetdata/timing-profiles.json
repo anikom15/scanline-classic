@@ -9,6 +9,7 @@
       "modes": [
         {
           "name": "ntsc",
+          "line_standard": 525,
           "standard": "ntsc",
           "subcarrier_hz": 3579545,
           "pixel_clock_multiplier": [6, 1],
@@ -43,6 +44,7 @@
         },
         {
           "name": "pal",
+          "line_standard": 625,
           "standard": "pal",
           "subcarrier_hz": 4433618.75,
           "pixel_clock_multiplier": [24, 5],
@@ -77,6 +79,7 @@
         },
         {
           "name": "palm",
+          "line_standard": 525,
           "standard": "palm",
           "subcarrier_hz": 3575611,
           "pixel_clock_multiplier": [6, 1],
@@ -111,6 +114,7 @@
         },
         {
           "name": "paln",
+          "line_standard": 625,
           "standard": "paln",
           "subcarrier_hz": 3582056.25,
           "pixel_clock_multiplier": [6, 1],
@@ -171,6 +175,7 @@
       "modes": [
         {
           "name": "ntsc",
+          "line_standard": 525,
           "standard": "ntsc",
           "subcarrier_hz": 3579545,
           "pixel_clock_multiplier": [15, 1],
@@ -210,6 +215,7 @@
         },
         {
           "name": "pal",
+          "line_standard": 625,
           "standard": "pal",
           "subcarrier_hz": 4433618.75,
           "pixel_clock_multiplier": [12, 1],
@@ -283,6 +289,7 @@
       "modes": [
         {
           "name": "ntsc",
+          "line_standard": 525,
           "standard": "ntsc",
           "subcarrier_hz": 3579545,
           "pixel_clock_multiplier": [2700000, 715909],
@@ -313,6 +320,7 @@
         },
         {
           "name": "pal",
+          "line_standard": 625,
           "standard": "pal",
           "subcarrier_hz": 4433618.75,
           "pixel_clock_multiplier": [2160000, 709379],
@@ -343,6 +351,7 @@
         },
         {
           "name": "palm",
+          "line_standard": 525,
           "standard": "palm",
           "subcarrier_hz": 3575611,
           "pixel_clock_multiplier": [13500000, 3575611],
@@ -373,6 +382,7 @@
         },
         {
           "name": "paln",
+          "line_standard": 625,
           "standard": "paln",
           "subcarrier_hz": 3582056.25,
           "pixel_clock_multiplier": [80000, 21227],
@@ -431,6 +441,7 @@
       "modes": [
         {
           "name": "ntsc_256",
+          "line_standard": 525,
           "standard": "ntsc",
           "subcarrier_hz": 3579545,
           "pixel_clock_multiplier": [15, 1],
@@ -464,6 +475,7 @@
         },
         {
           "name": "ntsc_320",
+          "line_standard": 525,
           "standard": "ntsc",
           "subcarrier_hz": 3579545,
           "pixel_clock_multiplier": [15, 1],
@@ -497,6 +509,7 @@
         },
         {
           "name": "pal_256",
+          "line_standard": 625,
           "standard": "pal",
           "subcarrier_hz": 4433618.75,
           "pixel_clock_multiplier": [12, 1],
@@ -530,6 +543,7 @@
         },
         {
           "name": "pal_320",
+          "line_standard": 625,
           "standard": "pal",
           "subcarrier_hz": 4433618.75,
           "pixel_clock_multiplier": [12, 1],
@@ -563,6 +577,7 @@
         },
         {
           "name": "palm_256",
+          "line_standard": 525,
           "standard": "palm",
           "subcarrier_hz": 3575611,
           "pixel_clock_multiplier": [15, 1],
@@ -596,6 +611,7 @@
         },
         {
           "name": "palm_320",
+          "line_standard": 525,
           "standard": "palm",
           "subcarrier_hz": 3575611,
           "pixel_clock_multiplier": [15, 1],
@@ -629,6 +645,7 @@
         },
         {
           "name": "paln_256",
+          "line_standard": 625,
           "standard": "paln",
           "subcarrier_hz": 3582056.25,
           "pixel_clock_multiplier": [15, 1],
@@ -662,6 +679,7 @@
         },
         {
           "name": "paln_320",
+          "line_standard": 625,
           "standard": "paln",
           "subcarrier_hz": 3582056.25,
           "pixel_clock_multiplier": [15, 1],
@@ -724,6 +742,7 @@
       "modes": [
         {
           "name": "mvs",
+          "line_standard": 525,
           "standard": "off",
           "pixel_clock_hz": 24000000,
           "clocks_per_line": 1536,
@@ -755,6 +774,7 @@
         },
         {
           "name": "aes",
+          "line_standard": 525,
           "standard": "ntsc",
           "subcarrier_hz": 3579545,
           "pixel_clock_hz": 24167829,
@@ -787,6 +807,7 @@
         },
         {
           "name": "aes_pal",
+          "line_standard": 625,
           "standard": "pal",
           "subcarrier_hz": 4433618.75,
           "pixel_clock_hz": 24167829,
@@ -836,6 +857,7 @@
       "modes": [
         {
           "name": "line262",
+          "line_standard": 525,
           "standard": "ntsc",
           "subcarrier_hz": 3579545,
           "pixel_clock_multiplier": [6, 1],
@@ -870,6 +892,7 @@
         },
         {
           "name": "line263",
+          "line_standard": 525,
           "standard": "ntsc",
           "subcarrier_hz": 3579545,
           "pixel_clock_multiplier": [6, 1],

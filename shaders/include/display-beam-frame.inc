@@ -18,10 +18,16 @@
 #include "beam-render.inc"
 #include "cfetch-timing.inc"
 #include "contract-sampling.inc"
+#include "timing-properties.inc"
 
 #ifndef DISPLAY_BEAM_FRAME_INC
 #define DISPLAY_BEAM_FRAME_INC
 
+// Size-independent frame geometry shared by the display beam consumers.
+// `mask_aspect` is the selected display aspect; original and full heights are
+// in lines; `original_width` is the whole line in source pixels; `interlaced`
+// is 0 or 1; output dimensions are in samples and lines; `active_center` is
+// normalized to the frame; `pixel_aspect` is source pixel width over height.
 struct DisplayBeamFrame {
     float mask_aspect;
     float original_width;
@@ -31,11 +37,55 @@ struct DisplayBeamFrame {
     float output_width;
     float output_height;
     vec2 active_center;
+    float pixel_aspect;
 };
 
+// Returns the pixel aspect ratio implied by a profiled dot clock.
+//
+// Parameters:
+//   - `reference_clock_hz`: positive square-pixel clock of a progressive field
+//   - `pixel_clock_hz`: positive timing pixel clock
+//   - `clock_factor`: positive timing clocks per source pixel
+//   - `interlaced`: true when two fields share the frame, doubling the reference
+//
+// Returns: source pixel width divided by height.
+float display_beam_clock_pixel_aspect(float reference_clock_hz, float pixel_clock_hz,
+    float clock_factor, bool interlaced)
+{
+    float effective_dot_clock_hz = pixel_clock_hz / clock_factor;
+    return reference_clock_hz * (interlaced ? 2.0 : 1.0) / effective_dot_clock_hz;
+}
+
+// Returns the pixel aspect ratio implied by the core-reported display aspect.
+// Temporary fallback for timings without a real dot clock.
+//
+// Parameters:
+//   - `original_aspect`: core-reported display aspect ratio
+//   - `original_size`: positive source image width and height in pixels
+//
+// Returns: source pixel width divided by height.
+float display_beam_fallback_pixel_aspect(float original_aspect, vec2 original_size)
+{
+    return original_aspect * original_size.y / original_size.x;
+}
+
+// Builds beam frame geometry from already fetched and validated timing records.
+//
+// Parameters:
+//   - `header`: timing payload header
+//   - `geometry`: native frame geometry record
+//   - `storage`: native frame storage record
+//   - `placement`: active image placement record
+//   - `output_width`: output width in samples
+//   - `active_top`: active beam top in field lines
+//   - `original_size`: source image dimensions in xy
+//   - `aspect`: display aspect menu selection
+//   - `pixel_aspect`: source pixel width divided by height
+//
+// Returns: the assembled frame geometry.
 DisplayBeamFrame display_beam_frame_from_timing(vec4 header, vec4 geometry,
     vec4 storage, vec4 placement, float output_width, float active_top,
-    vec4 original_size, float aspect)
+    vec4 original_size, float aspect, float pixel_aspect)
 {
     DisplayBeamFrame frame;
     frame.mask_aspect = (aspect < 0.5) ? (4.0 / 3.0)
@@ -51,6 +101,7 @@ DisplayBeamFrame display_beam_frame_from_timing(vec4 header, vec4 geometry,
     frame.output_height = presentation_height;
     frame.original_width = 1.0;
     frame.active_center = vec2(0.0);
+    frame.pixel_aspect = pixel_aspect;
     if (header.y > 0.0) {
         frame.original_width = header.z / geometry.w;
         frame.active_center = active_center_offset(header.z, frame.original_height,
@@ -60,8 +111,21 @@ DisplayBeamFrame display_beam_frame_from_timing(vec4 header, vec4 geometry,
     return frame;
 }
 
+// Validates the Timing send and derives beam frame geometry from it.
+//
+// Parameters:
+//   - `timing`: timing send texture
+//   - `timing_size`: actual timing texture dimensions
+//   - `original_size`: source image dimensions in xy
+//   - `aspect`: display aspect menu selection
+//   - `output_fs`: requested output sample rate in MHz, or zero for native
+//   - `original_aspect`: core-reported display aspect, read only for timings
+//     without a real dot clock
+//   - `frame`: receives the frame geometry on success
+//
+// Returns: true when the timing records and pixel aspect are usable.
 bool display_beam_frame_from_timing_texture(sampler2D timing, vec2 timing_size,
-    vec4 original_size, float aspect, float output_fs,
+    vec4 original_size, float aspect, float output_fs, float original_aspect,
     out DisplayBeamFrame frame)
 {
     if (timing_size.x < CFETCH_TIMING_MIN_WIDTH
@@ -103,8 +167,21 @@ bool display_beam_frame_from_timing_texture(sampler2D timing, vec2 timing_size,
         || !(original_size.y > 0.0) || isinf(original_size.y))
         return false;
 
+    int mode = int(header.y);
+    // Sole source of the reference clock. A runtime-derived timing such as GTF
+    // supplies its own square-pixel clock here.
+    float reference_clock_hz = timing_profile_reference_clock_hz(mode);
+    if (!(reference_clock_hz >= 0.0))
+        return false;
+    float pixel_aspect = reference_clock_hz > 0.0
+        ? display_beam_clock_pixel_aspect(reference_clock_hz, signal.y,
+            geometry.w, geometry.x > 0.5)
+        : display_beam_fallback_pixel_aspect(original_aspect, original_size.xy);
+    if (!(pixel_aspect > 0.0) || isinf(pixel_aspect))
+        return false;
+
     frame = display_beam_frame_from_timing(header, geometry, storage, placement,
-        output_geometry.x, active_top, original_size, aspect);
+        output_geometry.x, active_top, original_size, aspect, pixel_aspect);
     return true;
 }
 

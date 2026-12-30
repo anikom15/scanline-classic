@@ -27,6 +27,7 @@
 #include "menus/parameters/daa-factory-region.inc"
 
 #include "include/common.inc"
+#include "include/timing-properties.inc"
 #include "include/cfetch-timing.inc"
 #include "include/cfetch-display-setup-yc.inc"
 #include "include/display-cv-setup.inc"
@@ -39,7 +40,6 @@ layout(push_constant) uniform Push
 {
     vec4 OutputSize;
     vec4 TimingSize;
-    float OriginalFPS;
     float DISPLAY_BANDPASS_WIDTH;
     float DECODER_SETUP;
     float REGION_SELECT_525;
@@ -135,20 +135,18 @@ void main()
         return;
     }
     float horizontal_frequency = cfetch_timing_horizontal_frequency(Timing);
+    float line_standard = timing_profile_line_standard(int(timing_header.y));
     vec4 receiver = display_cv_setup_signal(signal.z, geometry.z, horizontal_frequency,
-        config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625);
+        line_standard, config.REGION_SELECT_525, config.REGION_SELECT_625);
     if (record == 5) {
-        float receiver_mode = region_display_carrier_mode(
-            config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625);
         float debug_pal = 0.0;
 #ifdef OPTION_DEBUG
         debug_pal = config.DEBUG_PAL;
 #endif
         float system_pal = debug_pal > 0.5 ? 1.0 : signal.w;
-        float decoder_pal = region_display_pal(system_pal, config.OriginalFPS, config.REGION_SELECT_525);
-        float setup = region_resolve_decoder_setup(config.DECODER_SETUP, config.OriginalFPS, config.REGION_SELECT_525);
-        float phase = receiver_mode < 0.0 ? signal.x : uintBitsToFloat(0x7fc00000u);
-        FragColor = vec4(phase, receiver.w, decoder_pal, setup);
+        float decoder_pal = region_display_pal(system_pal, line_standard, config.REGION_SELECT_525);
+        float setup = region_resolve_decoder_setup(config.DECODER_SETUP, line_standard, config.REGION_SELECT_525);
+        FragColor = vec4(signal.x, receiver.w, decoder_pal, setup);
         return;
     }
     vec2 sigma = display_cv_setup_sigma(geometry.z, config.DISPLAY_BANDPASS_WIDTH);

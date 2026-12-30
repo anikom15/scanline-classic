@@ -38,6 +38,8 @@ layout(push_constant) uniform Push
     vec4 OutputSize;
     vec4 TimingSize;
     float ASPECT;
+    // Core display aspect; fallback for timings without a real dot clock.
+    float OriginalAspect;
     float VGA_OUTPUT_FS;
 #ifdef OPTION_UBO_NONCOMPATIBLE
     mat4 MVP;
@@ -68,7 +70,8 @@ void main()
 {
     DisplayBeamFrame frame;
     if (!display_beam_frame_from_timing_texture(Timing, config.TimingSize.xy,
-        config.OriginalSize, config.ASPECT, config.VGA_OUTPUT_FS, frame)) {
+        config.OriginalSize, config.ASPECT, config.VGA_OUTPUT_FS,
+        config.OriginalAspect, frame)) {
         FragColor = vec4(0.0);
         return;
     }
@@ -80,7 +83,7 @@ void main()
         FragColor = vec4(frame.full_height, frame.interlaced,
             frame.output_width, frame.output_height);
     else if (record == 2)
-        FragColor = vec4(frame.active_center, 0.0, 0.0);
+        FragColor = vec4(frame.active_center, frame.pixel_aspect, 0.0);
     else
         FragColor = vec4(0.0);
 }

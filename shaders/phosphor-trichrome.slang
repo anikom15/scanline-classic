@@ -35,13 +35,13 @@
 #pragma parameter PHOSPHOR_BYPASS "Phosphor trichrome bypass" 0.0 0.0 1.0 1.0
 
 #include "include/region-select.inc"
+#include "include/timing-properties.inc"
 #include "include/phosphor-trichrome.inc"
 #include "include/cfetch-timing.inc"
 
 layout(push_constant) uniform Push
 {
     vec4 TimingSize;
-    float OriginalFPS;
     float PHOSPHOR_DECAY_10_R;
     float PHOSPHOR_DECAY_10_G;
     float PHOSPHOR_DECAY_10_B;
@@ -77,7 +77,8 @@ layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
 layout(location = 1) out vec3 vn;
 layout(location = 2) out vec3 vtau;
-layout(location = 3) flat out vec3 luma_weights;
+layout(location = 3) flat out vec3 luma_weights_525;
+layout(location = 4) flat out vec3 luma_weights_625;
 
 void main()
 {
@@ -90,19 +91,27 @@ void main()
             vec3(config.PHOSPHOR_DECAY_0P1_R, config.PHOSPHOR_DECAY_0P1_G, config.PHOSPHOR_DECAY_0P1_B),
             vn, vtau
         );
-        float preset = region_resolve_colorimetry(
-            config.COLORIMETRY_PRESET, config.OriginalFPS,
-            config.REGION_SELECT_525
-        );
-        luma_weights = phosphor_luma_weights(
-            preset,
-            vec2(config.COLORIMETRY_R_X, config.COLORIMETRY_R_Y),
-            vec2(config.COLORIMETRY_G_X, config.COLORIMETRY_G_Y),
-            vec2(config.COLORIMETRY_B_X, config.COLORIMETRY_B_Y),
-            vec2(config.COLORIMETRY_W_X, config.COLORIMETRY_W_Y)
-        );
+        // The vertex stage cannot read Timing, so weigh both line standards.
+        for (int i = 0; i < 2; ++i) {
+            float preset = region_resolve_colorimetry(
+                config.COLORIMETRY_PRESET, i == 0 ? 525.0 : 625.0,
+                config.REGION_SELECT_525
+            );
+            vec3 weights = phosphor_luma_weights(
+                preset,
+                vec2(config.COLORIMETRY_R_X, config.COLORIMETRY_R_Y),
+                vec2(config.COLORIMETRY_G_X, config.COLORIMETRY_G_Y),
+                vec2(config.COLORIMETRY_B_X, config.COLORIMETRY_B_Y),
+                vec2(config.COLORIMETRY_W_X, config.COLORIMETRY_W_Y)
+            );
+            if (i == 0)
+                luma_weights_525 = weights;
+            else
+                luma_weights_625 = weights;
+        }
     } else {
-        luma_weights = vec3(1.0, 0.0, 0.0);
+        luma_weights_525 = vec3(1.0, 0.0, 0.0);
+        luma_weights_625 = luma_weights_525;
         if (config.BW_PHOSPHOR < 0.5) {
             phosphor_decay_parameters(
                 vec3(0.1, 0.0, 0.0),
@@ -141,7 +150,8 @@ void main()
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 1) in vec3 vn;
 layout(location = 2) in vec3 vtau;
-layout(location = 3) flat in vec3 luma_weights;
+layout(location = 3) flat in vec3 luma_weights_525;
+layout(location = 4) flat in vec3 luma_weights_625;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 layout(set = 0, binding = 2) uniform sampler2D Phosphor3Feedback;
@@ -178,6 +188,12 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
+    float line_standard = timing_profile_line_standard(int(header.y));
+    if (!(line_standard == 525.0 || line_standard == 625.0)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec3 luma_weights = line_standard == 625.0 ? luma_weights_625 : luma_weights_525;
     vec3 color1 = texture(Phosphor3Feedback, vTexCoord).rgb;
     vec3 color = max(max((TARGET_NITS * luma_weights) * phosphor_persistence(
         color1 / (TARGET_NITS * luma_weights), vtau * rates.y, vn),

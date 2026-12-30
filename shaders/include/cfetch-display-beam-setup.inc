@@ -23,9 +23,9 @@
 // Exact height required by a valid display beam setup send.
 #define CFETCH_DISPLAY_BEAM_SETUP_HEIGHT 1.0
 // Payload version accepted by the display beam fetch API.
-#define CFETCH_DISPLAY_BEAM_SETUP_VERSION 2.0
+#define CFETCH_DISPLAY_BEAM_SETUP_VERSION 3.0
 
-// Returns true for an exact 3 x 1 version-2 display beam setup texture.
+// Returns true for an exact 3 x 1 version-3 display beam setup texture.
 //
 // Parameters:
 //   - `setup`: display beam setup texture to validate
@@ -87,6 +87,17 @@ float cfetch_display_beam_setup_output_height(sampler2D setup, float source_heig
 vec2 cfetch_display_beam_setup_active_center(sampler2D setup)
 {
     return texelFetch(setup, ivec2(2, 0), 0).xy;
+}
+
+// Returns the source pixel aspect ratio.
+//
+// Parameters:
+//   - `setup`: validated display beam setup texture
+//
+// Returns: source pixel width divided by height.
+float cfetch_display_beam_setup_pixel_aspect(sampler2D setup)
+{
+    return texelFetch(setup, ivec2(2, 0), 0).z;
 }
 
 #endif  // CFETCH_DISPLAY_BEAM_SETUP_INC

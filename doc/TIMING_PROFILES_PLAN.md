@@ -55,6 +55,33 @@ An arcade system may have one timing mode, a console may have several, and a
 computer may have many. A single SFC NTSC timing mode covers all eight documented
 NTSC output modes, including progressive and interlaced output.
 
+Each timing mode declares `line_standard`, either `525` or `625`. It is the
+single source for region defaults (setup, colorimetry, PAL selection, color
+lock, conversion weight and RF channel set) and for the square-pixel reference
+clock; none of these are inferred from `OriginalFPS` or a line count. Mode zero
+is treated as 525-line, matching its unprofiled raster.
+
+### Adding arcade and multiscan timings
+
+The beam derives pixel aspect ratio as the square-pixel reference clock divided
+by the effective dot clock (pixel clock over clock factor), on a 4:3 raster that
+`ASPECT` then stretches. The reference belongs to the monitor's visible window,
+not to the scan frequency alone.
+
+- **Fixed-frequency monitors** (15, 24, 31 kHz): add modes to a profile and set
+  `reference_clock_hz` (integer hertz or `[numerator, denominator]`) to the
+  square-pixel clock of one progressive field, computed as
+  `(4/3 x visible lines) / visible line time`. Without it, the clock follows
+  `line_standard`, which suits 15 kHz only. `raster.horizontal_modes` must give
+  the real clock divisors. `line_standard` is still required; it only selects
+  region defaults, so use 525 where no broadcast standard applies.
+- **Limits:** a profile holds at most eight modes, and a new profile ID also
+  needs the `TIMING_PROFILE` menu range raised.
+- **GTF multiscan** (modes beyond IBM VGA): these are computed at run time, not
+  listed here. Supply the square-pixel GTF clock for the same active lines and
+  refresh rate where `display-beam-frame.inc` reads the reference clock.
+  Interlaced frames double the reference, so give the per-field value.
+
 Each timing mode declares physical line counts and durations for even and odd
 fields, for both scan types, and identifies the first field at `FrameCount = 0`.
 For example, SFC NTSC interlaced fields have 263 even lines and 262 odd lines;

@@ -29,7 +29,7 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
         writer = vulkan_compute.compile_shader(Path("integration") / "presentation-send-producer.frag", [])
         for system, size, version, metadata_records in (
                 (1, 3, 2, 3), (0, 512, 6, 8), (2, 64, 2, 3), (3, 128, 2, 4),
-                (4, 3, 2, 3), (5, 7, 1, 7)):
+                (4, 3, 3, 3), (5, 7, 1, 7)):
             for actual_size, rows, actual_version, valid in (
                     (size, 1, version, True), (size - 1, 1, version, False),
                     (size + 1, 1, version, False), (size, 2, version, False),
@@ -90,7 +90,7 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
         for beam_input_height, expected in ((239.0, 240.0), (480.0, 480.0), (626.0, 480.0)):
             with self.subTest(beam_input_height=beam_input_height):
                 values = [0.0] * 44
-                values[0] = 2.0
+                values[0] = 3.0
                 values[4:8] = (0.0, 0.0, 640.0, presentation_height)
                 values[40] = beam_input_height
                 values[41:43] = (3.0, 1.0)
@@ -147,7 +147,7 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
                 interlaced = timing[1][0]
                 original_height = frame_height * 0.5 if interlaced > 0.5 else timing[0][2]
                 presentation_height = frame_height if interlaced > 0.5 else original_height
-                self.assertEqual(actual[0][0], 2.0)
+                self.assertEqual(actual[0][0], 3.0)
                 self.assertAlmostEqual(actual[0][1], 4.0 / 3.0, places=7)
                 self.assertEqual(actual[0][2], timing[1][2] / timing[1][3])
                 self.assertEqual(actual[0][3], original_height)

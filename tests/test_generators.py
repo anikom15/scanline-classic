@@ -174,6 +174,7 @@ class TimingGeneratorTests(unittest.TestCase):
         for name in (
             "timing-selection.inc",
             "timing-raster.inc",
+            "timing-line-standard.inc",
             "timing-properties.inc",
             "timing-presentation-fast.inc",
             "timing-presentation.inc",
@@ -231,6 +232,19 @@ class TimingGeneratorTests(unittest.TestCase):
             timing.generate_timing_profiles(ROOT, directory)
             written = {path.name: path.read_text(encoding="utf-8") for path in Path(directory).iterdir()}
         self.assertEqual(written, parts)
+
+    def test_declared_reference_clock_overrides_line_standard(self):
+        """A mode may supply its own square-pixel clock for another monitor class."""
+        data = copy.deepcopy(self.data)
+        data["profiles"][0]["modes"][0]["reference_clock_hz"] = [35_000_000, 2]
+        _, parts = timing.generate_source_parts(data)
+        body = parts["timing-properties.inc"].split("float timing_profile_reference_clock_hz(int mode)")[1]
+        self.assertIn("case 1: return 17500000.0;", body.split("default:")[0])
+        for invalid in (0, -1, True, 500_000_001, [1, 0], [1], "25175000"):
+            with self.subTest(value=invalid):
+                data["profiles"][0]["modes"][0]["reference_clock_hz"] = invalid
+                with self.assertRaisesRegex(ValueError, "reference clock"):
+                    timing.generate_source_parts(data)
 
     def test_split_runtime_modules_have_disjoint_definitions_and_include_paths(self):
         """Generated modules have unique owners and no compatibility aggregates."""

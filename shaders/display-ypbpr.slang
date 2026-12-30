@@ -136,7 +136,7 @@ void main()
     vTexCoord = TexCoord;
     int timingProfileMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
     display_ycc_frame(timingProfileMode, config.OriginalSize, config.SourceSize, config.OutputSize,
-        config.FrameCount, config.FIELD_ODD, config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625,
+        config.FrameCount, config.FIELD_ODD, config.REGION_SELECT_525, config.REGION_SELECT_625,
         DISPLAY_CUTOFF_Y, DISPLAY_STOPBAND_Y, DISPLAY_CUTOFF_BR, DISPLAY_STOPBAND_BR,
         DISPLAY_GAIN_Y, DISPLAY_GAIN_BR, DISPLAY_BIAS_Y, DISPLAY_BIAS_BR, false,
         yfilt, cfilt, OutputFrameHeight, InputDataLength, OutputDataLength,

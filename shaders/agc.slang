@@ -31,6 +31,7 @@
 #include "menus/parameters/maa-sys-timing.inc"
 
 #include "include/clamp.inc"
+#include "include/timing-properties.inc"
 #include "include/region-select.inc"
 #include "include/timing-selection.inc"
 
@@ -77,7 +78,8 @@ void main()
     vTexCoord = TexCoord;
     vTimingMode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy, config.OriginalFPS,
         config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-    vSetup = region_resolve_decoder_setup(config.DECODER_SETUP, config.OriginalFPS, config.REGION_SELECT_525);
+    vSetup = region_resolve_decoder_setup(config.DECODER_SETUP,
+        timing_profile_line_standard(vTimingMode), config.REGION_SELECT_525);
     vClampState = clamp_state(vTimingMode, config.OriginalSize.xy, config.SourceSize.xy,
         config.OutputSize.xy, config.FrameCount, config.FIELD_ODD, DSP_SD_WORKING_FS / 1.0e6);
 }

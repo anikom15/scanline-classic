@@ -1,0 +1,53 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-test-profile-data.inc"
+#include "timing-test-profiles.inc"
+#include "generated-filter-taps.inc"
+#include "display-cv-setup.inc"
+#include "rf-region.inc"
+#include "display-colorimetry.inc"
+
+// Exercises the line-standard region helpers. Each invocation reads a selector
+// and three arguments and overwrites them with up to four results.
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 4u;
+    int selector = int(uintBitsToFloat(results.words[base]));
+    float a = uintBitsToFloat(results.words[base + 1u]);
+    float b = uintBitsToFloat(results.words[base + 2u]);
+    float c = uintBitsToFloat(results.words[base + 3u]);
+    vec4 result = vec4(0.0);
+    if (selector == 0)
+        result.x = timing_profile_line_standard(int(a));
+    else if (selector == 1)
+        // a = line standard, b = 525 region menu, c = system carrier
+        result = vec4(region_color_lock(c, a, b, 0.0),
+            region_display_pal(0.0, a, b), region_default_decoder_setup(a, b),
+            region_resolve_colorimetry(0.0, a, b));
+    else if (selector == 2)
+        // a = menu value, b = line standard, c = 525 region menu
+        result = vec4(region_resolve_decoder_setup(a, b, c),
+            region_resolve_encoder_setup(a, b, c),
+            region_resolve_colorimetry(a, b, c),
+            region_resolve_conversion_weight(b, 0.25, 0.75));
+    else if (selector == 3)
+        // a = line standard, b = 625 region menu
+        result.x = float(rf_region_filter_set(a, b));
+    else if (selector == 5) {
+        // a = timing profile, b = frame rate, c = TIMING_MODE menu value
+        DisplayColorimetry selection = display_colorimetry(
+            0.0, a, vec2(256.0, 224.0), b, 0.0, 0.0, c);
+        result = vec4(selection.line_standard, selection.preset, 0.0, 0.0);
+    } else
+        // a = line standard, b = system carrier
+        result = display_cv_setup_signal(b, 4.0 * b, 15734.0, a, 0.0, 0.0);
+    results.words[base] = floatBitsToUint(result.x);
+    results.words[base + 1u] = floatBitsToUint(result.y);
+    results.words[base + 2u] = floatBitsToUint(result.z);
+    results.words[base + 3u] = floatBitsToUint(result.w);
+}

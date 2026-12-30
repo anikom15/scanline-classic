@@ -31,12 +31,13 @@
 #include "menus/parameters/dea-factory-colorimetry.inc"
 #include "menus/parameters/aaa-user-common.inc"
 #include "menus/parameters/ada-user-input-common.inc"
+#include "menus/parameters/maa-sys-timing.inc"
 
 #include "include/common.inc"
 #include "include/gamma.inc"
 #include "include/color.inc"
 #include "include/zebra.inc"
-#include "include/region-select.inc"
+#include "include/display-colorimetry.inc"
 
 #ifdef OPTION_OUTPUT_CHROMATIC_ADAPTATION
 const float OUTPUT_CHROMATIC_ADAPTATION = OPTION_OUTPUT_CHROMATIC_ADAPTATION;
@@ -95,7 +96,6 @@ layout(push_constant) uniform Push
 
 } config;
 
-#define COLORIMETRY_PRESET region_resolve_colorimetry(config.COLORIMETRY_PRESET, config.OriginalFPS, config.REGION_SELECT_525)
 #define R_X config.COLORIMETRY_R_X
 #define R_Y config.COLORIMETRY_R_Y
 #define G_X config.COLORIMETRY_G_X
@@ -144,6 +144,11 @@ const float DEBUG_CARD = 0.0;
 
 layout(std140, set = 0, binding = 0) uniform UBO {
     mat4 MVP;
+    // Timing selection inputs, kept out of the push constants for their budget.
+    vec4 OriginalSize;
+    float TIMING_PROFILE;
+    float TIMING_MODE;
+    float REGION_SELECT_625;
 } global;
 
 // -- Color space conversion functions -- //
@@ -318,11 +323,16 @@ layout(location = 6) out mat3 cat_transform;
 layout(location = 9) out BradfordParams bradford_params;
 layout(location = 13) out Colorimetry colorimetry;
 layout(location = 17) out mat3 xyz_to_output_color;
+layout(location = 20) flat out float vColorimetryPreset;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
+
+    vColorimetryPreset = display_colorimetry(config.COLORIMETRY_PRESET,
+        global.TIMING_PROFILE, global.OriginalSize.xy, config.OriginalFPS,
+        config.REGION_SELECT_525, global.REGION_SELECT_625, global.TIMING_MODE).preset;
 
     // Compute white_level from user controls (matches crt-linear.slang)
     float black_level = 2.0 * USER_BRIGHTNESS / 100.0 - 1.0;
@@ -373,7 +383,7 @@ void main()
         );
         RGB_to_XYZ_local = sRGB_TO_XYZ;
 #else
-        if (COLORIMETRY_PRESET < 0.5) {
+        if (vColorimetryPreset < 0.5) {
             // Custom
             colorimetry = Colorimetry(
                 vec2(R_X, R_Y),
@@ -386,7 +396,7 @@ void main()
             blue_XYZ = xyY_to_XYZ(vec3(B_X, B_Y, 1.0));
 
             RGB_to_XYZ_local = get_RGB_to_XYZ(red_XYZ, green_XYZ, blue_XYZ, ref_XYZ);
-        } else if (COLORIMETRY_PRESET < 1.5) {
+        } else if (vColorimetryPreset < 1.5) {
             // Rec. 601
             colorimetry = Colorimetry(
                 vec2(0.630, 0.340),
@@ -394,7 +404,7 @@ void main()
                 vec2(0.155, 0.070),
                 vec2(0.3127, 0.3290));
             RGB_to_XYZ_local = SMPTE_C_TO_XYZ;
-        } else if (COLORIMETRY_PRESET < 2.5) {
+        } else if (vColorimetryPreset < 2.5) {
             // Japanese phosphors, D93
             colorimetry = Colorimetry(
                 vec2(0.618, 0.350),
@@ -402,7 +412,7 @@ void main()
                 vec2(0.152, 0.063),
                 vec2(0.2832, 0.2971));
             RGB_to_XYZ_local = NTSC_J_TO_XYZ;
-        } else if (COLORIMETRY_PRESET < 3.5) {
+        } else if (vColorimetryPreset < 3.5) {
             // EBU Tech 3213
             colorimetry = Colorimetry(
                 vec2(0.640, 0.330),
@@ -440,8 +450,8 @@ void main()
 #else
     if (BW_ENABLE > 0.5
         || CHROMATIC_ADAPTATION < 0.5
-        || (COLORIMETRY_PRESET >= 0.5 && COLORIMETRY_PRESET < 1.5)  // Rec. 601 (D65)
-        || COLORIMETRY_PRESET >= 2.5) {                             // EBU, Rec. 709 (D65)
+        || (vColorimetryPreset >= 0.5 && vColorimetryPreset < 1.5)  // Rec. 601 (D65)
+        || vColorimetryPreset >= 2.5) {                             // EBU, Rec. 709 (D65)
         // White point is D65 or adaptation disabled — no CAT needed
         cat_transform = mat3(1.0);
     } else if (CHROMATIC_ADAPTATION < 1.5) {
@@ -457,7 +467,7 @@ void main()
     // Only needed for non-D65 presets: Custom (0) and NTSC-J (2)
     if (CHROMATIC_ADAPTATION >= 2.5
             && (BW_ENABLE < 0.5
-                && (COLORIMETRY_PRESET < 0.5 || (COLORIMETRY_PRESET >= 1.5 && COLORIMETRY_PRESET < 2.5))
+                && (vColorimetryPreset < 0.5 || (vColorimetryPreset >= 1.5 && vColorimetryPreset < 2.5))
             )
         ) {
         const mat3 M = mat3(
@@ -481,7 +491,7 @@ void main()
     luv_scale = vec2(0.0);
     ipt_scale = vec2(0.0);
 
-    if (EnableHDR < 0.5 && GAMUT_COMPRESSION > 1.5 && COLORIMETRY_PRESET < 3.5) {
+    if (EnableHDR < 0.5 && GAMUT_COMPRESSION > 1.5 && vColorimetryPreset < 3.5) {
         vec3 white_XYZ = RGB_to_XYZ_local * WHITE;
         vec3 red_XYZ = RGB_to_XYZ_local * RED;
         vec3 green_XYZ = RGB_to_XYZ_local * GREEN;
@@ -597,6 +607,7 @@ layout(location = 6) in mat3 cat_transform;
 layout(location = 9) in BradfordParams bradford_params;
 layout(location = 13) in Colorimetry colorimetry;
 layout(location = 17) in mat3 xyz_to_output_color;
+layout(location = 20) flat in float vColorimetryPreset;
 
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
@@ -814,7 +825,7 @@ void main()
     // Apply chromatic adaptation to XYZ directly (not to encoding matrix)
     // Only Custom (0) and NTSC-J (2) have non-D65 white points and need CAT
     if (BW_ENABLE < 0.5 && CHROMATIC_ADAPTATION > 0.5 && COLOR_CONVERSION_BYPASS < 0.5
-            && (COLORIMETRY_PRESET < 0.5 || (COLORIMETRY_PRESET >= 1.5 && COLORIMETRY_PRESET < 2.5))) {
+            && (vColorimetryPreset < 0.5 || (vColorimetryPreset >= 1.5 && vColorimetryPreset < 2.5))) {
         if (CHROMATIC_ADAPTATION < 2.5) {
             // Linear Bradford or CAT16 (computed in vertex shader)
             XYZ = cat_transform * XYZ;

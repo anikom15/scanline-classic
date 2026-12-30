@@ -31,18 +31,5 @@ float normalize_phase(float phase) {
     return mod(phase + PI, 2.0 * PI) - PI;
 }
 
-// Negative mode follows the system carrier; modes 3 and 6 select fixed receiver
-// standards. Unsupported modes return NaN so invalid configuration propagates.
-float compute_receiver_subcarrier_freq(float receiver_mode, float system_freq_hz)
-{
-    if (receiver_mode < 0.0)
-        return system_freq_hz;
-    if (receiver_mode == 3.0)
-        return PAL_M_FSC;
-    if (receiver_mode == 6.0)
-        return PAL_N_FSC;
-    return uintBitsToFloat(0x7fc00000u);
-}
-
 #endif  // MODULATION_INC
 

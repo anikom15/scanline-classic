@@ -31,7 +31,7 @@
 // Shared frame setup for YBR and YPbPr display inputs.
 void display_ycc_frame(
     int mode, vec4 original_size, vec4 source_size, vec4 output_size,
-    uint frame_count, float field_odd, float original_fps, float region_525, float region_625,
+    uint frame_count, float field_odd, float region_525, float region_625,
     float cutoff_y, float stopband_y, float cutoff_c, float stopband_c,
     float gain_y, float gain_c, float bias_y, float bias_c, bool svideo,
     out KaiserFilter yfilt, out KaiserFilter cfilt,
@@ -83,7 +83,7 @@ void display_ycc_frame(
     if (svideo) {
         float system_carrier = contract_subcarrier_freq_hz(mode);
         ybrGain.gb *= mode < 0 ? uintBitsToFloat(0x7fc00000u)
-            : region_color_lock(system_carrier, original_fps,
+            : region_color_lock(system_carrier, timing_profile_line_standard(mode),
                 region_525, region_625);
     }
     ybrBias = vec3(

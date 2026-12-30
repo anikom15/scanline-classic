@@ -30,6 +30,7 @@
 #include "include/common.inc"
 #include "include/color.inc"
 #include "include/dsp.inc"
+#include "include/timing-properties.inc"
 #include "include/region-select.inc"
 #include "include/raster-mapping.inc"
 #include "include/sys-yc-frame.inc"
@@ -47,7 +48,6 @@ layout(push_constant) uniform Push
     vec4 SourceSize;
     vec4 OutputSize;
     vec4 TimingSize;
-    float OriginalFPS;
 
     float ENCODER_SETUP;
     float CARRIER_SHAPE;
@@ -67,7 +67,7 @@ layout(push_constant) uniform Push
 #endif
 } config;
 
-#define ENCODER_SETUP region_resolve_encoder_setup(config.ENCODER_SETUP, config.OriginalFPS, config.REGION_SELECT_525)
+#define ENCODER_SETUP region_resolve_encoder_setup(config.ENCODER_SETUP, timing_profile_line_standard(int(cfetch_timing_header(Timing).y)), config.REGION_SELECT_525)
 #define CARRIER_SHAPE config.CARRIER_SHAPE
 #ifdef OPTION_DEBUG
 #define DEBUG_PAL_VALUE config.DEBUG_PAL

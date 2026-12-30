@@ -25,6 +25,7 @@
 #include "menus/parameters/daa-factory-region.inc"
 #include "menus/parameters/eaa-sys-rf.inc"
 
+#include "include/timing-properties.inc"
 #include "include/cfetch-timing.inc"
 #include "include/cfetch-system-rf-transmit-setup.inc"
 #include "include/rf-region.inc"
@@ -36,7 +37,6 @@ layout(push_constant) uniform Push
 {
     vec4 OutputSize;
     vec4 TimingSize;
-    float OriginalFPS;
     float REGION_SELECT_625;
     float IQ_TX_FILTER_MODE;
     float IQ_RF_TRACKING;
@@ -80,7 +80,8 @@ void main()
         return;
     }
 
-    int channel = rf_region_filter_set(config.OriginalFPS, config.REGION_SELECT_625);
+    int channel = rf_region_filter_set(
+        timing_profile_line_standard(int(header.y)), config.REGION_SELECT_625);
     vec4 design;
     if (!rf_filter_design(channel, config.IQ_RF_TRACKING, true, config.IQ_TX_FILTER_MODE, design)) {
         FragColor = vec4(0.0);

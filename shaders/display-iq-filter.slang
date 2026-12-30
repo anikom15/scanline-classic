@@ -31,6 +31,7 @@
 #include "include/rf-frame.inc"
 #include "include/contract-timing.inc"
 #include "include/contract-sampling.inc"
+#include "include/timing-properties.inc"
 #include "include/cfetch-timing.inc"
 
 #pragma parameter DEBUG_DISPLAY_IQ_FILTER_HEADER " —— Debug: Display IQ Filter —— " 0.0 0.0 0.0 0.0
@@ -43,7 +44,6 @@ layout(push_constant) uniform Push
     vec4 SourceSize;
     vec4 OutputSize;
     vec4 TimingSize;
-    float OriginalFPS;
     float REGION_SELECT_625;
     float IQ_RF_TRACKING;
 
@@ -63,8 +63,9 @@ layout(push_constant) uniform Push
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) flat out vec4 RFDesign;
-layout(location = 2) flat out float FilterDesignValid;
+layout(location = 1) flat out vec4 RFDesign525;
+layout(location = 2) flat out vec4 RFDesign625;
+layout(location = 3) flat out vec2 FilterDesignValid;
 
 void main()
 {
@@ -74,16 +75,21 @@ void main()
     gl_Position = global.MVP * Position;
 #endif
     vTexCoord = TexCoord;
-    FilterDesignValid = 1.0;
-    int set = rf_region_filter_set(config.OriginalFPS, config.REGION_SELECT_625);
-    if (!rf_filter_design(set, config.IQ_RF_TRACKING, false, 0.0, RFDesign))
-        FilterDesignValid = 0.0;
+    // The vertex stage cannot read Timing, so design both line standards.
+    FilterDesignValid = vec2(1.0);
+    if (!rf_filter_design(rf_region_filter_set(525.0, config.REGION_SELECT_625),
+            config.IQ_RF_TRACKING, false, 0.0, RFDesign525))
+        FilterDesignValid.x = 0.0;
+    if (!rf_filter_design(rf_region_filter_set(625.0, config.REGION_SELECT_625),
+            config.IQ_RF_TRACKING, false, 0.0, RFDesign625))
+        FilterDesignValid.y = 0.0;
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) flat in vec4 RFDesign;
-layout(location = 2) flat in float FilterDesignValid;
+layout(location = 1) flat in vec4 RFDesign525;
+layout(location = 2) flat in vec4 RFDesign625;
+layout(location = 3) flat in vec2 FilterDesignValid;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 layout(set = 0, binding = 2) uniform sampler2D Timing;
@@ -113,10 +119,14 @@ void main()
     float cv_length = cfetch_timing_working_geometry(Timing).x;
     RfFrame frame = rf_frame_from_cv_length(
         cv_length, config.SourceSize.xy, config.OutputSize.xy, true, true);
-    float texture_fits = min(frame.texture_fits, FilterDesignValid);
+    float line_standard = timing_profile_line_standard(int(header.y));
+    bool is_625 = line_standard == 625.0;
+    float design_valid = is_625 ? FilterDesignValid.y
+        : (line_standard == 525.0 ? FilterDesignValid.x : 0.0);
+    float texture_fits = min(frame.texture_fits, design_valid);
 
     FragColor = rf_filter_receive_sample(
         Source, config.SourceSize.xy, floor(vTexCoord * config.OutputSize.xy),
-        frame.iq_width, frame.iq_length, texture_fits, RFDesign
+        frame.iq_width, frame.iq_length, texture_fits, is_625 ? RFDesign625 : RFDesign525
     );
 }

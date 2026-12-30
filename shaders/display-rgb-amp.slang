@@ -41,6 +41,8 @@
 #include "include/color.inc"
 #include "include/zebra.inc"
 #include "include/region-select.inc"
+#include "menus/parameters/maa-sys-timing.inc"
+#include "include/display-colorimetry.inc"
 
 #pragma parameter DEBUG_DISPLAY_RGB_AMP_HEADER " —— Debug Display RGB Amplifier —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_RGB_AMP_BYPASS "Bypass display RGB amplifier" 0.0 0.0 1.0 1.0
@@ -106,7 +108,6 @@ layout(push_constant) uniform Push
 #define B_Y config.COLORIMETRY_B_Y
 #define W_X config.COLORIMETRY_W_X
 #define W_Y config.COLORIMETRY_W_Y
-#define COLORIMETRY_PRESET region_resolve_colorimetry(config.COLORIMETRY_PRESET, config.OriginalFPS, config.REGION_SELECT_525)
 
 #define DISPLAY_GAIN_R config.DISPLAY_GAIN_R
 #define DISPLAY_GAIN_G config.DISPLAY_GAIN_G
@@ -123,6 +124,10 @@ layout(push_constant) uniform Push
 layout(std140, set = 0, binding = 0) uniform UBO
 {
     mat4 MVP;
+    // Timing selection inputs, kept out of the push constants for their budget.
+    vec4 OriginalSize;
+    float TIMING_PROFILE;
+    float TIMING_MODE;
 } global;
 
 #pragma stage vertex
@@ -146,7 +151,12 @@ void main()
 #ifdef OPTION_NOCOLOR
 #else
     if (DISPLAY_CONVERSION > 0.5 && BW_ENABLE < 0.5) {
-        conversionWeight = region_resolve_conversion_weight(config.OriginalFPS, CONVERSION_WEIGHT_60, CONVERSION_WEIGHT_50);
+        DisplayColorimetry selection = display_colorimetry(config.COLORIMETRY_PRESET,
+            global.TIMING_PROFILE, global.OriginalSize.xy, config.OriginalFPS,
+            config.REGION_SELECT_525, config.REGION_SELECT_625, global.TIMING_MODE);
+        float colorimetry_preset = selection.preset;
+        conversionWeight = region_resolve_conversion_weight(selection.line_standard,
+            CONVERSION_WEIGHT_60, CONVERSION_WEIGHT_50);
 
         // Set up reference conversion matrix (NTSC C)
         const Colorimetry reference = Colorimetry(
@@ -160,28 +170,28 @@ void main()
         // Set up colorimetry
         Colorimetry colorimetry;
 
-        if (COLORIMETRY_PRESET < 0.5) {
+        if (colorimetry_preset < 0.5) {
             // Custom
             colorimetry = Colorimetry(
                 vec2(R_X, R_Y),
                 vec2(G_X, G_Y),
                 vec2(B_X, B_Y),
                 vec2(W_X, W_Y));
-        } else if (COLORIMETRY_PRESET < 1.5) {
+        } else if (colorimetry_preset < 1.5) {
             // Rec. 601
             colorimetry = Colorimetry(
                 vec2(0.630, 0.340),
                 vec2(0.310, 0.595),
                 vec2(0.155, 0.070),
                 vec2(0.3127, 0.3290));
-        } else if (COLORIMETRY_PRESET < 2.5) {
+        } else if (colorimetry_preset < 2.5) {
             // Japanese phosphors, D93
             colorimetry = Colorimetry(
                 vec2(0.618, 0.350),
                 vec2(0.280, 0.605),
                 vec2(0.152, 0.063),
                 vec2(0.2832, 0.2971));
-        } else if (COLORIMETRY_PRESET < 3.5) {
+        } else if (colorimetry_preset < 3.5) {
             // EBU Tech 3213
             colorimetry = Colorimetry(
                 vec2(0.640, 0.330),

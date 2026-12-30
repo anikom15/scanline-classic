@@ -393,12 +393,13 @@ void main()
 
     def test_display_beam_setup(self):
         """Read beam setup records and clamp output height to supported sizes."""
-        records = {0: (2, 1.25, 320, 240), 1: (525, 1, 1017.375, 480), 2: (0.125, -0.25, 0, 0)}
+        records = {0: (3, 1.25, 320, 240), 1: (525, 1, 1017.375, 480), 2: (0.125, -0.25, 1.125, 0)}
         self.assert_setup_reads("display-beam-setup", 3,
                                 "cfetch_display_beam_setup_valid", records, [
             ("cfetch_display_beam_setup_frame(payload)", records[0]),
             ("cfetch_display_beam_setup_output(payload)", records[1]),
             ("cfetch_display_beam_setup_active_center(payload)", records[2][:2]),
+            ("cfetch_display_beam_setup_pixel_aspect(payload)", (1.125,)),
             ("cfetch_display_beam_setup_output_height(payload, 240.0)", (480,)),
             ("cfetch_display_beam_setup_output_height(payload, 959.0)", (480,)),
             ("cfetch_display_beam_setup_output_height(payload, 960.0)", (960,)),

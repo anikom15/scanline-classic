@@ -231,6 +231,7 @@ def generated_shader_includes() -> dict[str, list[str]]:
             name: (output / name).read_text(encoding="utf-8").splitlines()
             for name in ("filter-taps.inc", "rf-taps.inc", "rf-cheb-taps.inc",
                          "timing-selection.inc", "timing-raster.inc",
+                         "timing-line-standard.inc",
                          "timing-properties.inc", "timing-presentation-fast.inc",
                          "timing-presentation.inc", "timing-sample-data.inc",
                          "timing-storage-data.inc", "timing-carrier-data.inc",
