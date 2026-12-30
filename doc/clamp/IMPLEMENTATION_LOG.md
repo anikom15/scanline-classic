@@ -290,3 +290,126 @@ Environment as in the earlier sections. Run with `SCANLINE_VULKAN_TESTS=1` throu
 | `test_shader_compilation_presets.py` | 11 passed |
 
 Not run: RetroArch, the full suite, and the step 7 compilation suite.
+
+## Work order 4: clamp-math, boundaries, mode in state (uncommitted)
+
+Left uncommitted for review, as requested. It sits in the working tree on top of
+`b8352d69`.
+
+### Decisions
+
+- **`clamp-math.inc` is the pure layer.** It holds `ClampState`, the constants
+  `CLAMP_DIAGNOSTIC`, `CLAMP_MASK_RGBA` and `CLAMP_MASK_YBR`, and the pure window,
+  tap and index functions. `clamp-timing.inc` and `clamp-render.inc` both include
+  it, so neither needs the other.
+- **`clamp-math.inc` includes `dsp.inc`.** `clamp_output_index` takes `DSPStorage`,
+  which is defined there. This departs from the include table in the target design,
+  which did not list `dsp.inc` for the pure layer. The file still reads no texture.
+- **`mode` is in the state; `valid` and `texture_fits` are gone.** A `ClampState`
+  exists only after its setup is read and validated, so the renderers take no
+  validity check. Every caller of the renderers checks the read result first.
+- **Boundaries return booleans and validate once.** `clamp_state_from_timing` and
+  `clamp_state_from_records` return false on an invalid input. `clamp_storage`
+  checks both texture fits and converts the layout to integers. `clamp_read_setup`
+  fetches the seven records, then calls the two.
+- **Integer layout.** `DSPStorage` takes `max(int(x + 0.5), 1)` of the packed width
+  and `max(int(x + 0.5), 1)` of the data length. `fetch_input_sample` rounds the
+  limit as `int(data_length - 1 + 0.5) + 1`, and the two agree for every value. The
+  texel fetch is `fetch_input_sample_new`, which has no clamp, because the fit check
+  has already run.
+- **`clamp_line_taps` holds the per-line rules** that `clamp_reference` used to
+  apply: the clock window must be non-empty and fit the line's clocks, and the
+  sample window must be non-empty after the data-length cut. `clamp_reference` now
+  calls it for both lines.
+- **`clamp_sample_range` is a new pure helper.** It picks the pixel or working
+  range for a line, so callers no longer pass a domain flag to the window function.
+  Its name and the flag are kept only until work order 5, which removes the domain
+  flag from the renderers.
+- **Renderer signatures.** `clamp_sample_components`, `clamp_sample`,
+  `clamp_ybr_sample` and `clamp_reference` take `ClampState` and `DSPStorage`
+  instead of `mode`, the source size, and the validity fields. The source size was
+  used only for a clamp that never changes a texel after the fit check.
+- **Record 0 holds the mode.** `display_clamp_setup_record` reads `state.mode`; the
+  packed layout is unchanged, so setup version 2 stays.
+
+### Deviations and test changes
+
+- **Clamp window oracle.** `clamp_sample_window` takes the line's sample range and
+  data length. `test_clamp_pure_functions.py` supplies the range explicitly: line 3
+  of the pixel domain is (12, 4), and of the working domain is (6, 2). The working-domain
+  zero-width case was removed, because the range check now belongs to the caller.
+- **Window values on an empty window.** The function writes the window before it
+  returns false for an empty window, so the oracle still sees the same numbers. Only
+  a failed clock mapping writes NaN.
+- **State-reader output.** It returns `(1, mode, width, data_length)` for a read
+  that fits, and zeros for a read that does not, instead of `(valid, texture_fits,
+  width, data_length)`. `test_display_rgb_clamp_setup_consumer_checks_actual_allocations`
+  was updated to match.
+- **Reference harness, mask 3.** The reference and pixel harnesses fix the stored
+  layout and the texture fit, as before, instead of setting the removed validity
+  fields. Mask 3 in the reference harness now returns the diagnostic colour directly,
+  which is what the invalid-state branch did before.
+- **Send-safety harness.** `send-clamp-safety.frag` calls `clamp_line_taps` for the
+  two lines in place of the copied per-line steps. A rejected line now renders the
+  diagnostic colour. The deskew test passed unchanged, so no record in it was
+  rejected.
+- **Reference-profile compute shaders.** Both call the new window function and
+  `clamp_sample_range`. A rejected range writes NaN, as the raster failure did.
+- **Output index at negative coordinates.** `clamp_output_index` rejects a negative
+  pixel and returns zero. Fragment coordinates are never negative, so this does not
+  change any rendered texel.
+- **Non-integral data length.** The old float comparison and the integer layout
+  differ only when the data length is not a whole number. Setup values from the
+  producer are whole numbers, so this does not apply to shipped output.
+
+### Not done in this step
+
+- Unit tests for `clamp_line_taps`, `clamp_output_index`, `clamp_horizontal_count`,
+  `clamp_storage`, `clamp_state_from_timing` and `clamp_state_from_records` are not
+  written. The cleanup plan puts them in step 6, with `clamp-state-functions.frag.in`.
+  The new functions run through the GPU tests listed below, but their edge cases are
+  not checked directly yet.
+- Renderer split and shared pass procedures (`display-clamp.inc`,
+  `clamp_render_working`, `clamp_render_pixel`, `display_clamp_setup_render`) are
+  work order 5.
+
+### Validation
+
+Run with `SCANLINE_VULKAN_TESTS=1` through `scripts/run_unittests.py -p`, one file
+per call.
+
+| Check | Result |
+| --- | --- |
+| `check_stages` on `display-clamp-rgb`, `display-clamp-rgb-vga`, `display-clamp-ybr`, `send-display-clamp-setup`, `send-display-rgb-vga-clamp-setup` | All ok |
+| `scripts/lint_shaders.py --strict-structure` | Passed, 227 files |
+| `scripts/lint_py.py` | Passed, 91 files |
+| `test_clamp_bypass_stage.py` (GPU) | 4 passed |
+| `test_clamp_pure_functions.py` (GPU) | 12 passed |
+| `test_consumer_deskew_clamp.py` (GPU) | 14 passed |
+| `test_timing_texture_setup.py` (GPU) | 16 passed |
+| `test_shader_compilation_presets.py` | 11 passed |
+
+Not run: RetroArch, the full suite, and the step 7 compilation suite.
+
+### Review follow-up
+
+- **Setup-record validation.** `clamp_state_from_records` now requires whole numbers
+  where the clamp converts to integers: mode, base width, data length, packed width,
+  clock factor, horizontal phase (`x >= 1`, `0 <= y < x`), and the raster exception
+  (`x >= -1`, and `y == 0` when `x <= 0`). The check is `clamp_whole_at_least`.
+  Widths and porch values stay finite and positive, since the working width is
+  fractional. Tracks is still only finite; it is compared with 0.5.
+- **Direct tests for the new helpers.** `test_clamp_pure_functions.py` now has
+  `VulkanClampStateFunctionTests`, backed by `clamp-state-functions.frag`, a 32-word
+  record harness. It covers `clamp_sample_range` (both domains, zero width),
+  `clamp_line_taps` (porch, empty and too-wide sync, mode 0, data cut, count above
+  the window), `clamp_output_index` (bounds), `clamp_horizontal_count` (rounding and
+  limits), `clamp_state_from_records` (valid payload and each rejection), and
+  `clamp_storage` (fit, and integer rounding). The walk and taps are evaluated in Python.
+- **Not covered yet:** `clamp_state_from_timing` has no direct cases, and the round
+  trip through `display_clamp_setup_record` is not tested. Both belong to step 6.
+
+Checks: `test_clamp_pure_functions.py` 18 passed; `test_timing_texture_setup.py` 16;
+`test_consumer_deskew_clamp.py` 14; `test_clamp_bypass_stage.py` 4;
+`test_shader_compilation_presets.py` 11; stage check on the five passes; lint on
+227 shader files and 91 Python files.

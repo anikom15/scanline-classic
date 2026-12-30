@@ -341,9 +341,12 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
                     self.shaders[0], writer, reader, struct.pack("<48I", *words),
                     buffer_words=48, source_size=(64, 1))
                 actual = struct.unpack_from("<4f", output)
-                self.assertEqual(actual[:2], (expected_fit, expected_fit))
-                self.assertEqual(actual[2], 1364.0)
-                self.assertGreater(actual[3], 0.0)
+                # A read that fits returns (1, mode, width, data length); a read that
+                # does not fit fails at the boundary and returns zeros.
+                if expected_fit:
+                    self.assertEqual(actual, (1.0, 1.0, 1364.0, 357368.0))
+                else:
+                    self.assertEqual(actual, (0.0, 0.0, 0.0, 0.0))
 
     def test_system_setup_variants_fetch_only_available_precomputations(self):
         """Check GPU accessors for combined, SD-only and VGA-only setup payloads."""

@@ -51,12 +51,14 @@ void main()
     state.horizontal_phase = ivec2(phase_factor, phase);
     state.pattern = pattern;
     state.exception = span;
+    state.mode = mode;
+    state.width = contract_working_frame_width_f32(mode, rate);
 
     float previous_line = line > 0.0 ? line - 1.0 : 1.0;
-    float left = clamp_active_left(state, mode, line);
-    float previous_left = clamp_active_left(state, mode, previous_line);
-    bool vertical_sync = clamp_in_vertical_sync(state, mode, line);
-    bool previous_vertical_sync = clamp_in_vertical_sync(state, mode, previous_line);
+    float left = clamp_active_left(state, line);
+    float previous_left = clamp_active_left(state, previous_line);
+    bool vertical_sync = clamp_in_vertical_sync(state, line);
+    bool previous_vertical_sync = clamp_in_vertical_sync(state, previous_line);
     vec2 horizontal = clamp_horizontal_window(sync, min(left, porch_end), maximum_porch, guard,
         vertical_sync, mode == 0);
     vec2 horizontal_previous = clamp_horizontal_window(sync, min(previous_left, porch_end),
@@ -64,13 +66,18 @@ void main()
     vec2 clocks = reference_raster_line_range(pattern, span, line, double(state.base_width));
     vec2 previous_clocks = reference_raster_line_range(
         pattern, span, previous_line, double(state.base_width));
-    float width = contract_working_frame_width_f32(mode, rate);
-    vec2 window = clamp_sample_window(pattern, span, line, width, state.base_width,
-        horizontal.x, horizontal.y, rate == 0.0);
-    vec2 previous_window = clamp_sample_window(pattern, span, previous_line, width, state.base_width,
-        horizontal_previous.x, horizontal_previous.y, rate == 0.0);
-    window.y = min(window.y, data_length);
-    previous_window.y = min(previous_window.y, data_length);
+    // A line without a sample range leaves its window NaN, as before.
+    vec2 range;
+    vec2 previous_range;
+    vec2 window = vec2(uintBitsToFloat(0x7fc00000u));
+    vec2 previous_window = window;
+    if (clamp_sample_range(state, line, rate == 0.0, range)
+        && clamp_sample_range(state, previous_line, rate == 0.0, previous_range)) {
+        clamp_sample_window(pattern, span, line, state.width, state.base_width,
+            horizontal.x, horizontal.y, range, data_length, window);
+        clamp_sample_window(pattern, span, previous_line, state.width, state.base_width,
+            horizontal_previous.x, horizontal_previous.y, previous_range, data_length, previous_window);
+    }
     bool valid = horizontal.y > horizontal.x && horizontal_previous.y > horizontal_previous.x
         && horizontal.y <= clocks.y && horizontal_previous.y <= previous_clocks.y
         && window.y > window.x && previous_window.y > previous_window.x;

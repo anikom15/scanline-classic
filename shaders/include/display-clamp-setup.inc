@@ -20,9 +20,16 @@
 #ifndef DISPLAY_CLAMP_SETUP_INC
 #define DISPLAY_CLAMP_SETUP_INC
 
+// Boundary: clamp state from the Timing texture, for the setup send.
+//
+// Parameters:
+//   - `timing_texture`, `timing_size`: Timing texture and its size
+//   - `native_pixel_domain`: true for the native pixel domain, false for the working domain
+//   - `state`: receives the clamp state when Timing is valid
+//
+// Returns: false when Timing is invalid; `state` is then unset
 bool display_clamp_setup_from_timing(sampler2D timing_texture, vec2 timing_size,
-    bool native_pixel_domain,
-    out ClampState state, out int mode)
+    bool native_pixel_domain, out ClampState state)
 {
     if (timing_size.x < CFETCH_TIMING_MIN_WIDTH
         || timing_size.y != CFETCH_TIMING_HEIGHT)
@@ -47,17 +54,22 @@ bool display_clamp_setup_from_timing(sampler2D timing_texture, vec2 timing_size,
         ? vec3(storage.y, storage.x, signal.y)
         : cfetch_timing_working_geometry(timing_texture).xyz;
     float guard_clocks = native_pixel_domain ? 8.0 : signal.y * 0.1e-6;
-    state = clamp_state_from_timing(timing, width, domain_geometry,
+    return clamp_state_from_timing(timing, width, domain_geometry,
         cfetch_timing_sync_dimensions(timing_texture),
-        cfetch_timing_clamp_porch_end(timing_texture), signal.y, guard_clocks);
-    mode = timing.mode;
-    return state.valid > 0.5;
+        cfetch_timing_clamp_porch_end(timing_texture), signal.y, guard_clocks, state);
 }
 
-vec4 display_clamp_setup_record(ClampState state, int mode, int record)
+// Packs one setup record from a validated clamp state.
+//
+// Parameters:
+//   - `state`: validated clamp state
+//   - `record`: record index 0 to 6
+//
+// Returns: the record's four values; zero for an index past the last record
+vec4 display_clamp_setup_record(ClampState state, int record)
 {
     if (record == 0)
-        return vec4(CFETCH_DISPLAY_CLAMP_SETUP_VERSION, float(mode),
+        return vec4(CFETCH_DISPLAY_CLAMP_SETUP_VERSION, float(state.mode),
             state.width, state.base_width);
     if (record == 1)
         return vec4(state.data_length, state.packed_width,

@@ -3,6 +3,7 @@
 #define FRAMEH_STATE_DATA_ONLY
 #include "timing-test-profile-data.inc"
 #include "clamp-timing.inc"
+#include "clamp-render.inc"
 
 layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
 layout(set = 0, binding = 1) uniform sampler2D Source;
@@ -20,27 +21,26 @@ void main()
     vec2 size = vec2(uintBitsToFloat(input_data.words[40]),
         uintBitsToFloat(input_data.words[41]));
     ClampState state;
-    int mode;
+    DSPStorage storage;
     if (!clamp_read_setup(DisplayClampSetup, vec2(7.0, 1.0), size,
-        operation == 3u ? vec2(1.0) : size, state, mode)) {
-        result = vec4(1.0, 0.0, 1.0, 1.0);
+        operation == 3u ? vec2(1.0) : size, state, storage)) {
+        result = CLAMP_DIAGNOSTIC;
         return;
     }
     vec2 range;
     if (!raster_working_line_range(state.width, state.pattern, state.exception, line, range)) {
-        result = vec4(1.0, 0.0, 1.0, 1.0);
+        result = CLAMP_DIAGNOSTIC;
         return;
     }
     float index = range.x;
     vec2 pixel = vec2(mod(index, state.packed_width), floor(index / state.packed_width));
     if (operation != 0u && operation != 4u) {
-        result = clamp_ybr_sample(Source, size, pixel, state, mode,
-            frame, count, false);
+        result = clamp_ybr_sample(Source, state, storage, pixel, frame, count, false);
         return;
     }
     vec4 reference;
-    if (!clamp_reference(Source, size, index, state, mode, frame, count, false, reference)) {
-        result = vec4(1.0, 0.0, 1.0, 1.0);
+    if (!clamp_reference(Source, storage, state, index, frame, count, false, reference)) {
+        result = CLAMP_DIAGNOSTIC;
         return;
     }
     float previous = line > 0.0 ? line - 1.0 : 1.0;
@@ -48,16 +48,12 @@ void main()
     vec2 windows[2];
     for (int i = 0; i < 2; ++i) {
         float current = i == 0 ? line : previous;
-        float left = clamp_active_left(state, mode, current);
-        vec2 clocks = clamp_horizontal_window(state.horizontal_sync, min(left, state.horizontal_porch_end),
-            state.maximum_porch_clocks, state.guard_clocks,
-            clamp_in_vertical_sync(state, mode, current), mode == 0);
-        vec2 window = clamp_sample_window(state.pattern, state.exception, current,
-            state.width, state.base_width, clocks.x, clocks.y, false);
-        window.y = min(window.y, state.data_length);
-        windows[i] = window;
-        float chosen = clamp_choose_sample(window, clamp_walk(frame, uint(current) ^ 0xbb67u));
-        taps[i] = clamp_sample_taps(window, chosen, count);
+        vec2 sample_range;
+        if (!clamp_sample_range(state, current, false, sample_range)
+            || !clamp_line_taps(state, current, sample_range, frame, count, windows[i], taps[i])) {
+            result = CLAMP_DIAGNOSTIC;
+            return;
+        }
     }
     result = operation == 4u ? vec4(windows[0], windows[1]) : vec4(taps[0], taps[1]);
 }

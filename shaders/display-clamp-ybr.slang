@@ -33,6 +33,7 @@
 
 #define FRAMEH_STATE_DATA_ONLY
 #include "include/clamp-timing.inc"
+#include "include/clamp-render.inc"
 
 #include "include/mvp-ubo.inc"
 
@@ -97,16 +98,16 @@ void main()
     }
 #endif  // OPTION_DEBUG
     ClampState state;
-    int mode;
+    DSPStorage storage;
     if (!clamp_read_setup(DisplayClampSetup, config.DisplayClampSetupSize.xy,
-        config.SourceSize.xy, config.OutputSize.xy, state, mode)) {
+        config.SourceSize.xy, config.OutputSize.xy, state, storage)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
     float horizontal_count = 16.0;
 #ifdef OPTION_DEBUG
-    horizontal_count = clamp(floor(config.CLAMP_YBR_HORIZONTAL_SAMPLES + 0.5), 1.0, 32.0);
+    horizontal_count = clamp_horizontal_count(config.CLAMP_YBR_HORIZONTAL_SAMPLES);
 #endif
-    FragColor = clamp_ybr_sample(Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
-        state, mode, config.FrameCount, horizontal_count, false);
+    FragColor = clamp_ybr_sample(Source, state, storage, vTexCoord * config.OutputSize.xy,
+        config.FrameCount, horizontal_count, false);
 }

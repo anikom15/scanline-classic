@@ -14,6 +14,11 @@ void main()
     uint record = uint(gl_FragCoord.x);
     uint base = 44u + record * 4u;
     uint mask_mode = input_data.words[base + 3u];
+    // Mask 3 stands for a rejected setup; the caller renders the diagnostic colour.
+    if (mask_mode == 3u) {
+        result = CLAMP_DIAGNOSTIC;
+        return;
+    }
     ClampState state;
     state.width = 4.0;
     state.base_width = 1.0;
@@ -28,8 +33,7 @@ void main()
     state.horizontal_porch_end = 1.0;
     state.maximum_porch_clocks = 1.0;
     state.guard_clocks = 0.0;
-    state.texture_fits = 1.0;
-    state.valid = mask_mode == 3u ? 0.0 : 1.0;
+    state.mode = 1;
     state.horizontal_phase = ivec2(1, 0);
     state.pattern = vec4(1.0, 1.0, 1.0, 4.0);
     state.exception = ivec2(-1, 0);
@@ -39,8 +43,13 @@ void main()
     }
     vec4 offset_mask = mask_mode == 1u ? vec4(1.0, 0.0, 0.0, 0.0)
         : mask_mode == 2u ? vec4(0.0, 1.0, 1.0, 0.0) : vec4(1.0);
-    result = clamp_sample_components(Source, vec2(textureSize(Source, 0)),
-        vec2(uintBitsToFloat(input_data.words[base + 1u]), 0.0), state, 1,
+    // The stored layout is fixed for this harness; the texture is sized to hold it.
+    DSPStorage storage;
+    storage.size = ivec2(textureSize(Source, 0));
+    storage.packed_width = 8;
+    storage.data_length = 8;
+    result = clamp_sample_components(Source, state, storage,
+        vec2(uintBitsToFloat(input_data.words[base + 1u]), 0.0),
         input_data.words[base], offset_mask,
         uintBitsToFloat(input_data.words[base + 2u]), false);
 }

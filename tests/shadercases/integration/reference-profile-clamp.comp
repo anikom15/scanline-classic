@@ -26,8 +26,17 @@ void main()
     vec4 pattern;
     ivec2 span;
     timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
-    vec2 window = clamp_sample_window(pattern, span, line, contract_working_frame_width_f32(mode, rate),
-                                      timing_profile_clocks_per_line(mode), first, end, rate == 0.0);
+    ClampState state;
+    state.width = contract_working_frame_width_f32(mode, rate);
+    state.base_width = timing_profile_clocks_per_line(mode);
+    state.pattern = pattern;
+    state.exception = span;
+    // No stored-data cut here: the limit is larger than any line. A rejected range leaves NaN.
+    vec2 window = vec2(uintBitsToFloat(0x7fc00000u));
+    vec2 sample_range;
+    if (clamp_sample_range(state, line, rate == 0.0, sample_range))
+        clamp_sample_window(pattern, span, line, state.width, state.base_width, first, end,
+            sample_range, 2147483648.0, window);
     results.words[base + 8u] = floatBitsToUint(window.x);
     results.words[base + 9u] = floatBitsToUint(window.y);
     results.words[base + 10u] = uint(window.y > window.x);

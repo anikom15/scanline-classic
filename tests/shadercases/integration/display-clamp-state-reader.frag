@@ -14,11 +14,11 @@ void main()
     vec2 output_size = vec2(
         uintBitsToFloat(input_data.words[46]), uintBitsToFloat(input_data.words[47]));
     ClampState state;
-    int mode;
+    DSPStorage storage;
     if (!clamp_read_setup(DisplayClampSetup, vec2(7.0, 1.0),
-        source_size, output_size, state, mode)) {
+        source_size, output_size, state, storage)) {
         FragColor = vec4(0.0);
         return;
     }
-    FragColor = vec4(state.valid, state.texture_fits, state.width, state.data_length);
+    FragColor = vec4(1.0, float(state.mode), state.width, state.data_length);
 }

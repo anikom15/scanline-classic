@@ -230,12 +230,15 @@ class VulkanClampPureFunctionTests(unittest.TestCase):
         """
         pattern = (4.0, 4.0, 4.0, 4.0)
         exceptions = (-1.0, 0.0)
+        # Line 3 in the pixel domain: sample range (12, 4). The data length is far
+        # above the line, so the stored-data cut does not apply.
+        line_range = (12.0, 4.0)
         records = [
-            # width_scalar, base, first, end, pixel_domain, line, pattern(4), exceptions(2)
-            (SAMPLE_WINDOW, 4.0, 4.0, 2.5, 9.25, 1.0, 3.0) + pattern + exceptions,
-            (SAMPLE_WINDOW, 4.0, 4.0, 0.0, 16.0, 1.0, 3.0) + pattern + exceptions,
-            (SAMPLE_WINDOW, 4.0, 4.0, 0.0, 0.0, 1.0, 3.0) + pattern + exceptions,
-            (SAMPLE_WINDOW, 4.0, 4.0, -1.0, 9.25, 1.0, 3.0) + pattern + exceptions,
+            # width_scalar, base, first, end, data_length, line, pattern(4), exceptions(2), range(2)
+            (SAMPLE_WINDOW, 4.0, 4.0, 2.5, 9.25, 1e9, 3.0) + pattern + exceptions + line_range,
+            (SAMPLE_WINDOW, 4.0, 4.0, 0.0, 16.0, 1e9, 3.0) + pattern + exceptions + line_range,
+            (SAMPLE_WINDOW, 4.0, 4.0, 0.0, 0.0, 1e9, 3.0) + pattern + exceptions + line_range,
+            (SAMPLE_WINDOW, 4.0, 4.0, -1.0, 9.25, 1e9, 3.0) + pattern + exceptions + line_range,
         ]
         expected = ((15.0, 16.0), (12.0, 16.0), (12.0, 12.0), (NAN, NAN))
         out = self._evaluate(records)
@@ -245,17 +248,18 @@ class VulkanClampPureFunctionTests(unittest.TestCase):
     def test_sample_window_working_domain(self):
         """Working-domain windows: width scalar 2 halves the 4-clock line to 2 samples.
 
-        Line 3 spans samples [6, 8). Start offset 0 maps to 6 and end offset 4 to 8;
-        offset 2 maps the start to 7. A zero width scalar is outside the domain.
+        Line 3 spans samples [6, 8), supplied as the sample range. Start offset 0 maps
+        to 6 and end offset 4 to 8; offset 2 maps the start to 7. Rejecting a range
+        that cannot be computed is the caller's check, so it is not tested here.
         """
         pattern = (4.0, 4.0, 4.0, 4.0)
         exceptions = (-1.0, 0.0)
+        line_range = (6.0, 2.0)
         records = [
-            (SAMPLE_WINDOW, 2.0, 4.0, 0.0, 4.0, 0.0, 3.0) + pattern + exceptions,
-            (SAMPLE_WINDOW, 2.0, 4.0, 2.0, 4.0, 0.0, 3.0) + pattern + exceptions,
-            (SAMPLE_WINDOW, 0.0, 4.0, 0.0, 4.0, 0.0, 3.0) + pattern + exceptions,
+            (SAMPLE_WINDOW, 2.0, 4.0, 0.0, 4.0, 1e9, 3.0) + pattern + exceptions + line_range,
+            (SAMPLE_WINDOW, 2.0, 4.0, 2.0, 4.0, 1e9, 3.0) + pattern + exceptions + line_range,
         ]
-        expected = ((6.0, 8.0), (7.0, 8.0), (NAN, NAN))
+        expected = ((6.0, 8.0), (7.0, 8.0))
         out = self._evaluate(records)
         for index, want in enumerate(expected):
             self._assert_close(out[index][:2], want, ("working window", index))
@@ -333,3 +337,266 @@ class VulkanClampPureFunctionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# Words per state-harness record: the operation code and 31 arguments.
+STATE_RECORD_WORDS = 32
+# Operation codes for the state harness, clamp-state-functions.frag.
+SAMPLE_RANGE = 10
+LINE_TAPS = 11
+OUTPUT_INDEX = 12
+HORIZONTAL_COUNT = 13
+STATE_RECORDS = 14
+STORAGE = 15
+# Line-taps output for a rejected line: the shader writes -1 to every channel.
+LINE_REJECTED = (-1.0, -1.0, -1.0, -1.0)
+# Output-index output for a rejected pixel: index -1 and flag 0.
+INDEX_REJECTED = (-1.0, 0.0)
+# Storage output for a layout that does not fit: all channels zero.
+ZERO = (0.0, 0.0, 0.0, 0.0)
+# Arguments of a clamp state in harness order (state arguments 1 to 22).
+STATE_KEYS = ("width", "base", "data", "packed", "hsync", "max_porch", "guard", "porch_end",
+              "active_left", "tracks", "active_top", "active_height", "vsync", "mode",
+              "phase", "pattern", "exception")
+# A clamp state with uniform 4-clock lines, one 4-clock porch and no sync, as the
+# harness arguments in STATE_KEYS order. Line 1 spans clocks [4, 8) and samples [4, 8).
+BASE_STATE = {
+    "width": 4.0, "base": 4.0, "data": 100.0, "packed": 8.0, "hsync": 0.0,
+    "max_porch": 4.0, "guard": 0.0, "porch_end": 4.0, "active_left": 4.0, "tracks": 0.0,
+    "active_top": 0.0, "active_height": 2.0, "vsync": 0.0, "mode": 1.0,
+    "phase": (1.0, 0.0), "pattern": (4.0, 4.0, 4.0, 4.0), "exception": (-1.0, 0.0),
+}
+
+
+def _state_arguments(**changes):
+    """Return the 22 state arguments of BASE_STATE with the given changes.
+
+    Parameters:
+      - `changes`: keyword overrides of BASE_STATE keys
+
+    Returns: tuple of 22 floats in harness order
+    """
+    values = dict(BASE_STATE)
+    values.update(changes)
+    out = []
+    for key in STATE_KEYS:
+        value = values[key]
+        out.extend(value if isinstance(value, tuple) else (value,))
+    return tuple(out)
+
+
+def _expected_taps(window, frame, stream, count):
+    """Independent evaluation of the window choice and centred taps.
+
+    Parameters:
+      - `window`: (first, end) sample indices of the accepted window
+      - `frame`: frame counter for the walk
+      - `stream`: stream salt for the walk
+      - `count`: requested tap count
+
+    Returns: (first tap, tap count) as floats
+    """
+    first, end = window
+    chosen = first + math.floor(_reference_walk(frame, stream) * (end - first))
+    span = min(end - first, count)
+    start = min(max(chosen - math.floor((span - 1) * 0.5), first), end - span)
+    return (float(start), float(span))
+
+
+class VulkanClampStateFunctionTests(unittest.TestCase):
+    """Direct operation coverage for the helpers that need a full clamp state.
+
+    The expected values come from the cases' stated geometry, with the walk
+    and tap formulas evaluated in Python.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        """Compile the vertex, producer and state-function harness once."""
+        cls.vertex = vulkan_compute.compile_shader(Path("integration") / "timing-texture.vert", [])
+        cls.writer = vulkan_compute.compile_shader(
+            Path("integration") / "clamp-texture-producer.frag", [])
+        cls.reader = vulkan_compute.compile_shader(
+            Path("integration") / "clamp-state-functions.frag",
+            [vulkan_compute.generate_timing_include(), vulkan_compute.ROOT / "shaders" / "include"])
+
+    def _evaluate(self, records):
+        """Evaluate state-harness records and return one vec4 per record.
+
+        Parameters:
+          - `records`: sequences of (operation, argument, ...) floats, at most 31 arguments
+
+        Returns: list of (x, y, z, w) tuples, one for each input record
+        """
+        rows = -(-len(records) // COLUMNS)
+        padded = list(records) + [(0.0,)] * (rows * COLUMNS - len(records))
+        words = []
+        for record in padded:
+            if len(record) > STATE_RECORD_WORDS:
+                raise ValueError("record exceeds the state harness word count")
+            values = list(record) + [0.0] * (STATE_RECORD_WORDS - len(record))
+            words.extend(_float_word(value) for value in values)
+        output, _ = vulkan_compute.execute_fragments(
+            self.vertex, self.writer, self.reader, struct.pack(f"<{len(words)}I", *words),
+            rows=rows, buffer_words=len(words), source_size=(COLUMNS, 1))
+        return list(struct.iter_unpack("<4f", output))[:len(records)]
+
+    def _check(self, got, want, label):
+        """Compare channels exactly for flags and integers, with tolerance otherwise.
+
+        Parameters:
+          - `got`: channels from the shader
+          - `want`: expected channels
+          - `label`: description included in failure messages
+
+        Returns: none; fails on the first mismatching channel
+        """
+        for index, (actual, expected) in enumerate(zip(got, want)):
+            self.assertTrue(math.isclose(actual, expected, rel_tol=0.0, abs_tol=TOLERANCE),
+                            (label, index, got, want))
+
+    def test_sample_range_pixel_and_working_domains(self):
+        """Pixel line 1 spans [4, 8); working line 3 with width 2 spans [6, 8).
+
+        A zero working width has no mapping, so the flag is zero.
+        """
+        out = self._evaluate([
+            (SAMPLE_RANGE,) + _state_arguments() + (1.0, 1.0),
+            (SAMPLE_RANGE,) + _state_arguments(width=2.0) + (3.0, 0.0),
+            (SAMPLE_RANGE,) + _state_arguments(width=0.0) + (3.0, 0.0),
+        ])
+        self._check(out[0], (4.0, 4.0, 1.0, 0.0), "pixel line 1")
+        self._check(out[1], (6.0, 2.0, 1.0, 0.0), "working line 3")
+        self.assertEqual(out[2][2], 0.0, "zero working width")
+
+    def test_line_taps_accept_and_reject_each_rule(self):
+        """Each case states the expected window, taps or rejection in its comment.
+
+        Line 1 with frame 5 and stream 1 xor 0xbb67 uses the walk from Python.
+        A porch line has window [4, 8). Mode 1 rejects a line inside vertical sync
+        with an empty sync window, or with a sync window longer than the line. Mode 0
+        treats lines inside the active picture as not in vertical sync. A stored-data
+        cut to 4 leaves no samples, so the line is rejected.
+        """
+        stream = 1 ^ 0xBB67
+        taps = _expected_taps((4.0, 8.0), 5, stream, 2.0)
+        wide = _expected_taps((4.0, 8.0), 5, stream, 10.0)
+        # (label, state arguments, tap count, expected output or None for a rejection)
+        cases = [
+            ("porch line", _state_arguments(), 2.0, (4.0, 8.0) + taps),
+            ("empty sync window", _state_arguments(vsync=2.0), 2.0, None),
+            ("sync window longer than the line", _state_arguments(vsync=2.0, hsync=6.0), 2.0, None),
+            ("mode 0 active line", _state_arguments(mode=0.0, vsync=2.0), 2.0, (4.0, 8.0) + taps),
+            ("data cut to nothing", _state_arguments(data=4.0), 2.0, None),
+            ("count above the window", _state_arguments(), 10.0, (4.0, 8.0) + wide),
+        ]
+        records = [(LINE_TAPS,) + state + (1.0, 4.0, 4.0, 5.0, count)
+                   for _, state, count, _ in cases]
+        out = self._evaluate(records)
+        for index, (label, _, _, want) in enumerate(cases):
+            self._check(out[index], LINE_REJECTED if want is None else want, label)
+
+    def test_output_index_bounds(self):
+        """Packed width 8 and data length 20: index 19 is the last sample; 20 and past-width are out."""
+        pixels = ((0.0, 0.0), (7.0, 1.0), (3.0, 2.0), (4.0, 2.0), (8.0, 0.0),
+                  (-1.0, 0.0), (0.9, 0.9))
+        expected = ((0.0, 1.0), (15.0, 1.0), (19.0, 1.0), INDEX_REJECTED,
+                    INDEX_REJECTED, INDEX_REJECTED, (0.0, 1.0))
+        out = self._evaluate([(OUTPUT_INDEX,) + _state_arguments(data=20.0) + pixel
+                              for pixel in pixels])
+        for index, want in enumerate(expected):
+            self._check(out[index][:2], want, ("index", pixels[index]))
+
+    def test_horizontal_count_rounds_and_bounds(self):
+        """Half rounds up before bounding to [1, 32]."""
+        raw = ((-3.0, 1.0), (0.4, 1.0), (0.5, 1.0), (15.5, 16.0), (16.49, 16.0),
+               (32.4, 32.0), (32.5, 32.0), (100.0, 32.0))
+        # The raw count is argument 23, after the 22 state arguments.
+        out = self._evaluate([(HORIZONTAL_COUNT,) + (0.0,) * 22 + (value,)
+                              for value, _ in raw])
+        for index, (_, want) in enumerate(raw):
+            self._check(out[index][:1], (want,), ("count", raw[index][0]))
+
+    def test_state_from_records_accepts_valid_and_rejects_each_invalid_value(self):
+        """Each rejection changes one value of the valid payload from the timing tests.
+
+        The payload is the one in test_timing_texture_setup: mode 1, base width 1364,
+        data length 357368, packed width 1024, clock factor 4, phase (4, 0).
+        """
+        valid = [
+            (2.0, 1.0, 1364.0, 1364.0), (357368.0, 1024.0, 4.0, 0.0),
+            (0.0, 18.0, 240.0, 100.0), (3.0, 1364.0, 128.86362, 8.0),
+            (0.0, 0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 0.0), (4.0, 0.0, 0.0, 0.0),
+        ]
+
+        def changed(record, index, value):
+            """Return the payload with one value replaced.
+
+            Parameters:
+              - `record`: record index 0 to 6
+              - `index`: channel 0 to 3
+              - `value`: replacement value
+
+            Returns: the seven records as a list of tuples
+            """
+            out = [list(entry) for entry in valid]
+            out[record][index] = value
+            return [tuple(entry) for entry in out]
+
+        nan = float("nan")
+        accepted = {
+            "valid": valid,
+            "exception (2, 5)": [(2.0, 5.0, 0.0, 0.0) if index == 5 else entry
+                                 for index, entry in enumerate(valid)],
+        }
+        rejected = {
+            "mode 1.5": changed(0, 1, 1.5),
+            "mode -1": changed(0, 1, -1.0),
+            "width 0": changed(0, 2, 0.0),
+            "base width 1364.5": changed(0, 3, 1364.5),
+            "data length 357368.5": changed(1, 0, 357368.5),
+            "packed width 1024.5": changed(1, 1, 1024.5),
+            "clock factor 4.5": changed(1, 2, 4.5),
+            "clock factor 0": changed(1, 2, 0.0),
+            "phase.x 0": changed(6, 0, 0.0),
+            "phase.x 4.5": changed(6, 0, 4.5),
+            "phase.y equal to phase.x": changed(6, 1, 4.0),
+            "phase.y 0.5": changed(6, 1, 0.5),
+            "exception x -2": changed(5, 0, -2.0),
+            "exception (0, 3)": changed(5, 1, 3.0),
+            "exception x 1.5": changed(5, 0, 1.5),
+            "exception y 0.5 with x 2": changed(5, 1, 0.5),
+            "NaN in limits": changed(3, 0, nan),
+        }
+        cases = []
+        for label, record_set in accepted.items():
+            cases.append((label, record_set, (1.0, 1.0, 1364.0, 357368.0)))
+        for label, record_set in rejected.items():
+            cases.append((label, record_set, (0.0, 0.0, 0.0, 0.0)))
+        out = self._evaluate([(STATE_RECORDS,) + tuple(v for entry in record_set for v in entry)
+                              for _, record_set, _ in cases])
+        for index, (label, _, want) in enumerate(cases):
+            self._check(out[index], want, label)
+
+    def test_storage_fit_and_integer_rounding(self):
+        """The layout rounds packed width and data length as fetch_input_sample does.
+
+        A 1024-wide, 349-high texture holds 357368 samples in rows of 1024; a
+        1023-wide source or a 348-high output does not fit. The fractional cases
+        check the rounding, which the shader uses for the same indices as fetch.
+        """
+        cases = [
+            ("fits", _state_arguments(packed=1024.0, data=357368.0), (1024.0, 349.0, 1024.0, 349.0),
+             (1.0, 1024.0, 357368.0, 0.0)),
+            ("source too narrow", _state_arguments(packed=1024.0, data=357368.0),
+             (1023.0, 349.0, 1024.0, 349.0), ZERO),
+            ("output too short", _state_arguments(packed=1024.0, data=357368.0),
+             (1024.0, 349.0, 1024.0, 348.0), ZERO),
+            ("rounds down", _state_arguments(packed=8.4, data=10.4), (9.0, 2.0, 9.0, 2.0),
+             (1.0, 8.0, 10.0, 0.0)),
+            ("rounds up", _state_arguments(packed=7.6, data=10.6), (8.0, 2.0, 8.0, 2.0),
+             (1.0, 8.0, 11.0, 0.0)),
+        ]
+        out = self._evaluate([(STORAGE,) + state + size for _, state, size, _ in cases])
+        for index, (label, _, _, want) in enumerate(cases):
+            self._check(out[index], want, label)

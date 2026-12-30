@@ -59,13 +59,12 @@ layout(set = 0, binding = 1) uniform sampler2D Timing;
 void main()
 {
     ClampState state;
-    int mode;
     if (!display_clamp_setup_from_timing(Timing, config.TimingSize.xy, true,
-        state, mode)) {
+        state)) {
         FragColor = vec4(0.0);
         return;
     }
 
-    FragColor = display_clamp_setup_record(state, mode,
+    FragColor = display_clamp_setup_record(state,
         int(vTexCoord.x * CFETCH_DISPLAY_CLAMP_SETUP_WIDTH));
 }
