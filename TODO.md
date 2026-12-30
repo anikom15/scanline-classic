@@ -2,6 +2,11 @@
 
 This document is not for the discussion of implementation details, nor is it a ChangeLog.  It is simply a place to state work that needs to be done.  New entries should provide enough context to get started, but nothing further.
 
+## Clamp alignment to general architecture
+
+  * Clamp has a messy implementation and is a good candidate for alignment with the general architecture.
+  * Align clamp implementation with the general architecture principles outlined for shaders and rendering procedures; see [the alignment plan](doc/CLAMP_SIMPLIFICATION_PLAN.md).
+
 ## Structural Alignment to General Archictecture
 
   * Align all shader code to general architecture:
