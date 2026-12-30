@@ -14,7 +14,7 @@ This document is not for the discussion of implementation details, nor is it a C
     2. Contract fetches for precomputations in fragment shaders (for precomputations in many shaders, e.g. timing)
     3. Dependency resolution for fragment render procedures and subprocedures (e.g. raster function calls, bypasses, exceptions, state setup etc.)
     4. Rendering procedures and subprocedures (call pure functions)
-    4. Clear separation of pure functions from procedures and subprocedures
+    5. Clear separation of pure functions from procedures and subprocedures
 
 ## Arcade General Timing System
 
