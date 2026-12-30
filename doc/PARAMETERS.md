@@ -130,10 +130,12 @@ These controls are available only for RF and composite inputs.
 
 ### YC Amplifier
 
-The amplifier applies after luma/chroma separation and sharpening, before limiting the YC components to valid ranges, and before chroma demodulation.
+The amplifier applies after chroma demodulation and the YBR clamp, and after sharpening. It works on Y, B-Y and R-Y, and each component has its own drive and bias.
 
-  * DISPLAY_BIAS_Y/C - Bias Y/C (IRE): Sets the DC bias going into the video decoder
-  * DISPLAY_GAIN_Y/C - Drive Y/C (dB): Sets the amplifier gain going into the video decoder
+  * DISPLAY_BIAS_Y/BY/RY - Bias Y, B-Y and R-Y (IRE): Sets the DC bias applied to each component
+  * DISPLAY_GAIN_Y/BY/RY - Drive Y, B-Y and R-Y (dB): Sets the amplifier gain applied to each component
+
+Rename note: the former Bias C and Drive C controls are replaced by Bias B-Y, Bias R-Y, Drive B-Y and Drive R-Y. Values saved under DISPLAY_BIAS_C and DISPLAY_GAIN_C are not migrated and no longer apply; set the new controls.
 
 ## Factory Settings
 
@@ -190,7 +192,7 @@ Affects the persistence of phosphors when monitor mode is disabled.
 
 ### Limiters
 
-There are two independent limiters: YC and RGB. Each limiter operates off of its own settings. The YC limiter applies after sharpening and amplification, and before demodulation. The RGB limiter applies after filtering and amplification, and is the last stage before the RGB signal is converted into linear light signals.
+There are two independent limiters: YC and RGB. Each limiter operates off of its own settings. The YC limiter applies to the composite signal before demodulation, ahead of the YBR clamp, sharpening and amplification. Negative luma is limited to half the positive limits: the hard knee clips at minus half the compression point, and the soft knee levels off at minus half the maximum output. Chroma stays symmetric. The RGB limiter applies after filtering and amplification, and is the last stage before the RGB signal is converted into linear light signals.
 
   * LIMITER_RGB/YC_TYPE - Limiter type (soft, hard): Chooses a soft or hard knee for signals that go beyond the compression point
   * LIMITER_R/G/B/Y/C_COMPRESSION_POINT - Compression point (IRE): The IRE level at which the compression knee will begin to be applied. When the hard knee is enabled, this becomes the maximum allowed output level

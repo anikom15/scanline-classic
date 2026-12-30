@@ -17,15 +17,18 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Remove B-Y and R-Y offsets while passing luma through unchanged.
+// Remove the luma, B-Y and R-Y DC offsets in one pass; alpha passes through.
 
 #pragma name DisplayClampYBR
 #pragma format R16G16B16A16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
 
+// Debug section header in the parameter menu.
 #pragma parameter DEBUG_CLAMP_YBR_HEADER " —— Debug YBR Clamp —— " 0.0 0.0 0.0 0.0
+// Debug bypass: 1 returns the stored sample unchanged.
 #pragma parameter CLAMP_YBR_BYPASS "Bypass YBR clamp" 0.0 0.0 1.0 1.0
+// Debug: taps per line used for the clamp reference.
 #pragma parameter CLAMP_YBR_HORIZONTAL_SAMPLES "Horizontal samples" 16.0 1.0 32.0 1.0
 
 #define FRAMEH_STATE_DATA_ONLY
@@ -33,6 +36,8 @@
 
 #include "include/mvp-ubo.inc"
 
+// Push constants: source, output and clamp setup sizes, frame counter,
+// and the debug bypass and sample count when enabled.
 layout(push_constant) uniform Push
 {
     vec4 SourceSize;
@@ -50,10 +55,14 @@ layout(push_constant) uniform Push
 
 
 #pragma stage vertex
+// Vertex position from the quad geometry.
 layout(location = 0) in vec4 Position;
+// Texture coordinate from the quad geometry.
 layout(location = 1) in vec2 TexCoord;
+// Texture coordinate passed to the fragment stage.
 layout(location = 0) out vec2 vTexCoord;
 
+// Vertex stage: transforms the quad and passes the texture coordinate.
 void main()
 {
 #ifdef OPTION_UBO_NONCOMPATIBLE
@@ -65,11 +74,16 @@ void main()
 }
 
 #pragma stage fragment
+// Texture coordinate from the vertex stage.
 layout(location = 0) in vec2 vTexCoord;
+// Output: the clamped YBR sample; alpha unchanged.
 layout(location = 0) out vec4 FragColor;
+// Input: demodulated YBR samples (Y in R, B-Y in G, R-Y in B).
 layout(set = 0, binding = 1) uniform sampler2D Source;
+// Clamp setup texture: window and raster parameters from the setup send.
 layout(set = 0, binding = 2) uniform sampler2D DisplayClampSetup;
 
+// Fragment stage: removes the luma, B-Y and R-Y clamp references in one pass.
 void main()
 {
     ClampState state;
@@ -85,6 +99,6 @@ void main()
     bypass = config.CLAMP_YBR_BYPASS > 0.5;
     horizontal_count = clamp(floor(config.CLAMP_YBR_HORIZONTAL_SAMPLES + 0.5), 1.0, 32.0);
 #endif
-    FragColor = clamp_chroma_sample(Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
+    FragColor = clamp_ybr_sample(Source, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         state, mode, vec2(0.0), config.FrameCount, bypass, horizontal_count, false);
 }

@@ -1,11 +1,10 @@
 {
     "shaders": {
         "input": "display-input-yc",
-        "clamp-y": "display-clamp-yc",
-        "sharpen": "display-yc-sharpen-amp",
         "limiter-yc": "limiter-yc",
         "demod": "display-yc-demod",
         "clamp-br": "display-clamp-ybr",
+        "sharpen": "display-yc-sharpen-amp",
         "filter": "display-ybr-filter",
         "amp": "display-rgb-amp",
         "limiter-rgb": "limiter-rgb",
@@ -46,9 +45,6 @@
         },
         "curve": {
             "filter_linear": true
-        },
-        "input": {
-            "alias": "ClampInput"
         }
     }
 }

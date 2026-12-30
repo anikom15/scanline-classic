@@ -34,7 +34,7 @@ void main()
     float index = range.x;
     vec2 pixel = vec2(mod(index, state.packed_width), floor(index / state.packed_width));
     if (operation != 0u && operation != 4u) {
-        result = clamp_chroma_sample(Source, size, pixel, state, mode, vec2(0.0),
+        result = clamp_ybr_sample(Source, size, pixel, state, mode, vec2(0.0),
             frame, operation == 2u, count, false);
         return;
     }

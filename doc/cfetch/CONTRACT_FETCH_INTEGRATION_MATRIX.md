@@ -4,6 +4,13 @@
 > `disp/crt-cv-sd-send.json` named below were removed in Stage 5. Commands and
 > rows that use them record the Stage 4 comparison and cannot be rerun on the
 > current tree.
+>
+> **Superseded by clamp simplification:** the Y/C routes no longer alias the
+> input `ClampInput` (see the "Display-family implementation update" paragraph);
+> `display-clamp-yc` is removed and `display-clamp-ybr` clamps all of Y, B-Y and
+> R-Y; `display-yc-sharpen-amp` now follows that clamp; `rgb-sd` uses
+> `send-display-clamp-setup`; `sys-clamp` is removed. The current order is in
+> `presetdata/pipelines/disp/`.
 
 The [plan](CONTRACT_FETCH_MIGRATION_PLAN.md) owns gates; the
 [dependency map](CONTRACT_FETCH_DEPENDENCY_MAP.md) owns exact consumer data,

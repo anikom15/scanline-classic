@@ -1,0 +1,84 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+// Harness for the pure clamp, limiter and amplifier helpers. Each output texel
+// evaluates one record of 16 words: an operation code followed by up to 15
+// float arguments. Integer and boolean arguments are passed as exact floats.
+#include "timing-test-profiles.inc"
+#include "clamp-render.inc"
+
+layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
+layout(location = 0) out vec4 result;
+
+// Amplifier configuration read by apply_display_yc_amp.
+struct TestConfig {
+    float DISPLAY_BIAS_Y;
+    float DISPLAY_BIAS_BY;
+    float DISPLAY_BIAS_RY;
+};
+
+TestConfig config;
+uint current_base;
+
+// Production helpers, spliced unchanged from their source files.
+@PURE_FUNCTIONS@
+
+float a(uint index)
+{
+    return uintBitsToFloat(input_data.words[current_base + index]);
+}
+
+// A clamp state with every field zero; callers set the fields they need.
+ClampState empty_state()
+{
+    return ClampState(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        ivec2(0), vec4(0.0), ivec2(0));
+}
+
+void main()
+{
+    uint record = uint(gl_FragCoord.y) * 11u + uint(gl_FragCoord.x);
+    current_base = record * 16u;
+    uint operation = uint(a(0u));
+    vec4 value = vec4(0.0, 0.0, 0.0, 1.0);
+    if (operation == 1u) {
+        value.x = clamp_walk(uint(a(1u)), uint(a(2u)));
+    } else if (operation == 2u) {
+        ClampState state = empty_state();
+        state.active_left = a(1u);
+        state.active_left_tracks_line = a(2u);
+        state.base_width = a(3u);
+        state.horizontal_phase = ivec2(int(a(6u)), int(a(7u)));
+        state.pattern = vec4(a(8u), a(9u), a(10u), a(11u));
+        state.exceptions = ivec2(int(a(12u)), int(a(13u)));
+        value.x = clamp_active_left(state, int(a(5u)), 0.0, a(4u));
+    } else if (operation == 3u) {
+        ClampState state = empty_state();
+        state.vertical_sync = a(1u);
+        state.active_top = a(2u);
+        state.active_height = a(3u);
+        value.x = clamp_in_vertical_sync(state, int(a(5u)), a(4u)) ? 1.0 : 0.0;
+    } else if (operation == 4u) {
+        value.xy = clamp_horizontal_window(a(1u), a(2u), a(3u), a(4u),
+            a(5u) != 0.0, a(6u) != 0.0, a(7u) != 0.0);
+    } else if (operation == 5u) {
+        value.xy = clamp_sample_window(vec4(a(7u), a(8u), a(9u), a(10u)),
+            ivec2(int(a(11u)), int(a(12u))), a(6u), a(1u), a(2u), a(3u), a(4u),
+            a(5u) != 0.0);
+    } else if (operation == 6u) {
+        value.x = clamp_choose_sample(vec2(a(1u), a(2u)), a(3u));
+    } else if (operation == 7u) {
+        value.xy = clamp_sample_taps(vec2(a(1u), a(2u)), a(3u), a(4u));
+    } else if (operation == 8u) {
+        value.xy = limit_yc(vec2(a(1u), a(2u)), vec2(a(3u), a(4u)), vec2(a(5u), a(6u)),
+            a(7u) != 0.0);
+    } else if (operation == 9u) {
+        config.DISPLAY_BIAS_Y = a(8u);
+        config.DISPLAY_BIAS_BY = a(9u);
+        config.DISPLAY_BIAS_RY = a(10u);
+        value = apply_display_yc_amp(vec4(a(1u), a(2u), a(3u), a(4u)),
+            vec3(a(5u), a(6u), a(7u)));
+    }
+    result = value;
+}

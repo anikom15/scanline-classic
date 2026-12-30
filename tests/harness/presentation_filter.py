@@ -276,16 +276,109 @@ def compile_display_clamp_setup():
         path, [vulkan_compute.generate_timing_include(), root / "shaders" / "include"])
 
 
-def compile_display_rgb_clamp_setup():
-    """Compile the production SD RGB clamp setup fragment with Timing input."""
-    root = vulkan_compute.ROOT
-    shader = (root / "shaders" / "send-display-rgb-clamp-setup.slang").read_text(encoding="utf-8")
-    fragment = shader.split("#pragma stage fragment\n", 1)[1]
-    body = fragment.split("void main()\n{\n", 1)[1].rsplit("\n}", 1)[0]
+def _production_function(name, signature):
+    """Return one production function definition from its signature line to its closing brace.
+
+    Parameters:
+      - `name`: shader file under shaders/
+      - `signature`: start of the function's declaration line
+
+    Returns: the function source text, ending with the closing brace and newline
+    """
+    shader = (vulkan_compute.ROOT / "shaders" / name).read_text(encoding="utf-8")
+    start = shader.index("\n" + signature) + 1
+    end = shader.index("\n}\n", start) + len("\n}\n")
+    return shader[start:end]
+
+
+def _production_stages(name):
+    """Split a production shader's stages for splicing into a wrapper.
+
+    Parameters:
+      - `name`: shader file under shaders/ with vertex and fragment stages
+
+    Returns: (vertex body without gl_Position statements, fragment source with the
+    fragment main renamed to production_main and interface layout lines removed)
+    """
+    shader = (vulkan_compute.ROOT / "shaders" / name).read_text(encoding="utf-8")
+    vertex, fragment = shader.split("#pragma stage vertex\n", 1)[1].split(
+        "#pragma stage fragment\n", 1)
+    vertex_body = vertex.split("void main()\n{\n", 1)[1].rsplit("\n}", 1)[0]
+    vertex_body = "\n".join(line for line in vertex_body.splitlines() if "gl_Position" not in line)
+    if fragment.count("void main()\n{\n") != 1:
+        raise ValueError(f"{name}: expected one fragment main")
+    fragment = fragment.replace("void main()\n{\n", "void production_main()\n{\n", 1)
+    fragment = "\n".join(line for line in fragment.splitlines()
+                         if not line.lstrip().startswith("layout("))
+    return vertex_body, fragment
+
+
+def _compile_production_wrapper(template, cache_name, vertex_body, fragment, include_dirs):
+    """Render a production stage wrapper into the cache and compile it.
+
+    Parameters:
+      - `template`: wrapper template name under tests/shadercases/integration/
+      - `cache_name`: prefix for the cache directory and file
+      - `vertex_body`: production vertex body, from _production_stages
+      - `fragment`: production fragment source, from _production_stages
+      - `include_dirs`: include directories for the compiler
+
+    Returns: compiled fragment shader from vulkan_compute.compile_shader
+    """
     source = _render_template(
-        "display-clamp-setup-wrapper.frag.in", PRODUCTION_FRAGMENT_BODY=body)
+        template, PRODUCTION_VERTEX_BODY=vertex_body, PRODUCTION_FRAGMENT_SOURCE=fragment)
     digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
-    path = vulkan_compute.CACHE / ("display-rgb-clamp-setup-" + digest) / "display-clamp-setup.frag"
+    path = vulkan_compute.CACHE / (cache_name + "-" + digest) / (cache_name + ".frag")
+    timing_texture.cache_text(path, source)
+    return vulkan_compute.compile_shader(path, include_dirs)
+
+
+def compile_limiter_yc():
+    """Compile the production Y/C limiter stages with a buffer-driven parameter block.
+
+    Parameters: none. Parameters are read from input words 44 to 49.
+
+    Returns: compiled fragment shader for the limiter wrapper
+    """
+    vertex_body, fragment = _production_stages("limiter-yc.slang")
+    return _compile_production_wrapper(
+        "limiter-yc-wrapper.frag.in", "limiter-yc", vertex_body, fragment,
+        [vulkan_compute.ROOT / "shaders" / "include"])
+
+
+def compile_display_yc_amp():
+    """Compile the production YBR amplifier with fixed setup fetches and buffer-driven gains.
+
+    Parameters: none. Gains, biases, bypass and color lock are read from input words 44 to 51.
+
+    Returns: compiled fragment shader for the amplifier wrapper; raises ValueError when the
+    production source does not contain exactly three Timing fetches
+    """
+    vertex_body, fragment = _production_stages("display-yc-sharpen-amp.slang")
+    fragment, timing_fetches = re.subn(
+        r"texelFetch\(Timing, ivec2\(\d+, 0\), 0\)", "vec4(0.0)", fragment)
+    if timing_fetches != 3:
+        raise ValueError("display-yc-sharpen-amp: expected three Timing fetches")
+    return _compile_production_wrapper(
+        "display-yc-amp-wrapper.frag.in", "display-yc-amp", vertex_body, fragment,
+        [vulkan_compute.generate_timing_include(), vulkan_compute.ROOT / "shaders" / "include"])
+
+
+def compile_clamp_pure_functions():
+    """Compile the record-driven harness for the pure clamp, limiter and amplifier helpers.
+
+    Parameters: none.
+
+    Returns: compiled fragment shader; each output texel evaluates one input record
+    """
+    root = vulkan_compute.ROOT
+    functions = "\n".join((
+        _production_function("limiter-yc.slang", "vec2 limit_yc("),
+        _production_function("display-yc-sharpen-amp.slang", "vec4 apply_display_yc_amp("),
+    ))
+    source = _render_template("clamp-pure-functions.frag.in", PURE_FUNCTIONS=functions)
+    digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
+    path = vulkan_compute.CACHE / ("clamp-pure-" + digest) / "clamp-pure.frag"
     timing_texture.cache_text(path, source)
     return vulkan_compute.compile_shader(
         path, [vulkan_compute.generate_timing_include(), root / "shaders" / "include"])

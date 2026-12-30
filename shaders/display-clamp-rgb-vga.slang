@@ -27,10 +27,15 @@
 #include "include/clamp.inc"
 #include "include/clamp-timing.inc"
 
+// Debug section header in the parameter menu.
 #pragma parameter DEBUG_CLAMP_RGB_HEADER " —— Debug RGB Clamp —— " 0.0 0.0 0.0 0.0
+// Debug bypass: 1 returns the stored sample unchanged.
 #pragma parameter CLAMP_RGB_BYPASS "Bypass RGB clamp" 0.0 0.0 1.0 1.0
+// Debug: taps per line used for the clamp reference.
 #pragma parameter CLAMP_RGB_HORIZONTAL_SAMPLES "Horizontal samples" 16.0 1.0 32.0 1.0
 
+// Push constants: sizes of the source, output and clamp setup, frame counter,
+// and the debug bypass and sample count when enabled.
 layout(push_constant) uniform Push
 {
     vec4 OriginalSize;
@@ -44,16 +49,21 @@ layout(push_constant) uniform Push
 #endif  // OPTION_DEBUG
 } config;
 
+// Uniform block: model-view-projection matrix for the vertex stage.
 layout(std140, set = 0, binding = 0) uniform UBO
 {
     mat4 MVP;
 } global;
 
 #pragma stage vertex
+// Vertex position from the quad geometry.
 layout(location = 0) in vec4 Position;
+// Texture coordinate from the quad geometry.
 layout(location = 1) in vec2 TexCoord;
+// Texture coordinate passed to the fragment stage.
 layout(location = 0) out vec2 vTexCoord;
 
+// Vertex stage: transforms the quad and passes the texture coordinate.
 void main()
 {
     gl_Position = global.MVP * Position;
@@ -61,11 +71,16 @@ void main()
 }
 
 #pragma stage fragment
+// Texture coordinate from the vertex stage.
 layout(location = 0) in vec2 vTexCoord;
+// Output: the clamped sample.
 layout(location = 0) out vec4 FragColor;
+// Input: packed RGBA samples in pixel-clock order to be clamped.
 layout(set = 0, binding = 1) uniform sampler2D ClampInput;
+// Clamp setup texture: window and raster parameters from the setup send.
 layout(set = 0, binding = 2) uniform sampler2D DisplayClampSetup;
 
+// Fragment stage: removes the clamp reference from the sampled signal.
 void main()
 {
     bool bypass = false;
@@ -86,6 +101,6 @@ void main()
     FragColor = clamp_sample(
         ClampInput, config.ClampInputSize.xy,
         vTexCoord * config.OutputSize.xy, state, mode, config.OriginalSize.xy, config.FrameCount,
-        bypass, false, horizontal_count, true
+        bypass, horizontal_count, true
     );
 }

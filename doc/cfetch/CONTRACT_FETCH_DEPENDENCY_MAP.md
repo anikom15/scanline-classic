@@ -1,5 +1,13 @@
 # Contract Fetch Dependency Map
 
+> **Superseded by clamp simplification:** the combined `display-clamp-yc`,
+> `display-clamp-ybr` row and the "DSP Y/C clamps" row now apply to
+> `display-clamp-ybr` alone, without `ClampInput` on the Y/C routes;
+> `display-yc-sharpen-amp` now takes post-demodulation YBR, writes
+> `R16G16B16A16` and runs between `display-clamp-ybr` and `display-ybr-filter`;
+> `sys-clamp` is removed. The current order is in
+> `presetdata/pipelines/disp/`. The rows below are not rewritten.
+
 Stage 2 is closed for the implementation mapping below. This specifies Stage 3
 changes, not completed consumer migration. See the [API](CONTRACT_FETCH_API.md),
 [source routes](CONTRACT_FETCH_INTEGRATION_MATRIX.md), and

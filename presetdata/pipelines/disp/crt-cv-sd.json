@@ -2,11 +2,10 @@
     "shaders" : {
         "prefilter" : "display-cv",
         "input" : "display-input-yc",
-        "clamp-y" : "display-clamp-yc",
-        "sharpen" : "display-yc-sharpen-amp",
         "limiter-yc" : "limiter-yc",
         "demod" : "display-yc-demod",
         "clamp-br" : "display-clamp-ybr",
+        "sharpen" : "display-yc-sharpen-amp",
         "filter" : "display-ybr-filter",
         "amp" : "display-rgb-amp",
         "limiter-rgb" : "limiter-rgb",
@@ -21,9 +20,6 @@
         "prefilter" : {
             "scale_type" : ["absolute", "absolute"],
             "scale" : [1024.0, 1024.0]
-        },
-        "input" : {
-            "alias" : "ClampInput"
         },
         "filter" : {
             "scale_type" : ["absolute", "absolute"],

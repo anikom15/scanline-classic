@@ -1,0 +1,82 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+// Harness for the production display-yc-sharpen-amp.slang stages. The production
+// vertex body and fragment functions are inserted unchanged. Setup fetches are
+// replaced by fixed values: one sharpening tap with zero weight, so luma is
+// unchanged and only drive, bias and color lock reach the output.
+#define OPTION_DEBUG
+#define FRAMEH_STATE_DATA_ONLY
+#include "common.inc"
+#include "decibel.inc"
+#include "gaussian.inc"
+#include "bandpass.inc"
+#include "filter-taps.inc"
+#include "dsp.inc"
+#include "contract-storage.inc"
+#include "cfetch-timing.inc"
+#include "cfetch-display-setup-yc.inc"
+#include "contract-storage-api.inc"
+
+layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
+layout(set = 0, binding = 1) uniform sampler2D Source;
+layout(location = 0) out vec4 FragColor;
+
+struct TestConfig {
+    vec4 SourceSize;
+    vec4 OutputSize;
+    vec4 TimingSize;
+    vec4 DisplaySetupYCSize;
+    float USER_SHARPNESS;
+    float DISPLAY_GAIN_Y;
+    float DISPLAY_GAIN_BY;
+    float DISPLAY_GAIN_RY;
+    float DISPLAY_BIAS_Y;
+    float DISPLAY_BIAS_BY;
+    float DISPLAY_BIAS_RY;
+    float DEBUG_SHARPEN_BYPASS;
+};
+
+TestConfig config;
+float TestColorLock;
+
+#define cfetch_display_setup_yc_valid(s, size) true
+#define cfetch_timing_valid(size, version, lay) true
+#define cfetch_timing_working_geometry(t) vec4(11.0, 11.0, 1.0e7, 0.0)
+#define cfetch_display_setup_yc_cv_receiver(s) vec4(0.0, 0.0, TestColorLock, 0.0)
+#define cfetch_display_setup_yc_sharpen_filters(s) vec4(0.0)
+#define cfetch_display_setup_yc_sharpen_params(s) vec4(1.0)
+#define cfetch_display_setup_yc_sharpen_tap(s, n) vec2(0.0)
+
+vec2 TexCoord;
+vec2 vTexCoord;
+vec3 vComponentGain;
+vec2 vBandGain;
+
+void production_vertex()
+{
+@PRODUCTION_VERTEX_BODY@
+}
+
+@PRODUCTION_FRAGMENT_SOURCE@
+
+void main()
+{
+    config.SourceSize = vec4(11.0, 1.0, 1.0 / 11.0, 1.0);
+    config.OutputSize = config.SourceSize;
+    config.TimingSize = vec4(float(CFETCH_TIMING_MIN_WIDTH), float(CFETCH_TIMING_HEIGHT), 0.0, 0.0);
+    config.DisplaySetupYCSize = vec4(512.0, 1.0, 0.0, 0.0);
+    config.USER_SHARPNESS = 0.0;
+    config.DISPLAY_GAIN_Y = uintBitsToFloat(input_data.words[44]);
+    config.DISPLAY_GAIN_BY = uintBitsToFloat(input_data.words[45]);
+    config.DISPLAY_GAIN_RY = uintBitsToFloat(input_data.words[46]);
+    config.DISPLAY_BIAS_Y = uintBitsToFloat(input_data.words[47]);
+    config.DISPLAY_BIAS_BY = uintBitsToFloat(input_data.words[48]);
+    config.DISPLAY_BIAS_RY = uintBitsToFloat(input_data.words[49]);
+    config.DEBUG_SHARPEN_BYPASS = uintBitsToFloat(input_data.words[50]);
+    TestColorLock = uintBitsToFloat(input_data.words[51]);
+    vTexCoord = (floor(gl_FragCoord.xy) + 0.5) / vec2(11.0, 1.0);
+    TexCoord = vTexCoord;
+    production_vertex();
+    production_main();
+}

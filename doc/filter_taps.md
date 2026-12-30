@@ -46,7 +46,7 @@ transported by `send-system-yc-filter-setup.slang`
 `sys-yc-luma-filter.slang` - Gaussian or BW lowpass sampling on Y
 `display-cv.slang` - Gaussian notch/bandpass and line-comb separation
 `display-yc-demod.slang` - PAL simple, delay-line, or adaptive chroma decoding
-`display-yc-sharpen-amp.slang` - dual Gaussian luma bandpass enhancement and YC amplification
+`display-yc-sharpen-amp.slang` - dual Gaussian luma bandpass enhancement and YBR amplification
 `sys-cv-rf-iq.slang` / `display-cv-rf-iq.slang` - half-rate RF-envelope conversion and coherent demodulation
 `sys-iq-filter.slang` / `display-iq-filter.slang` - complex RF-envelope channel filters
 
@@ -153,9 +153,9 @@ Keep the generator's filter equations in sync with the shader implementations.
 The caps do not guarantee the same truncation threshold at rates above the
 reference rates.
 
-The sharpener operates on separated luma and modulated chroma in the working
-domain, before display demodulation and filtering; it is not included in the
-current pipelines. Its zero-phase luma filters require no chroma delay. Its
+The sharpener operates on demodulated, clamped YBR. It runs between
+`display-clamp-ybr` and `display-ybr-filter` in the `crt-cv-sd` and `crt-yc-sd`
+pipelines. Its zero-phase luma filters require no chroma delay. Its
 fixed 3 MHz and 8 MHz emphasis peaks can alias at working sample rates below
 twice the peak frequency.
 

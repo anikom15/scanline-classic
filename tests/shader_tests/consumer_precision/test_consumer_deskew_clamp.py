@@ -23,6 +23,7 @@ from shader_tests.consumer_precision.support import (
     _clamp_nonuniform_subminimum,
 )
 
+# Preset files whose PCE clamp windows the physical-porch test checks.
 _PCE_CV_PRESET_NAMES = frozenset({"consumer/pce-cv.json", "professional/pce-cv.json"})
 
 
@@ -647,7 +648,7 @@ class VulkanDeskewClampPrecisionTests(unittest.TestCase):
                                 total = f32(total + source(index)[channel])
                             averages.append(f32(total * f32(1.0 / length)))
                         reference.append(f32(f32(averages[0] + averages[1]) * 0.5))
-                    expected = (original[0], f32(original[1] - reference[1]),
+                    expected = (f32(original[0] - reference[0]), f32(original[1] - reference[1]),
                                 f32(original[2] - reference[2]), original[3])
                     for got, want in zip(output, expected):
                         self.assertTrue(math.isclose(got, want, rel_tol=3e-6, abs_tol=2e-6),

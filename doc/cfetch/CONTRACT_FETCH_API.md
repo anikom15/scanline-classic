@@ -24,7 +24,7 @@ record packer, `timing_send_frameh_record()`.
 | `SystemRFTransmitSetup` | `send-system-rf-transmit-setup.slang` | `shaders/include/cfetch-system-rf-transmit-setup.inc` | `cfetch_system_rf_transmit_header()` version check | RGBA32F | 4 x 1 |
 | `DisplaySetupYC` | `send-display-setup-yc.slang` | `shaders/include/cfetch-display-setup-yc.inc` | `cfetch_display_setup_yc_valid()` | RGBA32F | 512 x 1 |
 | `DisplayBeamSetup` | `send-display-beam-setup.slang` | `shaders/include/cfetch-display-beam-setup.inc` | `cfetch_display_beam_setup_valid()` | RGBA32F | 3 x 1 |
-| `DisplayClampSetup` (DSP/SD RGB/VGA RGB variants) | `send-display-clamp-setup.slang`, `send-display-rgb-clamp-setup.slang`, `send-display-rgb-vga-clamp-setup.slang` | `shaders/include/cfetch-display-clamp-setup.inc` | `cfetch_display_clamp_setup_valid()` | RGBA32F | 7 x 1 |
+| `DisplayClampSetup` (DSP/SD RGB/VGA RGB variants) | `send-display-clamp-setup.slang`, `send-display-rgb-vga-clamp-setup.slang` | `shaders/include/cfetch-display-clamp-setup.inc` | `cfetch_display_clamp_setup_valid()` | RGBA32F | 7 x 1 |
 | `DisplayRGBFilterSetup` (SD/VGA variants) | `send-display-rgb-filter-setup.slang`, `send-display-rgb-vga-filter-setup.slang` | `shaders/include/cfetch-display-rgb-filter-setup.inc` | `cfetch_display_rgb_filter_setup_valid()` | RGBA32F | 256 x 1 |
 
 The profile selector remains in `send-timing.slang`. No consumer fetch accessor

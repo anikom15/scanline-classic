@@ -1,6 +1,6 @@
 # Clamp simplification plan
 
-Status: agreed design, not yet implemented. No code has changed.
+Status: implemented. The design sections below are the agreed plan and are kept as written. Current status, decisions made during implementation, deviations and validation are in [Implementation status](#implementation-status) at the end.
 
 ## Goal
 
@@ -443,3 +443,94 @@ No change, because these record past work:
 - `doc/cfetch/CONTRACT_FETCH_STAGE5_STEP2_GATES.json` (source hashes at the
   Step 2 gate)
 - `doc/PCE_TIMING_SEND_PROTOTYPE_PLAN.md`, `doc/p64/`, `doc/test/`, `evidence/`
+
+## Implementation status
+
+### Current status
+
+All planned changes are in the working tree. Nothing is committed. Items that
+need a person or a different environment are listed under "Not done".
+
+| Area | Status |
+| --- | --- |
+| YBR clamp, `clamp-render.inc`, RGB clamp call sites | Done |
+| Limiter negative-luma half range | Done |
+| Amplifier three-component drive and bias, parameter file | Done |
+| Y/C pipelines, `clamp-y` removed, `ClampInput` alias removed | Done |
+| SD RGB setup send merged | Done |
+| Removal of `display-clamp-yc`, `sys-clamp`, `send-display-rgb-clamp-setup`, `compile_display_rgb_clamp_setup` | Done |
+| Test updates (route assertions, deskew expectation, shader lists) | Done |
+| New `test_yc_limiter_amp.py` GPU tests | Done, 5 passing |
+| Documentation (PARAMETERS, filter_taps, cfetch notes, TODO) | Done |
+| Doc comments for touched shaders and touched Python test globals | Done |
+| Unit tests for pure clamp, limiter and amplifier functions | Done, 12 GPU tests passing; 5 CPU harness tests passing |
+| Visual comparison of Y/C routes before and after | Not done |
+| Run of presets in RetroArch or librashader | Not done |
+
+### Decisions made during implementation
+
+1. **Helper name.** The YBR entry point is `clamp_ybr_sample`. The plan says
+   "YBR entry" and "renamed YBR function" without a name.
+2. **Amplifier test colour lock.** The plan's stub macro takes the colour lock
+   value per case. The wrapper reads it from input word 51 instead, so one
+   compiled shader serves every case. The amplifier wrapper uses input words
+   44 to 51, and the limiter wrapper uses 44 to 49.
+3. **Limiter wrapper config.** The `LIMITER_*` macros expand field names, so
+   the wrapper builds its config struct with a constructor. Field assignments
+   would expand to `config.config.*`.
+4. **Pure-function harness.** Pure clamp, limiter and amplifier helpers are
+   tested through one record-driven wrapper, `clamp-pure-functions.frag.in`.
+   Each output texel evaluates one 16-word record. This was not in the plan.
+5. **Documentation format.** Shader doc comments use `// Parameters:` and
+   `// Returns:` blocks, matching `raster-mapping.inc`. Python uses the same
+   headings in docstrings.
+
+### Deviations from the plan
+
+1. **Path.** The plan names `send/disp/rgb-sd.json`. The file is at
+   `presetdata/pipelines/send/disp/rgb-sd.json`.
+2. **Added test files.** `tests/shader_tests/test_clamp_pure_functions.py` and
+   `tests/test_shader_harness_stages.py` were not in the plan. They cover the
+   pure-function requirement added after implementation.
+3. **Pragma comments.** `//` comment lines were added between
+   `#pragma parameter` lines in the amplifier, RGB, YBR and limiter shaders, and
+   in `cfa-service-yc-amp.inc`. The plan did not mention this. A full build
+   confirmed PresetGen still reads every parameter.
+4. **Build output.** `build.py` removes `out/` itself. The plan asked for an
+   empty `out/` and `out-trim/`, and both were rebuilt from scratch. The
+   The plan's "repeat the search there" found only allowed hits: copies of the
+   historical docs and the `PARAMETERS.md` rename note, with no shader or
+   pipeline hits.
+
+### Validation run
+
+- `scripts/lint_shaders.py --strict-structure`: passed, 228 files.
+- `scripts/lint_py.py`: passed, 88 files.
+- `test_shader_compilation_presets`: 11 passed.
+- `test_yc_limiter_amp` (GPU): 5 passed.
+- `test_clamp_pure_functions` (GPU): 12 passed.
+- `test_shader_harness_stages` (CPU): 5 passed.
+- `test_consumer_deskew_clamp`, `test_send_clamp_physical_porch_and_texture_reads` (GPU): passed.
+- `test_timing_texture_setup` (GPU): 16 passed.
+- `test_contract_fetch_api` (GPU): 14 passed. These skip unless `SCANLINE_VULKAN_TESTS=1`, so run them with the variable set.
+- `build.py` and `build-trim.py`: both succeeded.
+- Stale-name search over the repo and both output trees: the only hit is the
+  rename note in `doc/PARAMETERS.md`, which the plan allows.
+
+The full test suite was not run. The GPU tests need `VULKAN_SDK`, a Vulkan
+device and `SCANLINE_VULKAN_TESTS=1`. Python tests must run from the
+repository root, because the harness imports `scripts`.
+
+- **Visual comparison.** Spots checks were performed and no discrepancies were
+  observed. Full visual comparison for every preset is deemed out of scope.
+
+### Not done
+
+- **Preset run.** Presets were compiled by the tests and the build. Nothing was
+  rendered in RetroArch or librashader.
+- **Migration of saved values.** Values saved under `DISPLAY_GAIN_C` and
+  `DISPLAY_BIAS_C` are not migrated, as the plan states. The rename is noted in
+  `doc/PARAMETERS.md`.
+- **Working tree.** `TODO.md` already had uncommitted changes before this work.
+  Only the "Clamp simplification" section was removed. The untracked plan file
+  is unchanged apart from this section.

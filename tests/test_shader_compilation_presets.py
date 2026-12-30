@@ -13,10 +13,13 @@ from harness.quiet import quiet_build
 from scripts import generate_timing_profiles
 
 
+# Repository root, the parent of the tests directory.
 ROOT = Path(__file__).resolve().parents[1]
+# Spec for the preset build harness, loaded by file path because its name has a hyphen.
 SPEC = importlib.util.spec_from_file_location(
     "build_shader_presets", ROOT / "tests" / "harness" / "build-shader-presets.py"
 )
+# Preset build harness module, executed once when this test module is imported.
 harness = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(harness)
 
@@ -133,7 +136,7 @@ class ShaderCompilationPresetTests(unittest.TestCase):
                 "beam-setup": "send-display-beam-setup",
             },
             "disp/rgb-sd.json": {
-                "clamp-setup": "send-display-rgb-clamp-setup",
+                "clamp-setup": "send-display-clamp-setup",
                 "filter-setup": "send-display-rgb-filter-setup",
                 "beam-setup": "send-display-beam-setup",
             },
@@ -293,7 +296,6 @@ class ShaderCompilationPresetTests(unittest.TestCase):
         image = json.loads(
             (ROOT / "presetdata" / "pipelines" / "disp" / "crt-cv-sd.json").read_text(
                 encoding="utf-8"))
-        names = list(image["shaders"])
         self.assertEqual(send["shaders"]["display-setup-yc"], "send-display-setup-yc")
         self.assertEqual(send["options"]["display-setup-yc"]["alias"], "DisplaySetupYC")
         self.assertEqual(send["options"]["display-setup-yc"]["scale"], [512.0, 1.0])
@@ -301,10 +303,23 @@ class ShaderCompilationPresetTests(unittest.TestCase):
         self.assertEqual(send["options"]["clamp-setup"]["scale"], [7.0, 1.0])
         self.assertNotIn("display-setup-yc", image["shaders"])
         self.assertNotIn("clamp-setup", image["shaders"])
-        self.assertLess(names.index("prefilter"), names.index("input"))
-        self.assertEqual(names.index("input") + 1, names.index("clamp-y"))
-        self.assertLess(names.index("clamp-y"), names.index("clamp-br"))
-        self.assertEqual(image["options"]["input"]["alias"], "ClampInput")
+        for image_file in ("crt-cv-sd.json", "crt-yc-sd.json"):
+            with self.subTest(route=image_file):
+                image = json.loads(
+                    (ROOT / "presetdata" / "pipelines" / "disp" / image_file).read_text(
+                        encoding="utf-8"))
+                names = list(image["shaders"])
+                shaders = image["shaders"]
+                start = names.index("input")
+                end = names.index("filter") + 1
+                self.assertEqual([shaders[name] for name in names[start:end]], [
+                    "display-input-yc", "limiter-yc", "display-yc-demod", "display-clamp-ybr",
+                    "display-yc-sharpen-amp", "display-ybr-filter"])
+                self.assertEqual(
+                    sum(value.startswith("display-clamp-") for value in shaders.values()), 1)
+                self.assertNotIn("alias", image["options"].get("input", {}))
+                if image_file == "crt-cv-sd.json":
+                    self.assertEqual(shaders[names[0]], "display-cv")
 
     def test_rgb_setup_sends_preserve_clamp_input_and_filter_domain(self):
         """RGB setup sends are separated from image stages without changing their aliases."""
@@ -337,7 +352,7 @@ class ShaderCompilationPresetTests(unittest.TestCase):
                 expected_clamp_setup = (
                     "send-display-rgb-vga-clamp-setup"
                     if image_file == "crt-rgb-vga.json"
-                    else "send-display-rgb-clamp-setup")
+                    else "send-display-clamp-setup")
                 self.assertEqual(send["shaders"]["clamp-setup"], expected_clamp_setup)
                 clamp_source = (ROOT / "shaders" / (expected_clamp_setup + ".slang")).read_text(
                     encoding="utf-8")

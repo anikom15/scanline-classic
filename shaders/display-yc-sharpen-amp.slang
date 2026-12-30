@@ -19,14 +19,15 @@
 //
 // YC sharpness enhancement and display amplification
 // --------------------------------------------------
-// Input and output: luma in R, modulated chroma in G.
+// Input and output: demodulated, clamped YBR. Luma is in R, B-Y in G and
+// R-Y in B; alpha passes through unchanged.
 //
 // Applies two zero-phase Gaussian bandpass filters to luma. Chroma remains
 // aligned with the center luma sample. Display gain and bias are applied to
-// both components after sharpening.
+// all three components after sharpening, with separate B-Y and R-Y controls.
 
 #pragma name DisplayYCSharpenAmp
-#pragma format R16G16_SFLOAT
+#pragma format R16G16B16A16_SFLOAT
 
 #pragma include_optional "../config/options.cfg"
 
@@ -45,9 +46,13 @@
 #include "include/cfetch-display-setup-yc.inc"
 #include "include/contract-storage-api.inc"
 
+// Debug section header in the parameter menu.
 #pragma parameter DEBUG_SHARPEN_HEADER " —— Debug Sharpen —— " 0.0 0.0 0.0 0.0
+// Debug bypass: 1 skips sharpening and applies only drive and bias.
 #pragma parameter DEBUG_SHARPEN_BYPASS "Bypass sharpener" 0.0 0.0 1.0 1.0
 
+// Push constants: setup sizes, sharpness (%), per-component drive (dB),
+// per-component bias (IRE), and the debug bypass when enabled.
 layout(push_constant) uniform Push
 {
     vec4 SourceSize;
@@ -58,15 +63,18 @@ layout(push_constant) uniform Push
     float USER_SHARPNESS;
 
     float DISPLAY_GAIN_Y;
-    float DISPLAY_GAIN_C;
+    float DISPLAY_GAIN_BY;
+    float DISPLAY_GAIN_RY;
     float DISPLAY_BIAS_Y;
-    float DISPLAY_BIAS_C;
+    float DISPLAY_BIAS_BY;
+    float DISPLAY_BIAS_RY;
 
 #ifdef OPTION_DEBUG
     float DEBUG_SHARPEN_BYPASS;
 #endif
 } config;
 
+// Uniform block: model-view-projection matrix for the vertex stage.
 layout(std140, set = 0, binding = 0) uniform UBO
 {
     mat4 MVP;
@@ -74,17 +82,24 @@ layout(std140, set = 0, binding = 0) uniform UBO
 
 
 #pragma stage vertex
+// Vertex position from the quad geometry.
 layout(location = 0) in vec4 Position;
+// Texture coordinate from the quad geometry.
 layout(location = 1) in vec2 TexCoord;
+// Texture coordinate passed to the fragment stage.
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) flat out vec2 vComponentGain;
+// Linear drive for (Y, B-Y, R-Y), flat across the primitive.
+layout(location = 1) flat out vec3 vComponentGain;
+// Linear sharpening gains for the two bandpass filters, minus one.
 layout(location = 2) flat out vec2 vBandGain;
 
+// Vertex stage: transforms the quad and computes the per-component gains.
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-    vComponentGain = vec2(db_to_linear(config.DISPLAY_GAIN_Y), db_to_linear(config.DISPLAY_GAIN_C));
+    vComponentGain = vec3(db_to_linear(config.DISPLAY_GAIN_Y),
+        db_to_linear(config.DISPLAY_GAIN_BY), db_to_linear(config.DISPLAY_GAIN_RY));
 
     // Piecewise-linear dB targets (final response at center frequencies).
     float s = clamp(config.USER_SHARPNESS / 100.0, 0.0, 1.0);
@@ -96,21 +111,36 @@ void main()
 }
 
 #pragma stage fragment
+// Texture coordinate from the vertex stage.
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) flat in vec2 vComponentGain;
+// Linear drive for (Y, B-Y, R-Y) from the vertex stage.
+layout(location = 1) flat in vec3 vComponentGain;
+// Linear sharpening gains from the vertex stage.
 layout(location = 2) flat in vec2 vBandGain;
+// Output: sharpened, amplified YBR; alpha is the input alpha.
 layout(location = 0) out vec4 FragColor;
+// Input: demodulated, clamped YBR (Y in R, B-Y in G, R-Y in B).
 layout(set = 0, binding = 1) uniform sampler2D Source;
+// Timing profile texture, read for the sampling geometry.
 layout(set = 0, binding = 2) uniform sampler2D Timing;
+// Display setup texture: receiver color lock and sharpening filter taps.
 layout(set = 0, binding = 3) uniform sampler2D DisplaySetupYC;
 
-vec4 apply_display_yc_amp(vec4 sample_value, vec2 component_gain)
+// Applies per-component drive and bias to YBR; alpha is unchanged.
+//
+// Parameters:
+//   - `ybr`: input Y, B-Y, R-Y and alpha
+//   - `gain`: linear drive for Y, B-Y and R-Y
+//
+// Returns: amplified YBR with the input alpha
+vec4 apply_display_yc_amp(vec4 ybr, vec3 gain)
 {
-    sample_value.r = component_gain.x * (sample_value.r + config.DISPLAY_BIAS_Y * 0.01);
-    sample_value.g = component_gain.y * (sample_value.g + config.DISPLAY_BIAS_C * 0.01);
-    return sample_value;
+    vec3 bias = vec3(config.DISPLAY_BIAS_Y, config.DISPLAY_BIAS_BY, config.DISPLAY_BIAS_RY);
+    ybr.rgb = gain * (ybr.rgb + bias * 0.01);
+    return ybr;
 }
 
+// Fragment stage: sharpens luma and applies drive and bias to YBR.
 void main()
 {
     vec2 timing_size = config.TimingSize.xy;
@@ -151,7 +181,8 @@ void main()
     }
     float data_limit = ceil(data_length) - 1.0;
     vec4 center_sample = fetch_input_sample(Source, config.SourceSize.xy, sample_index, storage_width, data_limit);
-    vec2 component_gain = vec2(vComponentGain.x, vComponentGain.y * color_lock);
+    // An unlocked signal has no chroma and no chroma bias.
+    vec3 component_gain = vComponentGain * vec3(1.0, color_lock, color_lock);
 
 #ifdef OPTION_DEBUG
     if (config.DEBUG_SHARPEN_BYPASS >= 0.5) {
