@@ -1,0 +1,16 @@
+{
+  "reference": "legacy/presets/professional/wmega.slangp",
+  "candidate": "candidate/presets/professional/wmega.slangp",
+  "reference_rgb": [
+    0.24972861443960298,
+    0.2586722343258291,
+    0.46258661643669813
+  ],
+  "candidate_rgb": [
+    0.24972880355846044,
+    0.2586722343258291,
+    0.46258661643669813
+  ],
+  "delta_e_2000": 1.3047928675104188e-05,
+  "threshold": 1.0
+}

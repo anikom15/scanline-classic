@@ -1,0 +1,176 @@
+{
+  "result": "PASS",
+  "elapsed_seconds": 10.649378400063142,
+  "process_exit_code": null,
+  "observations": [
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\menus\\menu-aaa-generic-rf-d364d1d181f370b2.slang",
+      "seconds": 3.565025200136006
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\frameh.slang",
+      "seconds": 3.565025200136006
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\legacy-sys-sync.slang",
+      "seconds": 3.8720488999970257
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\legacy-noise-dac.slang",
+      "seconds": 3.976386999944225
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\noise-trace.slang",
+      "seconds": 4.080880200024694
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\sys-bandlimit.slang",
+      "seconds": 4.286417399998754
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\sys-ybr.slang",
+      "seconds": 4.39184490009211
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\sys-ybr-yc.slang",
+      "seconds": 4.4968167000915855
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\sys-cv-amp.slang",
+      "seconds": 4.803479800000787
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\legacy-noise-txrx-dsp.slang",
+      "seconds": 4.803479800000787
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\sys-cv-rf-iq.slang",
+      "seconds": 5.009755100123584
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\sys-iq-filter.slang",
+      "seconds": 5.215867300052196
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\noise-txrx-iq.slang",
+      "seconds": 5.523019999964163
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\display-iq-filter.slang",
+      "seconds": 5.728415900142863
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\display-cv-rf-iq.slang",
+      "seconds": 5.937634699977934
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\legacy-display-cv.slang",
+      "seconds": 6.143257400020957
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\display-input-yc.slang",
+      "seconds": 6.348968500038609
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\legacy-display-clamp-yc.slang",
+      "seconds": 6.348968500038609
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\legacy-display-yc-sharpen-amp.slang",
+      "seconds": 6.453410099959001
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\limiter-yc.slang",
+      "seconds": 6.558656000066549
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\legacy-display-yc-demod.slang",
+      "seconds": 6.558656000066549
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\legacy-display-clamp-ybr.slang",
+      "seconds": 6.764989000046626
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\legacy-display-ybr-filter.slang",
+      "seconds": 6.971176499966532
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\display-rgb-amp.slang",
+      "seconds": 7.176202300004661
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\limiter-rgb.slang",
+      "seconds": 7.176202300004661
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\crt-linear.slang",
+      "seconds": 7.176202300004661
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\legacy-framev.slang",
+      "seconds": 7.176202300004661
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\legacy-phosphor-trichrome.slang",
+      "seconds": 7.38227319996804
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\legacy-beam.slang",
+      "seconds": 7.4867014000192285
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\mask.slang",
+      "seconds": 7.59122860012576
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\crt-curve.slang",
+      "seconds": 7.696695900056511
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\color.slang",
+      "seconds": 7.696695900056511
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\.copilot\\session-state\\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\\files\\all-presets-stable\\shaders\\bezel.slang",
+      "seconds": 7.696695900056511
+    },
+    {
+      "event": "audio_start",
+      "seconds": 10.64916820009239
+    }
+  ]
+}

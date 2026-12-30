@@ -1,0 +1,105 @@
+# Scanline Classic
+
+Copyright (c) 2025-2026 W. M. Martinez.
+
+Copying and distribution of this file, with or without modification,
+are permitted in any medium without royalty provided the copyright
+notice and this notice are preserved. This file is offered as-is,
+without any warranty.
+
+Full, up-to-date source code is available at
+https://github.com/anikom15/scanline-classic
+
+A general-purpose RetroArch Slang shader suite emphasizing realism,
+flexibility, and aesthetic quality. Version 11.0 beta.
+
+## Installation and use
+
+1. Copy the contents of the latest EXTRAS release or built `out/` directory,
+   including `presets/` and `shaders/`, to your RetroArch Slang shader path,
+   typically `shaders/shaders_slang/bezel/scanline-classic`.
+2. Set **Aspect Ratio = Full** and **Integer Scale = Off** in Video > Scaling.
+3. Load a preset and select **Quick Menu > Shaders > Apply Changes**.
+4. To retain your settings, use **Quick Menu > Shaders > Save > Save Game
+   Preset** or **Save Core Preset**.
+
+RetroArch with Slang shader support is required. Presets cover arcade,
+computer, consumer, HDTV, and professional systems. The definitions under
+[`presetdata/input/`](presetdata/input/) are the current inventory. Region
+selection adapts display and RF behavior; separate presets remain for distinct
+systems and signal paths. See [parameters](doc/PARAMETERS.md) for common
+controls.
+
+The VGA output sample-rate control ranges from 0 to 250 MHz in 0.1 MHz steps;
+0 selects the pixel clock. Shipped presets' intermediate texture dimensions
+limit the usable rate well below 250 MHz.
+
+D3D12 compatibility is not verified for all presets. Its HLSL compiler can
+narrow double-precision rounding to float, so compilation does not guarantee
+accurate timing. Use Vulkan when timing accuracy is required.
+
+## Global configuration
+
+Copy `config/options.skel.cfg` to `config/options.cfg` in the installation and
+uncomment the desired defines. Keep the skeleton unchanged. These options are
+compile-time, global settings; review them for wide-gamut and HDR displays.
+
+`REGION_SELECT_525` and `REGION_SELECT_625` select the region for each line
+standard; their defaults are `OPTION_DEFAULT_REGION_525` and
+`OPTION_DEFAULT_REGION_625`.
+
+By default, `ENABLE_MIPMAPPING` is undefined for compatibility: beam bloom and
+bezel glow are disabled and the beam, bezel, and border artwork are sampled at
+level zero. This can reduce minification quality; bloom and glow parameters
+have no visible effect. Define `ENABLE_MIPMAPPING` for Vulkan or RetroArch
+versions newer than 1.22.2 to restore mipmapped effects and implicit sampling.
+This option is independent of debug options and does not change preset mipmap
+settings.
+
+For RetroArch without the `EnableHDR` shader uniform, leave
+`ENABLEHDR_PRESENT` undefined and set `OPTION_STABLE_HDR` to `0` for SDR or
+`1` for HDR, consistent with RetroArch's HDR setting; reload the preset after
+changing it. For versions newer than 1.22.2, define `ENABLEHDR_PRESENT` to use
+the runtime uniform instead. Without config defines, HDR defaults to disabled.
+
+## Performance guidance
+
+| Estimated tier | GPU target | Resolution |
+| --- | --- | --- |
+| Minimum | NVIDIA GeForce GTX 1050 or equivalent | 1280x800 |
+| Recommended | NVIDIA GeForce RTX 3060 | 3840x2160 (4K) |
+
+These are rough targets, not compatibility guarantees or standardized
+benchmarks. Cost varies with presets, effects, resolution, drivers, RetroArch,
+and core load. RF, multi-stage analog pipelines, glow, and bezels cost more
+than lighter effects; test your intended configuration.
+
+## Building and contributing
+
+Build from source with `python build.py`; run presets from `out/`, not the
+shader source tree. Python 3 and the build dependencies are required. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for setup, focused validation, and
+contribution guidance.
+
+Retired presets and shaders live in `presetdata_legacy/` and `shaders_legacy/`;
+they are not packaged and may require migration. `3do-interpolation.slang`
+remains active.
+
+## Bugs
+
+Report bugs to [anikom15](mailto:anikom15@outlook.com).
+
+## Credits
+
+Design and programming: W. M. Martinez.
+
+Original Mitchell-Netravali shader authors:
+[Team XBMC](http://www.xbmc.org) and [Stefanos A.](http://www.opentk.com).
+
+## License
+
+Unless a file states otherwise, Scanline Classic source code is licensed under
+the GNU General Public License, version 3 or (at your option) any later
+version. See [COPYING](COPYING). The
+[HDR test shader](shaders/tools/hdr-test.slang) and vendored
+[PresetGen](external/presetgen/README.md) retain separate Apache 2.0 notices.

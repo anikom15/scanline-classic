@@ -77,6 +77,9 @@ def iter_python_files(
         for path in root.rglob("*.py"):
             if any(part.lower() in excluded for part in path.parts):
                 continue
+            # Subfolders of evidence/ are frozen snapshots; its own files are linted.
+            if ROOT / "evidence" in path.parent.parents:
+                continue
             paths.add(path.resolve())
 
     return sorted(paths)

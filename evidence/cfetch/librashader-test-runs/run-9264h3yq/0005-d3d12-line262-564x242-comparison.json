@@ -1,0 +1,16 @@
+{
+  "reference": "legacy/presets/professional/pce.slangp",
+  "candidate": "candidate/presets/professional/pce.slangp",
+  "reference_rgb": [
+    0.2698247624667151,
+    0.2308545524691358,
+    0.40794091170418784
+  ],
+  "candidate_rgb": [
+    0.26985634531590413,
+    0.23089010681433067,
+    0.40791727184701043
+  ],
+  "delta_e_2000": 0.00494438769127123,
+  "threshold": 1.0
+}

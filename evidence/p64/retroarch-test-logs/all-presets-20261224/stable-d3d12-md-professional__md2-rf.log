@@ -1,0 +1,402 @@
+[INFO] RetroArch 1.22.2 (Git 69a4f0e)
+[INFO] === Build =======================================
+[INFO] CPU Model Name: Intel(R) Core(TM) i5-14600KF
+[INFO] Capabilities: MMX MMXEXT SSE SSE2 SSE3 SSSE3 SSE4 SSE42 AES AVX AVX2 
+[INFO] Version: 1.22.2
+[INFO] Git: 69a4f0e
+[INFO] Built: Nov 20 2025
+[INFO] =================================================
+[INFO] [Input] Found input driver: "dinput".
+[INFO] [Core] Loading dynamic libretro core from: "C:\bin\emu\RetroArch\cores\genesis_plus_gx_libretro.dll".
+[INFO] [Override] Redirecting save file to "C:\bin\emu\RetroArch.stable\saves\Genesis Plus GX\240pSuite-1.32_emu.srm".
+[INFO] [Override] Redirecting save state to "C:\bin\emu\RetroArch.stable\states\Genesis Plus GX\240pSuite-1.32_emu.state".
+[INFO] [Environ] GET_CORE_OPTIONS_VERSION.
+[INFO] [Environ] GET_LANGUAGE: "0".
+[INFO] [Environ] SET_CORE_OPTIONS_V2_INTL.
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: genesis_plus_gx_show_advanced_audio_settings = hidden
+[INFO] [Environ] SET_CONTROLLER_INFO.
+[DEBUG]    Port 1:
+[DEBUG]       "Joypad Auto" (1)
+[DEBUG]       "Joypad Port Empty" (0)
+[DEBUG]       "MD Joypad 3 Button" (257)
+[DEBUG]       "MD Joypad 6 Button" (513)
+[DEBUG]       "MS Joypad 2 Button" (769)
+[DEBUG]       "MD Joypad 3 Button + 4-WayPlay" (1025)
+[DEBUG]       "MD Joypad 6 Button + 4-WayPlay" (1281)
+[DEBUG]       "MD Joypad 3 Button + Teamplayer" (1537)
+[DEBUG]       "MD Joypad 6 Button + Teamplayer" (1793)
+[DEBUG]       "MS Joypad 2 Button + Master Tap" (2049)
+[DEBUG]       "MS Light Phaser" (260)
+[DEBUG]       "MS Paddle Control" (261)
+[DEBUG]       "MS Sports Pad" (517)
+[DEBUG]       "MS Graphic Board" (262)
+[DEBUG]       "MD XE-1AP" (773)
+[DEBUG]       "MD Mouse" (2)
+[DEBUG]    Port 2:
+[DEBUG]       "Joypad Auto" (1)
+[DEBUG]       "Joypad Port Empty" (0)
+[DEBUG]       "MD Joypad 3 Button" (257)
+[DEBUG]       "MD Joypad 6 Button" (513)
+[DEBUG]       "MS Joypad 2 Button" (769)
+[DEBUG]       "MD Joypad 3 Button + 4-WayPlay" (1025)
+[DEBUG]       "MD Joypad 6 Button + 4-WayPlay" (1281)
+[DEBUG]       "MD Joypad 3 Button + Teamplayer" (1537)
+[DEBUG]       "MD Joypad 6 Button + Teamplayer" (1793)
+[DEBUG]       "MS Joypad 2 Button + Master Tap" (2049)
+[DEBUG]       "MD Menacer" (516)
+[DEBUG]       "MD Justifiers" (772)
+[DEBUG]       "MS Light Phaser" (260)
+[DEBUG]       "MS Paddle Control" (261)
+[DEBUG]       "MS Sports Pad" (517)
+[DEBUG]       "MS Graphic Board" (262)
+[DEBUG]       "MD XE-1AP" (773)
+[DEBUG]       "MD Mouse" (2)
+[INFO] [Environ] SET_INPUT_DESCRIPTORS.
+[DEBUG]    Port 1:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "B"
+[DEBUG]       "A Button (Right)" => "C"
+[DEBUG]       "Y Button (Left)" => "A"
+[DEBUG]       "X Button (Top)" => "Y"
+[DEBUG]       "Select Button" => "Mode"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "X"
+[DEBUG]       "R Button (Shoulder)" => "Z"
+[DEBUG]    Port 2:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "B"
+[DEBUG]       "A Button (Right)" => "C"
+[DEBUG]       "Y Button (Left)" => "A"
+[DEBUG]       "X Button (Top)" => "Y"
+[DEBUG]       "Select Button" => "Mode"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "X"
+[DEBUG]       "R Button (Shoulder)" => "Z"
+[DEBUG]    Port 3:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "B"
+[DEBUG]       "A Button (Right)" => "C"
+[DEBUG]       "Y Button (Left)" => "A"
+[DEBUG]       "X Button (Top)" => "Y"
+[DEBUG]       "Select Button" => "Mode"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "X"
+[DEBUG]       "R Button (Shoulder)" => "Z"
+[DEBUG]    Port 4:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "B"
+[DEBUG]       "A Button (Right)" => "C"
+[DEBUG]       "Y Button (Left)" => "A"
+[DEBUG]       "X Button (Top)" => "Y"
+[DEBUG]       "Select Button" => "Mode"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "X"
+[DEBUG]       "R Button (Shoulder)" => "Z"
+[DEBUG]    Port 5:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "B"
+[DEBUG]       "A Button (Right)" => "C"
+[DEBUG]       "Y Button (Left)" => "A"
+[DEBUG]       "X Button (Top)" => "Y"
+[DEBUG]       "Select Button" => "Mode"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "X"
+[DEBUG]       "R Button (Shoulder)" => "Z"
+[DEBUG]    Port 6:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "B"
+[DEBUG]       "A Button (Right)" => "C"
+[DEBUG]       "Y Button (Left)" => "A"
+[DEBUG]       "X Button (Top)" => "Y"
+[DEBUG]       "Select Button" => "Mode"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "X"
+[DEBUG]       "R Button (Shoulder)" => "Z"
+[DEBUG]    Port 7:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "B"
+[DEBUG]       "A Button (Right)" => "C"
+[DEBUG]       "Y Button (Left)" => "A"
+[DEBUG]       "X Button (Top)" => "Y"
+[DEBUG]       "Select Button" => "Mode"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "X"
+[DEBUG]       "R Button (Shoulder)" => "Z"
+[DEBUG]    Port 8:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "B"
+[DEBUG]       "A Button (Right)" => "C"
+[DEBUG]       "Y Button (Left)" => "A"
+[DEBUG]       "X Button (Top)" => "Y"
+[DEBUG]       "Select Button" => "Mode"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "X"
+[DEBUG]       "R Button (Shoulder)" => "Z"
+[INFO] [Environ] SET_CONTENT_INFO_OVERRIDE.
+[INFO] [Content Override] File Extension: 'mdx' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: ' md' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: 'bin' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: 'smd' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: 'gen' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: 'bms' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: 'sms' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: ' gg' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: ' sg' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: '68k' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: 'sgd' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Environ] GET_VFS_INTERFACE. Core requested version >= V2, providing V3.
+[INFO] [Environ] GET_LED_INTERFACE.
+[INFO] [Environ] SET_PERFORMANCE_LEVEL: 1.
+[INFO] [Environ] GET_LOG_INTERFACE.
+[INFO] [Environ] SET_PERFORMANCE_LEVEL: 7.
+[INFO] [Environ] SET_SERIALIZATION_QUIRKS.
+[INFO] [Environ] SET_DISK_CONTROL_INTERFACE.
+[INFO] [Content] Loading content file: "E:\ROM\Util\240pTestSuite-MD_Genesis-1.32\240pSuite-1.32_emu.bin".
+[INFO] [Environ] GET_GAME_INFO_EXT.
+[INFO] [Environ] SET_PIXEL_FORMAT: RGB565.
+[libretro INFO] Frontend supports RGB565 - will use that instead of XRGB1555.
+[INFO] [Environ] GET_SYSTEM_DIRECTORY: "C:\bin\emu\RetroArch.stable\system".
+[INFO] [Environ] GET_SAVE_DIRECTORY: "C:\bin\emu\RetroArch.stable\saves\Genesis Plus GX".
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_system_bram = "per bios"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_cart_size = "1meg"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_cart_bram = "per cart"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_system_hw = "auto"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_bios = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_region_detect = "ntsc-j"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_vdp_mode = "auto"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_force_dtack = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_addr_error = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_cd_latency = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_cd_precache = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_add_on = "auto"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_lock_on = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_ym2413 = "auto"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_ym2413_core = "nuked"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sound_output = "stereo"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_psg_preamp = "150"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_fm_preamp = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_cdda_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_pcm_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_audio_filter = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_lowpass_range = "60"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_audio_eq_low = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_audio_eq_mid = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_audio_eq_high = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_ym2612 = "nuked (ym2612)"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_frameskip = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_frameskip_threshold = "33"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_blargg_ntsc_filter = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_lcd_filter = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_overscan = "full"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_gg_extra = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_aspect_ratio = "auto"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_render = "double field"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_gun_cursor = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_gun_input = "lightgun"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_invert_mouse = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_left_border = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_overclock = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_no_sprite_limit = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_enhanced_vscroll = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_enhanced_vscroll_limit = "8"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_psg_channel_0_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_psg_channel_1_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_psg_channel_2_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_psg_channel_3_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_md_channel_0_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_md_channel_1_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_md_channel_2_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_md_channel_3_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_md_channel_4_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_md_channel_5_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_0_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_1_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_2_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_3_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_4_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_5_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_6_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_7_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_8_volume = "100"
+[libretro DEBUG] Game Genie ROM should be located at: "C:\bin\emu\RetroArch.stable\system\ggenie.bin".
+[libretro DEBUG] Action Replay (Pro) ROM should be located at: "C:\bin\emu\RetroArch.stable\system\areplay.bin".
+[libretro DEBUG] Sonic & Knuckles (2 MB) ROM should be located at: "C:\bin\emu\RetroArch.stable\system\sk.bin".
+[libretro DEBUG] Sonic & Knuckles UPMEM (256 KB) ROM should be located at: "C:\bin\emu\RetroArch.stable\system\sk2chip.bin".
+[libretro DEBUG] Mega Drive TMSS BOOTROM should be located at: "C:\bin\emu\RetroArch.stable\system\bios_MD.bin".
+[libretro DEBUG] Game Gear TMSS BOOTROM should be located at: "C:\bin\emu\RetroArch.stable\system\bios.gg".
+[libretro DEBUG] Master System (PAL) BOOTROM should be located at: "C:\bin\emu\RetroArch.stable\system\bios_E.sms".
+[libretro DEBUG] Master System (NTSC-U) BOOTROM should be located at: "C:\bin\emu\RetroArch.stable\system\bios_U.sms".
+[libretro DEBUG] Master System (NTSC-J) BOOTROM should be located at: "C:\bin\emu\RetroArch.stable\system\bios_J.sms".
+[libretro DEBUG] Mega CD (PAL) BIOS should be located at: "C:\bin\emu\RetroArch.stable\system\bios_CD_E.bin".
+[libretro DEBUG] Sega CD (NTSC-U) BIOS should be located at: "C:\bin\emu\RetroArch.stable\system\bios_CD_U.bin".
+[libretro DEBUG] Mega CD (NTSC-J) BIOS should be located at: "C:\bin\emu\RetroArch.stable\system\bios_CD_J.bin".
+[libretro DEBUG] Mega CD (PAL) BRAM is located at: "C:\bin\emu\RetroArch.stable\saves\Genesis Plus GX\scd_E.brm".
+[libretro DEBUG] Sega CD (NTSC-U) BRAM is located at: "C:\bin\emu\RetroArch.stable\saves\Genesis Plus GX\scd_U.brm".
+[libretro DEBUG] Mega CD (NTSC-J) BRAM is located at: "C:\bin\emu\RetroArch.stable\saves\Genesis Plus GX\scd_J.brm".
+[libretro DEBUG] Sega/Mega CD RAM CART is located at: "C:\bin\emu\RetroArch.stable\saves\Genesis Plus GX\1Mbit_cart.brm".
+[libretro INFO] Loading 131072 bytes...
+[libretro INFO] Loading 2048 bytes...
+[INFO] [Environ] SET_MEMORY_MAPS.
+[DEBUG] ndx flags  ptr              offset   start    select   disconn  len      addrspace
+[DEBUG] 001 M1A1bc 00007ffb36345060 00000000 00FF0000 FFFF0000 00000000 00010000 68KRAM
+[DEBUG] 002 M1A1bc 00007ffb36b950e8 00000000 80020000 FFF80000 00000000 00080000 PRGRAM
+[DEBUG] 003 M1A1bc 00007ffb36c550e8 00000000 00200000 00000000 00000000 00040000 WORDRAM
+[INFO] [Environ] SET_AUDIO_BUFFER_STATUS_CALLBACK.
+[INFO] [SRAM] Skipping SRAM load.
+[INFO] [Core] Version of libretro API: 1, Compiled against API: 1
+[INFO] [Core] Geometry: 284x240, Aspect: 1.352, FPS: 59.92, Sample rate: 44100.00 Hz.
+[INFO] [Video] Set video size to: fullscreen.
+[INFO] [Video] Fullscreen set to 3840x2160 @ 120Hz on device \\.\DISPLAY1.
+[INFO] [XInput] Found XInput v1.4.
+[INFO] [Input] Found joypad driver: "dinput".
+[INFO] [D3D12] Found GPU at index 0: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [D3D12] Found GPU at index 1: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [D3D12] Found GPU at index 2: "Microsoft Basic Render Driver".
+[INFO] [D3D12] Using GPU index 0.
+[INFO] [D3D12] Requesting 1 maximum frame latency, using 1 with WaitForVBlank after Present.
+[DEBUG] [Shaders] Load parameter value: "USER_H_SIZE" = 56.000000.
+[DEBUG] [Shaders] Load parameter value: "USER_V_SIZE" = 56.000000.
+[DEBUG] [Shaders] Load parameter value: "ZOOM" = 97.000000.
+[DEBUG] [Shaders] Load parameter value: "S_CORRECTION_V" = 2.000000.
+[DEBUG] [Shaders] Load parameter value: "TRAPEZOIDAL_CORRECTION" = 8.000000.
+[DEBUG] [Shaders] Load parameter value: "MAGNETIC_CORRECTION" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "SCANLINE_BLANK_WEIGHT" = 100.000000.
+[DEBUG] [Shaders] Load parameter value: "COLOR_FILTER_MODE" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "DEFLECTION_ANGLE" = 90.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_H" = 25.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_V" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "TVL" = 450.000000.
+[DEBUG] [Shaders] Load parameter value: "MASK_TYPE" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "ENCODER_SETUP" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "CARRIER_SHAPE" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "SYS_YC_TRAP" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "YC_CARRIER_LEAKAGE" = -31.000000.
+[DEBUG] [Shaders] Load parameter value: "YC_IQ_GAIN_IMBALANCE" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "YC_IQ_PHASE_IMBALANCE" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "TIMING_PROFILE" = 4.000000.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\menus\menu-md-rf-d20585860ee42b08.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\frameh.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-sys-sync.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-noise-dac.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\noise-trace.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\sys-bandlimit.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\sys-yc.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\sys-yc-chroma-filter.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\sys-yc-luma-filter.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\sys-cv-amp.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-noise-txrx-dsp.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\sys-cv-rf-iq.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\sys-iq-filter.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\noise-txrx-iq.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\display-iq-filter.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\display-cv-rf-iq.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-display-cv.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\display-input-yc.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-display-clamp-yc.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-display-yc-sharpen-amp.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\limiter-yc.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-display-yc-demod.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-display-clamp-ybr.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-display-ybr-filter.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\display-rgb-amp.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\limiter-rgb.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\crt-linear.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-framev.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-phosphor-trichrome.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-beam.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\mask.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\crt-curve.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\color.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\bezel.slang".
+[INFO] [Video] Found display server: "win32".
+[INFO] [Audio] Set audio input rate to: 44100.00 Hz.
+[DEBUG] [XAudio2] Requesting 32-bit 2-channel client with WAVE_FORMAT_IEEE_FLOAT samples at 48000Hz 32ms.
+[INFO] [XAudio2] Requesting 32 ms latency, using 32 ms latency.
+[INFO] [Audio] Started synchronous audio driver.
+[INFO] [Display] Found display driver: "d3d12".
+[INFO] [MIDI] Output device: "Microsoft GS Wavetable Synth".
+[DEBUG] [Shaders] Load parameter value: "USER_H_SIZE" = 56.000000.
+[DEBUG] [Shaders] Load parameter value: "USER_V_SIZE" = 56.000000.
+[DEBUG] [Shaders] Load parameter value: "ZOOM" = 97.000000.
+[DEBUG] [Shaders] Load parameter value: "S_CORRECTION_V" = 2.000000.
+[DEBUG] [Shaders] Load parameter value: "TRAPEZOIDAL_CORRECTION" = 8.000000.
+[DEBUG] [Shaders] Load parameter value: "MAGNETIC_CORRECTION" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "SCANLINE_BLANK_WEIGHT" = 100.000000.
+[DEBUG] [Shaders] Load parameter value: "COLOR_FILTER_MODE" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "DEFLECTION_ANGLE" = 90.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_H" = 25.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_V" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "TVL" = 450.000000.
+[DEBUG] [Shaders] Load parameter value: "MASK_TYPE" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "ENCODER_SETUP" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "CARRIER_SHAPE" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "SYS_YC_TRAP" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "YC_CARRIER_LEAKAGE" = -31.000000.
+[DEBUG] [Shaders] Load parameter value: "YC_IQ_GAIN_IMBALANCE" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "YC_IQ_PHASE_IMBALANCE" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "TIMING_PROFILE" = 4.000000.
+[INFO] [Playlist] Loading favorites file: "C:\bin\emu\RetroArch.stable\playlists\builtin\content_favorites.lpl".
+[INFO] [Playlist] Loading history file: "C:\bin\emu\RetroArch.stable\playlists\builtin\content_history.lpl".
+[INFO] [Playlist] Loading history file: "C:\bin\emu\RetroArch.stable\playlists\builtin\content_image_history.lpl".
+[INFO] [Playlist] Loading history file: "C:\bin\emu\RetroArch.stable\playlists\builtin\content_music_history.lpl".
+[INFO] [Playlist] Loading history file: "C:\bin\emu\RetroArch.stable\playlists\builtin\content_video_history.lpl".
+[DEBUG] [Audio] Started audio driver "xaudio" (is_shutdown=false)
+[INFO] [Environ] SET_MINIMUM_AUDIO_LATENCY.
+[DEBUG] [D3D12] Updating framebuffer size 284x240.
+[DEBUG] [D3D12] Updating framebuffer size 2048x2048.
+[DEBUG] [D3D12] Updating framebuffer size 2048x2048.
+[DEBUG] [D3D12] Updating framebuffer size 2048x2048.
+[DEBUG] [D3D12] Updating framebuffer size 2048x2048.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 2048x512.
+[DEBUG] [D3D12] Updating framebuffer size 2048x512.
+[DEBUG] [D3D12] Updating framebuffer size 2048x512.
+[DEBUG] [D3D12] Updating framebuffer size 2048x512.
+[DEBUG] [D3D12] Updating framebuffer size 2048x626.
+[DEBUG] [D3D12] Updating framebuffer size 2048x626.
+[DEBUG] [D3D12] Updating framebuffer size 3840x2160.
+[DEBUG] [D3D12] Updating framebuffer size 3840x2160.
+[DEBUG] [D3D12] Updating framebuffer size 3840x2160.
+[DEBUG] [D3D12] Updating framebuffer size 3840x2160.
+[DEBUG] [D3D12] Updating framebuffer size 3840x2160.

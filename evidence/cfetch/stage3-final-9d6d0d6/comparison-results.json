@@ -1,0 +1,704 @@
+[
+  {
+    "pair": 1,
+    "system": "md",
+    "candidate": "candidate/presets/arcade/m6.slangp",
+    "reference": "legacy/presets/arcade/m6.slangp",
+    "run": "run-igj69msa",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 24,
+        "max": 0.0026367605274902214
+      },
+      "vulkan": {
+        "count": 24,
+        "max": 5.0550839457266695e-05
+      }
+    }
+  },
+  {
+    "pair": 2,
+    "system": "neogeo",
+    "candidate": "candidate/presets/arcade/neogeo.slangp",
+    "reference": "legacy/presets/arcade/neogeo.slangp",
+    "run": "run-ur1wzw6q",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 3,
+        "max": 0.0005516932494254624
+      },
+      "vulkan": {
+        "count": 3,
+        "max": 4.050549629401441e-05
+      }
+    }
+  },
+  {
+    "pair": 3,
+    "system": "sfc",
+    "candidate": "candidate/presets/arcade/nss.slangp",
+    "reference": "legacy/presets/arcade/nss.slangp",
+    "run": "run-i8gmiirt",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 32,
+        "max": 0.002713530714655938
+      },
+      "vulkan": {
+        "count": 32,
+        "max": 5.2325153045936375e-05
+      }
+    }
+  },
+  {
+    "pair": 4,
+    "system": "pce",
+    "candidate": "candidate/presets/computer/pckd863g.slangp",
+    "reference": "legacy/presets/computer/pckd863g.slangp",
+    "run": "run-d8mjvlxx",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 6,
+        "max": 0.0004809001962255479
+      },
+      "vulkan": {
+        "count": 6,
+        "max": 0.0
+      }
+    }
+  },
+  {
+    "pair": 5,
+    "system": "md",
+    "candidate": "candidate/presets/computer/teradrive.slangp",
+    "reference": "legacy/presets/computer/teradrive.slangp",
+    "run": "run-k32hj1gf",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 24,
+        "max": 0.011044555068457702
+      },
+      "vulkan": {
+        "count": 24,
+        "max": 0.010396491550649435
+      }
+    }
+  },
+  {
+    "pair": 6,
+    "system": "generic",
+    "candidate": "candidate/presets/consumer/aaa-generic-composite.slangp",
+    "reference": "legacy/presets/consumer/aaa-generic-composite.slangp",
+    "run": "run-4v1b5x3i",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 20,
+        "max": 0.0020903857354259243
+      },
+      "vulkan": {
+        "count": 20,
+        "max": 1.29029197271837e-05
+      }
+    }
+  },
+  {
+    "pair": 7,
+    "system": "md",
+    "candidate": "candidate/presets/consumer/md-rgb.slangp",
+    "reference": "legacy/presets/consumer/md-rgb.slangp",
+    "run": "run-v7tdqrza",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 24,
+        "max": 0.0018845961627967768
+      },
+      "vulkan": {
+        "count": 24,
+        "max": 3.691797451076325e-05
+      }
+    }
+  },
+  {
+    "pair": 8,
+    "system": "md",
+    "candidate": "candidate/presets/consumer/md.slangp",
+    "reference": "legacy/presets/consumer/md.slangp",
+    "run": "run-zyikderw",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 24,
+        "max": 0.01681540232273472
+      },
+      "vulkan": {
+        "count": 24,
+        "max": 3.9166831234195134e-05
+      }
+    }
+  },
+  {
+    "pair": 9,
+    "system": "md",
+    "candidate": "candidate/presets/consumer/md2.slangp",
+    "reference": "legacy/presets/consumer/md2.slangp",
+    "run": "run-nq3rl623",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 24,
+        "max": 0.016477458367504805
+      },
+      "vulkan": {
+        "count": 24,
+        "max": 0.00010344139507271359
+      }
+    }
+  },
+  {
+    "pair": 10,
+    "system": "neogeo",
+    "candidate": "candidate/presets/consumer/neogeo.slangp",
+    "reference": "legacy/presets/consumer/neogeo.slangp",
+    "run": "run-b6d61lp9",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 3,
+        "max": 0.0010488192871008584
+      },
+      "vulkan": {
+        "count": 3,
+        "max": 0.0
+      }
+    }
+  },
+  {
+    "pair": 11,
+    "system": "pce",
+    "candidate": "candidate/presets/consumer/pce.slangp",
+    "reference": "legacy/presets/consumer/pce.slangp",
+    "run": "run-tlzrwfq2",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 6,
+        "max": 0.007750644001267679
+      },
+      "vulkan": {
+        "count": 6,
+        "max": 0.0
+      }
+    }
+  },
+  {
+    "pair": 12,
+    "system": "pce",
+    "candidate": "candidate/presets/consumer/pceav.slangp",
+    "reference": "legacy/presets/consumer/pceav.slangp",
+    "run": "run-4_piioft",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 6,
+        "max": 0.0035494076554450577
+      },
+      "vulkan": {
+        "count": 6,
+        "max": 0.0
+      }
+    }
+  },
+  {
+    "pair": 13,
+    "system": "sfc",
+    "candidate": "candidate/presets/consumer/sfc_snes.slangp",
+    "reference": "legacy/presets/consumer/sfc_snes.slangp",
+    "run": "run-_oqpxq99",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 32,
+        "max": 0.018646093227844218
+      },
+      "vulkan": {
+        "count": 32,
+        "max": 1.2936977525530774e-05
+      }
+    }
+  },
+  {
+    "pair": 14,
+    "system": "psx",
+    "candidate": "candidate/presets/hdtv/psx-rgb-ws.slangp",
+    "reference": "legacy/presets/hdtv/psx-rgb-ws.slangp",
+    "run": "run-8o177rwt",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 30,
+        "max": 0.0015013932994397039
+      },
+      "vulkan": {
+        "count": 30,
+        "max": 5.187583046086501e-05
+      }
+    }
+  },
+  {
+    "pair": 15,
+    "system": "psx",
+    "candidate": "candidate/presets/hdtv/psx-rgb.slangp",
+    "reference": "legacy/presets/hdtv/psx-rgb.slangp",
+    "run": "run-87l7dky4",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 30,
+        "max": 0.0013446356538092772
+      },
+      "vulkan": {
+        "count": 30,
+        "max": 3.620267490577208e-05
+      }
+    }
+  },
+  {
+    "pair": 16,
+    "system": "psx",
+    "candidate": "candidate/presets/hdtv/psx-ws.slangp",
+    "reference": "legacy/presets/hdtv/psx-ws.slangp",
+    "run": "run-79i2jfkm",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 30,
+        "max": 0.0027621504987471904
+      },
+      "vulkan": {
+        "count": 30,
+        "max": 2.570967514640973e-05
+      }
+    }
+  },
+  {
+    "pair": 17,
+    "system": "psx",
+    "candidate": "candidate/presets/hdtv/psx.slangp",
+    "reference": "legacy/presets/hdtv/psx.slangp",
+    "run": "run-_5stof3t",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 30,
+        "max": 0.0026409578530183497
+      },
+      "vulkan": {
+        "count": 30,
+        "max": 2.5968577359091962e-05
+      }
+    }
+  },
+  {
+    "pair": 18,
+    "system": "generic",
+    "candidate": "candidate/presets/professional/aaa-generic-composite.slangp",
+    "reference": "legacy/presets/professional/aaa-generic-composite.slangp",
+    "run": "run-v81_xbgy",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 20,
+        "max": 0.0017009488974331461
+      },
+      "vulkan": {
+        "count": 20,
+        "max": 1.9813093656486546e-05
+      }
+    }
+  },
+  {
+    "pair": 19,
+    "system": "generic",
+    "candidate": "candidate/presets/professional/aaa-generic-rf.slangp",
+    "reference": "legacy/presets/professional/aaa-generic-rf.slangp",
+    "run": "run-jyq_fdzy",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 20,
+        "max": 0.0036546461128670786
+      },
+      "vulkan": {
+        "count": 20,
+        "max": 1.3097266465085806e-05
+      }
+    }
+  },
+  {
+    "pair": 20,
+    "system": "generic",
+    "candidate": "candidate/presets/professional/aaa-generic-rgb.slangp",
+    "reference": "legacy/presets/professional/aaa-generic-rgb.slangp",
+    "run": "run-eo41lezx",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 20,
+        "max": 0.001661243144383553
+      },
+      "vulkan": {
+        "count": 20,
+        "max": 5.6500698530873204e-05
+      }
+    }
+  },
+  {
+    "pair": 21,
+    "system": "generic",
+    "candidate": "candidate/presets/professional/aaa-generic-svideo.slangp",
+    "reference": "legacy/presets/professional/aaa-generic-svideo.slangp",
+    "run": "run-lh5h63nn",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 20,
+        "max": 0.000922573747324046
+      },
+      "vulkan": {
+        "count": 20,
+        "max": 3.5649250742226336e-05
+      }
+    }
+  },
+  {
+    "pair": 22,
+    "system": "md",
+    "candidate": "candidate/presets/professional/md-rf.slangp",
+    "reference": "legacy/presets/professional/md-rf.slangp",
+    "run": "run-plqkjmyv",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 24,
+        "max": 0.014546783184370611
+      },
+      "vulkan": {
+        "count": 24,
+        "max": 1.992563300715338e-05
+      }
+    }
+  },
+  {
+    "pair": 23,
+    "system": "md",
+    "candidate": "candidate/presets/professional/md-rgb.slangp",
+    "reference": "legacy/presets/professional/md-rgb.slangp",
+    "run": "run-l8627uh4",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 24,
+        "max": 0.0018000773946775727
+      },
+      "vulkan": {
+        "count": 24,
+        "max": 3.364337662980106e-05
+      }
+    }
+  },
+  {
+    "pair": 24,
+    "system": "md",
+    "candidate": "candidate/presets/professional/md.slangp",
+    "reference": "legacy/presets/professional/md.slangp",
+    "run": "run-pb4rlh23",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 24,
+        "max": 0.015646666025001553
+      },
+      "vulkan": {
+        "count": 24,
+        "max": 3.9201912988849466e-05
+      }
+    }
+  },
+  {
+    "pair": 25,
+    "system": "md",
+    "candidate": "candidate/presets/professional/md2-rf.slangp",
+    "reference": "legacy/presets/professional/md2-rf.slangp",
+    "run": "run-jshfbiae",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 24,
+        "max": 0.014215734639108293
+      },
+      "vulkan": {
+        "count": 24,
+        "max": 0.00011452736675988078
+      }
+    }
+  },
+  {
+    "pair": 26,
+    "system": "md",
+    "candidate": "candidate/presets/professional/md2-rgb.slangp",
+    "reference": "legacy/presets/professional/md2-rgb.slangp",
+    "run": "run-r1di6u5z",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 24,
+        "max": 0.002529587556599613
+      },
+      "vulkan": {
+        "count": 24,
+        "max": 3.3427363813628716e-05
+      }
+    }
+  },
+  {
+    "pair": 27,
+    "system": "md",
+    "candidate": "candidate/presets/professional/md2.slangp",
+    "reference": "legacy/presets/professional/md2.slangp",
+    "run": "run-9rd8mk4t",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 24,
+        "max": 0.015158238783456146
+      },
+      "vulkan": {
+        "count": 24,
+        "max": 6.103527907864958e-05
+      }
+    }
+  },
+  {
+    "pair": 28,
+    "system": "neogeo",
+    "candidate": "candidate/presets/professional/neogeo-composite.slangp",
+    "reference": "legacy/presets/professional/neogeo-composite.slangp",
+    "run": "run-i_4r58ey",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 3,
+        "max": 0.0008276558211333914
+      },
+      "vulkan": {
+        "count": 3,
+        "max": 1.1642263234214441e-05
+      }
+    }
+  },
+  {
+    "pair": 29,
+    "system": "neogeo",
+    "candidate": "candidate/presets/professional/neogeo-rf.slangp",
+    "reference": "legacy/presets/professional/neogeo-rf.slangp",
+    "run": "run-f_vhkdm0",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 3,
+        "max": 0.0036616464056290856
+      },
+      "vulkan": {
+        "count": 3,
+        "max": 1.9561638942961234e-05
+      }
+    }
+  },
+  {
+    "pair": 30,
+    "system": "neogeo",
+    "candidate": "candidate/presets/professional/neogeo.slangp",
+    "reference": "legacy/presets/professional/neogeo.slangp",
+    "run": "run-w1try2rp",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 3,
+        "max": 0.00035851923981628626
+      },
+      "vulkan": {
+        "count": 3,
+        "max": 2.1468313837628284e-05
+      }
+    }
+  },
+  {
+    "pair": 31,
+    "system": "pce",
+    "candidate": "candidate/presets/professional/pce.slangp",
+    "reference": "legacy/presets/professional/pce.slangp",
+    "run": "run-9264h3yq",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 6,
+        "max": 0.007004840409522694
+      },
+      "vulkan": {
+        "count": 6,
+        "max": 0.0
+      }
+    }
+  },
+  {
+    "pair": 32,
+    "system": "pce",
+    "candidate": "candidate/presets/professional/pceav.slangp",
+    "reference": "legacy/presets/professional/pceav.slangp",
+    "run": "run-yq70xsun",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 6,
+        "max": 0.0022323936100357867
+      },
+      "vulkan": {
+        "count": 6,
+        "max": 2.0208963243078166e-05
+      }
+    }
+  },
+  {
+    "pair": 33,
+    "system": "psx",
+    "candidate": "candidate/presets/professional/psx-svideo.slangp",
+    "reference": "legacy/presets/professional/psx-svideo.slangp",
+    "run": "run-q7uohoqs",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 30,
+        "max": 0.0010636079345740254
+      },
+      "vulkan": {
+        "count": 30,
+        "max": 2.3215201151290368e-05
+      }
+    }
+  },
+  {
+    "pair": 34,
+    "system": "psx",
+    "candidate": "candidate/presets/professional/psx.slangp",
+    "reference": "legacy/presets/professional/psx.slangp",
+    "run": "run-nn8q7viw",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 30,
+        "max": 0.001614088923169065
+      },
+      "vulkan": {
+        "count": 30,
+        "max": 2.486013209836996e-05
+      }
+    }
+  },
+  {
+    "pair": 35,
+    "system": "sfc",
+    "candidate": "candidate/presets/professional/sfc.slangp",
+    "reference": "legacy/presets/professional/sfc.slangp",
+    "run": "run-k586rom2",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 32,
+        "max": 0.00219625695562313
+      },
+      "vulkan": {
+        "count": 32,
+        "max": 4.431457599208071e-05
+      }
+    }
+  },
+  {
+    "pair": 36,
+    "system": "sfc",
+    "candidate": "candidate/presets/professional/sfc_snes-composite.slangp",
+    "reference": "legacy/presets/professional/sfc_snes-composite.slangp",
+    "run": "run-a651mlpy",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 32,
+        "max": 0.017280338686642385
+      },
+      "vulkan": {
+        "count": 32,
+        "max": 2.6836142096821477e-05
+      }
+    }
+  },
+  {
+    "pair": 37,
+    "system": "sfc",
+    "candidate": "candidate/presets/professional/sfc_snes-rf.slangp",
+    "reference": "legacy/presets/professional/sfc_snes-rf.slangp",
+    "run": "run-n3yl6ylk",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 32,
+        "max": 0.017507980279197533
+      },
+      "vulkan": {
+        "count": 32,
+        "max": 1.403438157185297e-05
+      }
+    }
+  },
+  {
+    "pair": 38,
+    "system": "sfc",
+    "candidate": "candidate/presets/professional/sfc_snes-svideo.slangp",
+    "reference": "legacy/presets/professional/sfc_snes-svideo.slangp",
+    "run": "run-i_4xuxyx",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 32,
+        "max": 0.01716047943158015
+      },
+      "vulkan": {
+        "count": 32,
+        "max": 1.9930598732387085e-05
+      }
+    }
+  },
+  {
+    "pair": 39,
+    "system": "md",
+    "candidate": "candidate/presets/professional/wmega.slangp",
+    "reference": "legacy/presets/professional/wmega.slangp",
+    "run": "run-ltneb3w2",
+    "returncode": 0,
+    "drivers": {
+      "d3d12": {
+        "count": 24,
+        "max": 0.015286729071379894
+      },
+      "vulkan": {
+        "count": 24,
+        "max": 1.9809846622911987e-05
+      }
+    }
+  }
+]

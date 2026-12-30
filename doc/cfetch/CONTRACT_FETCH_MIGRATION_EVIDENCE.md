@@ -4,6 +4,13 @@ Each entry records the scope and revision of its results. The
 [plan](CONTRACT_FETCH_MIGRATION_PLAN.md) owns progress and gates. The
 [baseline](CONTRACT_FETCH_BASELINE.md) records earlier evidence.
 
+Preserved artifacts are under [`evidence/cfetch/`](../../evidence/cfetch/INVENTORY.md).
+Remaining `var/` paths record where a run or command wrote at the time; except
+as noted here, those artifacts were not preserved. The final gate and Stage 5
+packages referenced as `var/stage3-final-9d6d0d6/` are copied to
+`evidence/cfetch/stage3-final-9d6d0d6/`, and the final gate's 39 matched-pair
+runs to `evidence/cfetch/librashader-test-runs/`.
+
 ## Stage 3 closure and rerun guide
 
 Stage 3 is closed. Work proceeded in graph order, retaining a legacy reference
@@ -935,9 +942,9 @@ older digest to this run.
 
 | Gate | Final result | Artifacts |
 | --- | --- | --- |
-| Established tests | `Ran 372 tests in 196.37s` across 42/42 units; 0 failed, 0 worker errors; one MSYS/Cygwin-only platform check skipped. This includes the full 80-function contract API inventory and generated-preset sampler-binding graph test. | `var/stage3-final-9d6d0d6-unittest-final.log` |
-| RetroArch runtime compilation | 252 passes in total across stable, nightly, D3D12 and Vulkan. Zero XFAIL, fail, timeout or error. | `var/stage3-final-9d6d0d6-retroarch.log` |
-| Matched legacy matrix | 39/39 preset pairs; 805 D3D12 and 805 Vulkan cases; no failures. Maximum central-10% mean-sRGB CIEDE2000 was 0.018646 on D3D12 and 0.010396 on Vulkan, below the 1.0 threshold. | `var/stage3-final-9d6d0d6/comparison-summary.json`, `comparison-results.json`, `pair-01.log` through `pair-39.log`, and `var/librashader-test-runs/<run-id>/` |
+| Established tests | `Ran 372 tests in 196.37s` across 42/42 units; 0 failed, 0 worker errors; one MSYS/Cygwin-only platform check skipped. This includes the full 80-function contract API inventory and generated-preset sampler-binding graph test. | `evidence/cfetch/stage3-final-9d6d0d6-unittest-final.log` |
+| RetroArch runtime compilation | 252 passes in total across stable, nightly, D3D12 and Vulkan. Zero XFAIL, fail, timeout or error. | `evidence/cfetch/stage3-final-9d6d0d6-retroarch.log` |
+| Matched legacy matrix | 39/39 preset pairs; 805 D3D12 and 805 Vulkan cases; no failures. Maximum central-10% mean-sRGB CIEDE2000 was 0.018646 on D3D12 and 0.010396 on Vulkan, below the 1.0 threshold. | `evidence/cfetch/stage3-final-9d6d0d6/comparison-summary.json`, `comparison-results.json`, and `pair-01.log` through `pair-39.log` |
 
 The 39 matched candidate presets comprise 12 MD/MD2 and related arcade or
 computer presets, five Neo Geo, six SFC/NSS, five PCE/PCEAV/PC-KD863G, six
@@ -967,8 +974,10 @@ $env:PATH = 'C:\msys64\clang64\bin;C:\msys64\mingw64\bin;' + $env:PATH
 The final matrix runner used `var/stage3-system-verified/comparison-manifest.json`
 with the staged packages and `matched-packages/config.json`. It rendered frame
 1 at 1920 x 1080 using each static fixture's timing, FPS and region remap. The
-runner log is `var/stage3-final-9d6d0d6-matrix-runner.log`; per-pair runs and
-measurement sidecars are under `var/librashader-test-runs/`.
+runner log is preserved as
+`evidence/cfetch/stage3-final-9d6d0d6-matrix-runner.log`; the per-pair runs and
+measurement sidecars are under `evidence/cfetch/librashader-test-runs/`, and
+the manifest under `evidence/cfetch/stage3-system-verified/`.
 
 Famicom remains out of paired production graph coverage because no production
 input selects a Famicom graph. The standalone `famicom-rgb` evidence recorded
@@ -1082,11 +1091,13 @@ are rounded to six decimals here; exact per-case values are in each run's
 All 39 pairs passed with no failed, skipped, timed-out or error cases. The
 aggregate exact maxima are 0.018646093227844218 on D3D12 and
 0.010396491550649435 on Vulkan; each is below 1.0. Pair logs are
-`var/stage3-final-9d6d0d6/pair-01.log` through `pair-39.log`; aggregate data
-is in `var/stage3-final-9d6d0d6/comparison-results.json` and
-`var/stage3-final-9d6d0d6/comparison-summary.json`. Each
-`var/librashader-test-runs/<run-id>/` directory above retains the rendered
-PNGs and comparison sidecars.
+`evidence/cfetch/stage3-final-9d6d0d6/pair-01.log` through `pair-39.log`;
+aggregate data is in
+`evidence/cfetch/stage3-final-9d6d0d6/comparison-results.json` and
+`evidence/cfetch/stage3-final-9d6d0d6/comparison-summary.json`. The run
+directories named above are under `evidence/cfetch/librashader-test-runs/`;
+their rendered PNGs are restored from the
+[evidence archive](../../evidence/README.md).
 
 Famicom is recorded separately as the sole scope exception: no production
 input selects a Famicom graph. Its standalone `famicom-rgb` evidence remains
@@ -1217,8 +1228,10 @@ interval does not isolate the cause. The manual frame captures must be
 reviewed before assigning these sets a nonblocking performance disposition.
 
 The RetroArch report is
-`var/retroarch-test-logs/run-plp3x9vs/repeat-summary.json`. Librashader logs,
-PNGs and summaries are under `var/stage5-librashader-rerun/`, with aggregate
+`evidence/cfetch/retroarch-test-logs/run-plp3x9vs/repeat-summary.json`.
+Librashader logs, PNGs and summaries are under
+`evidence/cfetch/stage5-librashader-rerun/` (PNGs are restored from the
+[evidence archive](../../evidence/README.md)), with aggregate
 samples in `render-summary.json`. Runs used the Stage 4 candidate and reference
 packages with SHA-256 values `6074216902d8e8e990a499c8d48983204ec1ade4d698f052c926da4734a2f703`
 and `de7f2b87a8e7a50a8cab9ee1c6730dd8f0cc686e6b761ef904057a01ec4a3f97`.

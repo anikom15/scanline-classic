@@ -104,11 +104,11 @@ was 30.175 s; the median remains below the target. Before the switch
 experiment, the respective medians were 30.890, 28.034, 19.570, and 17.576 s
 (stable/nightly `md2-rf`, then stable/nightly send prototype). This sequential
 comparison is evidence from the same setup, not a paired or randomized
-benchmark. Final logs and timing sidecars are retained under `run-ua3m39s1`,
-`run-ujicl28f`, `run-6pkhlbz6`, `run-nw53kyw_`, `run-9p4j3fcs`, and
-`run-ulk8072l` in `var/retroarch-test-logs`; the initial logs are under
-`run-s21ybmht`, `run-gnpcpbj4`, `run-96o54nlu`, `run-t3z339xk`,
-`run-eusyzd9y`, and `run-m7pk5jx1`.
+benchmark. Final `md2-rf` logs and timing sidecars are preserved as
+`run-ua3m39s1`, `run-ujicl28f` and `run-6pkhlbz6`, and the initial ones as
+`run-s21ybmht`, `run-gnpcpbj4` and `run-96o54nlu`, in
+`evidence/timing/retroarch-test-logs`. The PC Engine prototype logs were not
+preserved.
 
 For final runs, median first `shader_start` to `audio_start` marker intervals
 were 27.415 s (stable `md2-rf`) and 16.179 s (stable send prototype). Nightly

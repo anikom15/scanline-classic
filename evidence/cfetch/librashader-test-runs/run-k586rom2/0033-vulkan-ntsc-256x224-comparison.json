@@ -1,0 +1,16 @@
+{
+  "reference": "legacy/presets/professional/sfc.slangp",
+  "candidate": "candidate/presets/professional/sfc.slangp",
+  "reference_rgb": [
+    0.2548688649842653,
+    0.25014146090534983,
+    0.46463439542483664
+  ],
+  "candidate_rgb": [
+    0.2548688649842653,
+    0.25014127178649237,
+    0.46463439542483664
+  ],
+  "delta_e_2000": 1.8755445881085196e-05,
+  "threshold": 1.0
+}

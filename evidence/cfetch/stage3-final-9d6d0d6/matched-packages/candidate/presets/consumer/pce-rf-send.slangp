@@ -1,0 +1,248 @@
+# PC Engine RF (Timing Send Prototype)
+
+# Experimental contract-fetch route for the PC Engine RF pipeline.
+
+shaders = 38
+
+shader0 = ../../shaders/menus/menu-pce-rf-send-d8050c6149f6f41c.slang
+alias0 = "Menu"
+filter_linear0 = false
+scale_type0 = source
+scale0 = 1.0
+
+shader1 = ../../shaders/send-timing.slang
+filter_linear1 = false
+scale_type_x1 = absolute
+scale_type_y1 = absolute
+scale_x1 = 64.0
+scale_y1 = 1.0
+
+shader2 = ../../shaders/send-system-bandlimit-setup.slang
+filter_linear2 = false
+scale_type_x2 = absolute
+scale_type_y2 = absolute
+scale_x2 = 3.0
+scale_y2 = 1.0
+
+shader3 = ../../shaders/send-system-rf-transmit-setup.slang
+filter_linear3 = false
+scale_type_x3 = absolute
+scale_type_y3 = absolute
+scale_x3 = 4.0
+scale_y3 = 1.0
+
+shader4 = ../../shaders/send-display-setup-yc.slang
+filter_linear4 = false
+scale_type_x4 = absolute
+scale_type_y4 = absolute
+scale_x4 = 512.0
+scale_y4 = 1.0
+alias4 = DisplaySetupYC
+
+shader5 = ../../shaders/send-display-clamp-setup.slang
+filter_linear5 = false
+scale_type_x5 = absolute
+scale_type_y5 = absolute
+scale_x5 = 7.0
+scale_y5 = 1.0
+alias5 = DisplayClampSetup
+
+shader6 = ../../shaders/send-display-beam-setup.slang
+filter_linear6 = false
+scale_type_x6 = absolute
+scale_type_y6 = absolute
+scale_x6 = 3.0
+scale_y6 = 1.0
+alias6 = DisplayBeamSetup
+
+shader7 = ../../shaders/frameh-fetch.slang
+filter_linear7 = false
+scale_type_x7 = absolute
+scale_type_y7 = absolute
+scale_x7 = 2048.0
+scale_y7 = 2048.0
+
+shader8 = ../../shaders/special-pce.slang
+filter_linear8 = false
+scale_type8 = source
+scale8 = 1.0
+
+shader9 = ../../shaders/sys-sync.slang
+filter_linear9 = false
+scale_type9 = source
+scale9 = 1.0
+
+shader10 = ../../shaders/noise-dac.slang
+filter_linear10 = false
+scale_type10 = source
+scale10 = 1.0
+
+shader11 = ../../shaders/sys-ybr-yc3-pixel.slang
+filter_linear11 = false
+scale_type11 = source
+scale11 = 1.0
+
+shader12 = ../../shaders/sum-pce.slang
+filter_linear12 = false
+scale_type12 = source
+scale12 = 1.0
+
+shader13 = ../../shaders/sys-bandlimit-cv.slang
+filter_linear13 = false
+scale_type_x13 = absolute
+scale_type_y13 = absolute
+scale_x13 = 1024.0
+scale_y13 = 1024.0
+
+shader14 = ../../shaders/sys-cv-amp.slang
+filter_linear14 = false
+scale_type14 = source
+scale14 = 1.0
+
+shader15 = ../../shaders/sys-cv-rf-iq.slang
+filter_linear15 = false
+scale_type15 = source
+scale15 = 1.0
+
+shader16 = ../../shaders/sys-iq-filter.slang
+filter_linear16 = false
+scale_type16 = source
+scale16 = 1.0
+
+shader17 = ../../shaders/noise-txrx-iq.slang
+filter_linear17 = false
+scale_type17 = source
+scale17 = 1.0
+
+shader18 = ../../shaders/display-iq-filter.slang
+filter_linear18 = false
+scale_type18 = source
+scale18 = 1.0
+
+shader19 = ../../shaders/display-cv-rf-iq.slang
+filter_linear19 = false
+scale_type19 = source
+scale19 = 1.0
+alias19 = InputSignal
+
+shader20 = ../../shaders/display-cv.slang
+filter_linear20 = false
+scale_type_x20 = absolute
+scale_type_y20 = absolute
+scale_x20 = 1024.0
+scale_y20 = 1024.0
+
+shader21 = ../../shaders/display-input-yc.slang
+filter_linear21 = false
+scale_type21 = source
+scale21 = 1.0
+alias21 = ClampInput
+
+shader22 = ../../shaders/display-clamp-yc.slang
+filter_linear22 = false
+scale_type22 = source
+scale22 = 1.0
+
+shader23 = ../../shaders/display-yc-sharpen-amp.slang
+filter_linear23 = false
+scale_type23 = source
+scale23 = 1.0
+
+shader24 = ../../shaders/limiter-yc.slang
+filter_linear24 = false
+scale_type24 = source
+scale24 = 1.0
+
+shader25 = ../../shaders/display-yc-demod.slang
+filter_linear25 = false
+scale_type25 = source
+scale25 = 1.0
+
+shader26 = ../../shaders/display-clamp-ybr.slang
+filter_linear26 = false
+scale_type26 = source
+scale26 = 1.0
+
+shader27 = ../../shaders/display-ybr-filter.slang
+filter_linear27 = false
+scale_type_x27 = absolute
+scale_type_y27 = absolute
+scale_x27 = 2048.0
+scale_y27 = 512.0
+
+shader28 = ../../shaders/display-rgb-amp.slang
+filter_linear28 = false
+scale_type28 = source
+scale28 = 1.0
+
+shader29 = ../../shaders/limiter-rgb.slang
+filter_linear29 = false
+scale_type29 = source
+scale29 = 1.0
+
+shader30 = ../../shaders/crt-linear.slang
+filter_linear30 = false
+scale_type30 = source
+scale30 = 1.0
+
+shader31 = ../../shaders/framev.slang
+filter_linear31 = false
+scale_type_x31 = source
+scale_type_y31 = absolute
+scale_x31 = 1.0
+scale_y31 = 626.0
+
+shader32 = ../../shaders/phosphor-trichrome.slang
+filter_linear32 = false
+scale_type32 = source
+scale32 = 1.0
+
+shader33 = ../../shaders/beam.slang
+filter_linear33 = true
+mipmap_input33 = true
+scale_type33 = viewport
+scale33 = 1.0
+
+shader34 = ../../shaders/mask.slang
+filter_linear34 = false
+scale_type34 = source
+scale34 = 1.0
+
+shader35 = ../../shaders/crt-curve.slang
+filter_linear35 = true
+scale_type35 = source
+scale35 = 1.0
+
+shader36 = ../../shaders/color.slang
+filter_linear36 = false
+scale_type36 = source
+scale36 = 1.0
+
+shader37 = ../../shaders/bezel.slang
+filter_linear37 = true
+mipmap_input37 = true
+scale37 = 1.0
+
+textures = "BORDER"
+BORDER_linear = true
+BORDER_wrap_mode = clamp_to_edge
+BORDER_mipmap = true
+
+TIMING_PROFILE = 6.0
+ENCODER_SETUP = 1.0
+COLOR_FILTER_MODE = 0.0
+CARRIER_SHAPE = 1.0
+SUM_GW = 0.58
+SUM_BW = 0.76
+BORDER = ..\..\share\bezel-tv.png
+MASK_TYPE = 1.0
+MAGNETIC_CORRECTION = 40.0
+DEFLECTION_ANGLE = 110.0
+SCREEN_ANGLE_H = 30.0
+SCREEN_ANGLE_V = 30.0
+USER_H_SIZE = 56.0
+USER_V_SIZE = 56.0
+DISPLAY_CONVERSION = 1.0
+LIMITER_COMPRESSION_POINT = 85.0
+TVL = 340.0
+SCANLINE_BLANK_WEIGHT = 75.0

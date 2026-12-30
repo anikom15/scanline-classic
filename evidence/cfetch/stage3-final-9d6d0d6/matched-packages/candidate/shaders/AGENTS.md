@@ -1,0 +1,46 @@
+# Shader guidance
+
+Follow `doc/SHADER_AUTHORING_CHECKLIST.md` for manual shader authoring invariants.
+Run the shader lint rules described there before review. Architectural clarity
+and efficient execution should reinforce each other.
+
+## Architecture
+
+- **Contracts:** Use contract fetches for shared data in send textures,
+  contract functions for values that can be precomputed without texture reads,
+  and contract raster functions for work requiring fragment position. Give
+  contracts explicit inputs and outputs; they must be independent of call
+  order and have no side effects.
+- **State:** Collect only relevant dependencies in state structures. Construct
+  state from contracts at the appropriate stage and pass it explicitly to
+  renderers and subprocedures; do not rely on ambient shader globals.
+- **Processing:** Follow the hierarchy contracts → state structures →
+  rendering procedures → subprocedures → pure functions. Procedures coordinate
+  work and encapsulate state changes; pure functions implement computations
+  from explicit arguments and return values.
+- **Placement:** Use send shaders for shared precomputations or values
+  dependent on other send textures; use vertex stages for computations needing
+  neither texture reads nor per-fragment data; use fragment stages for
+  raster-dependent work. Avoid repeated computation across stages.
+- Prefer ordinary functions and structured control flow over macro-driven
+  implementations. Keep stage entry points in `.slang` files, reusable code in
+  `.inc` files, and dependencies explicitly included.
+
+## Shader invariants
+
+- Document globally scoped declarations and preserve the established signal
+  representations, pipeline domains, and timing conventions.
+- Use the timing/profile contract API and send textures for shared timing and
+  raster data. Do not derive timing from `OriginalFPS` or frame-delta uniforms.
+- Preserve the established precision and exact-arithmetic requirements of
+  timing code. Read `doc/TIMING_PROFILES_PLAN.md` only when modifying timing/profile
+  code.
+- Generated includes and filter/timing constants are runtime build outputs
+  under `out/shaders/include/`. Source includes with generated declarations are
+  IDE prototypes; keep them aligned with their generators and never treat them
+  as runtime output.
+- Preserve RetroArch Slang compatibility. Select focused validation as described
+  in `CONTRIBUTING.md`; use Vulkan on stable and nightly and D3D12 on Windows
+  when the change requires those compilation targets.
+
+For filter caps and generation see `doc/filter_taps.md`.

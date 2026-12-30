@@ -1,0 +1,16 @@
+{
+  "reference": "legacy/presets/professional/md-rgb.slangp",
+  "candidate": "candidate/presets/professional/md-rgb.slangp",
+  "reference_rgb": [
+    0.2436113758775115,
+    0.24616523692810457,
+    0.45463303376906317
+  ],
+  "candidate_rgb": [
+    0.2436153473735173,
+    0.24617582758412007,
+    0.45463568143306704
+  ],
+  "delta_e_2000": 0.0009312037665106196,
+  "threshold": 1.0
+}

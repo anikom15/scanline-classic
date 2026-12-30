@@ -1,0 +1,16 @@
+{
+  "reference": "legacy/presets/arcade/neogeo.slangp",
+  "candidate": "candidate/presets/arcade/neogeo.slangp",
+  "reference_rgb": [
+    0.27617537369886225,
+    0.2713049957637376,
+    0.5092422385620915
+  ],
+  "candidate_rgb": [
+    0.27617234779714356,
+    0.27130140250544665,
+    0.5092439406318082
+  ],
+  "delta_e_2000": 0.00037725834749312146,
+  "threshold": 1.0
+}

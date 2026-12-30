@@ -1,0 +1,16 @@
+{
+  "reference": "legacy/presets/consumer/neogeo.slangp",
+  "candidate": "candidate/presets/consumer/neogeo.slangp",
+  "reference_rgb": [
+    0.26893098674655047,
+    0.2689945306826434,
+    0.26881694807552653
+  ],
+  "candidate_rgb": [
+    0.26893098674655047,
+    0.26899434156378604,
+    0.26881675895666907
+  ],
+  "delta_e_2000": 3.3435887357693795e-05,
+  "threshold": 1.0
+}

@@ -1,0 +1,72 @@
+..........................................F.
+FAIL: shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_cfetch_multi_exception_tail, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_cfetch_raster_exception_tail, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_famicom_gate_decisions_from_transported_state, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_famicom_gate_state_through_texture, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_field_and_subframe_rates_through_texture, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_frameh_reads_timing_exceptions, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_header_and_size_validation, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_invalid_profile_invalidates_scalar_send, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_iq_geometry_from_timing_texture, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_production_exception_tail_boundaries, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_profile_send_matches_json_phase_reference, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_profile_zero_does_not_crash_producer, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_selected_mode_changes_through_texture, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_timing_validation_at_consumer_boundaries, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_valid_catalog_mode_scan_payloads, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_vga_geometry_from_transported_clock
+..........FFF.....
+======================================================================
+FAIL: test_profile_send_matches_json_phase_reference (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_profile_send_matches_json_phase_reference) (case='sfc/ntsc/progressive')
+Compare descriptor and signal transport with the JSON phase oracle.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Westley\source\repos\scanline-classic\tests\shader_tests\timing_texture\test_timing_texture_transport.py", line 41, in test_profile_send_matches_json_phase_reference
+    self.assertEqual(texels[10], (1.0, 0.0, 0.0, 1.0))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (1.0, 0.0, 0.0, 0.0) != (1.0, 0.0, 0.0, 1.0)
+
+First differing element 3:
+0.0
+1.0
+
+- (1.0, 0.0, 0.0, 0.0)
+?                 ^
+
++ (1.0, 0.0, 0.0, 1.0)
+?                 ^
+
+
+======================================================================
+FAIL: test_profile_send_matches_json_phase_reference (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_profile_send_matches_json_phase_reference) (case='sfc/pal/interlaced')
+Compare descriptor and signal transport with the JSON phase oracle.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Westley\source\repos\scanline-classic\tests\shader_tests\timing_texture\test_timing_texture_transport.py", line 41, in test_profile_send_matches_json_phase_reference
+    self.assertEqual(texels[10], (1.0, 0.0, 0.0, 1.0))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (1.0, 0.0, 0.0, 0.0) != (1.0, 0.0, 0.0, 1.0)
+
+First differing element 3:
+0.0
+1.0
+
+- (1.0, 0.0, 0.0, 0.0)
+?                 ^
+
++ (1.0, 0.0, 0.0, 1.0)
+?                 ^
+
+
+======================================================================
+FAIL: test_profile_send_matches_json_phase_reference (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_profile_send_matches_json_phase_reference) (case='psx/ntsc/progressive')
+Compare descriptor and signal transport with the JSON phase oracle.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Westley\source\repos\scanline-classic\tests\shader_tests\timing_texture\test_timing_texture_transport.py", line 41, in test_profile_send_matches_json_phase_reference
+    self.assertEqual(texels[10], (1.0, 0.0, 0.0, 1.0))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (1.0, 0.0, 0.0, 0.0) != (1.0, 0.0, 0.0, 1.0)
+
+First differing element 3:
+0.0
+1.0
+
+- (1.0, 0.0, 0.0, 0.0)
+?                 ^
+
++ (1.0, 0.0, 0.0, 1.0)
+?                 ^
+
+
+----------------------------------------------------------------------
+Ran 16 tests in 64.609s
+
+FAILED (failures=3)
+Skipped: 1 MSYS/Cygwin platform check
+Ran 376 tests in 92.14s (44/44 units, 1 failed, 0 worker errors)

@@ -1,0 +1,16 @@
+{
+  "reference": "legacy/presets/professional/pceav.slangp",
+  "candidate": "candidate/presets/professional/pceav.slangp",
+  "reference_rgb": [
+    0.28532229635681433,
+    0.2404525236020334,
+    0.4202771347736626
+  ],
+  "candidate_rgb": [
+    0.28532229635681433,
+    0.240452334483176,
+    0.4202771347736626
+  ],
+  "delta_e_2000": 2.0208963243078166e-05,
+  "threshold": 1.0
+}

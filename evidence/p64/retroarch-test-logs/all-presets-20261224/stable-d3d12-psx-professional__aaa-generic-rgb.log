@@ -1,0 +1,688 @@
+[INFO] RetroArch 1.22.2 (Git 69a4f0e)
+[INFO] === Build =======================================
+[INFO] CPU Model Name: Intel(R) Core(TM) i5-14600KF
+[INFO] Capabilities: MMX MMXEXT SSE SSE2 SSE3 SSSE3 SSE4 SSE42 AES AVX AVX2 
+[INFO] Version: 1.22.2
+[INFO] Git: 69a4f0e
+[INFO] Built: Nov 20 2025
+[INFO] =================================================
+[INFO] [Input] Found input driver: "dinput".
+[INFO] [Core] Loading dynamic libretro core from: "C:\bin\emu\RetroArch\cores\mednafen_psx_libretro.dll".
+[INFO] [Override] Redirecting save file to "C:\bin\emu\RetroArch.stable\saves\Beetle PSX\240pTestSuitePS1-EMU.srm".
+[INFO] [Override] Redirecting save state to "C:\bin\emu\RetroArch.stable\states\Beetle PSX\240pTestSuitePS1-EMU.state".
+[INFO] [Environ] GET_CORE_OPTIONS_VERSION.
+[INFO] [Environ] GET_LANGUAGE: "0".
+[INFO] [Environ] SET_CORE_OPTIONS_V2_INTL.
+[WARN] [Environ] GET_VFS_INTERFACE. Core requested version V7 which is higher than what we support (V3).
+[WARN] [Environ] GET_VFS_INTERFACE. Core requested version V6 which is higher than what we support (V3).
+[WARN] [Environ] GET_VFS_INTERFACE. Core requested version V5 which is higher than what we support (V3).
+[WARN] [Environ] GET_VFS_INTERFACE. Core requested version V4 which is higher than what we support (V3).
+[INFO] [Environ] GET_VFS_INTERFACE. Core requested version >= V3, providing V3.
+[INFO] [Environ] GET_LED_INTERFACE.
+[INFO] [Environ] SET_CONTROLLER_INFO.
+[DEBUG]    Port 1:
+[DEBUG]       "PlayStation Controller" (1)
+[DEBUG]       "DualShock" (517)
+[DEBUG]       "Analog Controller" (261)
+[DEBUG]       "Analog Joystick" (773)
+[DEBUG]       "Guncon / G-Con 45" (260)
+[DEBUG]       "Justifier" (516)
+[DEBUG]       "Mouse" (258)
+[DEBUG]       "neGcon" (1029)
+[DEBUG]       "neGcon Rumble" (1285)
+[DEBUG]    Port 2:
+[DEBUG]       "PlayStation Controller" (1)
+[DEBUG]       "DualShock" (517)
+[DEBUG]       "Analog Controller" (261)
+[DEBUG]       "Analog Joystick" (773)
+[DEBUG]       "Guncon / G-Con 45" (260)
+[DEBUG]       "Justifier" (516)
+[DEBUG]       "Mouse" (258)
+[DEBUG]       "neGcon" (1029)
+[DEBUG]       "neGcon Rumble" (1285)
+[INFO] [Environ] GET_LOG_INTERFACE.
+[INFO] [Environ] GET_SYSTEM_DIRECTORY: "C:\bin\emu\RetroArch.stable\system".
+[INFO] [Environ] GET_SAVE_DIRECTORY: "C:\bin\emu\RetroArch.stable\saves\Beetle PSX".
+[INFO] [Environ] GET_DISK_CONTROL_INTERFACE_VERSION.
+[INFO] [Environ] SET_DISK_CONTROL_EXT_INTERFACE.
+[INFO] [Environ] GET_PERF_INTERFACE.
+[INFO] [Environ] SET_SERIALIZATION_QUIRKS.
+[DEBUG] [Environ] GET_MESSAGE_INTERFACE_VERSION.
+[INFO] [Environ] UNSUPPORTED (#65641).
+[INFO] [Environ] SET_PERFORMANCE_LEVEL: 15.
+[INFO] [Content] Content loading skipped. Implementation will load it on its own.
+[INFO] [Environ] SET_INPUT_DESCRIPTORS.
+[DEBUG]    Port 1:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "Cross"
+[DEBUG]       "A Button (Right)" => "Circle"
+[DEBUG]       "Y Button (Left)" => "Square"
+[DEBUG]       "X Button (Top)" => "Triangle"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "L1"
+[DEBUG]       "R Button (Shoulder)" => "R1"
+[DEBUG]       "L2 Button (Trigger)" => "L2"
+[DEBUG]       "R2 Button (Trigger)" => "R2"
+[DEBUG]       "L3 Button (Thumb)" => "L3"
+[DEBUG]       "R3 Button (Thumb)" => "R3"
+[DEBUG]       "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]       "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]       "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]       "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]       "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]       "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]       "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]       "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG]    Port 2:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "Cross"
+[DEBUG]       "A Button (Right)" => "Circle"
+[DEBUG]       "Y Button (Left)" => "Square"
+[DEBUG]       "X Button (Top)" => "Triangle"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "L1"
+[DEBUG]       "R Button (Shoulder)" => "R1"
+[DEBUG]       "L2 Button (Trigger)" => "L2"
+[DEBUG]       "R2 Button (Trigger)" => "R2"
+[DEBUG]       "L3 Button (Thumb)" => "L3"
+[DEBUG]       "R3 Button (Thumb)" => "R3"
+[DEBUG]       "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]       "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]       "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]       "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]       "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]       "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]       "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]       "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG]    Port 3:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "Cross"
+[DEBUG]       "A Button (Right)" => "Circle"
+[DEBUG]       "Y Button (Left)" => "Square"
+[DEBUG]       "X Button (Top)" => "Triangle"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "L1"
+[DEBUG]       "R Button (Shoulder)" => "R1"
+[DEBUG]       "L2 Button (Trigger)" => "L2"
+[DEBUG]       "R2 Button (Trigger)" => "R2"
+[DEBUG]       "L3 Button (Thumb)" => "L3"
+[DEBUG]       "R3 Button (Thumb)" => "R3"
+[DEBUG]       "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]       "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]       "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]       "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]       "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]       "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]       "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]       "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG]    Port 4:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "Cross"
+[DEBUG]       "A Button (Right)" => "Circle"
+[DEBUG]       "Y Button (Left)" => "Square"
+[DEBUG]       "X Button (Top)" => "Triangle"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "L1"
+[DEBUG]       "R Button (Shoulder)" => "R1"
+[DEBUG]       "L2 Button (Trigger)" => "L2"
+[DEBUG]       "R2 Button (Trigger)" => "R2"
+[DEBUG]       "L3 Button (Thumb)" => "L3"
+[DEBUG]       "R3 Button (Thumb)" => "R3"
+[DEBUG]       "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]       "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]       "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]       "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]       "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]       "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]       "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]       "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG]    Port 5:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "Cross"
+[DEBUG]       "A Button (Right)" => "Circle"
+[DEBUG]       "Y Button (Left)" => "Square"
+[DEBUG]       "X Button (Top)" => "Triangle"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "L1"
+[DEBUG]       "R Button (Shoulder)" => "R1"
+[DEBUG]       "L2 Button (Trigger)" => "L2"
+[DEBUG]       "R2 Button (Trigger)" => "R2"
+[DEBUG]       "L3 Button (Thumb)" => "L3"
+[DEBUG]       "R3 Button (Thumb)" => "R3"
+[DEBUG]       "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]       "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]       "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]       "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]       "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]       "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]       "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]       "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG]    Port 6:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "Cross"
+[DEBUG]       "A Button (Right)" => "Circle"
+[DEBUG]       "Y Button (Left)" => "Square"
+[DEBUG]       "X Button (Top)" => "Triangle"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "L1"
+[DEBUG]       "R Button (Shoulder)" => "R1"
+[DEBUG]       "L2 Button (Trigger)" => "L2"
+[DEBUG]       "R2 Button (Trigger)" => "R2"
+[DEBUG]       "L3 Button (Thumb)" => "L3"
+[DEBUG]       "R3 Button (Thumb)" => "R3"
+[DEBUG]       "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]       "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]       "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]       "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]       "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]       "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]       "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]       "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG]    Port 7:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "Cross"
+[DEBUG]       "A Button (Right)" => "Circle"
+[DEBUG]       "Y Button (Left)" => "Square"
+[DEBUG]       "X Button (Top)" => "Triangle"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "L1"
+[DEBUG]       "R Button (Shoulder)" => "R1"
+[DEBUG]       "L2 Button (Trigger)" => "L2"
+[DEBUG]       "R2 Button (Trigger)" => "R2"
+[DEBUG]       "L3 Button (Thumb)" => "L3"
+[DEBUG]       "R3 Button (Thumb)" => "R3"
+[DEBUG]       "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]       "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]       "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]       "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]       "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]       "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]       "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]       "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG]    Port 8:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "Cross"
+[DEBUG]       "A Button (Right)" => "Circle"
+[DEBUG]       "Y Button (Left)" => "Square"
+[DEBUG]       "X Button (Top)" => "Triangle"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "L1"
+[DEBUG]       "R Button (Shoulder)" => "R1"
+[DEBUG]       "L2 Button (Trigger)" => "L2"
+[DEBUG]       "R2 Button (Trigger)" => "R2"
+[DEBUG]       "L3 Button (Thumb)" => "L3"
+[DEBUG]       "R3 Button (Thumb)" => "R3"
+[DEBUG]       "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]       "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]       "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]       "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]       "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]       "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]       "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]       "Right Analog X+ (Right)" => "Right Analog X"
+[INFO] [Environ] GET_RUMBLE_INTERFACE.
+[libretro INFO] Rumble interface supported!
+[INFO] [Environ] SET_PIXEL_FORMAT: XRGB8888.
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_widescreen_hint = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_widescreen_mode_type = "auto"
+[ERROR] [Environ] GET_VARIABLE: beetle_psx_gpu_thread - Invalid value.
+[ERROR] [Environ] GET_VARIABLE: beetle_psx_depth - Invalid value.
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_compatibility_settings = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_region = "auto"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_cd_access_method = "sync"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_cpu_dynarec = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_dynarec_invalidate = "full"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_dynarec_op_cycles = "2"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_dynarec_spgp_opt = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_dynarec_eventcycles = "128"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_dynarec_spu_samples = "1"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_spu_silent_voice = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_cpu_freq_scale = "100%"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_gte_overclock = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_gpu_overclock = "1x(native)"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_skip_bios = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_override_bios = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_pal_video_timing_override = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_analog_calibration = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_core_timing_fps = "force_progressive"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_aspect_ratio = "corrected"
+[ERROR] [Environ] GET_VARIABLE: beetle_psx_src_primaries - Invalid value.
+[ERROR] [Environ] GET_VARIABLE: beetle_psx_black_setup - Invalid value.
+[ERROR] [Environ] GET_VARIABLE: beetle_psx_phase_error - Invalid value.
+[ERROR] [Environ] GET_VARIABLE: beetle_psx_video_cable - Invalid value.
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_internal_resolution = "1x(native)"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_dither_mode = "1x(native)"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_pgxp_mode = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_pgxp_2d_tol = "disabled"
+[ERROR] [Environ] GET_VARIABLE: beetle_psx_pgxp_vertex - Invalid value.
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_pgxp_texture = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_pgxp_depth_buffer = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_pgxp_nclip = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_line_render = "default"
+[ERROR] [Environ] GET_VARIABLE: beetle_psx_filter - Invalid value.
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_analog_toggle = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_analog_toggle_combo = "l1+r1+select"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_analog_toggle_hold = "1"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_crosshair_color_p1 = "red"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_crosshair_color_p2 = "blue"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_enable_multitap_port1 = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_enable_multitap_port2 = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_mouse_sensitivity = "100%"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_gun_cursor = "cross"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_gun_input_mode = "lightgun"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_negcon_deadzone = "0%"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_negcon_response = "linear"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_initial_scanline = "0"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_last_scanline = "239"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_initial_scanline_pal = "0"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_last_scanline_pal = "287"
+[INFO] [Environ] SET_CONTROLLER_INFO.
+[DEBUG]    Port 1:
+[DEBUG]       "PlayStation Controller" (1)
+[DEBUG]       "DualShock" (517)
+[DEBUG]       "Analog Controller" (261)
+[DEBUG]       "Analog Joystick" (773)
+[DEBUG]       "Guncon / G-Con 45" (260)
+[DEBUG]       "Justifier" (516)
+[DEBUG]       "Mouse" (258)
+[DEBUG]       "neGcon" (1029)
+[DEBUG]       "neGcon Rumble" (1285)
+[DEBUG]    Port 2:
+[DEBUG]       "PlayStation Controller" (1)
+[DEBUG]       "DualShock" (517)
+[DEBUG]       "Analog Controller" (261)
+[DEBUG]       "Analog Joystick" (773)
+[DEBUG]       "Guncon / G-Con 45" (260)
+[DEBUG]       "Justifier" (516)
+[DEBUG]       "Mouse" (258)
+[DEBUG]       "neGcon" (1029)
+[DEBUG]       "neGcon Rumble" (1285)
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_use_mednafen_memcard0_method = "libretro"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_enable_memcard1 = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_shared_memory_cards = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_frame_duping = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_display_internal_fps = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_display_osd = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_crop_overscan = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_image_offset = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_image_crop = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_cd_fastload = "2x(native)"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_memcard_left_index = "0"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_memcard_right_index = "1"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_deinterlacer = "bob"
+[libretro INFO] Loading "E:\ROM\Util\240pTestSuitePS1-EMU\240pTestSuitePS1-EMU.cue"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_enable_8mb_ram = "disabled"
+[libretro INFO] Checking if required firmware is present...
+[libretro INFO] Firmware found: C:\bin\emu\RetroArch.stable\system\scph5501.bin
+[libretro INFO] Firmware SHA1: 0555C6FAE8906F3F09BAF5988F00E55F88E9F30B
+[libretro INFO] Controller 1: PlayStation Controller
+[libretro INFO] Controller 2: PlayStation Controller
+[libretro INFO] Controller 3: PlayStation Controller
+[libretro INFO] Controller 4: PlayStation Controller
+[libretro INFO] Controller 5: PlayStation Controller
+[libretro INFO] Controller 6: PlayStation Controller
+[libretro INFO] Controller 7: PlayStation Controller
+[libretro INFO] Controller 8: PlayStation Controller
+[INFO] [Environ] SET_INPUT_DESCRIPTORS.
+[DEBUG]    Port 1:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "Cross"
+[DEBUG]       "A Button (Right)" => "Circle"
+[DEBUG]       "Y Button (Left)" => "Square"
+[DEBUG]       "X Button (Top)" => "Triangle"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "L1"
+[DEBUG]       "R Button (Shoulder)" => "R1"
+[DEBUG]       "L2 Button (Trigger)" => "L2"
+[DEBUG]       "R2 Button (Trigger)" => "R2"
+[DEBUG]       "L3 Button (Thumb)" => "L3"
+[DEBUG]       "R3 Button (Thumb)" => "R3"
+[DEBUG]       "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]       "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]       "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]       "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]       "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]       "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]       "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]       "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG]    Port 2:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "Cross"
+[DEBUG]       "A Button (Right)" => "Circle"
+[DEBUG]       "Y Button (Left)" => "Square"
+[DEBUG]       "X Button (Top)" => "Triangle"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "L1"
+[DEBUG]       "R Button (Shoulder)" => "R1"
+[DEBUG]       "L2 Button (Trigger)" => "L2"
+[DEBUG]       "R2 Button (Trigger)" => "R2"
+[DEBUG]       "L3 Button (Thumb)" => "L3"
+[DEBUG]       "R3 Button (Thumb)" => "R3"
+[DEBUG]       "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]       "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]       "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]       "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]       "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]       "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]       "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]       "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG]    Port 3:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "Cross"
+[DEBUG]       "A Button (Right)" => "Circle"
+[DEBUG]       "Y Button (Left)" => "Square"
+[DEBUG]       "X Button (Top)" => "Triangle"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "L1"
+[DEBUG]       "R Button (Shoulder)" => "R1"
+[DEBUG]       "L2 Button (Trigger)" => "L2"
+[DEBUG]       "R2 Button (Trigger)" => "R2"
+[DEBUG]       "L3 Button (Thumb)" => "L3"
+[DEBUG]       "R3 Button (Thumb)" => "R3"
+[DEBUG]       "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]       "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]       "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]       "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]       "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]       "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]       "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]       "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG]    Port 4:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "Cross"
+[DEBUG]       "A Button (Right)" => "Circle"
+[DEBUG]       "Y Button (Left)" => "Square"
+[DEBUG]       "X Button (Top)" => "Triangle"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "L1"
+[DEBUG]       "R Button (Shoulder)" => "R1"
+[DEBUG]       "L2 Button (Trigger)" => "L2"
+[DEBUG]       "R2 Button (Trigger)" => "R2"
+[DEBUG]       "L3 Button (Thumb)" => "L3"
+[DEBUG]       "R3 Button (Thumb)" => "R3"
+[DEBUG]       "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]       "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]       "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]       "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]       "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]       "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]       "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]       "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG]    Port 5:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "Cross"
+[DEBUG]       "A Button (Right)" => "Circle"
+[DEBUG]       "Y Button (Left)" => "Square"
+[DEBUG]       "X Button (Top)" => "Triangle"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "L1"
+[DEBUG]       "R Button (Shoulder)" => "R1"
+[DEBUG]       "L2 Button (Trigger)" => "L2"
+[DEBUG]       "R2 Button (Trigger)" => "R2"
+[DEBUG]       "L3 Button (Thumb)" => "L3"
+[DEBUG]       "R3 Button (Thumb)" => "R3"
+[DEBUG]       "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]       "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]       "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]       "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]       "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]       "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]       "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]       "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG]    Port 6:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "Cross"
+[DEBUG]       "A Button (Right)" => "Circle"
+[DEBUG]       "Y Button (Left)" => "Square"
+[DEBUG]       "X Button (Top)" => "Triangle"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "L1"
+[DEBUG]       "R Button (Shoulder)" => "R1"
+[DEBUG]       "L2 Button (Trigger)" => "L2"
+[DEBUG]       "R2 Button (Trigger)" => "R2"
+[DEBUG]       "L3 Button (Thumb)" => "L3"
+[DEBUG]       "R3 Button (Thumb)" => "R3"
+[DEBUG]       "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]       "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]       "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]       "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]       "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]       "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]       "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]       "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG]    Port 7:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "Cross"
+[DEBUG]       "A Button (Right)" => "Circle"
+[DEBUG]       "Y Button (Left)" => "Square"
+[DEBUG]       "X Button (Top)" => "Triangle"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "L1"
+[DEBUG]       "R Button (Shoulder)" => "R1"
+[DEBUG]       "L2 Button (Trigger)" => "L2"
+[DEBUG]       "R2 Button (Trigger)" => "R2"
+[DEBUG]       "L3 Button (Thumb)" => "L3"
+[DEBUG]       "R3 Button (Thumb)" => "R3"
+[DEBUG]       "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]       "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]       "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]       "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]       "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]       "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]       "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]       "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG]    Port 8:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "Cross"
+[DEBUG]       "A Button (Right)" => "Circle"
+[DEBUG]       "Y Button (Left)" => "Square"
+[DEBUG]       "X Button (Top)" => "Triangle"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Start"
+[DEBUG]       "L Button (Shoulder)" => "L1"
+[DEBUG]       "R Button (Shoulder)" => "R1"
+[DEBUG]       "L2 Button (Trigger)" => "L2"
+[DEBUG]       "R2 Button (Trigger)" => "R2"
+[DEBUG]       "L3 Button (Thumb)" => "L3"
+[DEBUG]       "R3 Button (Thumb)" => "R3"
+[DEBUG]       "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]       "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]       "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]       "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]       "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]       "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]       "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]       "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_internal_resolution = visible
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_renderer_software_fb = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_scaled_uv_offset = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_filter_exclude_sprite = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_filter_exclude_2d_polygon = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_adaptive_smoothing = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_super_sampling = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_msaa = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_mdec_yuv = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_track_textures = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_dump_textures = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_replace_textures = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_depth = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_display_vram = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_filter = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_pgxp_vertex = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_image_offset_cycles = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_initial_scanline_pal = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_last_scanline_pal = hidden
+[INFO] [Environ] SET_MEMORY_MAPS.
+[DEBUG] ndx flags  ptr              offset   start    select   disconn  len      addrspace
+[DEBUG] 001 M1A1bc 0000000010000000 00000000 00000000 1FE00000 00000000 00200000 
+[DEBUG] 002 M1A1bc 000000002f800000 00000000 1F800000 1FFFFC00 00000000 00000400 
+[INFO] [Environ] UNSUPPORTED (#65645).
+[INFO] [SRAM] Skipping SRAM load.
+[INFO] [Core] Version of libretro API: 1, Compiled against API: 1
+[INFO] [Core] Geometry: 320x240, Aspect: 1.333, FPS: 59.83, Sample rate: 44100.00 Hz.
+[INFO] [Video] Set video size to: fullscreen.
+[INFO] [Video] Fullscreen set to 3840x2160 @ 120Hz on device \\.\DISPLAY1.
+[INFO] [XInput] Found XInput v1.4.
+[INFO] [Input] Found joypad driver: "dinput".
+[INFO] [D3D12] Found GPU at index 0: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [D3D12] Found GPU at index 1: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [D3D12] Found GPU at index 2: "Microsoft Basic Render Driver".
+[INFO] [D3D12] Using GPU index 0.
+[INFO] [D3D12] Requesting 1 maximum frame latency, using 1 with WaitForVBlank after Present.
+[DEBUG] [Shaders] Load parameter value: "USER_H_SIZE" = 56.000000.
+[DEBUG] [Shaders] Load parameter value: "USER_V_SIZE" = 56.000000.
+[DEBUG] [Shaders] Load parameter value: "ZOOM" = 97.000000.
+[DEBUG] [Shaders] Load parameter value: "S_CORRECTION_V" = 2.000000.
+[DEBUG] [Shaders] Load parameter value: "TRAPEZOIDAL_CORRECTION" = 8.000000.
+[DEBUG] [Shaders] Load parameter value: "MAGNETIC_CORRECTION" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "SCANLINE_BLANK_WEIGHT" = 100.000000.
+[DEBUG] [Shaders] Load parameter value: "DEFLECTION_ANGLE" = 90.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_H" = 25.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_V" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "TVL" = 450.000000.
+[DEBUG] [Shaders] Load parameter value: "MASK_TYPE" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "TRACE_NOISE_XTALK_DB" = -50.000000.
+[DEBUG] [Shaders] Load parameter value: "DAC_NOISE_AWGN_DB" = -50.000000.
+[DEBUG] [Shaders] Load parameter value: "DAC_NOISE_JITTER_UI" = 2.000000.
+[DEBUG] [Shaders] Load parameter value: "TIMING_PROFILE" = 3.000000.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\menus\menu-nss-7fa0cad0928efab4.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\frameh.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-sys-sync.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-noise-dac.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\noise-trace.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\sys-bandlimit.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\sys-rgb-amp.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-noise-txrx-dsp.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\display-input-rgb.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\display-clamp-rgb.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\display-rgb-filter.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\display-rgb-amp.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\limiter-rgb.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\crt-linear.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-framev.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-phosphor-trichrome.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-beam.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\mask.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\crt-curve.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\color.slang".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\bezel.slang".
+[INFO] [Video] Found display server: "win32".
+[INFO] [Audio] Set audio input rate to: 44100.00 Hz.
+[DEBUG] [XAudio2] Requesting 32-bit 2-channel client with WAVE_FORMAT_IEEE_FLOAT samples at 48000Hz 32ms.
+[INFO] [XAudio2] Requesting 32 ms latency, using 32 ms latency.
+[INFO] [Audio] Started synchronous audio driver.
+[INFO] [Display] Found display driver: "d3d12".
+[INFO] [MIDI] Output device: "Microsoft GS Wavetable Synth".
+[DEBUG] [Shaders] Load parameter value: "USER_H_SIZE" = 56.000000.
+[DEBUG] [Shaders] Load parameter value: "USER_V_SIZE" = 56.000000.
+[DEBUG] [Shaders] Load parameter value: "ZOOM" = 97.000000.
+[DEBUG] [Shaders] Load parameter value: "S_CORRECTION_V" = 2.000000.
+[DEBUG] [Shaders] Load parameter value: "TRAPEZOIDAL_CORRECTION" = 8.000000.
+[DEBUG] [Shaders] Load parameter value: "MAGNETIC_CORRECTION" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "SCANLINE_BLANK_WEIGHT" = 100.000000.
+[DEBUG] [Shaders] Load parameter value: "DEFLECTION_ANGLE" = 90.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_H" = 25.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_V" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "TVL" = 450.000000.
+[DEBUG] [Shaders] Load parameter value: "MASK_TYPE" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "TRACE_NOISE_XTALK_DB" = -50.000000.
+[DEBUG] [Shaders] Load parameter value: "DAC_NOISE_AWGN_DB" = -50.000000.
+[DEBUG] [Shaders] Load parameter value: "DAC_NOISE_JITTER_UI" = 2.000000.
+[DEBUG] [Shaders] Load parameter value: "TIMING_PROFILE" = 3.000000.
+[INFO] [Playlist] Loading favorites file: "C:\bin\emu\RetroArch.stable\playlists\builtin\content_favorites.lpl".
+[INFO] [Playlist] Loading history file: "C:\bin\emu\RetroArch.stable\playlists\builtin\content_history.lpl".
+[INFO] [Playlist] Loading history file: "C:\bin\emu\RetroArch.stable\playlists\builtin\content_image_history.lpl".
+[INFO] [Playlist] Loading history file: "C:\bin\emu\RetroArch.stable\playlists\builtin\content_music_history.lpl".
+[INFO] [Playlist] Loading history file: "C:\bin\emu\RetroArch.stable\playlists\builtin\content_video_history.lpl".
+[DEBUG] [Audio] Started audio driver "xaudio" (is_shutdown=false)
+[INFO] [Playlist] Written to file: "C:\bin\emu\RetroArch.stable\playlists\builtin\content_history.lpl".
+[INFO] [Environ] UNSUPPORTED (#65642).
+[DEBUG] [D3D12] Updating framebuffer size 280x240.
+[DEBUG] [D3D12] Updating framebuffer size 2048x2048.
+[DEBUG] [D3D12] Updating framebuffer size 2048x2048.
+[DEBUG] [D3D12] Updating framebuffer size 2048x2048.
+[DEBUG] [D3D12] Updating framebuffer size 2048x2048.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 2048x512.
+[DEBUG] [D3D12] Updating framebuffer size 2048x512.
+[DEBUG] [D3D12] Updating framebuffer size 2048x512.
+[DEBUG] [D3D12] Updating framebuffer size 2048x512.
+[DEBUG] [D3D12] Updating framebuffer size 2048x626.
+[DEBUG] [D3D12] Updating framebuffer size 2048x626.
+[DEBUG] [D3D12] Updating framebuffer size 3840x2160.
+[DEBUG] [D3D12] Updating framebuffer size 3840x2160.
+[DEBUG] [D3D12] Updating framebuffer size 3840x2160.
+[DEBUG] [D3D12] Updating framebuffer size 3840x2160.
+[DEBUG] [D3D12] Updating framebuffer size 3840x2160.
+[INFO] [Environ] UNSUPPORTED (#65642).
+[INFO] [Environ] UNSUPPORTED (#65642).
+[INFO] [Environ] UNSUPPORTED (#65642).
+[INFO] [Environ] UNSUPPORTED (#65642).
+[INFO] [Environ] UNSUPPORTED (#65642).

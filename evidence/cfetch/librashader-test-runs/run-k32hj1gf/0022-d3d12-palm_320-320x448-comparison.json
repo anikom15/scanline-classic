@@ -1,0 +1,16 @@
+{
+  "reference": "legacy/presets/computer/teradrive.slangp",
+  "candidate": "candidate/presets/computer/teradrive.slangp",
+  "reference_rgb": [
+    0.24767762043088842,
+    0.2475079808157831,
+    0.47039552317840716
+  ],
+  "candidate_rgb": [
+    0.2476604106148632,
+    0.24754693930041152,
+    0.47053339082546597
+  ],
+  "delta_e_2000": 0.008101171338621267,
+  "threshold": 1.0
+}

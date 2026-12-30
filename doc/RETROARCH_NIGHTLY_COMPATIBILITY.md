@@ -510,8 +510,8 @@ output. Use a regular preset compilation test separately for integration.
 After fixes, check both the reported errors and the actual selected output
 formats, then validate numerical behavior on the target GPU.
 
-Representative local logs from this investigation are retained under
-`var/retroarch-test-logs/`: `run-0dmv2t0b` (nightly Vulkan format),
-`run-72_wunw6` (nightly D3D12 format), `run-ywgq5n_4` (production Vulkan
-preset), and `run-9xsjh57s` (nightly D3D12 double output). These are local
+Representative logs from this investigation are preserved under
+`evidence/retroarch/retroarch-test-logs/`: `run-0dmv2t0b` (nightly Vulkan
+format), `run-72_wunw6` (nightly D3D12 format), and `run-ywgq5n_4` (production
+Vulkan preset). Other `var/` paths in this report were not preserved. These are
 development artifacts, not distributed test fixtures.

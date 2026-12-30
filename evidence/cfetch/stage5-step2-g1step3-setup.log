@@ -1,0 +1,39 @@
+PASS: shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_bandlimit_setup_producers_compute_in_their_respective_domains, shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_display_beam_setup_output_height_uses_consumer_image_size, shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_display_beam_setup_precomputes_frame_state, shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_display_beam_vga_setup_uses_requested_sample_geometry, shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_display_clamp_setup_precomputes_shared_state, shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_display_rgb_clamp_setup_consumer_checks_actual_allocations, shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_display_rgb_clamp_setup_transports_native_pixel_state, shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_display_rgb_vga_filter_setup_uses_native_pixel_geometry, shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_display_setup_uses_transported_working_rate, shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_famicom_active_left_uses_transported_placement, shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_frameh_record_fetch_contracts, shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_setup_fetch_contracts, shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_system_component_setup_precomputes_filter_design, shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_system_setup_validates_timing_and_transport, shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_system_setup_variants_fetch_only_available_precomputations, shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_system_yc_filter_setup_precomputes_filter_designs
+test_bandlimit_setup_producers_compute_in_their_respective_domains (shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_bandlimit_setup_producers_compute_in_their_respective_domains)
+Verify SD and VGA designs on GPU with deliberately different rates. ... ok
+test_display_beam_setup_output_height_uses_consumer_image_size (shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_display_beam_setup_output_height_uses_consumer_image_size)
+Fit presentation height to the beam's actual input allocation. ... ok
+test_display_beam_setup_precomputes_frame_state (shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_display_beam_setup_precomputes_frame_state)
+Check the compact beam frame setup against GPU timing records. ... ok
+test_display_beam_vga_setup_uses_requested_sample_geometry (shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_display_beam_vga_setup_uses_requested_sample_geometry)
+Check VGA beam width is transported for native and requested-rate output. ... ok
+test_display_clamp_setup_precomputes_shared_state (shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_display_clamp_setup_precomputes_shared_state)
+Check DSP clamp state and raster metadata are transported on GPU. ... ok
+test_display_rgb_clamp_setup_consumer_checks_actual_allocations (shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_display_rgb_clamp_setup_consumer_checks_actual_allocations)
+The RGB clamp setup reader validates source and output image allocations on GPU. ... ok
+test_display_rgb_clamp_setup_transports_native_pixel_state (shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_display_rgb_clamp_setup_transports_native_pixel_state)
+Check RGB clamp native geometry, raster state and eight-clock guard on Vulkan. ... ok
+test_display_rgb_vga_filter_setup_uses_native_pixel_geometry (shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_display_rgb_vga_filter_setup_uses_native_pixel_geometry)
+The VGA RGB filter setup uses native width/rate, not SD working geometry. ... ok
+test_display_setup_uses_transported_working_rate (shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_display_setup_uses_transported_working_rate)
+Design both YBR filters from the sampled rate and reject old timing. ... ok
+test_famicom_active_left_uses_transported_placement (shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_famicom_active_left_uses_transported_placement)
+Adjust tracked Famicom placement by the line width delta, not profile lookups. ... ok
+test_frameh_record_fetch_contracts (shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_frameh_record_fetch_contracts)
+Check public FrameH record fetches against a known texture. ... ok
+test_setup_fetch_contracts (shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_setup_fetch_contracts)
+Check each setup accessor and reject invalid dimensions or version. ... ok
+test_system_component_setup_precomputes_filter_design (shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_system_component_setup_precomputes_filter_design)
+Verify the selected-rate kernel design is produced and fetched on GPU. ... ok
+test_system_setup_validates_timing_and_transport (shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_system_setup_validates_timing_and_transport)
+Exercise each setup producer with valid and invalid Timing. ... ok
+test_system_setup_variants_fetch_only_available_precomputations (shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_system_setup_variants_fetch_only_available_precomputations)
+Check GPU accessors for combined, SD-only and VGA-only setup payloads. ... ok
+test_system_yc_filter_setup_precomputes_filter_designs (shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_system_yc_filter_setup_precomputes_filter_designs)
+Verify both system YC filter designs are transported on GPU. ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 20.989s
+
+OK
+Ran 16 tests in 21.11s (1/1 units, 0 failed, 0 worker errors)
