@@ -30,6 +30,9 @@ class RetroArchHarnessTests(unittest.TestCase):
     def setUp(self):
         """Create isolated preset and executable fixtures."""
 
+        # Harness progress reports; tests that assert on them redirect again.
+        self.enterContext(contextlib.redirect_stdout(io.StringIO()))
+        self.enterContext(contextlib.redirect_stderr(io.StringIO()))
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)

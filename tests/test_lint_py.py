@@ -1,5 +1,7 @@
 """Tests for the Python source linter."""
 
+import contextlib
+import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -86,8 +88,9 @@ class LintPyTests(unittest.TestCase):
             ignored = root / "ignored"
             ignored.mkdir()
             (ignored / "bad.py").write_text("value = 1\n", encoding="utf-8")
-            self.assertEqual(main([str(root)]), 1)
-            self.assertEqual(main([str(root), "--exclude-dir", "ignored"]), 0)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(main([str(root)]), 1)
+                self.assertEqual(main([str(root), "--exclude-dir", "ignored"]), 0)
 
 
 if __name__ == "__main__":

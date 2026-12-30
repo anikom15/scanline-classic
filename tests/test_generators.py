@@ -1,7 +1,9 @@
 """Tests for filter, RF, and timing data generation."""
 
+import contextlib
 import copy
 from fractions import Fraction
+import io
 import json
 import math
 from pathlib import Path
@@ -92,7 +94,8 @@ class FilterGeneratorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "output"
             fake_rf = ({"rf-taps.inc": "rf\n", "rf-cheb-taps.inc": "cheb\n"}, {"taps": 1})
-            with mock.patch.object(filters, "render_rf_taps", return_value=fake_rf):
+            with mock.patch.object(filters, "render_rf_taps", return_value=fake_rf), \
+                    contextlib.redirect_stdout(io.StringIO()):
                 filters.generate_filter_taps(ROOT, output)
                 files = {path.name: path.read_bytes() for path in output.iterdir()}
                 with mock.patch.object(Path, "write_text", side_effect=AssertionError("unchanged output rewritten")):

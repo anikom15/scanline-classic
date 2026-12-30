@@ -9,6 +9,7 @@ import unittest
 from unittest import mock
 
 from jsonschema import validate
+from harness.quiet import quiet_build
 from scripts import generate_timing_profiles
 
 
@@ -40,7 +41,9 @@ class ShaderCompilationPresetTests(unittest.TestCase):
                     target_output = output / target
                     (target_output / "config").mkdir(parents=True)
                     (target_output / "config" / "options.cfg").write_text("stale\n", encoding="utf-8")
-                    harness.build_presets(catalog, selected, target_output, harness.OPTIONS / f"{target}.cfg")
+                    with quiet_build():
+                        harness.build_presets(catalog, selected, target_output,
+                                              harness.OPTIONS / f"{target}.cfg")
                     self.assertEqual((target_output / "config" / "options.cfg").read_text(encoding="utf-8"), options)
                     self.assertTrue((target_output / "presets" / "shaders" /
                                      "aaa-generic-bezel.slangp").is_file())
@@ -367,7 +370,8 @@ class ShaderCompilationPresetTests(unittest.TestCase):
         selected = ["display-cv.slang", "phosphor-trichrome.slang", harness.MENU_BASE]
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
-            harness.build_presets(catalog, selected, output)
+            with quiet_build():
+                harness.build_presets(catalog, selected, output)
             for shader in selected:
                 preset_path = output / "presets" / "shaders" / (harness.preset_name(shader) + ".slangp")
                 text = preset_path.read_text(encoding="utf-8")

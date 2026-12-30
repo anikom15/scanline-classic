@@ -8,6 +8,14 @@ See the [migration plan](doc/cfetch/CONTRACT_FETCH_MIGRATION_PLAN.md).
 
   * Remove legacy production selections and close out migration
 
+## Evidence freeze
+
+Audit doc for references to evidence in volatile directories like var/. Direct these references to the tracked directory evidence/. Only evidence directly referenced or depended on by other direct references are stored.
+
+## Clamp simplification
+
+The current clamp code is messy. Only RGB and YBR clamps are necessary, and luma and chroma clamping can occur in one pass together at clamp-ybr. Conform the clamp shaders to the General Architecture below for ease of maintenance and simpler profiling.
+
 ## Structural Alignment to General Archictecture
 
   * Align all shader code to general architecture:

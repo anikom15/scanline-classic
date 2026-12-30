@@ -17,6 +17,7 @@ from experiments.harness import pseudo64_width_experiment as width
 from experiments.harness import pseudo64_consumer_compilation
 from harness import consumer_precision
 from harness import presentation_filter
+from harness.quiet import report
 from harness import timing_texture
 from harness import vulkan_compute
 
@@ -1099,9 +1100,9 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
             exact_width = Fraction.from_float(raster.float_from_bits(case[0]))
             self.assertEqual(raster_results[index * 8 + 7],
                              raster.float_bits(math.ceil((case[1] + 1) * exact_width) - case[3]), case)
-        print(f"\n4096x4096 presentation audit: {wider_fit} additional fitting field/rate cases; "
-              f"{len(raster_cases)} raster positions; "
-              f"maximum 0.1 MHz ticks by mode: {sorted(max_rates.items())}")
+        report(f"\n4096x4096 presentation audit: {wider_fit} additional fitting field/rate cases; "
+               f"{len(raster_cases)} raster positions; "
+               f"maximum 0.1 MHz ticks by mode: {sorted(max_rates.items())}")
 
     def test_vga_4096_texture_filter(self):
         """Exercise the VGA filter with an actual larger input texture."""
@@ -1168,7 +1169,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         self.assertTrue(any(record[2] == 40.0 and record[5] for record in records))
         self.assertTrue(any(record[2] == 40.0 and pixel not in ((0, 0, 0, 0), magenta)
                             for record, pixel in zip(records, pixels)))
-        print(f"\n4096x4096 sampled texture: {len(records)} filter records")
+        report(f"\n4096x4096 sampled texture: {len(records)} filter records")
 
     def test_uxga_85_raster_on_4096_domain(self):
         """Probe a hypothetical 1600x1200/85 Hz uniform raster at its last lines."""
@@ -1210,8 +1211,8 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
             fast_positions += values[5]
         self.assertEqual(fast_ranges, len(cases))
         self.assertEqual(fast_positions, len(cases))
-        print(f"\nUXGA/85 synthetic widths: {widths}; {len(cases)} raster cases; "
-              f"{fast_ranges} fast ranges, {fast_positions} fast positions")
+        report(f"\nUXGA/85 synthetic widths: {widths}; {len(cases)} raster cases; "
+               f"{fast_ranges} fast ranges, {fast_positions} fast positions")
 
     def test_display_line_width_domains(self):
         """Check line clipping against JSON clocks and binary64 arithmetic."""

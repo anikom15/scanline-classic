@@ -9,7 +9,6 @@ import math
 from pathlib import Path
 import struct
 import sys
-import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from experiments.harness import pseudo64_raster_experiment as raster
@@ -58,8 +57,8 @@ def generated_width_include():
     output = directory / "pseudo64-width-data.inc"
     directory.mkdir(parents=True, exist_ok=True)
     if not output.is_file():
-        with tempfile.TemporaryDirectory(prefix="width-profiles-", dir=vulkan_compute.CACHE) as temporary:
-            staged = Path(temporary) / output.name
+        with vulkan_compute.staging_directory("width-profiles-") as temporary:
+            staged = temporary / output.name
             staged.write_bytes(content)
             vulkan_compute.publish(staged, output)
     if output.read_bytes() != content:

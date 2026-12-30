@@ -8,7 +8,6 @@ import re
 import statistics
 import struct
 import sys
-import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from experiments.harness import pseudo64_field_phase_experiment as phase
@@ -22,8 +21,8 @@ def cache_text(path, content):
     """Atomically publish and verify a content-addressed generated shader."""
     path.parent.mkdir(parents=True, exist_ok=True)
     if not path.is_file():
-        with tempfile.TemporaryDirectory(prefix="timing-source-", dir=vulkan_compute.CACHE) as temporary:
-            staged = Path(temporary) / path.name
+        with vulkan_compute.staging_directory("timing-source-") as temporary:
+            staged = temporary / path.name
             staged.write_bytes(content.encode("utf-8"))
             vulkan_compute.publish(staged, path)
     if path.read_bytes() != content.encode("utf-8"):

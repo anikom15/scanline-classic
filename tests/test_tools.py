@@ -1,5 +1,6 @@
 """Tests for the standalone Python analysis and conversion tools."""
 
+import contextlib
 import io
 import os
 from pathlib import Path
@@ -35,7 +36,7 @@ class GaussianToolTests(unittest.TestCase):
 
     def test_plot_response_is_headless(self):
         """The plotting entry point builds a figure without opening a window."""
-        with mock.patch.object(gaussian601.plt, "show") as show:
+        with mock.patch.object(gaussian601.plt, "show") as show, contextlib.redirect_stdout(io.StringIO()):
             gaussian601.plot_response(32, 6.75, 12)
         show.assert_called_once()
         gaussian601.plt.close("all")

@@ -1,6 +1,8 @@
 """Tests for full and trimmed distribution build workflows."""
 
+import contextlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import subprocess
@@ -123,6 +125,7 @@ class BuildTests(unittest.TestCase):
         """Invalid lint combinations fail before output is modified."""
         with mock.patch.object(build.sys, "argv", ["build.py", "--strict-structure"]), \
              mock.patch.object(build, "prepare_out_folder") as prepare, \
+             contextlib.redirect_stdout(io.StringIO()), \
              self.assertRaises(SystemExit) as caught:
             build.main()
         self.assertEqual(caught.exception.code, 2)
@@ -132,6 +135,7 @@ class BuildTests(unittest.TestCase):
         """A failing linter must not be reported as a successful build."""
         with mock.patch.object(build, "get_python_executable", return_value="python"), \
              mock.patch.object(build.subprocess, "run", side_effect=subprocess.CalledProcessError(1, "lint")), \
+             contextlib.redirect_stdout(io.StringIO()), \
              self.assertRaises(SystemExit) as caught:
             build.run_python_lint()
         self.assertEqual(caught.exception.code, 1)
@@ -169,7 +173,8 @@ class TrimBuildTests(unittest.TestCase):
             rules = root / "rules.txt"
             rules.write_text("psx*\n", encoding="utf-8")
             trimmed = root / "trimmed"
-            with mock.patch.multiple(build_trim, OUT=out, OUT_TRIM=trimmed, TRIM_RULES_FILE=rules):
+            with mock.patch.multiple(build_trim, OUT=out, OUT_TRIM=trimmed, TRIM_RULES_FILE=rules), \
+                 contextlib.redirect_stdout(io.StringIO()):
                 build_trim.copy_and_trim()
             self.assertEqual((preset_dir / "sfc.slangp").read_text(), "image = mask.png\n")
             self.assertTrue((preset_dir / "psx.slangp").exists())
@@ -186,6 +191,7 @@ class TrimBuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             with mock.patch.multiple(build_trim, OUT=root / "missing", OUT_TRIM=root / "trimmed"), \
+                 contextlib.redirect_stdout(io.StringIO()), \
                  self.assertRaises(SystemExit) as caught:
                 build_trim.copy_and_trim()
         self.assertEqual(caught.exception.code, 1)

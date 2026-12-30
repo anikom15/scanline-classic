@@ -14,6 +14,7 @@ from experiments.harness import pseudo64_raster_experiment as raster
 from experiments.harness import pseudo64_width_experiment as width
 from harness import consumer_precision
 from harness import presentation_filter
+from harness.quiet import report
 from harness import timing_texture
 from harness import vulkan_compute
 
@@ -378,7 +379,7 @@ class VulkanDeskewClampPrecisionTests(unittest.TestCase):
                 result_low = raster.float_from_bits(result[0])
                 result_high = raster.float_from_bits(result[1])
                 self.assertLess(result_low, result_high)
-        print(f"\nPixel-domain clamp audit: {len(cases)} preset-field windows")
+        report(f"\nPixel-domain clamp audit: {len(cases)} preset-field windows")
 
     def test_profile_clamp_rejects_unsupported_inputs(self):
         """Reject invalid endpoints, geometry, rates, and out-of-range boundaries."""
@@ -666,8 +667,8 @@ class VulkanDeskewClampPrecisionTests(unittest.TestCase):
         altered, _ = run(unsafe, [(3, 16, 0, 4)], control_size)
         altered_start = Fraction(int(altered[0][0]) * nominal, 1) / Fraction.from_float(actual_width) - 3 * nominal
         self.assertLess(altered_start, sync, "the physical oracle must detect a window entering sync")
-        print(f"\nPCE timing-send clamp: {windows_checked} windows, {taps_checked} selected taps; "
-              f"minimum observed physical margin {minimum_margin:.6f} clocks")
+        report(f"\nPCE timing-send clamp: {windows_checked} windows, {taps_checked} selected taps; "
+               f"minimum observed physical margin {minimum_margin:.6f} clocks")
 
     def test_working_clamp_reports_unsupported_raster(self):
         """Unsupported raster geometry is diagnostic while padding remains black."""

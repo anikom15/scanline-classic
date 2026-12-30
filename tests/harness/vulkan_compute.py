@@ -1,5 +1,6 @@
 """Build and run the initial single-buffer Vulkan compute test harness."""
 
+import contextlib
 import hashlib
 import importlib.util
 import json
@@ -8,7 +9,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-import tempfile
+import uuid
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,6 +44,21 @@ def digest_files(hasher, paths):
         hasher.update(b"\0")
         hasher.update(path.read_bytes())
         hasher.update(b"\0")
+
+
+@contextlib.contextmanager
+def staging_directory(prefix, parent=None):
+    """Create a scratch directory whose files inherit the cache permissions.
+
+    ``tempfile`` directories are owner-only on Windows, and hard links keep that
+    ACL, which would lock other accounts out of published cache entries.
+    """
+    directory = Path(parent or CACHE) / f"{prefix}{uuid.uuid4().hex}"
+    directory.mkdir()
+    try:
+        yield directory
+    finally:
+        shutil.rmtree(directory)
 
 
 def publish(temporary, destination):
@@ -81,8 +97,8 @@ def build_runner(source=RUNNER_SOURCE):
     CACHE.mkdir(parents=True, exist_ok=True)
     binary = CACHE / (f"{source.stem}-{hasher.hexdigest()}" + (".exe" if sys.platform == "win32" else ""))
     if not binary.is_file():
-        with tempfile.TemporaryDirectory(prefix="runner-", dir=CACHE) as directory:
-            temporary = Path(directory) / binary.name
+        with staging_directory("runner-") as directory:
+            temporary = directory / binary.name
             run_checked([str(compiler), *flags, str(source), "-o", str(temporary), *link])
             publish(temporary, binary)
     return binary
@@ -122,8 +138,8 @@ def generate_timing_include():
         output = directory / name
         generated = text.encode("utf-8")
         if not output.is_file():
-            with tempfile.TemporaryDirectory(prefix="timing-", dir=CACHE) as temporary:
-                temporary_output = Path(temporary) / name
+            with staging_directory("timing-") as temporary:
+                temporary_output = temporary / name
                 temporary_output.write_bytes(generated)
                 publish(temporary_output, output)
         if output.read_bytes() != generated:
@@ -146,13 +162,13 @@ def compile_shader(path, include_dirs):
     spirv = CACHE / f"{source.stem}-{hasher.hexdigest()}.spv"
     expanded = CACHE / f"{source.stem}-{hasher.hexdigest()}{source.suffix}"
     if not expanded.is_file():
-        with tempfile.TemporaryDirectory(prefix="source-", dir=CACHE) as directory:
-            temporary = Path(directory) / expanded.name
+        with staging_directory("source-") as directory:
+            temporary = directory / expanded.name
             temporary.write_bytes(preprocessed)
             publish(temporary, expanded)
     if not spirv.is_file():
-        with tempfile.TemporaryDirectory(prefix="shader-", dir=CACHE) as directory:
-            temporary = Path(directory) / spirv.name
+        with staging_directory("shader-") as directory:
+            temporary = directory / spirv.name
             run_checked([str(compiler), *flags, str(expanded), "-o", str(temporary)])
             run_checked([str(validator), "--target-env", "vulkan1.0", str(temporary)])
             publish(temporary, spirv)

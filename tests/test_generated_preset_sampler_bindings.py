@@ -8,6 +8,7 @@ import unittest
 from unittest import mock
 
 import build
+from harness.quiet import quiet_build
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -323,7 +324,7 @@ class GeneratedPresetSamplerBindings(unittest.TestCase):
         output = (temporary / "package").resolve()
         if output == temporary or not output.is_relative_to(temporary):
             raise ValueError(f"unsafe temporary output directory: {output}")
-        with mock.patch.multiple(build, OUT=str(output), PRESETS_OUT=str(output / "presets")):
+        with mock.patch.multiple(build, OUT=str(output), PRESETS_OUT=str(output / "presets")), quiet_build():
             build.prepare_out_folder()
             include = output / "shaders" / "include"
             build.generate_filter_taps(build.ROOT, str(include))

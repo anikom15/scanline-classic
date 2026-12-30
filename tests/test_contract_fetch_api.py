@@ -4,7 +4,6 @@ import os
 import struct
 import unittest
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 from harness import vulkan_compute
 
@@ -184,8 +183,8 @@ void main()
     }}
 }}
 """
-        with TemporaryDirectory(prefix="cfetch-reader-", dir=vulkan_compute.CACHE) as directory:
-            path = Path(directory) / f"cfetch-{contract}-reader.frag"
+        with vulkan_compute.staging_directory("cfetch-reader-") as directory:
+            path = directory / f"cfetch-{contract}-reader.frag"
             path.write_text(source, encoding="utf-8")
             reader = vulkan_compute.compile_shader(path, [ROOT / "shaders" / "include"])
 

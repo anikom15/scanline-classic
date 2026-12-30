@@ -5,7 +5,6 @@ import hashlib
 import io
 from pathlib import Path
 import re
-import tempfile
 
 from experiments.harness import pseudo64_profile_geometry_experiment as geometry
 from experiments.harness import pseudo64_raster_experiment as raster
@@ -61,10 +60,10 @@ def _replace_pattern_once(text, pattern, replacement):
 def _filter_taps():
     """Generate and cache the filter-tap include."""
     vulkan_compute.CACHE.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="presentation-taps-", dir=vulkan_compute.CACHE) as directory:
+    with vulkan_compute.staging_directory("presentation-taps-") as directory:
         with contextlib.redirect_stdout(io.StringIO()):
-            generate_filter_taps(vulkan_compute.ROOT, Path(directory))
-        content = (Path(directory) / "filter-taps.inc").read_text(encoding="utf-8")
+            generate_filter_taps(vulkan_compute.ROOT, directory)
+        content = (directory / "filter-taps.inc").read_text(encoding="utf-8")
     digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
     output = vulkan_compute.CACHE / ("presentation-taps-" + digest) / "generated-filter-taps.inc"
     timing_texture.cache_text(output, content)

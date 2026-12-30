@@ -11,7 +11,6 @@ import re
 import statistics
 import struct
 import sys
-import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from experiments.harness import pseudo64_phase_experiment as modular
@@ -102,8 +101,8 @@ def generated_profile_include():
     output = directory / "pseudo64-profile-data.inc"
     directory.mkdir(parents=True, exist_ok=True)
     if not output.is_file():
-        with tempfile.TemporaryDirectory(prefix="phase-profiles-", dir=vulkan_compute.CACHE) as temporary:
-            staged = Path(temporary) / output.name
+        with vulkan_compute.staging_directory("phase-profiles-") as temporary:
+            staged = temporary / output.name
             staged.write_bytes(content)
             vulkan_compute.publish(staged, output)
     if output.read_bytes() != content:

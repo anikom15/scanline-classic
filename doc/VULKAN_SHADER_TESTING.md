@@ -35,6 +35,9 @@ integrated GPU is available. If there are multiple, set
 a requested test rather than falling back to software. Generated timing
 includes, preprocessed GLSL, SPIR-V, and native binaries are cached in
 `var/vulkan-tests/`; compilation and readback do not use RetroArch.
+Cache entries inherit that directory's permissions, so accounts sharing a
+checkout can reuse them. If older entries fail with `PermissionError`, delete the
+cache directory, from an account allowed to do so; it is rebuilt on demand.
 
 For experimental FP32 raster-boundary and integer-limb timing comparisons
 and isolated RetroArch probes, see

@@ -3,11 +3,32 @@
 import os
 from pathlib import Path
 import struct
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from harness import vulkan_compute
+from harness import timing_texture, vulkan_compute
+
+
+class VulkanCachePermissionTests(unittest.TestCase):
+    """Published cache entries must stay usable by other accounts."""
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows ACL inheritance")
+    def test_published_entry_inherits_cache_permissions(self):
+        """A staged and hard-linked entry keeps the cache directory's grants."""
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory) / "cache"
+            cache.mkdir()
+            subprocess.run(["icacls", str(cache), "/grant", "*S-1-1-0:(OI)(CI)R"],
+                           check=True, capture_output=True)
+            entry = cache / "entry" / "shared.inc"
+            with patch.object(vulkan_compute, "CACHE", cache):
+                timing_texture.cache_text(entry, "shared\n")
+            saved = Path(directory) / "acl.txt"
+            subprocess.run(["icacls", str(entry), "/save", str(saved)], check=True, capture_output=True)
+            self.assertIn(";;;WD)", saved.read_text(encoding="utf-16-le"))
 
 
 @unittest.skipUnless(os.environ.get("SCANLINE_VULKAN_TESTS") == "1", "GPU test not requested")

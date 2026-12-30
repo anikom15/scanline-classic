@@ -12,6 +12,7 @@ from experiments.harness import pseudo64_profile_geometry_experiment as geometry
 from experiments.harness import pseudo64_raster_experiment as raster
 from experiments.harness import pseudo64_width_experiment as width
 from harness import presentation_filter
+from harness.quiet import report
 from harness import timing_texture
 from harness import vulkan_compute
 
@@ -392,8 +393,8 @@ class VulkanPresentationPrecisionTests(unittest.TestCase):
                 mismatches.append((label, record, expected, narrowed[index * 9 + 8]))
             if narrowed[index * 9 + 7] != expected:
                 rearranged_mismatches.append((label, record, expected, narrowed[index * 9 + 7]))
-        print(f"\nAdjusted VGA fit audit: {len(cases)} cases, {len(mismatches)} direct and "
-              f"{len(rearranged_mismatches)} rearranged FP32 mismatches")
+        report(f"\nAdjusted VGA fit audit: {len(cases)} cases, {len(mismatches)} direct and "
+               f"{len(rearranged_mismatches)} rearranged FP32 mismatches")
 
     def test_preset_presentation_full_filter(self):
         """Integrate the fit candidate into shipped RGB and legacy YBR filter procedures."""

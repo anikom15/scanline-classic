@@ -4,7 +4,6 @@ import hashlib
 import json
 from fractions import Fraction
 from pathlib import Path
-import tempfile
 
 from experiments.harness import pseudo64_raster_experiment as raster
 from harness import vulkan_compute
@@ -52,8 +51,8 @@ def generated_profile_include():
     output = directory / "pseudo64-profile-field-rate-data.inc"
     directory.mkdir(parents=True, exist_ok=True)
     if not output.is_file():
-        with tempfile.TemporaryDirectory(prefix="field-rate-", dir=vulkan_compute.CACHE) as temporary:
-            staged = Path(temporary) / output.name
+        with vulkan_compute.staging_directory("field-rate-") as temporary:
+            staged = temporary / output.name
             staged.write_bytes(content)
             vulkan_compute.publish(staged, output)
     if output.read_bytes() != content:
@@ -96,8 +95,8 @@ def generated_lookup_include():
     output = directory / "pseudo64-profile-field-rate-lookup.inc"
     directory.mkdir(parents=True, exist_ok=True)
     if not output.is_file():
-        with tempfile.TemporaryDirectory(prefix="field-rate-lookup-", dir=vulkan_compute.CACHE) as temporary:
-            staged = Path(temporary) / output.name
+        with vulkan_compute.staging_directory("field-rate-lookup-") as temporary:
+            staged = temporary / output.name
             staged.write_bytes(content)
             vulkan_compute.publish(staged, output)
     if output.read_bytes() != content:
