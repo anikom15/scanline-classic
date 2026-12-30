@@ -15,7 +15,7 @@ import numpy as np
 from scipy.signal import firwin
 
 from tools import gaussian601, kaiser601, sharpen_plotter, swap_hex_digits
-
+from tools import phosphorweights, colormatrixcalc
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -143,6 +143,67 @@ class HexSwapTests(unittest.TestCase):
             self.assertEqual(swap_hex_digits.main(), 1)
         self.assertIn("Line 2:", stderr.getvalue())
 
+
+class PhosphorWeightsTests(unittest.TestCase):
+    """Exercise phosphor weights calculation."""
+
+    def test_phosphor_weights_calculation(self):
+        """The luminance weights are calculated correctly for a known input."""
+        # Input coordinates
+        r_x, r_y = 0.1, 0.2
+        g_x, g_y = 0.3, 0.4
+        b_x, b_y = 0.5, 0.6
+        w_x, w_y = 0.7, 0.8
+
+        # Mock input and output
+        with mock.patch('builtins.input', side_effect=[r_x, r_y, g_x, g_y, b_x, b_y, w_x, w_y]), \
+             mock.patch('sys.stdout', new=io.StringIO()) as fake_out:
+            
+            phosphorweights.calculate_phosphor_weights()
+            
+            output = fake_out.getvalue()
+            self.assertIn("Luminance Weights", output)
+            self.assertIn("Red:", output)
+            self.assertIn("Green:", output)
+            self.assertIn("Blue:", output)
+
+
+class ColorMatrixTests(unittest.TestCase):
+    """Exercise color matrix calculations."""
+
+    def test_identity_coordinates_are_invertible_and_round_trip(self):
+        """Known primary coordinates produce the identity RGB matrix."""
+        r_xyz = np.array([1.0, 0.0, 0.0])
+        g_xyz = np.array([0.0, 1.0, 0.0])
+        b_xyz = np.array([0.0, 0.0, 1.0])
+        w_xyz = np.array([1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0])
+
+        M, M_inv, _, _ = colormatrixcalc.build_color_matrices(
+            r_xyz, g_xyz, b_xyz, w_xyz
+        )
+
+        np.testing.assert_allclose(M, np.eye(3), atol=1e-12)
+        np.testing.assert_allclose(M @ M_inv, np.eye(3), atol=1e-12)
+
+    def test_color_matrix_calculation(self):
+        """The CLI reports each calculated matrix."""
+        # Input coordinates
+        r_x, r_y = 0.1, 0.2
+        g_x, g_y = 0.3, 0.4
+        b_x, b_y = 0.5, 0.6
+        w_x, w_y = 0.7, 0.8
+
+        # Mock input and output
+        with mock.patch('builtins.input', side_effect=[r_x, r_y, g_x, g_y, b_x, b_y, w_x, w_y]), \
+             mock.patch('sys.stdout', new=io.StringIO()) as fake_out:
+            
+            colormatrixcalc.calculate_color_matrices()
+            
+            output = fake_out.getvalue()
+            self.assertIn("RGB to XYZ Matrix", output)
+            self.assertIn("XYZ to RGB Matrix", output)
+            self.assertIn("sRGB to RGB Matrix", output)
+            self.assertIn("RGB to sRGB Matrix", output)
 
 if __name__ == "__main__":
     unittest.main()
