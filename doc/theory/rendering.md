@@ -7,7 +7,7 @@ are permitted in any medium without royalty provided the copyright
 notice and this notice are preserved.  This file is offered as-is,
 without any warranty.
 
-This document maps the archived `professional/famicom.slangp` pipeline to the HDR-programming workflow language from the Slang specification. Its preset data and older downstream composite/RF stages are now in `presetdata_legacy/` and `shaders_legacy/`:
+This document maps the archived `professional/famicom.slangp` pipeline to the HDR-programming workflow language from the Slang specification. Its preset data and older downstream composite/RF stages have been removed from the tree; recover them from Git history before commit `bf653e8`:
 
 `direct processing -> direct display processing -> eotf -> linear light processing -> presentation -> inverse eotf/encoding`
 
@@ -166,7 +166,7 @@ by the U/V coefficient magnitudes so its dB setting specifies the combined
 fundamental amplitude relative to unit voltage. It follows the selected carrier
 shape and PAL line alternation.
 
-- **Pass 1**: `frameh.slang` (horizontal framing in signal path)
+- **Pass 1**: `frameh` (horizontal framing in signal path; now `frameh-fetch.slang`)
 - **Pass 2**: `famicom-special.slang` (Famicom output waveform synthesis)
 - **Pass 3**: `filter.slang` (Famicom filter + DPD behavior)
 - **Pass 4**: `composite-iq.slang` (analytic composite baseband extraction)

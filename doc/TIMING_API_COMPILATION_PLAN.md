@@ -7,25 +7,29 @@ and compile, while preserving timing behavior and the independent contract
 getters. The broad `contract.inc` compatibility umbrella has been removed;
 consumers include only the contract use cases they need.
 
+This plan predates contract fetches. The PC Engine send prototype preset that
+it measured has since been removed. The commands below name the base PC Engine
+preset, so their results are not comparable with the recorded prototype times.
+
 The critical compilation target is `professional/md2-rf.slangp` on D3D12:
-under 30 seconds. `consumer/pceav-send.slangp` is a secondary comparison case,
+under 30 seconds. The PC Engine consumer send prototype was a secondary comparison case,
 not a release gate. The under-10-second target in `TODO.md` is not critical for
 this work.
 
 ## Findings
 
 - Before the split, `scripts/generate_timing_profiles.py` emitted a
-  `timing-profiles.inc` of 51.6 KB (about 1,911 lines), containing profile
+  aggregate profile include of 51.6 KB (about 1,911 lines), containing profile
   selection and per-mode lookup helpers for 23 timing modes. That generated
   aggregate and its source prototype have been removed.
 - The generated `timing-presentation.inc` is 34.6 KB. Production RGB and YCC
   frame setup call `timing_profile_presentation_fits_maximum`; no production
   call site was found for the general
   `timing_profile_presentation_fits`/`timing_profile_line_range` path.
-- The former `timing-profile-data.inc` was 30.9 KB and combined sample
+- The former aggregate profile-data include was 30.9 KB and combined sample
   geometry, storage geometry, carrier/ratio data, and a 560-element field-rate
   lookup table. Its generated aggregate and source prototype have been removed.
-- The generated `timing-raster-position.inc` is only 174 bytes, containing
+- The generated raster-position include is only 174 bytes, containing
   its generated guard. The generator currently sets `presentation_start` equal
   to `raster_start`, so the emitted section is empty.
 - The removed `contract.inc` unconditionally included sample geometry,
@@ -57,7 +61,7 @@ Verify each selection without launching RetroArch:
 
 ```powershell
 python tests/harness/compile-retroarch.py --system md --preset professional/md2-rf.slangp --release stable --release nightly --driver d3d12 --dry-run
-python tests/harness/compile-retroarch.py --system pce --preset consumer/pceav-send.slangp --release stable --release nightly --driver d3d12 --dry-run
+python tests/harness/compile-retroarch.py --system pce --preset consumer/pceav.slangp --release stable --release nightly --driver d3d12 --dry-run
 ```
 
 Run each benchmark command three times before making changes, and repeat the
@@ -65,7 +69,7 @@ same commands three times after implementation:
 
 ```powershell
 python tests/harness/compile-retroarch.py --system md --preset professional/md2-rf.slangp --release stable --release nightly --driver d3d12 --timings
-python tests/harness/compile-retroarch.py --system pce --preset consumer/pceav-send.slangp --release stable --release nightly --driver d3d12 --timings
+python tests/harness/compile-retroarch.py --system pce --preset consumer/pceav.slangp --release stable --release nightly --driver d3d12 --timings
 ```
 
 Use the median elapsed time for each preset/release and retain the generated
@@ -78,7 +82,7 @@ not describe the harness elapsed value as compiler-only time.
 
 Repository measurements provide historical context, not a substitute for this
 machine's baseline: `md2-rf` previously measured 79.22 seconds stable and
-71.35 seconds nightly D3D12; `pceav-send` measured 39.10 and 32.92 seconds.
+71.35 seconds nightly D3D12; the PC Engine send prototype measured 39.10 and 32.92 seconds.
 Those values include startup. See
 [`PSEUDO64_STAGE4_COMPILATION.md`](p64/PSEUDO64_STAGE4_COMPILATION.md).
 
@@ -93,12 +97,12 @@ compiler-only time. No paired pre-change measurement exists from this machine.
 | Preset | Stable runs; median | Nightly runs; median |
 | --- | --- | --- |
 | `professional/md2-rf.slangp` | 28.645, 29.082, 30.175; **29.082 s** | 26.000, 26.205, 27.109; **26.205 s** |
-| `consumer/pceav-send.slangp` | 17.628, 17.934, 21.282; **17.934 s** | 16.060, 16.256, 16.461; **16.256 s** |
+| PC Engine consumer send prototype | 17.628, 17.934, 21.282; **17.934 s** | 16.060, 16.256, 16.461; **16.256 s** |
 
 The median gate passes for both critical `md2-rf` releases. One stable sample
 was 30.175 s; the median remains below the target. Before the switch
 experiment, the respective medians were 30.890, 28.034, 19.570, and 17.576 s
-(stable/nightly `md2-rf`, then stable/nightly `pceav-send`). This sequential
+(stable/nightly `md2-rf`, then stable/nightly send prototype). This sequential
 comparison is evidence from the same setup, not a paired or randomized
 benchmark. Final logs and timing sidecars are retained under `run-ua3m39s1`,
 `run-ujicl28f`, `run-6pkhlbz6`, `run-nw53kyw_`, `run-9p4j3fcs`, and
@@ -107,7 +111,7 @@ benchmark. Final logs and timing sidecars are retained under `run-ua3m39s1`,
 `run-eusyzd9y`, and `run-m7pk5jx1`.
 
 For final runs, median first `shader_start` to `audio_start` marker intervals
-were 27.415 s (stable `md2-rf`) and 16.179 s (stable `pceav-send`). Nightly
+were 27.415 s (stable `md2-rf`) and 16.179 s (stable send prototype). Nightly
 first `shader_start` to last `rslc_complete` medians were 24.647 s and
 14.621 s; first `shader_start` to `audio_start` medians were 24.856 s and
 14.726 s. These marker intervals are not compiler-only durations.
@@ -124,7 +128,7 @@ a subtractive partition, not additive code generation:
 
 - Give every generated function, constant, and mutable declaration exactly one
   runtime module as its definition owner.
-- Emit no generated `timing-profiles.inc` or `timing-profile-data.inc`
+- Emit no generated profile or profile-data
   aggregate, and keep each definition in exactly one runtime module.
 - Do not retain source or runtime compatibility umbrellas. The Vulkan test
   harness may create temporary `timing-test-*` include adapters; those exist
@@ -147,7 +151,7 @@ Use these consumer boundaries:
   aggregate; do not leave a production path on any compatibility aggregate.
 
 There must be exactly one raster-module output. Remove the empty
-`timing-raster-position.inc` output, or retain that name instead of
+raster-position output, or retain its name instead of
 `timing-raster.inc`; never emit the same section under both names.
 
 Migrate every production root and shared include according to the functions it
@@ -223,8 +227,8 @@ established.
   selection-only/sample-only/raster-only consumer reaches unrelated generated
   data. Assert that the field-rate table is present only on field-rate
   consumers and that there is only one raster module.
-- Search the final repository for `contract.inc`, `timing-profiles.inc`, and
-  `timing-profile-data.inc`; only stale-output cleanup and explicitly
+- Search the final repository for `contract.inc` and the two aggregate timing
+  includes; only stale-output cleanup and explicitly
   test-only adapter names may refer to them. No source or production shader
   may include a compatibility umbrella.
 - Preserve profile-0, invalid-mode, invalid-input, and all catalog-mode
@@ -237,7 +241,7 @@ established.
   harness elapsed metric as the baseline. Report each sample as well as the
   medians and marker observations.
 - **Secondary, non-gating:** report the same before/after data for
-  `consumer/pceav-send.slangp`.
+  `consumer/pceav.slangp`.
 - The under-10-second target is not a gate for this plan. Compilation success
   does not establish visual correctness or D3D12 numerical equivalence.
 

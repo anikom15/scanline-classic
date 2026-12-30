@@ -1,5 +1,10 @@
 # Contract Fetch Baseline Evidence
 
+> **Superseded routes:** the `-send` preset routes and
+> `disp/crt-cv-sd-send.json` named below were removed in Stage 5. Commands and
+> rows that use them record the Stage 4 comparison and cannot be rerun on the
+> current tree.
+
 The [plan](CONTRACT_FETCH_MIGRATION_PLAN.md) owns migration gates; this file
 preserves historical reproduction and comparisons. The
 [handoff](CONTRACT_FETCH_MIGRATION_DISCUSSION.md) records newer Stage 2 evidence.

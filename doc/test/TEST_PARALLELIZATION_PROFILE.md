@@ -101,7 +101,8 @@ three times. Raw outputs and the wall-time/verdict CSV are retained under
 The fixed warm-cache workload contained two mapped test IDs:
 
 - `shader_tests.consumer_precision.test_consumer_storage_raster.VulkanConsumerPrecisionTests.test_profile_integer_lookups`
-- `shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_profile_send_matches_legacy_and_phase_reference`
+- `shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_profile_send_matches_json_phase_reference`
+  (renamed since the measurement)
 
 Each setting ran three times against a dedicated prewarmed
 `SCANLINE_VULKAN_CACHE`. The runner found two independent work units, so four
@@ -353,7 +354,7 @@ $env:SCANLINE_VULKAN_CACHE = Join-Path $PWD 'var\milestone5-verify-vulkan-cache'
 & .\var\milestone3-venv\Scripts\python.exe scripts\run_unittests.py
 
 # Selected Vulkan pair: the full Vulkan run above prewarms this cache.
-$selectors = @('-k', 'test_profile_integer_lookups', '-k', 'test_profile_send_matches_legacy_and_phase_reference')
+$selectors = @('-k', 'test_profile_integer_lookups', '-k', 'test_profile_send_matches_json_phase_reference')
 function Measure-TestRun($Label, $Workers) {
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
     & .\var\milestone3-venv\Scripts\python.exe scripts\run_unittests.py -j $Workers @selectors

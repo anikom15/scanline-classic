@@ -1810,11 +1810,11 @@ with harness.owned_resource_locks(['release:stable']):
         self.assertEqual(result, 0)
         self.assertEqual(output.getvalue().splitlines(), [
             "PLAN: stable / vulkan / sfc / sfc.slangp",
-            f"PLAN: librashader / vulkan / sfc / sfc.slangp / sfc/ntsc / 320x240 / 60.10 FPS / image={fixture} / params=TIMING_MODE=0,REGION_SELECT_525=1,REGION_SELECT_625=1",
-            f"PLAN: librashader / vulkan / sfc / sfc.slangp / sfc/pal / 320x240 / 50.01 FPS / image={self.root / 'external' / 'librashader' / 'triangle.png'} / params=TIMING_MODE=0,REGION_SELECT_525=1,REGION_SELECT_625=1",
-            f"PLAN: librashader / vulkan / sfc / sfc.slangp / sfc/palm / 320x240 / 60.03 FPS / image={self.root / 'external' / 'librashader' / 'triangle.png'} / params=TIMING_MODE=0,REGION_SELECT_525=3,REGION_SELECT_625=1",
-            f"PLAN: librashader / vulkan / sfc / sfc.slangp / sfc/paln / 320x240 / 50.50 FPS / image={self.root / 'external' / 'librashader' / 'triangle.png'} / params=TIMING_MODE=0,REGION_SELECT_525=1,REGION_SELECT_625=5",
-            f"PLAN: librashader / vulkan / sfc / sfc.slangp / sfc/ntsc / 320x480 / 59.98 FPS / image={self.root / 'external' / 'librashader' / 'triangle.png'} / params=TIMING_MODE=0,REGION_SELECT_525=1,REGION_SELECT_625=1",
+            f"PLAN: librashader / vulkan / sfc / sfc.slangp / sfc/ntsc / 320x240 / 60.10 FPS / image={fixture} / params=TIMING_MODE=0,REGION_SELECT_525=0,REGION_SELECT_625=0",
+            f"PLAN: librashader / vulkan / sfc / sfc.slangp / sfc/pal / 320x240 / 50.01 FPS / image={self.root / 'external' / 'librashader' / 'triangle.png'} / params=TIMING_MODE=0,REGION_SELECT_525=0,REGION_SELECT_625=0",
+            f"PLAN: librashader / vulkan / sfc / sfc.slangp / sfc/palm / 320x240 / 60.03 FPS / image={self.root / 'external' / 'librashader' / 'triangle.png'} / params=TIMING_MODE=3,REGION_SELECT_525=3,REGION_SELECT_625=0",
+            f"PLAN: librashader / vulkan / sfc / sfc.slangp / sfc/paln / 320x240 / 50.50 FPS / image={self.root / 'external' / 'librashader' / 'triangle.png'} / params=TIMING_MODE=4,REGION_SELECT_525=0,REGION_SELECT_625=5",
+            f"PLAN: librashader / vulkan / sfc / sfc.slangp / sfc/ntsc / 320x480 / 59.98 FPS / image={self.root / 'external' / 'librashader' / 'triangle.png'} / params=TIMING_MODE=0,REGION_SELECT_525=0,REGION_SELECT_625=0",
             "Dry run: 1 RetroArch cases and 5 librashader cases; no compiler was launched.",
         ])
         retroarch_run.assert_not_called()
@@ -2431,6 +2431,18 @@ if not k.GenerateConsoleCtrlEvent(1, int(sys.argv[1])): raise ctypes.WinError(ct
             self.preset.write_text("", encoding="utf-8")
             self.assertEqual(harness.preset_timing_profile_id(self.preset, "sfc"), 1)
 
+    def test_librashader_fixtures_follow_the_preset_timing_profile(self):
+        """Use the fixture folder of the system that owns the preset's profile."""
+        for system, identifier in (("sfc", 1), ("generic", 3)):
+            base = self.root / "presetdata" / "params" / "sys" / system / "base.json"
+            base.parent.mkdir(parents=True, exist_ok=True)
+            base.write_text(json.dumps({"parameters": {"TIMING_PROFILE": float(identifier)}}),
+                            encoding="utf-8")
+        with mock.patch.object(harness, "ROOT", self.root):
+            self.assertEqual(harness.fixture_system(3, "sfc"), "generic")
+            self.assertEqual(harness.fixture_system(1, "sfc"), "sfc")
+            self.assertEqual(harness.fixture_system(9, "sfc"), "sfc")
+
     def test_librashader_fps_uses_profile_field_rates(self):
         """Average and round the timing database's explicit field rates."""
         repository = HARNESS_PATH.resolve().parents[2]
@@ -2475,7 +2487,7 @@ if not k.GenerateConsoleCtrlEvent(1, int(sys.argv[1])): raise ctypes.WinError(ct
              mock.patch.object(harness, "center_spot_luminance", return_value=0.5):
             result, errors = harness.run_librashader_case(
                 cli, image, "d3d12", self.preset, 10, output, log, 59.94,
-                {"TIMING_MODE": 0.0, "REGION_SELECT_525": 3.0, "REGION_SELECT_625": 1.0},
+                {"TIMING_MODE": 3.0, "REGION_SELECT_525": 3.0, "REGION_SELECT_625": 0.0},
             )
         self.assertEqual((result, errors), ("PASS", []))
         command = run.call_args.args[0]
@@ -2486,7 +2498,7 @@ if not k.GenerateConsoleCtrlEvent(1, int(sys.argv[1])): raise ctypes.WinError(ct
         self.assertEqual(command[command.index("--frames-per-second") + 1], "59.94")
         self.assertEqual(
             command[command.index("--params") + 1],
-            "TIMING_MODE=0,REGION_SELECT_525=3,REGION_SELECT_625=1",
+            "TIMING_MODE=3,REGION_SELECT_525=3,REGION_SELECT_625=0",
         )
         self.assertTrue(log.is_file())
 

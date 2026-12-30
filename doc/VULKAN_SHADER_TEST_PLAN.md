@@ -32,8 +32,8 @@ Prioritize coverage in this order:
    supported nightly Vulkan and Windows D3D12 paths.
 2. **Stable compilation parity:** apply the same focused coverage to stable
    Vulkan and Windows D3D12, tracking stable-specific limitations separately.
-3. **Legacy-to-send contract migration:** protect shared contract semantics
-   while consumers move from legacy calculations to send-texture data.
+3. **Contract fetch consumers:** protect shared contract semantics for
+   consumers that read send-texture data.
 4. **Timing system:** cover profile selection, field and raster timing,
    phase, and precision-sensitive boundaries using the profile JSON as the
    source of truth.
@@ -239,28 +239,27 @@ and a rounded binary64 answer can differ at a boundary.
 
 ### Initial integration cases
 
-- **Migration:** exercise timing-send record encoding and readers with
-  controlled textures, including version/size validation, invalid input,
-  frame-width transport, and shared `FrameHState` fields. Compare legacy and
-  send-derived results only where their semantics and inputs correspond; use
-  independent profile-derived expectations where applicable and document
-  intentional differences. These are procedure-level tests, not preset chains.
+- **Contract fetch:** exercise timing-send record encoding and the
+  `cfetch-*.inc` accessors with controlled textures, including version/size
+  validation, invalid input, frame-width transport, and shared `FrameHState`
+  fields. Use independent profile-derived expectations. These are
+  procedure-level tests, not preset chains.
 - **Timing:** exercise `raster_position` and `raster_line_range` with the actual
   `raster_clock_start` dependency using uniform, alternating, and
   exceptional-line cases; check samples immediately before, at, and after
   boundaries and round-trip positions. Derive expected geometry from the
   profile JSON. Add phase cases using virtual history from frame count zero.
 - **Phase storage:** test bounded offset and normalized cycle-phase values
-  through legacy and timing-send storage, transport, and consumers. Phase
+  through timing-send storage, transport, and consumers. Phase
   `0.0` and `1.0` are equal; verify both endpoints produce equivalent
   downstream behavior. Include normalization of finite external or older
   stored offsets and explicit nonfinite-input handling. An unwrapped stored
-  phase is a design defect, not a legacy result to preserve. No automatic
+  phase is a design defect, not a behavior to preserve. No automatic
   preset migration is required: no forward-compatible presets from an
   official release exist.
 - **Precomputation:** test state-construction and send-related procedures with
   controlled inputs and observable results, including the boundary and invalid
-  cases needed by migrating consumers.
+  cases needed by fetch consumers.
 - **Rendering:** for `display_ycc_sample`, bind a small known RGBA32F
   texture and the real helpers. Start with deterministic bypass and invalid-fit
   behavior, then add a controlled filtering case with a separately calculated

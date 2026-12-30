@@ -2,6 +2,8 @@
 
 ## Status and scope
 
+**All stages are now complete and closed.** The below status remains as historical reference.
+
 Stages 1, 2 and 3 are closed. Applicable production graphs use fragment-only
 contract fetches with the 1016 [API](CONTRACT_FETCH_API.md). Version 1016 is the
 only supported timing version. Fetch supplements the contract function API. Production
@@ -52,9 +54,8 @@ build alone is not a pass; record any unresolved item with an owner and action.
 List domain-specific send pipelines under `presetdata/pipelines/send/` before
 the system pipeline containing `FrameH`, in dependency order: Timing first,
 then only the setup sends used by the graph. Consumers fetch named sideband
-outputs; `Source` remains the preceding image input. Migrated routes use
-`frameh-fetch.slang`, with `FrameH` reading the image via `Original`; legacy
-routes use `frameh.slang` only for comparison.
+outputs; `Source` remains the preceding image input. `FrameH` is
+`frameh-fetch.slang` and reads the image via `Original`.
 
 Preserve image pass order, source-relative allocation, actual image sizes,
 aliases, feedback and bypasses. A pre-`FrameH` send cannot depend on a future
@@ -158,7 +159,10 @@ measures in the matrix or linked evidence with revision and package identity.
    the [latest results](CONTRACT_FETCH_LEGACY_REMOVAL_INVENTORY.md#16-full-run-and-gate-corrections-2026-12-29)
    and [gate evidence](CONTRACT_FETCH_STAGE5_STEP2_GATES.json). Step 2 is closed.
    Full and trimmed package rebuild and inspection remain Step 3.
-3. Update user/contributor documentation and inventory. Rebuild full and
+3. **Complete.** The documentation and inventory updates are made (see
+   [the documentation record](CONTRACT_FETCH_LEGACY_REMOVAL_INVENTORY.md#17-step-3-documentation-2026-12-29));
+   builds, package inspection, tests and compilation remain.
+   Update user/contributor documentation and inventory. Rebuild full and
    trimmed packages, inspect actual contents and indirect references, then
    rerun affected tests and compilation checks. Record commands, results,
    package identities and any remaining blockers.

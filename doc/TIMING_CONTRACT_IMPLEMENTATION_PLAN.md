@@ -1,5 +1,8 @@
 # Timing Contract Implementation Plan
 
+This plan predates contract fetches. Consumers now read timing from send
+textures; see the [contract fetch API](cfetch/CONTRACT_FETCH_API.md).
+
 ## Goal
 Replace texture-packed timing metadata with a contract-oriented API based on:
 
@@ -46,7 +49,7 @@ These are recomputed locally and are not carried as metadata:
 - Keep the old low-level math in `shaders/include/modulation.inc` as the backend during migration
 
 ### Phase 2: Source-of-truth framing stage
-- Update `shaders/frameh.slang` to use the focused contract modules
+- Update the framing shader to use the focused contract modules
 - Replace direct timing derivation blocks with contract getters
 - Keep alpha carrying `phase_rel_sample`
 

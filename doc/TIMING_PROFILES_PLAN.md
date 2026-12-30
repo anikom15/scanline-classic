@@ -7,7 +7,7 @@ timing profiles. A preset selects one stable system profile ID; the profile
 selects among its timing modes using runtime inputs and applicable global
 options.
 
-Keep one pixel-domain `frameh.slang` and preserve the contract's independent
+Keep one pixel-domain `frameh-fetch.slang` and preserve the contract's independent
 getters. All timing-dependent passes must resolve the same profile from the
 same original-source inputs.
 

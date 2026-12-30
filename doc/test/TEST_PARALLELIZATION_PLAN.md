@@ -105,9 +105,11 @@ Milestone 4 validation on the reference worktree:
 $env:PATH = "C:\msys64\usr\bin;$env:PATH"
 & C:\msys64\usr\bin\python3.exe -m unittest discover -s tests -p "test_retroarch_harness.py" -k librashader -k intermediate -k comparison -k broker -k supervisor_crash -v
 $env:PATH = "C:\msys64\clang64\bin;C:\msys64\mingw64\bin;$env:PATH"
-& .\var\milestone3-venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --system pce --driver vulkan --preset consumer/pceav-send.slangp --compare-preset consumer/pceav.slangp --timings --verbose --librashader-workers 1
-& .\var\milestone3-venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --system pce --driver vulkan --preset consumer/pceav-send.slangp --compare-preset consumer/pceav.slangp --timings --verbose --librashader-workers 2
 ```
+
+The same validation compared the PC Engine consumer send prototype preset
+(since removed) with `consumer/pceav.slangp` on librashader Vulkan, using one
+and then two librashader workers.
 
 The Windows runner ran 92 tests with two skips and no failures, Python lint
 passed, and the focused MSYS run ran 32 tests with two skips and no failures.

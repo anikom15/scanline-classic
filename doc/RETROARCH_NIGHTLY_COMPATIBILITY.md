@@ -7,7 +7,7 @@ nightly, Git `9561845`, with RSLC, Vulkan, and Windows D3D12. Tests selected
 one preset at a time; they did not cover every shader or preset. Compilation
 smoke tests do not establish numerical or visual correctness.
 
-The PC Engine `pceav-send` consumer preset failed on nightly Vulkan with
+The PC Engine consumer send prototype preset (since removed) failed on nightly Vulkan with
 multiple two-channel format lookup errors and then failed to compile
 `send-timing.slang` because RSLC rejected `dvec4`. The test used configured
 SFC content to exercise compilation, not to validate PC Engine rendering.
@@ -19,7 +19,7 @@ are fixed.
 **Observed:** Nightly Vulkan and D3D12 reported
 `Failed to find format "R16G16_SFLOAT"` for the `display-cv.slang` harness.
 Stable Vulkan accepted the same format in that harness. The production
-`pceav-send` smoke test reported five such errors before shader compilation.
+send prototype smoke test reported five such errors before shader compilation.
 The format lookup error can cause an unintended render-target format even when
 the shader itself compiles.
 
@@ -47,9 +47,9 @@ other errors still fail the case, even if they may be consequences.
 ## RSLC double-vector types
 
 **Observed:** Nightly Vulkan rejected the vertex stage of `send-timing.slang`
-with `expected a type, got dvec4` in the then-generated `timing-profiles.inc`
-(now split across timing modules).
-The standalone `frameh.slang` harness failed at the same declaration.
+with `expected a type, got dvec4` in the then-generated aggregate timing
+include (now split across timing modules).
+The standalone `frameh` harness failed at the same declaration.
 
 **Scope:** [`generate_timing_profiles.py`](../scripts/generate_timing_profiles.py)
 emits double-vector field-clock numerators and denominators and a `dvec2`
@@ -82,8 +82,8 @@ shader's double arithmetic is numerically correct on D3D12.
 
 **Scope:** Shaders that genuinely require double precision remain blocked on
 this tested RSLC HLSL path. Float-only users of the timing texture can avoid
-unnecessary double declarations by including
-[`timing-send-read.inc`](../shaders/include/timing-send-read.inc). After that
+unnecessary double declarations through a transport-only timing reader
+(now [`cfetch-timing.inc`](../shaders/include/cfetch-timing.inc)). After that
 split, targeted nightly D3D12 harnesses for `framev`, `phosphor-trichrome`,
 and the then-named `send-display-setup` (now `send-display-setup-yc`) passed
 using RSLC's HLSL and tables directly.

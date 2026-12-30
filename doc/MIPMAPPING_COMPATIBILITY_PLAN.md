@@ -57,9 +57,8 @@ sampling can also reduce minification quality.
    same instructions and effects. Users edit their installed
    `config/options.cfg`, not the skeleton.
 
-The three beam entry points already include the optional global config before
-the shared renderer: [`beam.slang`](../shaders/beam.slang),
-[`legacy-beam.slang`](../shaders/legacy-beam.slang), and
+The beam entry points already include the optional global config before
+the shared renderer: [`beam.slang`](../shaders/beam.slang) and
 [`beam-vga.slang`](../shaders/beam-vga.slang). Verify this remains true.
 Keep the existing beam mip-chain helper and its
 [`test_build.py`](../tests/test_build.py) invariant: the opt-in path still
@@ -74,7 +73,7 @@ Run the normal strict shader lint:
 python scripts\lint_shaders.py --strict-structure
 ```
 
-Generate isolated harnesses and compile **each** of `beam`, `legacy-beam`,
+Generate isolated harnesses and compile **each** of `beam`,
 `beam-vga`, and `bezel`, with the define absent and present, on stable and
 nightly Vulkan and Windows D3D12. If the shared bicubic helpers change, also
 compile `crt-curve` in both configurations to cover its unchanged caller.
@@ -87,7 +86,7 @@ Use the local RetroArch setup described in
 affected harnesses with:
 
 ```powershell
-python tests\harness\build-shader-presets.py --shader beam.slang --shader legacy-beam.slang --shader beam-vga.slang --shader bezel.slang --shader crt-curve.slang
+python tests\harness\build-shader-presets.py --shader beam.slang --shader beam-vga.slang --shader bezel.slang --shader crt-curve.slang
 ```
 
 The generator copies four explicit configurations from

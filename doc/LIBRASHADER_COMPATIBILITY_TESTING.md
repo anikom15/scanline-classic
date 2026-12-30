@@ -25,13 +25,17 @@ shader-harness presets that do not declare it, it uses that selected system's
 base profile, falling back to the generic profile. For each supported output
 size/mode pair it passes the mode's nominal rate as `OriginalFPS`, derived from
 the timing database's even/odd field rates for the progressive or interlaced
-output mode, averaged and rounded to two decimal places. It sets
-`TIMING_MODE=0` and the database's region remaps so profile selection exercises
-the automatic size/FPS snapping path. It does not provide `FrameTimeDelta`.
+output mode, averaged and rounded to two decimal places. NTSC and PAL cases
+set `TIMING_MODE`, `REGION_SELECT_525` and `REGION_SELECT_625` to 0 (auto).
+PAL-M and PAL-N cases set `TIMING_MODE` to the mode's one-based position in the
+profile and set the region selection from the profile's remap. It does not
+provide `FrameTimeDelta`.
 
 Static source fixtures can be placed at
 `tests/share/pixmaps/<system>/<mode>_<width>x<height>.png`; for example,
-`tests/share/pixmaps/md/ntsc_256x224.png`. When a fixture is absent, the harness
+`tests/share/pixmaps/md/ntsc_256x224.png`. The folder is that of the system
+whose base profile matches the preset's `TIMING_PROFILE`, so generic presets
+use `generic/` whichever system selects them. When a fixture is absent, the harness
 uses the pinned submodule's `external/librashader/triangle.png`. It does not
 generate images at runtime. To create static, mode-sized triangle fixtures
 from that source, make ImageMagick's `magick` command available on `PATH`, then
@@ -197,11 +201,13 @@ The selected 32-case SFC D3D12 matrix also passed at the five-worker default
 without a worker override, with 4,499 MiB peak sampled device-wide VRAM. This
 validates that matrix's default execution, not a D3D12 speedup over serial mode.
 
-To compare a migrated preset with a reference, select one system and candidate,
-then supply the reference preset path relative to `preset_dir`:
+To compare a candidate preset with a reference, select one system and candidate,
+then supply the reference preset path relative to `preset_dir`. To compare two
+packages, point a portable config's `preset_dir` at a folder that contains
+both, for example `candidate/` and `reference/`:
 
 ```powershell
-python tests\harness\compile-retroarch.py --backend librashader --system pce --preset consumer\pceav-send.slangp --compare-preset consumer\pceav.slangp --driver d3d12
+python tests\harness\compile-retroarch.py --backend librashader --portable-config var\comparison\config.json --system pce --preset candidate/presets/consumer/pceav.slangp --compare-preset reference/presets/consumer/pceav.slangp --driver d3d12
 ```
 
 Both presets must select the same timing profile. For every supported
@@ -232,7 +238,7 @@ python tests/harness/compile-retroarch.py --backend librashader --system neogeo 
 
 Each timing case gets its own directory in the run directory, containing PNGs
 and logs named by zero-based pass index and shader name, such as
-`020-bezel.png`, `019-color.png`, and `001-frameh.png`. Indices distinguish
+`020-bezel.png`, `019-color.png`, and `001-frameh-fetch.png`. Indices distinguish
 repeated shaders. `--dry-run` lists the stages without rendering. The full
 render uses the original preset; shorter prefixes use retained copies beside
 the outputs, with shader and texture paths resolved against the original preset.

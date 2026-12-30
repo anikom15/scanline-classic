@@ -461,7 +461,7 @@ not fail the executable checks.
 | P4 | Old timing include names | In `shaders/` and `presets/`: `timing-profiles\.inc`, `timing-profile-data`, `timing-raster-position`, `timing-profile-reference`, `timing-test-profile` | Zero hits. Build does not emit the oracle include. |
 | P5 | Indirect includes | Resolve every `#include "X"` in packaged `shaders/**` using the build's rules (same folder, `include/`, shader root). | Zero unresolved, and zero resolving to a removed file. |
 | P6 | Preset and pipeline references | Every `shader<N> =` and `.slang` path in packaged `presets/**/*.slangp` must exist in the same package. | Zero missing targets. |
-| P7 | Shipped documentation (sole governor of `doc/`) | Search `doc/` in the full package for the same tokens as P1–P4 and P10–P11. The trimmed package keeps only `PARAMETERS.md`. | Hits only in the historical records listed in section 7 (D11). Any hit in a contributor-facing or live contract doc from section 7 is a failure. |
+| P7 | Shipped documentation (sole governor of `doc/`) | Search `doc/` in the full package for the same tokens as P1–P4 and P10–P11. The trimmed package keeps only `PARAMETERS.md`. | Hits only in the historical records listed in section 7 (D11), plus the test ID exception in D24. Any hit in a contributor-facing or live contract doc from section 7 is a failure. |
 | P8 | Historical packages | Search for folders named `legacy`, `candidate`, `var` or similar, and for any archive of a historical package. | None under `out/` or `out-trim/`. The preserved comparison package stays outside production; record its path and hash in the evidence (section 11f). |
 | P9 | Package tree identity | SHA-256 of the tree: sorted relative paths, each with its file SHA-256, as UTF-8 lines with LF endings, then hash the whole listing. | Record the value per package. Re-running the same build must reproduce it. |
 | P10 | Prototype `-send` presets (D14) | In `presets/` (both trees): file names and contents matching `pceav-send`, `pce-rf-send`, `crt-cv-sd-send`. | Zero hits. The base `pceav` and `pce` presets remain. |
@@ -549,6 +549,7 @@ comments "legacy combined" and "1015 combined payloads" in `cfetch-system-setup.
 | D21 | Which timing versions are supported? | Confirmed by the user: only 1016. 1015 is not supported, including as a compatibility payload. |
 | D22 | Retire or re-point the six deleted `-send` tests (section 14b, R2)? | Confirmed by the user (2026-12-29): re-point them to the base PCE presets. |
 | D23 | When is the missing gate evidence (G1, G2, G4, G5) recorded (section 14b, R3)? | Confirmed by the user (2026-12-29): before Step 2 is closed. |
+| D24 | Does the old test ID `test_timing_send_storage_transport` in `doc/test/TEST_PARALLELIZATION_INVENTORY.json` and `TEST_PARALLELIZATION_ID_MAPPING.json` fail P7? | Confirmed by the user (2026-12-29): accepted exception. The ID mapping test requires it. The exception covers only this ID in those two files. |
 
 ## 11. Step 3 execution protocol
 
@@ -900,3 +901,29 @@ difference was found, so G1 is complete.
 
 The conditions in R4 and D23 are now met. Step 2 has not been marked closed; that
 is the user's decision.
+
+## 17. Step 3 documentation (2026-12-29)
+
+The section 7 documents were reviewed line by line and updated. Removed names
+in dated records were replaced with descriptions; measured values are
+unchanged. The `-send` superseded notes were added to BASELINE and MATRIX.
+
+Also updated, beyond section 7:
+
+- `CONTRIBUTING.md`: corrected the RetroArch release-lane default (parallel)
+  and added the contract fetch and send placement pointers.
+- `README.md`: retired presets and shaders are in Git history, not in
+  `presetdata_legacy/` and `shaders_legacy/`.
+- `doc/test/TEST_PARALLELIZATION_PROFILE.md`: renamed test selector.
+- The migration plan's send placement text no longer mentions `frameh.slang`.
+
+No `NEWS` entry: no release tag contains the removed `-send` presets.
+
+The P7 token search was run on the source `doc/` tree, not on a built package.
+Hits remain in the section 7 historical records, in
+`CONTRACT_FETCH_STAGE5_STEP2_GATES.json`, and in
+`doc/test/TEST_PARALLELIZATION_INVENTORY.json` and
+`TEST_PARALLELIZATION_ID_MAPPING.json`. The last two hold the old test ID
+`test_timing_send_storage_transport`, which the ID mapping test requires. It is
+an identifier, not a transport reference, and is an accepted P7 exception
+(D24). P7 must still be run on the rebuilt full package.

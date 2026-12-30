@@ -87,8 +87,8 @@ shader source tree. Python 3 and the build dependencies are required. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for setup, focused validation, and
 contribution guidance.
 
-Retired presets and shaders live in `presetdata_legacy/` and `shaders_legacy/`;
-they are not packaged and may require migration. `3do-interpolation.slang`
+Retired presets and shaders have been removed from the source tree; recover
+them from Git history. They may require migration. `3do-interpolation.slang`
 remains active.
 
 ## Bugs

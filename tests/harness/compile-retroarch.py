@@ -728,6 +728,18 @@ def preset_timing_profile_id(preset, system_name):
     return profile_id(parameters["TIMING_PROFILE"], f"{system_base}: TIMING_PROFILE")
 
 
+def fixture_system(identifier, system_name):
+    """Name the fixture folder of the system that owns a timing profile."""
+    owners = []
+    for base in sorted((ROOT / "presetdata" / "params" / "sys").glob("*/base.json")):
+        with base.open(encoding="utf-8") as stream:
+            parameters = json.load(stream).get("parameters", {})
+        if ("TIMING_PROFILE" in parameters
+                and profile_id(parameters["TIMING_PROFILE"], f"{base}: TIMING_PROFILE") == identifier):
+            owners.append(base.parent.name)
+    return system_name if system_name in owners or not owners else owners[0]
+
+
 def profile_input_cases(profile, system_name, fallback_image):
     """Expand a timing profile's supported size/mode pairs into CLI inputs."""
     if not re.fullmatch(r"[A-Za-z0-9_-]+", system_name):
@@ -771,17 +783,15 @@ def profile_input_cases(profile, system_name, fallback_image):
             seen.add(key)
             if not re.fullmatch(r"[a-z][a-z0-9_]*", mode_name):
                 raise ValueError(f"unsafe timing mode name: {mode_name}")
-            parameters = {
-                "TIMING_MODE": 0.0,
-                "REGION_SELECT_525": 1.0,
-                "REGION_SELECT_625": 1.0,
-            }
+            parameters = {"TIMING_MODE": 0.0, "REGION_SELECT_525": 0.0, "REGION_SELECT_625": 0.0}
+            # Remap targets (PAL-M, PAL-N) are not reachable automatically.
             for remap in profile.get("remaps", []):
                 if remap.get("to") == mode_name:
                     family = remap.get("region_select")
                     value = remap.get("value")
                     if family not in ("525", "625") or type(value) is not int or value < 0:
                         raise ValueError(f"invalid timing remap for {profile.get('name')}/{mode_name}")
+                    parameters["TIMING_MODE"] = float(list(modes).index(mode_name) + 1)
                     parameters[f"REGION_SELECT_{family}"] = float(value + 1)
             fixture_mode = mode_name.removesuffix(f"_{width}")
             fixture = pixmap_root / system_name / f"{fixture_mode}_{width}x{height}.png"
@@ -1902,7 +1912,7 @@ def main(argv=None):
                             "which is not present in presetdata/timing-profiles.json"
                         )
                     for profile_case in profile_input_cases(
-                        profile, system_name, librashader_image,
+                        profile, fixture_system(selected_profile_id, system_name), librashader_image,
                     ):
                         if args.intermediates:
                             profile_case["stage_sizes"] = preset_stage_sizes(

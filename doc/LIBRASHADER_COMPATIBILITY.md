@@ -192,7 +192,7 @@ python tests/harness/compile-retroarch.py --backend librashader --system neogeo 
 ```
 
 With native-size intermediate diagnostics, the Neo Geo MVS `frameh` PNG
-contains visible data, while the subsequent `legacy-sys-sync` PNG is all zero
+contains visible data, while the subsequent system sync PNG is all zero
 in RGBA; both are 2048x2048 and use frame 1. These are final-target diagnostic
 renders, not raw floating-point framebuffer captures, so this observation does
 not by itself identify where or why the signal is lost. A subsequent
@@ -203,9 +203,11 @@ floating-point probe and binding investigation are described below.
 The following observations apply to the pinned librashader CLI on the D3D12
 configuration above, with the 320x224 MVS fixture, frame 1, and
 `OriginalFPS=59.19`. They do not establish the behavior of every backend,
-preset, or librashader version.
+preset, or librashader version. They were made on the route used before the
+contract fetch migration, whose sync shader has since been removed; they have
+not been repeated on the current `sys-sync.slang`.
 
-- A diagnostic pass appended after `legacy-sys-sync` sampled its actual
+- A diagnostic pass appended after the sync pass sampled its actual
   `R16G16B16A16_SFLOAT` intermediate and displayed RGB with an opaque alpha.
   RGB was still zero everywhere; encoding the source alpha as
   `0.5 + 0.5 * alpha` also showed a constant zero source alpha. The black
@@ -232,7 +234,7 @@ The HLSL register assignment can be inspected with DXC on `PATH`:
 
 ```powershell
 $cli = ".\external\librashader\target\release\librashader-cli.exe"
-& $cli transpile --shader ".\out\shaders\legacy-sys-sync.slang" --stage fragment --format hlsl --version 6_0 | Out-File -Encoding ascii ".\var\sync-fragment.hlsl"
+& $cli transpile --shader ".\out\shaders\sys-sync.slang" --stage fragment --format hlsl --version 6_0 | Out-File -Encoding ascii ".\var\sync-fragment.hlsl"
 dxc -T ps_6_0 -E main -Fo ".\var\sync-fragment.dxil" ".\var\sync-fragment.hlsl"
 dxc -dumpbin ".\var\sync-fragment.dxil"
 ```

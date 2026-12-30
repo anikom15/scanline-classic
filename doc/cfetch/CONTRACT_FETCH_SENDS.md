@@ -93,8 +93,8 @@ Neo Geo/PCE interlacing is not supported.
 
 SFC exceptions are NTSC/PALM progressive odd line 259 and PAL/PALN
 interlaced odd line 18; PCE has none.
-FrameH's legacy mode-0 and missing-send sentinel are comparison behavior,
-not a migrated fallback requirement.
+The removed pre-migration FrameH's mode-0 and missing-send sentinel were
+comparison behavior, not a migrated fallback requirement.
 
 Historical evidence command:
 

@@ -21,6 +21,11 @@ contracts and generated filter data are documented in
 [timing profiles](doc/TIMING_PROFILES_PLAN.md) and
 [filter taps](doc/filter_taps.md), respectively.
 
+Passes read shared timing and setup data from send textures through the
+[contract fetch API](doc/cfetch/CONTRACT_FETCH_API.md). A preset must list the
+send pipelines its graph needs before the pipeline that contains `FrameH`; see
+[send pipeline placement](doc/cfetch/CONTRACT_FETCH_MIGRATION_PLAN.md#send-pipeline-placement-contract).
+
 ## 2) Local environment
 
 Python 3.12 is CI's version. Initialize submodules and install dependencies:
@@ -148,9 +153,9 @@ Setup, selectors, safety, and limitations are in
 [RetroArch compilation testing](doc/RETROARCH_COMPILATION_TESTING.md).
 Compilation checks use the same compact progress indicators; add `--verbose`
 for case identities, successful output paths, and timing sidecars.
-For isolated SFC/SMC workloads, `--parallel-releases` allows stable and nightly
-to overlap while keeping each release serial. Serial execution remains the
-default; see the testing guide for ownership and isolation limits.
+Stable and nightly run in parallel by default, with each release kept serial;
+`--serial-releases` forces serial execution. See the testing guide for
+ownership and isolation limits.
 
 ### Single-shader compilation
 
