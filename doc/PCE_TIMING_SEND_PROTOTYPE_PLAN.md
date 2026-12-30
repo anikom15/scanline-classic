@@ -1,5 +1,9 @@
 # PC Engine Timing Send Prototype
 
+> Historical prototype. Its original send presets and legacy shader paths
+> have since been removed or superseded by Contract Fetch; this document
+> records the prototype only.
+
 ## Goal and scope
 
 Prototype a timing texture for the PC Engine composite
@@ -46,9 +50,9 @@ the horizontal clamp porch end, one raster exception, pixel-domain YC phase
 and rates, PAL selection, working-domain geometry, profile horizontal
 frequency, beam active-top placement, and FrameH state. The working frame width
 is encoded as three binary32 components in RGBA32F, preserving binary64
-precision for valid widths; the fourth component is zero. Shared accessors live in
-[`timing-send.inc`](../shaders/include/timing-send.inc); float-only consumers can
-include [`timing-send-read.inc`](../shaders/include/timing-send-read.inc) without
+precision for valid widths; the fourth component is zero. Shared historical accessors lived in
+`timing-send.inc`; float-only consumers could include the retired
+`timing-send-read.inc` without
 requiring double support. The validity accessor rejects older payload versions.
 The current catalog needs at most one exception per field;
 the new sync shader reports unsupported larger spans in magenta rather than
@@ -83,19 +87,16 @@ prototype image passes no longer include the generated profile catalog.
 ## Baseline and feasibility gate
 
 The current generated preset has 27 passes: the generated menu and 26 image
-passes. The relevant graph is defined by
-[`sys/pce-cv.json`](../presetdata/pipelines/sys/pce-cv.json),
-[`disp/crt-cv-sd.json`](../presetdata/pipelines/disp/crt-cv-sd.json), and
-[`misc/post.json`](../presetdata/pipelines/misc/post.json). The system parameter
+passes. The historical relevant graph was defined by the then-existing
+`sys/pce-cv.json`, `disp/crt-cv-sd.json`, and `misc/post.json` pipeline files.
+The system parameter
 set selects timing profile 6.
 
-The experimental timing-send variants use
-[`sys/pce-cv-send.json`](../presetdata/pipelines/sys/pce-cv-send.json) and
-[`disp/crt-cv-sd-send.json`](../presetdata/pipelines/disp/crt-cv-sd-send.json)
-as image pipelines, and add [`send/sys/timing.json`](../presetdata/pipelines/send/sys/timing.json),
-[`send/sys/rgb.json`](../presetdata/pipelines/send/sys/rgb.json), and
-[`send/disp/cv-sd.json`](../presetdata/pipelines/send/disp/cv-sd.json) before
-FrameH. Existing presets retain their original pass graphs.
+The removed experimental timing-send variants used the historical
+`sys/pce-cv-send.json` and `disp/crt-cv-sd-send.json` image pipelines, with
+historical `send/sys/timing.json`, `send/sys/rgb.json`, and
+`send/disp/cv-sd.json` send pipelines before FrameH. Existing presets now retain
+their current Contract Fetch pass graphs.
 
 In the current [profile data](../presetdata/timing-profiles.json), both PC
 Engine modes have the same clock, 1,365 clocks per line and no line overrides:
@@ -365,8 +366,8 @@ directly reads the generated exception array, and helpers including
 [`clamp.inc`](../shaders/include/clamp.inc),
 [`sys-yc-modulate.inc`](../shaders/include/sys-yc-modulate.inc),
 [`display-ybr-filter.inc`](../shaders/include/display-ybr-filter.inc)
-and [`beam-frame.inc`](../shaders/include/beam-frame.inc) have contained
-profile operations. Refactor their data interfaces as needed; merely moving
+and historical `beam-frame.inc` have contained profile operations.
+Refactor their data interfaces as needed; merely moving
 the selection call out of the vertex shader is not enough. Preserve
 position-dependent raster math and make exception data accessible without
 the generated catalog. The prototype's only remaining catalog users are
