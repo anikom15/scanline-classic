@@ -1,7 +1,33 @@
 # Clamp simplification plan: architecture alignment
 
-Status: agreed. The architecture rules are updated; no production code has been
-changed for this stage.
+## Implementation status
+
+Updated with each step. Decisions and deviations are recorded in the
+[implementation log](clamp/IMPLEMENTATION_LOG.md); commit hashes are in `git log`.
+
+| Step | Work order | Status |
+| --- | --- | --- |
+| 1 | Remove `agc`, `clamp.inc`, the sync measurement path and unused parameters | Done |
+| 2 | Remove the raster exception global from all shaders | In progress |
+| 3 | Move each bypass to the top of `main` | Not started |
+| 4 | Split `clamp-math.inc`; boundary functions; `mode` in state | Not started |
+| 5 | Split renderers by domain; shared pass and send procedures | Not started |
+| 6 | Remaining unit tests, doc comments, redundant tests | Not started |
+| 7 | Compilation testing and final validation | Not started |
+
+Progress: 1 of 7 steps done. This run covers work orders 1 and 2.
+
+Metrics, from the live sources (`shaders/`, `tests/`, `scripts/`, `tools/`,
+`presetdata/`; experiment shaders are excluded):
+
+| Metric | At HEAD before this run | Now |
+| --- | --- | --- |
+| Files with `TIMING_RASTER_EXCEPTIONS` | 29 | 29 |
+| Lines with `TIMING_RASTER_EXCEPTIONS` | 36 | 36 |
+| Files with `agc.slang`, `include/clamp.inc` or `sync_measurement` | 7 | 0 |
+| Focused GPU tests passing (clamp pure, consumer deskew) | 26 | 26 |
+
+Status: agreed; implementation in progress, as above.
 
 The first stage, merging the clamp passes, is done; see the [simplification
 record](clamp/SIMPLIFICATION_RECORD.md). This plan covers the second stage:

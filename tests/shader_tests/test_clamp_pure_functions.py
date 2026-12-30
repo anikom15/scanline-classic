@@ -208,17 +208,15 @@ class VulkanClampPureFunctionTests(unittest.TestCase):
 
     def test_horizontal_window_branches(self):
         """Each branch of clamp_horizontal_window gives the window derived by hand."""
-        # (sync, active_left, maximum_porch, guard, vertical, unprofiled, measurement) -> window
+        # (sync, active_left, maximum_porch, guard, vertical, unprofiled) -> window
         cases = (
-            # Vertical equals measurement: start sync+guard, end min(active-guard, sync+porch).
-            ((10.0, 30.0, 4.0, 1.0, 0.0, 0.0, 0.0), (11.0, 14.0)),
-            ((10.0, 12.0, 4.0, 1.0, 1.0, 0.0, 1.0), (11.0, 11.0)),
-            # Vertical differs from measurement, profiled: end is sync.
-            ((10.0, 30.0, 4.0, 1.0, 1.0, 0.0, 0.0), (7.0, 9.0)),
-            ((10.0, 30.0, 4.0, 1.0, 0.0, 0.0, 1.0), (7.0, 9.0)),
-            # Unprofiled: end is min(sync, max(active_left, 0)).
-            ((10.0, 6.0, 4.0, 1.0, 1.0, 1.0, 0.0), (3.0, 5.0)),
-            ((10.0, -3.0, 4.0, 1.0, 1.0, 1.0, 0.0), (1.0, -1.0)),
+            # Porch line: start sync+guard, end min(active-guard, sync+porch).
+            ((10.0, 30.0, 4.0, 1.0, 0.0, 0.0), (11.0, 14.0)),
+            # Vertical sync, profiled: end is sync; start is sync less the porch, plus guard.
+            ((10.0, 30.0, 4.0, 1.0, 1.0, 0.0), (7.0, 9.0)),
+            # Vertical sync, unprofiled: end is min(sync, max(active_left, 0)).
+            ((10.0, 6.0, 4.0, 1.0, 1.0, 1.0), (3.0, 5.0)),
+            ((10.0, -3.0, 4.0, 1.0, 1.0, 1.0), (1.0, -1.0)),
         )
         out = self._evaluate([(HORIZONTAL_WINDOW,) + args for args, _ in cases])
         for (args, want), texel in zip(cases, out):

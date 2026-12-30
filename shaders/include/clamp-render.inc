@@ -96,11 +96,10 @@ float clamp_walk(uint frame, uint stream)
 // Parameters:
 //   - `state`: clamp state
 //   - `mode`: clamp mode; mode 0 adds the per-line phase offset
-//   - `source_width`: not used by this calculation; kept for the call contract
 //   - `line`: zero-based raster line
 //
 // Returns: active left clock, including line-width tracking and phase
-float clamp_active_left(ClampState state, int mode, float source_width, float line)
+float clamp_active_left(ClampState state, int mode, float line)
 {
     float left = state.active_left;
     if (state.active_left_tracks_line > 0.5) {
@@ -137,13 +136,12 @@ bool clamp_in_vertical_sync(ClampState state, int mode, float line)
 //   - `guard`: margin kept clear at each edge
 //   - `vertical_sync`: the line is in vertical sync
 //   - `unprofiled`: limits the window end to the active start
-//   - `sync_measurement`: selects the sync measurement window instead of the porch
 //
 // Returns: vec2(start, end) in clocks; end may be below start for an empty window
 vec2 clamp_horizontal_window(float sync, float active_left, float maximum_porch, float guard,
-    bool vertical_sync, bool unprofiled, bool sync_measurement)
+    bool vertical_sync, bool unprofiled)
 {
-    if (vertical_sync != sync_measurement) {
+    if (vertical_sync) {
         float end = unprofiled ? min(sync, max(active_left, 0.0)) : sync;
         return vec2(max(0.0, end - maximum_porch) + guard, end - guard);
     }
@@ -233,17 +231,15 @@ vec4 clamp_read_samples(sampler2D source, vec2 source_size, float packed_width,
 //   - `source`, `source_size`: packed sample texture and its size
 //   - `index`: packed sample index being corrected
 //   - `state`, `mode`: clamp state and mode
-//   - `source_width`: working width of the source
 //   - `frame`: frame counter for the sample walk
 //   - `horizontal_count`: maximum taps per line
 //   - `pixel_domain`: the index is a pixel-domain index
-//   - `sync_measurement`: measure the sync interval instead of the porch
 //   - `reference`: receives the average of both lines
 //
 // Returns: true when the reference is valid
 bool clamp_reference(sampler2D source, vec2 source_size, float index,
-    ClampState state, int mode, float source_width, uint frame, float horizontal_count,
-    bool pixel_domain, bool sync_measurement, out vec4 reference)
+    ClampState state, int mode, uint frame, float horizontal_count,
+    bool pixel_domain, out vec4 reference)
 {
     vec2 raster;
     if (pixel_domain)
@@ -252,14 +248,14 @@ bool clamp_reference(sampler2D source, vec2 source_size, float index,
         return false;
     float line = raster.y;
     float previous_line = line > 0.0 ? line - 1.0 : 1.0;
-    float left = clamp_active_left(state, mode, source_width, line);
-    float previous_left = clamp_active_left(state, mode, source_width, previous_line);
+    float left = clamp_active_left(state, mode, line);
+    float previous_left = clamp_active_left(state, mode, previous_line);
     bool v_sync = clamp_in_vertical_sync(state, mode, line);
     bool previous_v_sync = clamp_in_vertical_sync(state, mode, previous_line);
     vec2 h = clamp_horizontal_window(state.horizontal_sync, min(left, state.horizontal_porch_end),
-        state.maximum_porch_clocks, state.guard_clocks, v_sync, mode == 0, sync_measurement);
+        state.maximum_porch_clocks, state.guard_clocks, v_sync, mode == 0);
     vec2 hp = clamp_horizontal_window(state.horizontal_sync, min(previous_left, state.horizontal_porch_end),
-        state.maximum_porch_clocks, state.guard_clocks, previous_v_sync, mode == 0, sync_measurement);
+        state.maximum_porch_clocks, state.guard_clocks, previous_v_sync, mode == 0);
     vec2 h_clocks = raster_pixel_line_range(
         state.base_width, state.pattern, state.exceptions, line);
     vec2 hp_clocks = raster_pixel_line_range(
@@ -291,7 +287,6 @@ bool clamp_reference(sampler2D source, vec2 source_size, float index,
 //   - `source`, `source_size`: packed sample texture and its size
 //   - `pixel`: output pixel coordinate
 //   - `state`, `mode`: clamp state and mode
-//   - `original_size`: source size used for the working width
 //   - `frame`: frame counter for the sample walk
 //   - `bypass`: return the unmodified stored sample
 //   - `offset_mask`: per-channel mask; 1 subtracts the reference
@@ -300,7 +295,7 @@ bool clamp_reference(sampler2D source, vec2 source_size, float index,
 //
 // Returns: corrected sample; magenta when the setup is invalid; zero past the data
 vec4 clamp_sample_components(sampler2D source, vec2 source_size, vec2 pixel,
-    ClampState state, int mode, vec2 original_size, uint frame, bool bypass, vec4 offset_mask,
+    ClampState state, int mode, uint frame, bool bypass, vec4 offset_mask,
     float horizontal_count, bool pixel_domain)
 {
     if ((bypass ? state.texture_fits : state.valid) < 0.5)
@@ -313,7 +308,7 @@ vec4 clamp_sample_components(sampler2D source, vec2 source_size, vec2 pixel,
         return fetch_input_sample(source, source_size, index, state.packed_width, state.data_length - 1.0);
     vec4 offset;
     if (!clamp_reference(source, source_size, index,
-        state, mode, original_size.x, frame, horizontal_count, pixel_domain, false, offset))
+        state, mode, frame, horizontal_count, pixel_domain, offset))
         return vec4(1.0, 0.0, 1.0, 1.0);
     vec4 input_value = fetch_input_sample(source, source_size, index, state.packed_width, state.data_length - 1.0);
     return input_value - offset * offset_mask;
@@ -325,10 +320,10 @@ vec4 clamp_sample_components(sampler2D source, vec2 source_size, vec2 pixel,
 //
 // Returns: corrected sample with alpha included
 vec4 clamp_sample(sampler2D source, vec2 source_size, vec2 pixel,
-    ClampState state, int mode, vec2 original_size, uint frame, bool bypass,
+    ClampState state, int mode, uint frame, bool bypass,
     float horizontal_count, bool pixel_domain)
 {
-    return clamp_sample_components(source, source_size, pixel, state, mode, original_size,
+    return clamp_sample_components(source, source_size, pixel, state, mode,
         frame, bypass, vec4(1.0), horizontal_count, pixel_domain);
 }
 
@@ -338,10 +333,10 @@ vec4 clamp_sample(sampler2D source, vec2 source_size, vec2 pixel,
 //
 // Returns: corrected sample with alpha unchanged
 vec4 clamp_ybr_sample(sampler2D source, vec2 source_size, vec2 pixel,
-    ClampState state, int mode, vec2 original_size, uint frame, bool bypass,
+    ClampState state, int mode, uint frame, bool bypass,
     float horizontal_count, bool pixel_domain)
 {
-    return clamp_sample_components(source, source_size, pixel, state, mode, original_size,
+    return clamp_sample_components(source, source_size, pixel, state, mode,
         frame, bypass, vec4(1.0, 1.0, 1.0, 0.0), horizontal_count, pixel_domain);
 }
 

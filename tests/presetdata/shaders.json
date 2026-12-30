@@ -1,6 +1,5 @@
 {
   "3do-interpolation.slang": [],
-  "agc.slang": [],
   "beam-vga.slang": ["DisplayBeamSetup"],
   "beam.slang": ["DisplayBeamSetup"],
   "bezel.slang": ["BORDER"],

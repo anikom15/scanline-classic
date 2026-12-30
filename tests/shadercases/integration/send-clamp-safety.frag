@@ -34,12 +34,12 @@ void main()
     float index = range.x;
     vec2 pixel = vec2(mod(index, state.packed_width), floor(index / state.packed_width));
     if (operation != 0u && operation != 4u) {
-        result = clamp_ybr_sample(Source, size, pixel, state, mode, vec2(0.0),
+        result = clamp_ybr_sample(Source, size, pixel, state, mode,
             frame, operation == 2u, count, false);
         return;
     }
     vec4 reference;
-    if (!clamp_reference(Source, size, index, state, mode, 0.0, frame, count, false, false, reference)) {
+    if (!clamp_reference(Source, size, index, state, mode, frame, count, false, reference)) {
         result = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
@@ -48,10 +48,10 @@ void main()
     vec2 windows[2];
     for (int i = 0; i < 2; ++i) {
         float current = i == 0 ? line : previous;
-        float left = clamp_active_left(state, mode, 0.0, current);
+        float left = clamp_active_left(state, mode, current);
         vec2 clocks = clamp_horizontal_window(state.horizontal_sync, min(left, state.horizontal_porch_end),
             state.maximum_porch_clocks, state.guard_clocks,
-            clamp_in_vertical_sync(state, mode, current), mode == 0, false);
+            clamp_in_vertical_sync(state, mode, current), mode == 0);
         vec2 window = clamp_sample_window(state.pattern, state.exceptions, current,
             state.width, state.base_width, clocks.x, clocks.y, false);
         window.y = min(window.y, state.data_length);

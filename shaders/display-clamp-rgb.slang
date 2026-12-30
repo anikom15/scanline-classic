@@ -24,7 +24,8 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#include "include/clamp.inc"
+// get_frameh_state is not used by these passes, so it is left out.
+#define FRAMEH_STATE_DATA_ONLY
 #include "include/clamp-timing.inc"
 
 // Debug section header in the parameter menu.
@@ -38,7 +39,6 @@
 // and the debug bypass and sample count when enabled.
 layout(push_constant) uniform Push
 {
-    vec4 OriginalSize;
     vec4 ClampInputSize;
     vec4 OutputSize;
     vec4 DisplayClampSetupSize;
@@ -100,7 +100,7 @@ void main()
     }
     FragColor = clamp_sample(
         ClampInput, config.ClampInputSize.xy,
-        vTexCoord * config.OutputSize.xy, state, mode, config.OriginalSize.xy, config.FrameCount,
+        vTexCoord * config.OutputSize.xy, state, mode, config.FrameCount,
         bypass, horizontal_count, false
     );
 }

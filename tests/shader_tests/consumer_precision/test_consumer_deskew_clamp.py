@@ -419,10 +419,10 @@ class VulkanDeskewClampPrecisionTests(unittest.TestCase):
         records = []
         for case in cases.values():
             nominal = raster.float_from_bits(width.profiles()[case.mode][1])
-            for tracks, sync_measurement in ((0.0, 0), (1.0, 0), (0.0, 1), (1.0, 1)):
+            for tracks in (0.0, 1.0):
                 for data_length in (16777215.0, float(max(1, case.bounds[0] + 1))):
                     records.append((
-                        case, tracks, sync_measurement, raster.float_bits(data_length),
+                        case, tracks, raster.float_bits(data_length),
                         raster.float_bits(nominal * 0.2), raster.float_bits(5.0),
                         raster.float_bits(220.0), raster.float_bits(nominal * 0.07),
                         raster.float_bits(nominal * 0.45), raster.float_bits(nominal * 0.2),
@@ -438,12 +438,13 @@ class VulkanDeskewClampPrecisionTests(unittest.TestCase):
             key: width_results[index * 4 + 2] for index, key in enumerate(width_cases)
         }
         words = []
-        for (case, tracks, measurement, data_length, active_left, top, active_height, sync,
+        # Word 17 is reserved and zero: the experiment candidate reads it, this test never sets it.
+        for (case, tracks, data_length, active_left, top, active_height, sync,
              porch, maximum, guard, factor, phase) in records:
             words.extend((case.mode, case.rate, raster.float_bits(case.height), case.frame,
                           raster.float_bits(case.field_odd), case.line, data_length, active_left,
                           raster.float_bits(tracks), top, active_height, sync, porch, maximum, guard,
-                          factor, phase, measurement, adjusted_widths[(case.mode, case.rate)],
+                          factor, phase, 0, adjusted_widths[(case.mode, case.rate)],
                           *([0xdeadbeef] * 8)))
         reference = vulkan_compute.compile_shader(
             Path("integration") / "reference-profile-clamp-reference.comp",
@@ -461,7 +462,7 @@ class VulkanDeskewClampPrecisionTests(unittest.TestCase):
         for index, record in enumerate(records):
             expected = actual[index * 27 + 18:index * 27 + 27]
             got = proposed[index * 27 + 18:index * 27 + 27]
-            with self.subTest(case=(record[0].label, record[0].rate, record[0].line, record[1:3])):
+            with self.subTest(case=(record[0].label, record[0].rate, record[0].line, record[1:2])):
                 adjusted = raster.float_from_bits(adjusted_widths[(record[0].mode, record[0].rate)])
                 if _clamp_nonuniform_subminimum(record[0], adjusted):
                     self.assertEqual([got[i] for i in (0, 1, 4, 5)],

@@ -30,6 +30,6 @@ void main()
     state.exceptions = ivec2(-1, 0);
     float index = float(min(record / 2u, 4u));
     result = clamp_sample_components(Source, vec2(textureSize(Source, 0)),
-        vec2(index, 0.0), state, 1, vec2(4.0, 2.0), 0u,
+        vec2(index, 0.0), state, 1, 0u,
         false, vec4(1.0), 2.0, record % 2u == 0u);
 }

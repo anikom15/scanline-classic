@@ -32,7 +32,7 @@ void main()
     float guard = uintBitsToFloat(results.words[base + 14u]);
     int phase_factor = int(results.words[base + 15u]);
     int phase = int(results.words[base + 16u]);
-    bool sync_measurement = results.words[base + 17u] != 0u;
+    // Word 17 is reserved: the experiment candidate reads it, and the test writes zero.
     vec4 pattern;
     ivec2 span;
     timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
@@ -53,14 +53,14 @@ void main()
     state.exceptions = span;
 
     float previous_line = line > 0.0 ? line - 1.0 : 1.0;
-    float left = clamp_active_left(state, mode, 256.0, line);
-    float previous_left = clamp_active_left(state, mode, 256.0, previous_line);
+    float left = clamp_active_left(state, mode, line);
+    float previous_left = clamp_active_left(state, mode, previous_line);
     bool vertical_sync = clamp_in_vertical_sync(state, mode, line);
     bool previous_vertical_sync = clamp_in_vertical_sync(state, mode, previous_line);
     vec2 horizontal = clamp_horizontal_window(sync, min(left, porch_end), maximum_porch, guard,
-        vertical_sync, mode == 0, sync_measurement);
+        vertical_sync, mode == 0);
     vec2 horizontal_previous = clamp_horizontal_window(sync, min(previous_left, porch_end),
-        maximum_porch, guard, previous_vertical_sync, mode == 0, sync_measurement);
+        maximum_porch, guard, previous_vertical_sync, mode == 0);
     vec2 clocks = reference_raster_line_range(pattern, span, line, double(state.base_width));
     vec2 previous_clocks = reference_raster_line_range(
         pattern, span, previous_line, double(state.base_width));
