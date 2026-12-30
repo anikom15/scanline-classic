@@ -2,7 +2,6 @@
 #extension GL_GOOGLE_include_directive : require
 #include "timing-test-profile-data.inc"
 #include "timing-test-profiles.inc"
-#define TIMING_SEND_RASTER_INC
 #include "display-raster-timing.inc"
 
 layout(local_size_x = 1) in;

@@ -15,7 +15,6 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-#include "timing-send-raster.inc"
 #include "raster-mapping.inc"
 
 #ifndef DISPLAY_RASTER_TIMING_INC

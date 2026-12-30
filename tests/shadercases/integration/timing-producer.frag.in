@@ -28,7 +28,7 @@ void main()
     int mode = input_data.words[25] == 0u ? int(input_data.words[0]) :
         timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy,
             config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-    FrameHState vFrameH = frameh_legacy_state(mode, config.OriginalSize.xy,
+    FrameHState vFrameH = get_frameh_state(mode, config.OriginalSize.xy,
         config.FrameCount, config.FIELD_ODD);
     if (input_data.words[43] != 0u) {
         vFrameH.exceptions = ivec2(0, int(input_data.words[43]));
@@ -42,8 +42,6 @@ void main()
         timing_profile_vertical_sync_lines(vFrameH.mode, 0.0), vec2(exception));
     vec2 vTexCoord = vec2(gl_FragCoord.x / 64.0, 0.0);
 @BODY@
-    if (record == 5 && uintBitsToFloat(input_data.words[9]) == 1015.0)
-        FragColor = vec4(vec2(vFrameH.exceptions), vRasterSync.xy);
     if (record == 0 && input_data.words[9] != 0u)
         FragColor.x = uintBitsToFloat(input_data.words[9]);
     if (record == 7 && input_data.words[11] != 0u)

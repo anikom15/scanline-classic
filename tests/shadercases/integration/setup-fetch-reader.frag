@@ -55,7 +55,7 @@ void main()
     else if (clamp_setup && record == 6)
         result = cfetch_display_clamp_setup_raster(Setup);
     else if (clamp_setup && record == 7)
-        result = cfetch_display_clamp_setup_legacy_phase(Setup);
+        result = cfetch_display_clamp_setup_horizontal_phase(Setup);
     else if (system && record == 1)
         result = cfetch_system_setup_bandlimit(Setup);
     else if (system && record == 2)

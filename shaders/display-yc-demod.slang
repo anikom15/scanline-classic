@@ -96,7 +96,7 @@ void main()
 {
     vec2 timing_size = config.TimingSize.xy;
     vec2 setup_size = config.DisplaySetupYCSize.xy;
-    if (timing_size.x < CFETCH_TIMING_1015_WIDTH
+    if (timing_size.x < CFETCH_TIMING_MIN_WIDTH
         || timing_size.y != CFETCH_TIMING_HEIGHT
         || !cfetch_display_setup_yc_valid(DisplaySetupYC, setup_size)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);

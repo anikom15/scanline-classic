@@ -24,7 +24,7 @@ bool display_clamp_setup_from_timing(sampler2D timing_texture, vec2 timing_size,
     bool native_pixel_domain,
     out ClampState state, out int mode, out ivec2 raster_exception)
 {
-    if (timing_size.x < CFETCH_TIMING_1015_WIDTH
+    if (timing_size.x < CFETCH_TIMING_MIN_WIDTH
         || timing_size.y != CFETCH_TIMING_HEIGHT)
         return false;
     vec4 header = texelFetch(timing_texture, ivec2(0, 0), 0);
@@ -77,7 +77,7 @@ vec4 display_clamp_setup_record(ClampState state, int mode,
     if (record == 5)
         return vec4(vec2(state.exceptions), vec2(raster_exception));
     if (record == 6)
-        return vec4(vec2(state.legacy_phase), 0.0, 0.0);
+        return vec4(vec2(state.horizontal_phase), 0.0, 0.0);
     return vec4(0.0);
 }
 

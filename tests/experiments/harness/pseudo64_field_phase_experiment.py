@@ -544,7 +544,7 @@ def main():
         "seeded_receiver_omissions": receiver_omitted,
         "seeded_receiver_comparison": summarize(receiver_results),
         "full_range_offset_cases": len(full_range_cases),
-        "full_range_comparison_with_legacy_fp64": summarize(full_range_results),
+        "full_range_comparison_with_fp64_reference": summarize(full_range_results),
         "full_range_comparison_with_normalized_fp64": summarize(normalized_reference),
     }, indent=2))
 

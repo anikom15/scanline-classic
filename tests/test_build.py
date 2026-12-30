@@ -25,7 +25,7 @@ class BuildTests(unittest.TestCase):
     def test_beam_pipelines_require_mipmapped_input(self):
         """The temporary beam mip-count workaround requires full mip chains."""
         pipelines = ROOT / "presetdata" / "pipelines"
-        beam_shaders = {"beam", "legacy-beam", "beam-vga"}
+        beam_shaders = {"beam", "beam-vga"}
         found = set()
         for path in pipelines.rglob("*.json"):
             pipeline = json.loads(path.read_text(encoding="utf-8"))

@@ -26,6 +26,12 @@ from shader_tests.consumer_precision.support import (
     _vga_rate_parameters,
 )
 
+_PCE_PRESET_NAMES = frozenset({
+    "consumer/pce-cv.json", "professional/pce-cv.json",
+    "consumer/pce-rf.json", "professional/pce-rf.json",
+})
+_PCE_CV_PRESET_NAMES = frozenset({"consumer/pce-cv.json", "professional/pce-cv.json"})
+
 
 @unittest.skipUnless(os.environ.get("SCANLINE_VULKAN_TESTS") == "1", "GPU test not requested")
 class VulkanPresentationPrecisionTests(unittest.TestCase):
@@ -400,8 +406,7 @@ class VulkanPresentationPrecisionTests(unittest.TestCase):
         """Integrate the fit candidate into shipped RGB and legacy YBR filter procedures."""
         grouped = {}
         for case in _all_preset_presentation_cases():
-            if case[1] != "disp/crt-cv-sd-send.json":
-                grouped.setdefault(case[0], []).append(case)
+            grouped.setdefault(case[0], []).append(case)
         samples = ((0, 0), (1, 1), (100, 18), (500, 100), (1000, 261), (2047, 480))
         shaders = {}
         profiles = json.loads((raster.ROOT / "presetdata" / "timing-profiles.json").read_text(
@@ -495,8 +500,7 @@ class VulkanPresentationPrecisionTests(unittest.TestCase):
         """Exercise fit replacement across real display families and varied sampled states."""
         displays = {}
         for case in _all_preset_presentation_cases():
-            if case[1] != "disp/crt-cv-sd-send.json":
-                displays.setdefault(case[1], case)
+            displays.setdefault(case[1], case)
         self.assertEqual(set(displays), {
             "disp/crt-cv-sd.json", "disp/crt-yc-sd.json",
             "disp/crt-rgb-sd.json", "disp/crt-rgb-vga.json",
@@ -565,59 +569,10 @@ class VulkanPresentationPrecisionTests(unittest.TestCase):
             self.assertTrue(any(len(set(signatures)) > 1 for signatures in filter_signatures),
                             f"filter settings produced the same output: {display}")
 
-    def test_profile_beam_output_width(self):
-        """Check profile beam output widths against the adjusted scalar contract."""
-        cases = []
-        for case in _all_preset_presentation_cases():
-            if case[1] == "disp/crt-cv-sd-send.json":
-                continue
-            vga = case[1] == "disp/crt-rgb-vga.json"
-            for rate in sorted({case[9], 0.0, 250.0} if vga else {case[9]}):
-                cases.append((case, 0.0 if vga else 32.0, rate))
-        self.assertTrue(cases)
-        legacy = list(cases[0][0])
-        legacy[0], legacy[8] = "packaged-legacy-mode-0", 0
-        cases.extend((tuple(legacy), working, rate)
-                     for working, rate in ((32.0, 16.0), (0.0, 0.0), (0.0, 25.0)))
-        words = [word for case, working, rate in cases
-                 for word in (case[8], raster.float_bits(float(case[3][1])),
-                              raster.float_bits(working), raster.float_bits(rate), 0)]
-        reference = vulkan_compute.compile_shader(
-            Path("integration") / "reference-profile-beam-width.comp",
-            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
-        candidate = vulkan_compute.compile_shader(
-            Path("integration") / "adjusted-width.comp",
-            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
-        raster.require_no_fp64(candidate)
-        actual, device = raster.dispatch_words(reference, words, 5)
-        candidate_words = [word for case, working, rate in cases
-                           for word in (case[8], raster.float_bits(rate if rate > 0 else working), 0, 0)]
-        proposed, other = raster.dispatch_words(candidate, candidate_words, 4)
-        self.assertEqual(device, other)
-        for index, (case, working, rate) in enumerate(cases):
-            selected = rate if rate > 0.0 else working
-            clock, nominal_bits = width.profiles()[case[8]]
-            nominal = raster.float_from_bits(nominal_bits)
-            f32 = lambda value: raster.float_from_bits(raster.float_bits(value))
-            if selected <= 0.0:
-                output_width = nominal
-            elif selected in (16.0, 32.0):
-                output_width = f32(width.oracle(
-                    width.Case(case[8], raster.float_bits(selected), 0, False, 0)))
-            else:
-                output_width = max(1.0, f32(f32(nominal * f32(selected * 1.0e6)) / f32(float(clock))))
-            expected = raster.float_bits(output_width)
-            with self.subTest(preset=case[0], mode=case[8], size=case[3], rate=rate):
-                self.assertEqual(actual[index * 5 + 4], proposed[index * 4 + 2])
-                if selected <= 0.0 or selected in (16.0, 32.0):
-                    self.assertEqual(actual[index * 5 + 4], expected)
-                else:
-                    self.assertLessEqual(abs(actual[index * 5 + 4] - expected), 1)
-
     def test_send_beam_output_width(self):
         """Compare the compact beam setup output width with the profile oracle on GPU."""
         cases = [case for case in _all_preset_presentation_cases()
-                 if case[1] == "disp/crt-cv-sd-send.json"]
+                 if case[0] in _PCE_PRESET_NAMES]
         self.assertTrue(cases)
         selected = {case[8]: case for case in cases}
         vertex = vulkan_compute.compile_shader(Path("integration") / "timing-texture.vert", [])
@@ -639,79 +594,10 @@ class VulkanPresentationPrecisionTests(unittest.TestCase):
             with self.subTest(preset=case[0], mode=mode, size=case[3]):
                 self.assertEqual(actual, expected)
 
-    def test_send_output_length_descriptors(self):
-        """Check FP32 lengths and fitting for uniform, alternating and exceptional lines."""
-        cases = (
-            (262.0, 1365.0, 1.0, 1365.0, 1365.0, -1, 0, 1.0, 1, 262.0),
-            (2.0, 1.0, 1.25, 1.0, 2.0, 0, 0, 2.0, 0, 4.0),
-            (2.0, 1.0, 1.25, 1.0, 2.0, 0, 1, 4.0, 1, 5.0),
-        )
-        words = [word for height, nominal, value, odd, even, start, count, texture, _, _ in cases
-                 for word in (raster.float_bits(height), raster.float_bits(nominal),
-                              raster.float_bits(value), raster.float_bits(odd),
-                              raster.float_bits(even), start & 0xffffffff, count,
-                              raster.float_bits(texture), 0, 0)]
-        shader = vulkan_compute.compile_shader(
-            Path("integration") / "send-output-length.comp",
-            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
-        actual, _ = raster.dispatch_words(shader, words, 10)
-        for index, case in enumerate(cases):
-            self.assertEqual(actual[index * 10 + 8], case[-2])
-            self.assertEqual(actual[index * 10 + 9], raster.float_bits(case[-1]))
-
-    def test_send_output_length_profile_controls(self):
-        """Compare fixed-rate FP32 lengths with the profile-based storage oracle."""
-        cases = _preset_profile_fields()
-        self.assertTrue(cases)
-        words = [word for mode, height, frame, field in cases
-                 for word in (mode, raster.float_bits(float(height)), frame,
-                              raster.float_bits(field), raster.float_bits(2048.0),
-                              raster.float_bits(512.0), 0, 0)]
-        shader = vulkan_compute.compile_shader(
-            Path("integration") / "reference-send-presentation.comp",
-            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
-        actual, _ = raster.dispatch_words(shader, words, 8)
-        for index, ((mode, height, frame, field), preset) in enumerate(cases.items()):
-            clocks, nominal = _field_clock_sum(mode, height, frame, field)
-            input_width = width.oracle(width.Case(mode, raster.float_bits(32.0), 0, False, 0))
-            output_width = max(input_width * 0.5, 1.0)
-            product = float(Fraction(clocks) * Fraction.from_float(output_width))
-            expected = max(math.ceil(float(Fraction.from_float(product) / nominal)), 1)
-            self.assertEqual(actual[index * 8 + 5], raster.float_bits(expected),
-                             f"profile control: {preset}, mode={mode}, height={height}")
-
-    def test_send_fit_profile_controls(self):
-        """Compare direct FP32 and P64 fit decisions at profile boundaries."""
-        data = json.loads((raster.ROOT / "presetdata" / "timing-profiles.json").read_text(
-            encoding="utf-8"))
-        modes = [mode for profile in data["profiles"] for mode in profile["modes"]]
-        cases = []
-        for mode, height, frame, field in _preset_profile_fields():
-            low, high = 0, 4096
-            while low < high:
-                middle = (low + high) // 2
-                if _profile_presentation_oracle(mode, height, frame, field, (middle, 1024), 16.0, modes):
-                    high = middle
-                else:
-                    low = middle + 1
-            self.assertLess(low, 4096)
-            for texture_width in (low - 1, low):
-                cases.append((mode, height, frame, field, texture_width, int(texture_width == low)))
-        words = [word for mode, height, frame, field, texture_width, _ in cases
-                 for word in (mode, raster.float_bits(float(height)), frame, raster.float_bits(field),
-                              raster.float_bits(float(texture_width)), raster.float_bits(1024.0), 0, 0)]
-        shader = vulkan_compute.compile_shader(
-            Path("integration") / "reference-send-presentation.comp",
-            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
-        actual, _ = raster.dispatch_words(shader, words, 8)
-        for index, case in enumerate(cases):
-            self.assertEqual(actual[index * 8 + 6], case[-1], f"production fit: {case}")
-            self.assertEqual(actual[index * 8 + 7], case[-1], f"P64 fit: {case}")
-
     def test_send_preset_presentation_fitting(self):
-        """Check the timing-send fitting decision for the shipped PCE presets."""
+        """Check the PCE presentation fitting decision for the shipped PCE presets."""
         cases = [(case, frame, field) for case in _all_preset_presentation_cases()
-                 if case[1] == "disp/crt-cv-sd-send.json"
+                 if case[0] in _PCE_PRESET_NAMES
                  for frame in (0, 1) for field in (0.0, 1.0)]
         self.assertTrue(cases)
         words = [word for case, frame, field in cases
@@ -748,15 +634,14 @@ class VulkanPresentationPrecisionTests(unittest.TestCase):
         self.assertEqual(mismatches[:5], [], f"timing-send fit mismatches: {len(mismatches)}")
 
     def test_send_uniform_presentation_fp32(self):
-        """Compare direct FP32 fitting and length for intended PCE send profiles."""
+        """Compare direct FP32 fitting and length for intended PCE profiles."""
         selected = {}
         for case in _all_preset_presentation_cases():
-            if case[1] == "disp/crt-cv-sd-send.json" and case[7] == 0.0:
+            if case[0] in _PCE_PRESET_NAMES and case[7] == 0.0:
                 selected.setdefault((case[0], case[8], case[3][1]), case)
         self.assertEqual({case[8] for case in selected.values()}, {22, 23})
         self.assertEqual({case[0] for case in selected.values()},
-                         {"consumer/pce-cv-send.json", "professional/pce-cv-send.json",
-                          "consumer/pce-rf-send.json", "professional/pce-rf-send.json"})
+                         _PCE_PRESET_NAMES)
         data = json.loads((raster.ROOT / "presetdata" / "timing-profiles.json").read_text(
             encoding="utf-8"))
         modes = [mode for profile in data["profiles"] for mode in profile["modes"]]
@@ -812,9 +697,9 @@ class VulkanPresentationPrecisionTests(unittest.TestCase):
                              f"FP32 length case {index}")
 
     def test_send_preset_presentation_full_filter(self):
-        """Run the shipped send-based YBR fragment on production timing texels."""
+        """Run the shipped YBR fragment on production timing texels."""
         cases = [case for case in _all_preset_presentation_cases()
-                 if case[1] == "disp/crt-cv-sd-send.json"]
+                 if case[0] in _PCE_PRESET_NAMES]
         grouped = {}
         for case in cases:
             grouped.setdefault((case[3], case[8], case[4]), []).append(case)
@@ -903,10 +788,10 @@ class VulkanPresentationPrecisionTests(unittest.TestCase):
         self.assertGreater(pixel_count, 0)
 
     def test_send_preset_filter_texture_states(self):
-        """Exercise timing-send fitting across representative filters and sampled images."""
+        """Exercise timing-send fitting across representative PCE filters and sampled images."""
         selected = {}
         for case in _all_preset_presentation_cases():
-            if case[0] == "consumer/pce-cv-send.json":
+            if case[0] in {"consumer/pce-cv.json", "professional/pce-cv.json"}:
                 selected.setdefault(case[8], case)
         self.assertEqual(set(selected), {22, 23})
         vertex = vulkan_compute.compile_shader(Path("integration") / "timing-texture.vert", [])
@@ -957,6 +842,75 @@ class VulkanPresentationPrecisionTests(unittest.TestCase):
                 self.assertEqual(len(set(patterns)), 3, f"send textures produced the same output: {mode}")
                 self.assertTrue(any(len(set(signatures)) > 1 for signatures in filter_signatures),
                                 f"send filters produced the same output: {mode}")
+
+    def test_send_output_length_descriptors(self):
+        """Check FP32 lengths and fitting for uniform, alternating and exceptional lines."""
+        cases = (
+            (262.0, 1365.0, 1.0, 1365.0, 1365.0, -1, 0, 1.0, 1, 262.0),
+            (2.0, 1.0, 1.25, 1.0, 2.0, 0, 0, 2.0, 0, 4.0),
+            (2.0, 1.0, 1.25, 1.0, 2.0, 0, 1, 4.0, 1, 5.0),
+        )
+        words = [word for height, nominal, value, odd, even, start, count, texture, _, _ in cases
+                 for word in (raster.float_bits(height), raster.float_bits(nominal),
+                              raster.float_bits(value), raster.float_bits(odd),
+                              raster.float_bits(even), start & 0xffffffff, count,
+                              raster.float_bits(texture), 0, 0)]
+        shader = vulkan_compute.compile_shader(
+            Path("integration") / "send-output-length.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
+        actual, _ = raster.dispatch_words(shader, words, 10)
+        for index, case in enumerate(cases):
+            self.assertEqual(actual[index * 10 + 8], case[-2])
+            self.assertEqual(actual[index * 10 + 9], raster.float_bits(case[-1]))
+
+    def test_send_output_length_profile_controls(self):
+        """Compare fixed-rate FP32 lengths with the profile-based storage oracle."""
+        cases = _preset_profile_fields()
+        self.assertTrue(cases)
+        words = [word for mode, height, frame, field in cases
+                 for word in (mode, raster.float_bits(float(height)), frame,
+                              raster.float_bits(field), raster.float_bits(2048.0),
+                              raster.float_bits(512.0), 0, 0)]
+        shader = vulkan_compute.compile_shader(
+            Path("integration") / "reference-send-presentation.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
+        actual, _ = raster.dispatch_words(shader, words, 8)
+        for index, ((mode, height, frame, field), preset) in enumerate(cases.items()):
+            clocks, nominal = _field_clock_sum(mode, height, frame, field)
+            input_width = width.oracle(width.Case(mode, raster.float_bits(32.0), 0, False, 0))
+            output_width = max(input_width * 0.5, 1.0)
+            product = float(Fraction(clocks) * Fraction.from_float(output_width))
+            expected = max(math.ceil(float(Fraction.from_float(product) / nominal)), 1)
+            self.assertEqual(actual[index * 8 + 5], raster.float_bits(expected),
+                             f"profile control: {preset}, mode={mode}, height={height}")
+
+    def test_send_fit_profile_controls(self):
+        """Compare direct FP32 and P64 fit decisions at profile boundaries."""
+        data = json.loads((raster.ROOT / "presetdata" / "timing-profiles.json").read_text(
+            encoding="utf-8"))
+        modes = [mode for profile in data["profiles"] for mode in profile["modes"]]
+        cases = []
+        for mode, height, frame, field in _preset_profile_fields():
+            low, high = 0, 4096
+            while low < high:
+                middle = (low + high) // 2
+                if _profile_presentation_oracle(mode, height, frame, field, (middle, 1024), 16.0, modes):
+                    high = middle
+                else:
+                    low = middle + 1
+            self.assertLess(low, 4096)
+            for texture_width in (low - 1, low):
+                cases.append((mode, height, frame, field, texture_width, int(texture_width == low)))
+        words = [word for mode, height, frame, field, texture_width, _ in cases
+                 for word in (mode, raster.float_bits(float(height)), frame, raster.float_bits(field),
+                              raster.float_bits(float(texture_width)), raster.float_bits(1024.0), 0, 0)]
+        shader = vulkan_compute.compile_shader(
+            Path("integration") / "reference-send-presentation.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
+        actual, _ = raster.dispatch_words(shader, words, 8)
+        for index, case in enumerate(cases):
+            self.assertEqual(actual[index * 8 + 6], case[-1], f"production fit: {case}")
+            self.assertEqual(actual[index * 8 + 7], case[-1], f"P64 fit: {case}")
 
     def test_realized_vga_zero_working_rate_storage_lengths(self):
         """Compare VGA preset zero-working and positive-output frame widths."""

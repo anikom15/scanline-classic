@@ -72,7 +72,7 @@ void main()
     vec2 timing_size = config.TimingSize.xy;
     vec2 setup_size = config.SystemSetupSize.xy;
     if (!cfetch_system_setup_sd_bandlimit_valid(SystemSetup, setup_size)
-        || timing_size.x < CFETCH_TIMING_1015_WIDTH
+        || timing_size.x < CFETCH_TIMING_MIN_WIDTH
         || timing_size.y != CFETCH_TIMING_HEIGHT) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;

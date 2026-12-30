@@ -459,11 +459,11 @@ class VulkanPseudo64ApiTests(unittest.TestCase):
 
         words = []
         expected = []
-        for mode, height, frame, field_odd, width, legacy, profile_mode in cases:
+        for mode, height, frame, field_odd, width, unprofiled_value, profile_mode in cases:
             width_bits = struct.unpack("<Q", struct.pack("<d", width))[0]
             height_bits = struct.unpack("<I", struct.pack("<f", height))[0]
             field_bits = struct.unpack("<I", struct.pack("<f", field_odd))[0]
-            legacy_bits = struct.unpack("<I", struct.pack("<f", legacy))[0]
+            unprofiled_bits = struct.unpack("<I", struct.pack("<f", unprofiled_value))[0]
             words.extend((
                 mode & 0xFFFFFFFF,
                 height_bits,
@@ -471,7 +471,7 @@ class VulkanPseudo64ApiTests(unittest.TestCase):
                 field_bits,
                 width_bits & 0xFFFFFFFF,
                 width_bits >> 32,
-                legacy_bits,
+                unprofiled_bits,
                 0,
             ))
 

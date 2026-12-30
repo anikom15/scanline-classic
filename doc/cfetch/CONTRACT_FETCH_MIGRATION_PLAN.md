@@ -3,8 +3,8 @@
 ## Status and scope
 
 Stages 1, 2 and 3 are closed. Applicable production graphs use fragment-only
-contract fetches with the current 1016 [API](CONTRACT_FETCH_API.md); 1015 is
-compatibility-only. Fetch supplements the contract function API. Production
+contract fetches with the 1016 [API](CONTRACT_FETCH_API.md). Version 1016 is the
+only supported timing version. Fetch supplements the contract function API. Production
 presets migrate in place; historical packages provide the legacy comparison.
 
 Stage 4 is **closed**. The Stage 5 performance review is complete for this
@@ -134,22 +134,30 @@ measures in the matrix or linked evidence with revision and package identity.
 | --- | --- |
 | Stage 4 family and preset coverage | All applicable rows reconciled and Stage 4 closed |
 | Performance | Step 1 complete for the migration. Representative timings and observed release limitations are recorded. |
-| Production legacy selections | Zero in both rebuilt full and trimmed packages |
-| Retired paths and references | Zero obsolete comparison or timing-transport paths and indirect references in the final packages. Scope: [legacy removal inventory](CONTRACT_FETCH_LEGACY_REMOVAL_INVENTORY.md). |
+| Production legacy selections | Source presets select no removed legacy paths. Rebuilt full and trimmed package verification remains in Step 3. |
+| Retired paths and references | Stage 5 Step 2 is closed: source removals are made, the full suite passes and the gate evidence is recorded. Final package checks remain in Step 3. Scope and evidence: [legacy removal inventory](CONTRACT_FETCH_LEGACY_REMOVAL_INVENTORY.md). |
 | Final validation | Both builds, package inspection and all affected tests and compilation checks pass |
 
 1. **Complete.** Record representative timings and review the performance and
    compatibility findings within their measured scope.
-2. Remove obsolete legacy paths and the FrameH fallback. Retire comparison
+2. **Complete.** Remove obsolete legacy paths and the FrameH fallback. Retire comparison
    paths and obsolete timing transport, preserving reusable math and
    independently required behavior. The
    [legacy removal inventory](CONTRACT_FETCH_LEGACY_REMOVAL_INVENTORY.md)
    lists the removal set, the includes and symbols it orphans, generated
-   outputs, and the script, tool and test impacts. Its decisions D1-D15 are
+   outputs, and the script, tool and test impacts. Decisions D1-D15 are
    confirmed, including the 1015 width constant rename to
    CFETCH_TIMING_MIN_WIDTH. D16 is confirmed in part: SENDS is live, the
    integration matrix and baseline are historical, and four other cfetch
-   records are flagged for confirmation. Removal has not started.
+   records are flagged for confirmation. D17-D23 record the decisions from the
+   2026-12-29 review. F1-F4 are fixed, and the six PCE checks are restored
+   against the base presets. The full suite passes with Vulkan enabled (376
+   tests). G1, G2, G4 and G5 evidence is recorded. The only G1 baseline
+   difference is the expected version-1015 rejection. See
+   the [review record](CONTRACT_FETCH_LEGACY_REMOVAL_INVENTORY.md#14-stage-5-step-2-review-2026-12-29),
+   the [latest results](CONTRACT_FETCH_LEGACY_REMOVAL_INVENTORY.md#16-full-run-and-gate-corrections-2026-12-29)
+   and [gate evidence](CONTRACT_FETCH_STAGE5_STEP2_GATES.json). Step 2 is closed.
+   Full and trimmed package rebuild and inspection remain Step 3.
 3. Update user/contributor documentation and inventory. Rebuild full and
    trimmed packages, inspect actual contents and indirect references, then
    rerun affected tests and compilation checks. Record commands, results,

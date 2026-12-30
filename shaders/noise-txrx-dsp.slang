@@ -114,7 +114,7 @@ NoiseFrame noise_txrx_frame_from_timing(
 
 void main()
 {
-    if (config.TimingSize.x < CFETCH_TIMING_1015_WIDTH
+    if (config.TimingSize.x < CFETCH_TIMING_MIN_WIDTH
         || config.TimingSize.y != CFETCH_TIMING_HEIGHT
         || !cfetch_system_setup_noise_valid(SystemSetup, config.SystemSetupSize.xy)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);

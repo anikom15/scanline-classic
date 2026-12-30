@@ -42,9 +42,9 @@ ClampState clamp_state(int mode, vec2 original_size, vec2 source_size, vec2 outp
     state.clock_factor = timing_profile_clock_factor(mode, original_size.x);
     state.active_left_tracks_line = timing_profile_active_left_tracks_line(mode, 0.0);
     int factor = max(int(floor(state.clock_factor + 0.5)), 1);
-    state.legacy_phase = ivec2(factor, int(floor(state.base_width + 0.5)) % factor);
-    float legacy_left = (state.base_width - original_size.x * state.clock_factor) * 0.5;
-    state.active_left = timing_profile_left_blank_cycles(mode, legacy_left);
+    state.horizontal_phase = ivec2(factor, int(floor(state.base_width + 0.5)) % factor);
+    float unprofiled_left = (state.base_width - original_size.x * state.clock_factor) * 0.5;
+    state.active_left = timing_profile_left_blank_cycles(mode, unprofiled_left);
     state.active_left = timing_profile_active_left(mode, state.base_width, original_size.x,
         state.clock_factor, state.active_left);
     float interlaced = contract_is_interlaced(mode, original_size.y);

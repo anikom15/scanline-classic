@@ -47,12 +47,9 @@ class VulkanContractFetchApiTests(unittest.TestCase):
         return [output[index * 55:index * 55 + 55] for index in range(len(cases))]
 
     def test_timing_valid_boundaries(self):
-        """Check 1015/1016 dimensions, counts, offsets and malformed values."""
+        """Check version-1016 dimensions, counts, offsets and malformed values."""
         layout_1016 = (0.0, 11.0, 0.0, 0.0)
         cases = [
-            ((11.0, 1.0), 1015.0, (0.0, 1.0, 0.0, 0.0), 0, (1015.0, 23, 282.0, 242.0),
-             (1.0, 0.0, 282.0, 1.0), (512.0, 682.0, 1.0, 242.0),
-             (16.0, 20.0, 220.0, 1.0), (282.0, 242.0, 282.0, 242.0)),
             ((11.0, 1.0), 1016.0, (0.0, 11.0, 256.0, 0.0), 0, (1016.0, 23, 282.0, 242.0),
              (1.0, 0.0, 282.0, 1.0), (512.0, 682.0, 1.0, 242.0),
              (16.0, 20.0, 220.0, 1.0), (282.0, 242.0, 282.0, 242.0)),
@@ -65,7 +62,7 @@ class VulkanContractFetchApiTests(unittest.TestCase):
             ((11.0, 1.0), 1016.0, (1.0, 10.0, 256.0, 0.0), 1, (1016.0, 23, 282.0, 242.0),
              (1.0, 0.0, 282.0, 1.0), (512.0, 682.0, 1.0, 242.0),
              (16.0, 20.0, 220.0, 1.0), (282.0, 242.0, 282.0, 242.0)),
-            ((10.5, 1.0), 1015.0, layout_1016, 0, (1015.0, 23, 282.0, 242.0),
+            ((10.5, 1.0), 1016.0, layout_1016, 0, (1016.0, 23, 282.0, 242.0),
              (1.0, 0.0, 282.0, 1.0), (512.0, 682.0, 1.0, 242.0),
              (16.0, 20.0, 220.0, 1.0), (282.0, 242.0, 282.0, 242.0)),
             ((12.0, 2.0), 1016.0, (1.0, 11.0, 256.0, 0.0), 1, (1016.0, 23, 282.0, 242.0),
@@ -75,7 +72,7 @@ class VulkanContractFetchApiTests(unittest.TestCase):
              (1.0, 0.0, 282.0, 1.0), (512.0, 682.0, 1.0, 242.0),
              (16.0, 20.0, 220.0, 1.0), (282.0, 242.0, 282.0, 242.0)),
         ]
-        valid_1016 = cases[1]
+        valid_1016 = cases[0]
         cases.extend(
             ((12.0, 1.0), 1016.0, (count, offset, 0.0, 0.0), *valid_1016[3:])
             for count, offset in ((-1, 11), (float("nan"), 11), (float("inf"), 11),
@@ -83,23 +80,22 @@ class VulkanContractFetchApiTests(unittest.TestCase):
         )
         cases.extend(
             (size, version, layout_1016, *valid_1016[3:])
-            for size, version in (((12, 1), 1015), ((10, 1), 1016),
-                                  ((11, 2), 1015), ((11, 1), 1014), ((11, 1), 1013))
+            for size, version in (((11, 1), 1015), ((12, 1), 1015), ((10, 1), 1016),
+                                  ((11, 2), 1016), ((11, 1), 1014), ((11, 1), 1013))
         )
         results = self.run_cases(cases)
-        expected_valid = (1, 1, 1) + (0,) * (len(cases) - 3)
+        expected_valid = (1, 1) + (0,) * (len(cases) - 2)
         for index, actual in enumerate(results):
             with self.subTest(index=index):
                 self.assertEqual(actual[28], expected_valid[index])
 
     def test_exception_offsets_and_famicom_capacity(self):
-        """Check 1015/1016 offsets and optional Famicom record capacity."""
-        base = ((11.0, 1.0), 1015.0, (0.0, 1.0, 256.0, 224.0), 0,
-                (1015.0, 23, 282.0, 242.0), (1.0, 0.0, 282.0, 1.0),
+        """Check version-1016 offsets and optional Famicom record capacity."""
+        base = ((11.0, 1.0), 1016.0, (0.0, 11.0, 256.0, 224.0), 0,
+                (1016.0, 23, 282.0, 242.0), (1.0, 0.0, 282.0, 1.0),
                 (512.0, 682.0, 1.0, 242.0), (16.0, 20.0, 220.0, 1.0),
                 (282.0, 242.0, 282.0, 242.0))
         cases = []
-        cases.append(base)
         cases.append(((14.0, 1.0), 1016.0, (2.0, 11.0, 256.0, 224.0), 2,
                       *base[4:]))
         cases.append(((13.0, 1.0), 1016.0, (1.0, 11.0, 256.0, 224.0), 1,
@@ -112,15 +108,15 @@ class VulkanContractFetchApiTests(unittest.TestCase):
         cases.append(((12.0, 1.0), 1016.0, base[2], 0, *base[4:]))
         cases.append(((12.0, 1.0), 1016.0, base[2], -1, *base[4:]))
         results = self.run_cases(cases)
-        expected_offsets = (8, 13, 13, 13, 13, 1, 13, 13)
-        expected_famicom = (0, 1, 1, 0, 0, 0, 1, 0)
+        expected_offsets = (13, 13, 13, 13, 1, 13, 13)
+        expected_famicom = (1, 1, 0, 0, 0, 1, 0)
         for index, actual in enumerate(results):
             with self.subTest(index=index):
                 self.assertEqual(actual[29], expected_offsets[index])
                 self.assertEqual(actual[30], expected_famicom[index])
 
     def test_frameh_state_composition(self):
-        """Check all FrameH fields for 1015, 1016 and invalid versions."""
+        """Check all FrameH fields for version 1016 and invalid versions."""
         common = (
             (1.0, 0.0, 1365.0, 2.0),
             (512.0, 682.0, 1.0, 484.0),
@@ -128,8 +124,6 @@ class VulkanContractFetchApiTests(unittest.TestCase):
             (1364.0, 1366.0, 1365.0, 242.0),
         )
         cases = [
-            ((11.0, 1.0), 1015.0, (259.0, -4.0, 256.0, 224.0), 0,
-             (1015.0, 23, 282.5, 242.0), *common),
             ((12.0, 1.0), 1016.0, (2.0, 11.0, 256.0, 224.0), 2,
              (1016.0, 23, 282.5, 242.0), *common),
             ((12.0, 1.0), 1017.0, (2.0, 11.0, 256.0, 224.0), 2,
@@ -141,7 +135,7 @@ class VulkanContractFetchApiTests(unittest.TestCase):
             16.0, 20.0, 220.0, 0.0, 1364.0, 1366.0, 1365.0, 242.0,
         )
         for index, (actual, exceptions) in enumerate(
-            zip(results, ((261, 0xFFFFFFFE), (2, 4), (0, 2)), strict=True)
+            zip(results, ((2, 4), (0, 2)), strict=True)
         ):
             with self.subTest(case=index):
                 self.assertEqual(actual[31], 23)
@@ -256,21 +250,19 @@ void main()
         ])
 
     def test_timing_exception_records(self):
-        """Read exception records across legacy and current timing layouts."""
-        for version, count in ((1015, 0), (1015, 1), (1016, 0), (1016, 2)):
+        """Read exception records across current version-1016 layouts."""
+        for version, count in ((1016, 0), (1016, 2)):
             with self.subTest(version=version, count=count):
-                legacy = version == 1015
-                offset = 6 if legacy else 11
+                offset = 11
                 records = {
                     0: (version, 23, 1365, 262),
-                    5: (17, count, 92, 3) if legacy else (count, 11, 92, 3),
-                    6: (259, -4, 124, 19),
+                    5: (count, 11, 92, 3),
                 }
-                if count and not legacy:
+                if count:
                     records.update({11: (18, 4, 0, 0), 12: (251, -2, 0, 0)})
-                pairs = [(259, -4)] if legacy else [(18, 4), (251, -2)]
+                pairs = [(18, 4), (251, -2)]
                 args = f"payload, {version}.0"
-                self.assert_reads("timing", 11 if legacy else 11 + count, records, [
+                self.assert_reads("timing", 11 + count, records, [
                     (f"cfetch_timing_exception_count({args})", (count,)),
                     (f"cfetch_timing_raster_exception({args})", pairs[0] if count else (0, 0)),
                     *((f"cfetch_timing_exception({args}, {count}, {offset}, {index})", pairs[index])
@@ -428,7 +420,7 @@ void main()
             ("cfetch_display_clamp_setup_limits(payload)", records[3]),
             ("cfetch_display_clamp_setup_pattern(payload)", records[4]),
             ("cfetch_display_clamp_setup_raster(payload)", records[5]),
-            ("cfetch_display_clamp_setup_legacy_phase(payload)", records[6]),
+            ("cfetch_display_clamp_setup_horizontal_phase(payload)", records[6]),
         ])
 
     def test_display_rgb_filter_setup(self):

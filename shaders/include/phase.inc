@@ -197,7 +197,7 @@ bool phase_carrier_ratio(int mode, vec3 receiver, out uint numerator, out uint d
 // Computes field-dependent initial subcarrier phase with 32-bit modular arithmetic.
 //
 // Parameters:
-//   - `mode`: generated timing mode; zero selects the legacy phase behavior
+//   - `mode`: generated timing mode; zero selects the unprofiled phase behavior
 //   - `height`: source height selecting progressive or interlaced timing
 //   - `frame_count`: zero-based frame index
 //   - `field_odd`: values greater than one half toggle the first-field parity

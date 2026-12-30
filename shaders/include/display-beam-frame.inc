@@ -64,7 +64,7 @@ bool display_beam_frame_from_timing_texture(sampler2D timing, vec2 timing_size,
     vec4 original_size, float aspect, float output_fs,
     out DisplayBeamFrame frame)
 {
-    if (timing_size.x < CFETCH_TIMING_1015_WIDTH
+    if (timing_size.x < CFETCH_TIMING_MIN_WIDTH
         || timing_size.y != CFETCH_TIMING_HEIGHT)
         return false;
     vec4 header = texelFetch(timing, ivec2(0, 0), 0);

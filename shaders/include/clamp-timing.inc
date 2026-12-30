@@ -62,7 +62,7 @@ ClampState clamp_state_from_timing(FrameHState timing, float width, vec3 geometr
         return state;
 
     int factor = max(int(floor(state.clock_factor + 0.5)), 1);
-    state.legacy_phase = ivec2(factor, int(floor(state.base_width + 0.5)) % factor);
+    state.horizontal_phase = ivec2(factor, int(floor(state.base_width + 0.5)) % factor);
     state.valid = 1.0;
     return state;
 }
@@ -86,7 +86,7 @@ bool clamp_read_setup(sampler2D setup, vec2 setup_size, vec2 source_size, vec2 o
     vec4 limits = cfetch_display_clamp_setup_limits(setup);
     vec4 pattern = cfetch_display_clamp_setup_pattern(setup);
     vec4 raster = cfetch_display_clamp_setup_raster(setup);
-    vec4 legacy_phase = cfetch_display_clamp_setup_legacy_phase(setup);
+    vec4 horizontal_phase = cfetch_display_clamp_setup_horizontal_phase(setup);
     if (!(frame.y >= 0.0 && frame.y < 2147483648.0 && frame.y == floor(frame.y))
         || !(frame.z > 0.0) || !(frame.w > 0.0)
         || !(dimensions.x >= 1.0 && dimensions.x < 2147483648.0)
@@ -97,7 +97,7 @@ bool clamp_read_setup(sampler2D setup, vec2 setup_size, vec2 source_size, vec2 o
         || any(isnan(limits)) || any(isinf(limits))
         || any(isnan(pattern)) || any(isinf(pattern))
         || any(isnan(raster)) || any(isinf(raster))
-        || any(isnan(legacy_phase)) || any(isinf(legacy_phase)))
+        || any(isnan(horizontal_phase)) || any(isinf(horizontal_phase)))
         return false;
 
     state.width = frame.z;
@@ -116,7 +116,7 @@ bool clamp_read_setup(sampler2D setup, vec2 setup_size, vec2 source_size, vec2 o
     state.guard_clocks = limits.w;
     state.texture_fits = 0.0;
     state.valid = 1.0;
-    state.legacy_phase = ivec2(legacy_phase.xy);
+    state.horizontal_phase = ivec2(horizontal_phase.xy);
     state.pattern = pattern;
     state.exceptions = ivec2(raster.xy);
     TIMING_RASTER_EXCEPTIONS[0] = ivec2(raster.zw);

@@ -3,7 +3,6 @@
 #include "timing-test-profile-data.inc"
 #include "timing-test-profiles.inc"
 #include "p64-real.inc"
-#define TIMING_SEND_RASTER_INC
 #include "display-raster-timing.inc"
 #include "contract-sampling.inc"
 

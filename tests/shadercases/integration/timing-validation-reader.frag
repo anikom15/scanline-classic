@@ -8,7 +8,7 @@ layout(location = 0) out vec4 result;
 void main()
 {
     vec2 size = vec2(textureSize(Timing, 0));
-    if (size.x < CFETCH_TIMING_1015_WIDTH || size.y != CFETCH_TIMING_HEIGHT) {
+    if (size.x < CFETCH_TIMING_MIN_WIDTH || size.y != CFETCH_TIMING_HEIGHT) {
         result = vec4(0.0);
         return;
     }

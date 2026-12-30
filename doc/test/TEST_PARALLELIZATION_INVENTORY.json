@@ -214,7 +214,6 @@
     "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_presentation_full_filter",
     "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_working_raster_boundaries",
     "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_preset_working_raster_field_ends",
-    "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_beam_output_width",
     "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_clamp_rejects_unsupported_inputs",
     "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_clamp_window_generation_and_validity",
     "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_clamp_windows",
@@ -321,7 +320,7 @@
     "test_vulkan_timing_texture.VulkanTimingTextureTests.test_valid_catalog_mode_scan_payloads",
     "test_vulkan_timing_texture.VulkanTimingTextureTests.test_vga_geometry_from_transported_clock"
   ],
-  "count": 315,
+  "count": 314,
   "tools": {
     "gcc": {
       "path": "C:\\msys64\\mingw64\\bin\\gcc.EXE",
@@ -341,7 +340,7 @@
     }
   },
   "serial_discovery": {
-    "count": 315,
+    "count": 314,
     "tests": {
       "experiments.test_vulkan_pseudo64_clamp_add.VulkanClampAddExperiment.test_fractional_clock_scaling": {
         "outcome": "skip",
@@ -1240,11 +1239,6 @@
         "reason": "GPU test not requested",
         "elapsed_seconds": 1e-06
       },
-      "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_beam_output_width": {
-        "outcome": "skip",
-        "reason": "GPU test not requested",
-        "elapsed_seconds": 1e-06
-      },
       "test_vulkan_pseudo64_consumers.VulkanConsumerPrecisionTests.test_profile_clamp_rejects_unsupported_inputs": {
         "outcome": "skip",
         "reason": "GPU test not requested",
@@ -1774,7 +1768,7 @@
     "subtests": [],
     "counts": {
       "pass": 148,
-      "skip": 167,
+      "skip": 166,
       "fail": 0,
       "error": 0,
       "expected_failure": 0,

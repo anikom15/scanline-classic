@@ -68,7 +68,7 @@ layout(set = 0, binding = 1) uniform sampler2D Timing;
 void main()
 {
     vec2 size = config.TimingSize.xy;
-    if (size.x < CFETCH_TIMING_1015_WIDTH || size.y != CFETCH_TIMING_HEIGHT) {
+    if (size.x < CFETCH_TIMING_MIN_WIDTH || size.y != CFETCH_TIMING_HEIGHT) {
         FragColor = vec4(0.0);
         return;
     }

@@ -41,7 +41,7 @@ struct ClampState {
     float guard_clocks;
     float texture_fits;
     float valid;
-    ivec2 legacy_phase;
+    ivec2 horizontal_phase;
     vec4 pattern;
     ivec2 exceptions;
 };
@@ -70,7 +70,7 @@ float clamp_active_left(ClampState state, int mode, float source_width, float li
         left += line_width - state.base_width;
     }
     if (mode == 0) {
-        left += float((int(line) * state.legacy_phase.y) % state.legacy_phase.x);
+        left += float((int(line) * state.horizontal_phase.y) % state.horizontal_phase.x);
     }
     return left;
 }
@@ -82,10 +82,10 @@ bool clamp_in_vertical_sync(ClampState state, int mode, float line)
 }
 
 vec2 clamp_horizontal_window(float sync, float active_left, float maximum_porch, float guard,
-    bool vertical_sync, bool legacy, bool sync_measurement)
+    bool vertical_sync, bool unprofiled, bool sync_measurement)
 {
     if (vertical_sync != sync_measurement) {
-        float end = legacy ? min(sync, max(active_left, 0.0)) : sync;
+        float end = unprofiled ? min(sync, max(active_left, 0.0)) : sync;
         return vec2(max(0.0, end - maximum_porch) + guard, end - guard);
     }
     return vec2(sync + guard, min(active_left - guard, sync + maximum_porch));

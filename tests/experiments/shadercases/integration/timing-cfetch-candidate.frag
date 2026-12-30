@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-#include "timing-send-read.inc"
+#include "cfetch-timing.inc"
 #include "pseudo64-deskew.inc"
 
 layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
@@ -9,21 +9,18 @@ layout(location = 0) out vec4 result;
 
 void main()
 {
-    if (!timing_send_valid(timing, vec2(textureSize(timing, 0)))) {
+    vec2 size = vec2(textureSize(timing, 0));
+    float version = cfetch_timing_version(timing);
+    vec4 exception_header = cfetch_timing_exception_layout(timing);
+    if (!cfetch_timing_valid(size, version, exception_header)) {
         result = vec4(uintBitsToFloat(0x7fc00000u));
         return;
     }
-    vec4 pattern = texelFetch(timing, ivec2(4, 0), 0);
-    float version = texelFetch(timing, ivec2(0, 0), 0).x;
-    vec2 span_data = version == 1016.0
-        ? (texelFetch(timing, ivec2(5, 0), 0).x < 1.0
-            ? vec2(0.0, 0.0)
-            : vec2(0.0, texelFetch(timing, ivec2(5, 0), 0).x))
-        : texelFetch(timing, ivec2(5, 0), 0).xy;
-    vec2 exception_data = version == 1016.0
-        ? texelFetch(timing, ivec2(int(texelFetch(timing, ivec2(5, 0), 0).y), 0), 0).xy
-        : texelFetch(timing, ivec2(6, 0), 0).xy;
-    vec3 parts = vec3(timing_send_working_width(timing), 0.0, 0.0);
+    vec4 pattern = cfetch_timing_raster_pattern(timing);
+    float exception_count = float(cfetch_timing_exception_count(timing, version));
+    vec2 span_data = vec2(0.0, exception_count);
+    vec2 exception_data = vec2(cfetch_timing_raster_exception(timing, version));
+    vec3 parts = vec3(cfetch_timing_working_width(timing), 0.0, 0.0);
     uint line = input_data.words[13];
     uint sample_index = input_data.words[14];
     if (any(isnan(pattern)) || any(isinf(pattern)) || any(isnan(span_data)) || any(isinf(span_data))
@@ -52,7 +49,7 @@ void main()
         pattern.w, uint(exception.x), exception.y);
     uvec2 width = experiment_geometry_unpack_width(parts);
     if (input_data.words[12] == 4u) {
-        float nominal_value = texelFetch(timing, ivec2(1, 0), 0).z;
+        float nominal_value = cfetch_timing_frame_geometry(timing).z;
         if (isnan(nominal_value) || isinf(nominal_value) || nominal_value < 1.0
             || nominal_value >= 16777216.0 || nominal_value != floor(nominal_value)) {
             result = vec4(uintBitsToFloat(0x7fc00000u));

@@ -5,27 +5,17 @@ inventory](CONTRACT_FETCH_SENDS.md), and [handoff
 discussion](CONTRACT_FETCH_MIGRATION_DISCUSSION.md).
 
 This is the completed Stage 2 API specification, not a Stage 3 consumer migration. The public
-names use the `cfetch_` prefix. Existing `timing_send_*`, `system_setup_*`,
-and direct setup texel reads remain compatibility surfaces until migrated
-consumers are replaced.
+names use the `cfetch_` prefix.
 
-The old timing transport includes are deprecated compatibility APIs:
-
-- `timing-send-read.inc`
-- `timing-send.inc`
-- all public `timing_send_*` helpers
-
-They are superseded by `cfetch-timing.inc` and the `cfetch_timing_*`
-accessors. They remain allowed only for retained migration consumers and
-baseline/Vulkan comparisons. Do not add new consumers or extend their layouts.
-Retain them as needed for comparison until Stage 4 visual verification and
-the deferred performance evaluation are complete.
+The old timing transport readers were removed; use `cfetch-timing.inc` and the
+`cfetch_timing_*` accessors. `timing-send.inc` remains only for the producer's
+record packer, `timing_send_frameh_record()`.
 
 ## API ownership and implementation
 
 | Send | Producer | Contract include | Public validation | Format | Allocation |
 | --- | --- | --- | --- | --- | --- |
-| `Timing` | `send-timing.slang` | `shaders/include/cfetch-timing.inc` | `cfetch_timing_valid()` | RGBA32F | 11 x 1 for 1015; fixed capacity at least 11 + exception count for 1016 |
+| `Timing` | `send-timing.slang` | `shaders/include/cfetch-timing.inc` | `cfetch_timing_valid()` | RGBA32F | Fixed capacity at least 11 + exception count |
 | `SystemSetup` (combined) | `send-system-setup.slang` | `shaders/include/cfetch-system-setup.inc` | `cfetch_system_setup_valid()` | RGBA32F | 3 x 1 |
 | `SystemSetup` (SD bandlimit only) | `send-system-bandlimit-setup.slang` | `shaders/include/cfetch-system-setup.inc` | `cfetch_system_setup_sd_bandlimit_valid()` | RGBA32F | 3 x 1 |
 | `SystemSetup` (VGA bandlimit only) | `send-system-bandlimit-vga-setup.slang` | `shaders/include/cfetch-system-setup.inc` | `cfetch_system_setup_vga_bandlimit_valid()` | RGBA32F | 3 x 1 |
@@ -49,8 +39,7 @@ and must not be duplicated by consumers.
 ## Timing contract
 
 The canonical timing send has version `1016.0` and
-`R32G32B32A32_SFLOAT` format. Version `1015.0` remains a compatibility
-payload with exact dimensions `11 x 1`. A 1016 payload has a fixed allocated
+`R32G32B32A32_SFLOAT` format. It is the only supported version. A payload has a fixed allocated
 width at least `11 + exception_count` texels and is valid only when texel 5
 declares a nonnegative integer count and exception offset `11`. The optional
 Famicom record immediately follows the tail; later records are zero.
@@ -63,7 +52,7 @@ Famicom record immediately follows the tail; later records are zero.
 | 3 | active placement: left, top, active height, active-left line tracking |
 | 4 | raster descriptor/pattern |
 | 5 | exception count, exception offset, horizontal/vertical sync dimensions |
-| 6 | compatibility first exception pair (x/y), clamp porch end (z), beam active top (w) |
+| 6 | first exception pair (x/y), clamp porch end (z), beam active top (w) |
 | 7 | YC phase fraction, pixel rate, subcarrier rate, PAL selection |
 | 8 | working width, output width, output sample rate, reserved zero |
 | 9 | data length, packed width, working sample rate, horizontal frequency |
@@ -110,13 +99,12 @@ Coordinates are exact texel coordinates: record `n` is
 `ivec2(n, 0)`. `x` and `y` return values are not normalized UV coordinates.
 Consumers validate with `textureSize()` or the actual `*Size` semantic at the
 allocation boundary. Before reading any records, reject widths below 11 or
-heights other than 1. Then read version from record 0 and, for 1016, the
-actual exception header from record 5; pass dimensions, version and header to
-`cfetch_timing_valid(size, version, exception_header)`. The header is unused
-for 1015. Accessors require a validated 1015 or 1016 timing texture.
+heights other than 1. Then read version from record 0 and the actual exception
+header from record 5; pass dimensions, version and header to
+`cfetch_timing_valid(size, version, exception_header)`. Accessors require a
+validated 1016 timing texture.
 `cfetch_timing_raster_exception()` returns zero if no exception is present;
-indexed reads require an index below the declared count. Version 1015 is
-compatibility-only and may not represent a full raster exception catalog.
+indexed reads require an index below the declared count.
 The sender does not validate the consumer's `SourceSize`, `OutputSize`,
 framebuffer allocation or aliasing.
 
@@ -125,7 +113,7 @@ Famicom gate consumers additionally require 1016 with at least
 `cfetch_timing_famicom_available(size, version, count)` before reading the
 optional record. This checks capacity only: reject zero carrier numerator or
 denominator as unavailable, rather than falling back to rounded rates. Older
-1016 textures may have zero in that slot; 1015 cannot provide it. Producers
+1016 textures may have zero in that slot. Producers
 write zero for non-Famicom or unsupported state. The four values are exact
 binary32 integers no larger than 2^24, for the selected scan type. Current
 field parity is in `cfetch_timing_frame_geometry().y`; recover first-field
@@ -140,8 +128,8 @@ no separate VGA send is required for these values. For IQ,
 source/output allocations from Timing's CV working-domain length. These are
 pure helpers, not fetch accessors; consumers fetch their inputs in fragments.
 
-Version `1015.0` and `1016.0` are exact float data. Version 1013/1014 and
-unknown payloads fail validation. Invalid profile or scalar profile inputs must not
+Version `1016.0` is exact float data. Every other version, including 1015,
+fails validation. Invalid profile or scalar profile inputs must not
 produce a valid timing texture. Profile 0 is not supported timing-profile data;
 it may produce no-valid/ignored state and must not crash. No legacy fallback
 is permitted in a migrated consumer.
@@ -226,7 +214,7 @@ from the setup's allocation.
 version `1.0`. Its producer variant transports either DSP-domain Y/C clamp
 state (including the DSP porch guard) or native-domain RGB clamp state
 (including the eight-clock guard), with limits, raster descriptor, selected
-exception and legacy phase. Select only the matching producer in a graph.
+exception and horizontal phase. Select only the matching producer in a graph.
 Each consumer must recompute its source/output allocation fit using its actual
 image sizes; the send allocation is not an image-fit input.
 
@@ -261,11 +249,10 @@ recorded by the specific consumer and package test.
 Supported invalid data also includes out-of-domain profile/mode, invalid
 storage geometry, nonpositive or infinite rates where the contract requires
 finite positive values, inconsistent exception counts/offsets, and malformed
-raster records. The timing validator checks dimensions, version, and 1016
+raster records. The timing validator checks dimensions, version, and exception
 count/offset/capacity, not every semantic value in the payload; producers and
-consumers own the remaining checks. Version 1015 is compatibility state and
-may carry only one exception pair; version 1016 is the canonical payload and
-carries the complete selected exception catalog at a documented offset.
+consumers own the remaining checks. The payload carries the complete selected
+exception catalog at a documented offset.
 
 ## Precision
 

@@ -23,6 +23,8 @@ from shader_tests.consumer_precision.support import (
     _clamp_nonuniform_subminimum,
 )
 
+_PCE_CV_PRESET_NAMES = frozenset({"consumer/pce-cv.json", "professional/pce-cv.json"})
+
 
 @unittest.skipUnless(os.environ.get("SCANLINE_VULKAN_TESTS") == "1", "GPU test not requested")
 class VulkanDeskewClampPrecisionTests(unittest.TestCase):
@@ -510,10 +512,10 @@ class VulkanDeskewClampPrecisionTests(unittest.TestCase):
         self.assertEqual(proposed, actual)
 
     def test_send_clamp_physical_porch_and_texture_reads(self):
-        """Check shipped PCE timing-send clamp windows, taps and actual texture output."""
+        """Check shipped PCE clamp windows, taps and actual texture output."""
         selected = {}
         for case in _all_preset_presentation_cases():
-            if case[0] == "consumer/pce-cv-send.json":
+            if case[0] in {"consumer/pce-cv.json", "professional/pce-cv.json"}:
                 selected.setdefault(case[8], case)
         self.assertEqual(set(selected), {22, 23})
         profiles = json.loads((raster.ROOT / "presetdata" / "timing-profiles.json").read_text(

@@ -128,7 +128,7 @@ def cases():
             for sample in sorted({max(0, starts[0] - 1), starts[0], starts[1] - 1}):
                 position_line = math.floor(float(Fraction(sample) / Fraction.from_float(rounded_width)))
                 position_start = math.ceil(float(Fraction(position_line) * Fraction.from_float(rounded_width)))
-                selected.append(Case("legacy/uniform", 0, rate, 240, 0, 0, line, sample,
+                selected.append(Case("unprofiled/uniform", 0, rate, 240, 0, 0, line, sample,
                                      (1, 1, 1, 0), 0, (line, line + 1), rounded_width, starts,
                                      (sample - position_start, position_line), physical))
     mode_id = 0
@@ -210,17 +210,16 @@ def run_candidate_words(words):
     return raster.dispatch_words(shader, words, 20)
 
 
-def prepare_retroarch(texture=False, deskew=False, clamp=False):
+def prepare_retroarch(deskew=False, clamp=False):
     """Stage an isolated nonuniform profile geometry compilation probe."""
-    if sum((texture, deskew, clamp)) > 1:
+    if sum((deskew, clamp)) > 1:
         raise ValueError("Select only one compilation probe")
     data = (
         width.generated_width_include() / "pseudo64-width-data.inc",
         generated_geometry_include() / "pseudo64-geometry-data.inc",
     )
     source = raster.EXPERIMENT_SHADERCASES
-    shader = ("pseudo64-timing-consumer.slang" if texture else
-              "pseudo64-profile-clamp.slang" if clamp else
+    shader = ("pseudo64-profile-clamp.slang" if clamp else
               "pseudo64-profile-deskew.slang" if deskew else "pseudo64-profile-geometry.slang")
     paths = [
         Path("integration") / shader,
@@ -234,9 +233,6 @@ def prepare_retroarch(texture=False, deskew=False, clamp=False):
     if clamp:
         paths.append(Path("integration") / "pseudo64-clamp.inc")
     contents = [(path, (source / path).read_bytes()) for path in paths]
-    if texture:
-        contents.append((Path("integration") / "timing-send-read.inc",
-                         (raster.ROOT / "shaders" / "include" / "timing-send-read.inc").read_bytes()))
     contents.extend((Path("integration") / item.name, item.read_bytes()) for item in data)
     digest = hashlib.sha256()
     for path, content in contents:
@@ -316,17 +312,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--boundary-study", action="store_true", help="run synthetic boundary-rounding cases")
     parser.add_argument("--prepare-retroarch", action="store_true", help="stage a single-pass compilation probe")
-    parser.add_argument("--prepare-retroarch-texture", action="store_true",
-                        help="stage a single-pass timing-texture consumer probe")
     parser.add_argument("--prepare-retroarch-deskew", action="store_true",
                         help="stage a single-pass physical deskew probe")
     parser.add_argument("--prepare-retroarch-clamp", action="store_true",
                         help="stage a single-pass clamp window probe")
     args = parser.parse_args()
-    if (args.prepare_retroarch or args.prepare_retroarch_texture
-            or args.prepare_retroarch_deskew or args.prepare_retroarch_clamp):
-        preset, configuration = prepare_retroarch(texture=args.prepare_retroarch_texture,
-                                                  deskew=args.prepare_retroarch_deskew,
+    if (args.prepare_retroarch or args.prepare_retroarch_deskew or args.prepare_retroarch_clamp):
+        preset, configuration = prepare_retroarch(deskew=args.prepare_retroarch_deskew,
                                                   clamp=args.prepare_retroarch_clamp)
         print(f"Preset: {preset}\nPortable configuration: {configuration}")
         return

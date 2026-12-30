@@ -30,7 +30,7 @@ void main()
     state.guard_clocks = 0.0;
     state.texture_fits = 1.0;
     state.valid = mask_mode == 3u ? 0.0 : 1.0;
-    state.legacy_phase = ivec2(1, 0);
+    state.horizontal_phase = ivec2(1, 0);
     state.pattern = vec4(1.0, 1.0, 1.0, 4.0);
     state.exceptions = ivec2(-1, 0);
     if (mask_mode == 5u) {

@@ -20,18 +20,16 @@
 #ifndef CFETCH_TIMING_INC
 #define CFETCH_TIMING_INC
 
-// Exact compatibility texture width required by a version-1015 timing send.
-#define CFETCH_TIMING_1015_WIDTH 11.0
+// Minimum width required by a version-1016 timing texture.
+#define CFETCH_TIMING_MIN_WIDTH 11.0
 // Fixed payload record count before the variable exception tail in version 1016.
 #define CFETCH_TIMING_1016_RECORD_COUNT 11.0
 // Exact texture height required by a valid timing send.
 #define CFETCH_TIMING_HEIGHT 1.0
-// Compatibility timing payload version accepted by the public fetch API.
-#define CFETCH_TIMING_VERSION_1015 1015.0
 // Canonical timing payload version produced by the migrated fetch API.
 #define CFETCH_TIMING_VERSION_1016 1016.0
 
-// Returns true only for a valid version-1015 or version-1016 timing texture.
+// Returns true only for a valid version-1016 timing texture.
 // Callers may skip this check only at a documented boundary that already
 // validated the texture and guarantee the precondition in its contract.
 //
@@ -43,11 +41,8 @@
 // Returns: true for a valid timing texture, false otherwise.
 bool cfetch_timing_valid(vec2 size, float version, vec4 exception_header)
 {
-    if (size.x < CFETCH_TIMING_1015_WIDTH || size.y != CFETCH_TIMING_HEIGHT)
-        return false;
-    if (version == CFETCH_TIMING_VERSION_1015)
-        return size.x == CFETCH_TIMING_1015_WIDTH;
-    if (version != CFETCH_TIMING_VERSION_1016)
+    if (size.x < CFETCH_TIMING_MIN_WIDTH || size.y != CFETCH_TIMING_HEIGHT
+        || version != CFETCH_TIMING_VERSION_1016)
         return false;
     float count = exception_header.x;
     float offset = exception_header.y;
@@ -62,8 +57,7 @@ bool cfetch_timing_valid(vec2 size, float version, vec4 exception_header)
 // Parameters:
 //   - `timing`: validated timing texture
 //
-// Returns: 1015.0 for the compatibility payload or 1016.0 for the canonical
-//   payload.
+// Returns: 1016.0 for the canonical payload.
 float cfetch_timing_version(sampler2D timing)
 {
     return texelFetch(timing, ivec2(0, 0), 0).x;
@@ -161,8 +155,6 @@ vec2 cfetch_timing_sync_dimensions(sampler2D timing)
 // Returns: exception line in x and clock delta in y, or zero when absent.
 ivec2 cfetch_timing_raster_exception(sampler2D timing, float version)
 {
-    if (version == CFETCH_TIMING_VERSION_1015 && texelFetch(timing, ivec2(5, 0), 0).y >= 1.0)
-        return ivec2(texelFetch(timing, ivec2(6, 0), 0).xy);
     if (version == CFETCH_TIMING_VERSION_1016 && texelFetch(timing, ivec2(5, 0), 0).x >= 1.0)
         return ivec2(texelFetch(timing, ivec2(11, 0), 0).xy);
     return ivec2(0);
@@ -174,12 +166,9 @@ ivec2 cfetch_timing_raster_exception(sampler2D timing, float version)
 //   - `timing`: validated timing texture
 //   - `version`: version from that validated texture
 //
-// Returns: number of raster exception records. Version 1015 supplies at most
-//   one; version 1016 supplies the complete selected-descriptor catalog.
+// Returns: number of raster exception records in the selected descriptor.
 int cfetch_timing_exception_count(sampler2D timing, float version)
 {
-    if (version == CFETCH_TIMING_VERSION_1015)
-        return int(texelFetch(timing, ivec2(5, 0), 0).y);
     if (version == CFETCH_TIMING_VERSION_1016)
         return int(texelFetch(timing, ivec2(5, 0), 0).x);
     return 0;
@@ -190,12 +179,9 @@ int cfetch_timing_exception_count(sampler2D timing, float version)
 // Parameters:
 //   - `version`: version from the validated timing texture
 //
-// Returns: first exception texel offset, 6 for version 1015 or 11 for
-//   version 1016. Invalid payloads return -1.
+// Returns: first exception texel offset for a valid version, or -1 otherwise.
 int cfetch_timing_exception_offset(float version)
 {
-    if (version == CFETCH_TIMING_VERSION_1015)
-        return 6;
     if (version == CFETCH_TIMING_VERSION_1016)
         return 11;
     return -1;
@@ -215,8 +201,6 @@ int cfetch_timing_exception_offset(float version)
 // Precondition: `timing` is validated, and `index` is within `[0, count)`.
 ivec2 cfetch_timing_exception(sampler2D timing, float version, int count, int offset, int index)
 {
-    if (version == CFETCH_TIMING_VERSION_1015)
-        return index == 0 ? ivec2(texelFetch(timing, ivec2(6, 0), 0).xy) : ivec2(0);
     if (version == CFETCH_TIMING_VERSION_1016) {
         if (index < 0 || index >= count || offset != int(CFETCH_TIMING_1016_RECORD_COUNT))
             return ivec2(0);
@@ -402,9 +386,7 @@ FrameHState cfetch_timing_frameh_state(float version, vec4 header, vec4 geometry
     state.full_height = storage.w;
     state.placement = placement;
     state.pattern = pattern;
-    if (version == CFETCH_TIMING_VERSION_1015)
-        state.exceptions = ivec2(exception_header.xy);
-    else if (version == CFETCH_TIMING_VERSION_1016)
+    if (version == CFETCH_TIMING_VERSION_1016)
         state.exceptions = ivec2(0, int(exception_header.x));
     else
         state.exceptions = ivec2(-2, 0);

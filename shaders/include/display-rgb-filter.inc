@@ -77,7 +77,7 @@ bool display_rgb_filter_design_from_timing(sampler2D timing_texture, vec2 timing
     float cutoff_mhz, float stopband_mhz, bool vga, float vga_output_fs,
     bool normalize, out KaiserFilter kfilt)
 {
-    if (timing_size.x < CFETCH_TIMING_1015_WIDTH
+    if (timing_size.x < CFETCH_TIMING_MIN_WIDTH
         || timing_size.y != CFETCH_TIMING_HEIGHT)
         return false;
     vec4 header = texelFetch(timing_texture, ivec2(0, 0), 0);

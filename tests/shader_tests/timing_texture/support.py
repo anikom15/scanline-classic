@@ -29,7 +29,7 @@ class _TimingTextureSupport:
             timing_texture.compile_reader(),
         ]
         cls.candidate_reader = vulkan_compute.compile_shader(
-            raster.EXPERIMENT_SHADERCASES / "integration" / "timing-texture-candidate.frag",
+            raster.EXPERIMENT_SHADERCASES / "integration" / "timing-cfetch-candidate.frag",
             [vulkan_compute.ROOT / "shaders" / "include",
              vulkan_compute.ROOT / "tests" / "shadercases" / "integration",
              width.generated_width_include(), geometry.generated_geometry_include()],

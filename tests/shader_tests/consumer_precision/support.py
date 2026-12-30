@@ -253,10 +253,10 @@ def _preset_profile_fields():
 def _preset_frame_caller_cases():
     """Resolve actual frame-state callers and their input/output texture sizes."""
     kinds = {
-        "noise-trace": 0, "noise-txrx-pixel": 0, "legacy-noise-txrx-pixel": 0,
-        "noise-txrx-dsp": 1, "legacy-noise-txrx-dsp": 1, "noise-txrx-iq": 2,
+        "noise-trace": 0, "noise-txrx-pixel": 0,
+        "noise-txrx-dsp": 1, "noise-txrx-iq": 2,
         "sys-cv-rf-iq": 3, "sys-iq-filter": 4, "display-iq-filter": 4,
-        "display-cv-rf-iq": 5, "send-timing": 6, "legacy-sys-ybr-yc3-pixel": 6,
+        "display-cv-rf-iq": 5, "send-timing": 6,
         "sys-yc": 7, "sys-ybr-yc": 7,
     }
     presets = {}

@@ -41,9 +41,9 @@ struct FrameHState {
     ivec2 exceptions;
 };
 
-// Legacy profile-based computation, also used to produce the initial send.
+// Profile-based computation used to produce the timing send.
 #ifndef FRAMEH_STATE_DATA_ONLY
-FrameHState frameh_legacy_state(int mode, vec2 original_size,
+FrameHState get_frameh_state(int mode, vec2 original_size,
     uint frame_count, float field_odd)
 {
     FrameHState state;

@@ -16,7 +16,7 @@ vec4 send_system_bandlimit_setup_record(sampler2D timing, vec2 timing_size,
     int record, float attenuation, float compensate_sinc, float filter_type,
     bool native_output, float version)
 {
-    if (timing_size.x < CFETCH_TIMING_1015_WIDTH
+    if (timing_size.x < CFETCH_TIMING_MIN_WIDTH
         || timing_size.y != CFETCH_TIMING_HEIGHT)
         return vec4(0.0);
 

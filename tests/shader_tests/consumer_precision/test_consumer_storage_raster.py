@@ -199,7 +199,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         self.assertEqual(device, other)
         self.assertEqual(device, contract_device)
         for index, case in enumerate(cases):
-            mode, rate, height, frame_count, field_odd, legacy, nominal, field_clocks = case
+            mode, rate, height, frame_count, field_odd, unprofiled_value, nominal, field_clocks = case
             with self.subTest(mode=mode, height=raster.float_from_bits(height),
                               frame=frame_count, field=raster.float_from_bits(field_odd), rate=hex(rate)):
                 candidate_value = raster.float_from_bits(proposed[index * 9 + 8])
@@ -365,8 +365,8 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         for index, record in enumerate(invalid):
             self.assertTrue(math.isnan(raster.float_from_bits(actual[index * 11 + 7])), str(record))
 
-    def test_timing_send_storage_transport(self):
-        """Check the real timing producer's storage record against the JSON oracle."""
+    def test_timing_cfetch_storage(self):
+        """Check the real timing producer's storage record through cfetch."""
         include = [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"]
         vertex = vulkan_compute.compile_shader(Path("integration") / "timing-texture.vert", include)
         producer = timing_texture.compile_producer()
@@ -384,7 +384,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                 expected = math.ceil(float(Fraction.from_float(product) / nominal))
                 packed = 2 ** math.ceil(math.log2(math.sqrt(max(expected, 1))))
                 self.assertEqual(texels[9][:2], (float(expected), float(packed),),
-                                 f"send storage: {mode}, {height}, {frame}")
+                                 f"cfetch storage: {mode}, {height}, {frame}")
 
     def test_preset_noise_rf_yc_frame_states(self):
         """Compare shipped noise, RF and Sys-YC state against bounded methods and JSON."""
@@ -636,13 +636,13 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                 line_clocks = overrides.get(line + 1, pair["odd" if line % 2 == 0 else "even"])
                 cases.append((preset, mode, height, frame, field, line, clocks, clocks + line_clocks))
                 clocks += line_clocks
-        legacy_width = int(raster.float_from_bits(width.profiles()[0][1]))
+        unprofiled_width = int(raster.float_from_bits(width.profiles()[0][1]))
         for height in (224, 448):
             for frame in (0, 1):
                 for field in (0.0, 1.0):
                     for line in range(60):
                         cases.append(("packaged mode zero", 0, height, frame, field, line,
-                                      line * legacy_width, (line + 1) * legacy_width))
+                                      line * unprofiled_width, (line + 1) * unprofiled_width))
         self.assertTrue(cases)
         words = [word for _, mode, height, frame, field, line, _, _ in cases
                  for word in (mode, raster.float_bits(height), frame, raster.float_bits(field),
@@ -703,16 +703,16 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                     if sample < field_length:
                         cases.append((preset, mode, height, frame, field, sample, sample - start, line))
                 start += length
-        legacy_width = int(raster.float_from_bits(width.profiles()[0][1]))
-        legacy_height = raster.float_from_bits(raster.float_bits(59.94))
-        legacy_length = math.ceil(legacy_width * legacy_height)
+        unprofiled_width = int(raster.float_from_bits(width.profiles()[0][1]))
+        unprofiled_height = raster.float_from_bits(raster.float_bits(59.94))
+        unprofiled_length = math.ceil(unprofiled_width * unprofiled_height)
         for height in (224, 448):
             for frame in (0, 1):
                 for field in (0.0, 1.0):
-                    for line in range(math.ceil(legacy_height)):
-                        start = line * legacy_width
-                        for sample in (start, start + 1, start + legacy_width // 2, start + legacy_width - 1):
-                            if sample < legacy_length:
+                    for line in range(math.ceil(unprofiled_height)):
+                        start = line * unprofiled_width
+                        for sample in (start, start + 1, start + unprofiled_width // 2, start + unprofiled_width - 1):
+                            if sample < unprofiled_length:
                                 cases.append(("packaged mode zero", 0, height, frame, field,
                                               sample, sample - start, line))
         self.assertTrue(cases)
@@ -781,7 +781,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         for index, case in enumerate(cases):
             _, mode, height, frame, field, sample, offset, line = case
             if mode == 0:
-                line_width = legacy_width
+                line_width = unprofiled_width
             else:
                 profile = modes[mode - 1]
                 threshold = profile["raster"].get("interlace_height_threshold", math.inf)
@@ -819,10 +819,10 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         fields.extend((0, height, frame, field) for height in (224, 448)
                       for frame in (0, 1) for field in (0.0, 1.0))
         cases = []
-        legacy_width = int(raster.float_from_bits(width.profiles()[0][1]))
+        unprofiled_width = int(raster.float_from_bits(width.profiles()[0][1]))
         for mode, height, frame, field in fields:
             if mode == 0:
-                count, pair, overrides = 60, {"odd": legacy_width, "even": legacy_width}, {}
+                count, pair, overrides = 60, {"odd": unprofiled_width, "even": unprofiled_width}, {}
             else:
                 profile = modes[mode - 1]
                 threshold = profile["raster"].get("interlace_height_threshold", math.inf)

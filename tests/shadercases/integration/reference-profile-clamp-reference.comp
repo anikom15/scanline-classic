@@ -48,7 +48,7 @@ void main()
     state.horizontal_porch_end = porch_end;
     state.maximum_porch_clocks = maximum_porch;
     state.guard_clocks = guard;
-    state.legacy_phase = ivec2(phase_factor, phase);
+    state.horizontal_phase = ivec2(phase_factor, phase);
     state.pattern = pattern;
     state.exceptions = span;
 

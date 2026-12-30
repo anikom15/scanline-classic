@@ -109,14 +109,14 @@ vec4 cfetch_display_clamp_setup_raster(sampler2D setup)
     return texelFetch(setup, ivec2(5, 0), 0);
 }
 
-// Returns the legacy horizontal phase parameters.
+// Returns the horizontal phase parameters.
 //
 // Parameters:
 //   - `setup`: validated display clamp setup texture
 //
-// Returns: legacy phase divisor in x, phase multiplier in y, and reserved
+// Returns: horizontal phase divisor in x, phase multiplier in y, and reserved
 //   values in z and w.
-vec4 cfetch_display_clamp_setup_legacy_phase(sampler2D setup)
+vec4 cfetch_display_clamp_setup_horizontal_phase(sampler2D setup)
 {
     return texelFetch(setup, ivec2(6, 0), 0);
 }

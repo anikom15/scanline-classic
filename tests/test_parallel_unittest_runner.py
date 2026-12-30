@@ -403,7 +403,7 @@ if not k.GenerateConsoleCtrlEvent(1, int(sys.argv[1])): raise ctypes.WinError(ct
         self.assertIn("Expected failures: 1", completed.stdout)
 
     def test_split_ids_map_to_baseline_without_omissions(self):
-        """Map every split baseline case by package and unique method name."""
+        """Map every split baseline case to one current test without omissions."""
         inventory = json.loads((ROOT / "doc" / "test" / "TEST_PARALLELIZATION_INVENTORY.json").read_text(
             encoding="utf-8"))
         mapping = json.loads((ROOT / "doc" / "test" / "TEST_PARALLELIZATION_ID_MAPPING.json").read_text(
@@ -429,11 +429,12 @@ if not k.GenerateConsoleCtrlEvent(1, int(sys.argv[1])): raise ctypes.WinError(ct
                     current.append(item.id())
             collect(suite)
             self.assertEqual(len(current), len(set(current)))
-            self.assertEqual(sorted(value.rsplit(".", 1)[-1] for value in old),
-                             sorted(value.rsplit(".", 1)[-1] for value in current))
-            by_method = {value.rsplit(".", 1)[-1]: value for value in current}
-            self.assertEqual({value: by_method[value.rsplit(".", 1)[-1]] for value in old},
-                             {key: value for key, value in mapping.items() if key.startswith(module_name + ".")})
+            module_mapping = {key: value for key, value in mapping.items()
+                              if key.startswith(module_name + ".")}
+            self.assertEqual(set(module_mapping), set(old))
+            mapped = list(module_mapping.values())
+            self.assertEqual(len(mapped), len(set(mapped)))
+            self.assertEqual(set(mapped), set(current))
 
 
 if __name__ == "__main__":

@@ -118,7 +118,7 @@ class VulkanFieldPhaseTests(unittest.TestCase):
                     distance = abs(result - expected)
                     self.assertLessEqual(min(distance, 1 - distance), Fraction(1, 360))
 
-    def test_legacy_offset_equivalents(self):
+    def test_positive_offsets_keep_phase(self):
         """Older positive offsets retain their phase after bounded migration."""
         cases, _ = experiment.profile_cases()
         case = next(case for case in cases
@@ -248,8 +248,8 @@ class VulkanFieldPhaseTests(unittest.TestCase):
                 actual_bin = int(math.floor(12.0 * actual + 1e-4)) % 12
                 self.assertEqual(actual_bin, reference_bin)
 
-    def test_profile_invalid_and_legacy(self):
-        """Compare invalid-mode and receiver handling, plus legacy mode."""
+    def test_profile_invalid_and_mode_zero(self):
+        """Compare invalid-mode and receiver handling, plus mode zero."""
         include = raster.ROOT / "shaders" / "include"
         reference = vulkan_compute.compile_shader(
             Path("integration") / "reference-field-phase.comp",

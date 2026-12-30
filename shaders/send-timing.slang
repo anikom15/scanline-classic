@@ -73,7 +73,7 @@ void main()
     vTexCoord = TexCoord;
     int mode = timing_profile_select(config.TIMING_PROFILE, config.OriginalSize.xy,
         config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
-    vFrameH = frameh_legacy_state(mode, config.OriginalSize.xy, config.FrameCount, config.FIELD_ODD);
+    vFrameH = get_frameh_state(mode, config.OriginalSize.xy, config.FrameCount, config.FIELD_ODD);
     vFamicomGate = timing_famicom_gate_state(mode, vFrameH.interlaced);
     ivec2 exception = vFrameH.exceptions.y > 0
         ? TIMING_RASTER_EXCEPTIONS[vFrameH.exceptions.x] : ivec2(0);

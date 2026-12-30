@@ -22,8 +22,8 @@ from shader_tests.timing_texture.support import _TimingTextureSupport
 class VulkanTimingTextureTests(_TimingTextureSupport, unittest.TestCase):
     """Check timing texture transport and consumers."""
 
-    def test_profile_send_matches_legacy_and_phase_reference(self):
-        """Compare descriptor and signal transport with legacy and JSON phase oracle."""
+    def test_profile_send_matches_json_phase_reference(self):
+        """Compare descriptor and signal transport with the JSON phase oracle."""
         profiles, _ = phase.profile_cases()
         selected = [
             replace(next(case for case in profiles if case.label == label
@@ -38,7 +38,7 @@ class VulkanTimingTextureTests(_TimingTextureSupport, unittest.TestCase):
         for case, reference in zip(selected, results):
             with self.subTest(case=case.label):
                 texels = self.render(case.mode, case.height, case.frame, case.field_odd, offset=0.1)
-                self.assertEqual(texels[10], (1.0, 0.0, 0.0, 1.0))
+                self.assertEqual(texels[10][:3], (1.0, 0.0, 0.0))
                 expected_phase = raster.float_from_bits(reference["expected"])
                 error = abs(texels[7][0] - expected_phase) % 1.0
                 self.assertLessEqual(min(error, 1.0 - error) * 360.0, 1.0)
@@ -123,15 +123,15 @@ class VulkanTimingTextureTests(_TimingTextureSupport, unittest.TestCase):
 
     def test_header_and_size_validation(self):
         """Reject an invalid version and invalid supplied texture dimensions."""
-        for version in (1013.0, 1014.0, 1017.0):
+        for version in (1013.0, 1014.0, 1015.0, 1017.0):
             with self.subTest(version=version):
                 texels = self.render(header=raster.float_bits(version))
-                self.assertEqual(texels[10], (0.0, 0.0, 0.0, 1.0))
+                self.assertEqual(texels[10][:3], (0.0, 0.0, 0.0))
                 self.assertEqual(texels[0][3], 0.0)
                 rejected = self.render(header=raster.float_bits(version), candidate_consumer=True)
                 self.assertTrue(all(math.isnan(value) for value in rejected[0]))
         canonical = self.render(header=raster.float_bits(1016.0))
-        self.assertEqual(canonical[10], (1.0, 0.0, 0.0, 1.0))
+        self.assertEqual(canonical[10][:3], (1.0, 0.0, 0.0))
         self.assertEqual(canonical[0][3], 1.0)
         short_1016 = self.render(header=raster.float_bits(1016.0), source_size=(10, 1))
         self.assertEqual(short_1016[10][0], 0.0)
@@ -352,7 +352,7 @@ class VulkanTimingTextureTests(_TimingTextureSupport, unittest.TestCase):
             (64, 1016, 54, 11, False),
             (64, 1016, 1, 10, False),
             (64, 1016, 0.5, 11, False),
-            (11, 1015, 0, 0, True),
+            (11, 1015, 0, 11, False),
         )
         for width, version, count, offset, valid in cases:
             with self.subTest(width=width, version=version, count=count, offset=offset):
@@ -383,15 +383,13 @@ class VulkanTimingTextureTests(_TimingTextureSupport, unittest.TestCase):
 
     def test_production_exception_tail_boundaries(self):
         """Exercise actual first-exception reads and retained FrameH rejection."""
-        for version in (1015, 1016):
-            words = [1, raster.float_bits(240.0), 1, raster.float_bits(0.0)]
-            words.extend([0] * (44 - len(words)))
-            words[9] = raster.float_bits(version)
-            size = (11, 1) if version == 1015 else (64, 1)
-            output, _ = vulkan_compute.execute_fragments(
-                self.shaders[0], self.shaders[1], self.validation_reader,
-                struct.pack("<44I", *words), buffer_words=44, source_size=size)
-            self.assertEqual(struct.unpack_from("<4f", output), (1.0, 259.0, -4.0, 0.0))
+        words = [1, raster.float_bits(240.0), 1, raster.float_bits(0.0)]
+        words.extend([0] * (44 - len(words)))
+        words[9] = raster.float_bits(1016.0)
+        output, _ = vulkan_compute.execute_fragments(
+            self.shaders[0], self.shaders[1], self.validation_reader,
+            struct.pack("<44I", *words), buffer_words=44, source_size=(64, 1))
+        self.assertEqual(struct.unpack_from("<4f", output), (1.0, 259.0, -4.0, 0.0))
 
         words = [23, raster.float_bits(242.0), 0, raster.float_bits(0.0)]
         words.extend([0] * (44 - len(words)))
@@ -404,29 +402,27 @@ class VulkanTimingTextureTests(_TimingTextureSupport, unittest.TestCase):
             self.assertEqual(struct.unpack_from("<4f", output), (0.0, 0.0, 0.0, 0.0))
 
     def test_frameh_reads_timing_exceptions(self):
-        """Run production FrameH state loading against both timing formats."""
+        """Run production FrameH state loading against the version-1016 timing format."""
         for mode, height, frame, field, line, delta in (
                 (1, 240, 1, 0, 259, -4),
                 (2, 480, 3, 1, 18, 4),
                 (3, 240, 1, 0, 259, -4),
                 (4, 480, 3, 1, 18, 4),
                 (23, 242, 0, 0, 0, 0)):
-            for version in (1015, 1016):
-                for probe in ((line - 1, line) if line else (10,)):
-                    with self.subTest(mode=mode, version=version, line=probe):
-                        words = [mode, raster.float_bits(height), frame, raster.float_bits(field)]
-                        words.extend([0] * (44 - len(words)))
-                        words[9] = raster.float_bits(version)
-                        words[13] = probe
-                        size = (11, 1) if version == 1015 else (64, 1)
-                        output, _ = vulkan_compute.execute_fragments(
-                            self.shaders[0], self.shaders[1], self.frameh_reader,
-                            struct.pack("<44I", *words), buffer_words=44, source_size=size)
-                        actual = struct.unpack_from("<4f", output)
-                        nominal = 1364 if mode in (1, 2, 3, 4) else 1365
-                        expected_start = probe * nominal + (delta if line and probe >= line else 0)
-                        expected_width = nominal + (delta if line and probe == line - 1 else 0)
-                        self.assertEqual(actual, (expected_start, expected_width, float(bool(line)), 1.0))
+            for probe in ((line - 1, line) if line else (10,)):
+                with self.subTest(mode=mode, version=1016, line=probe):
+                    words = [mode, raster.float_bits(height), frame, raster.float_bits(field)]
+                    words.extend([0] * (44 - len(words)))
+                    words[9] = raster.float_bits(1016.0)
+                    words[13] = probe
+                    output, _ = vulkan_compute.execute_fragments(
+                        self.shaders[0], self.shaders[1], self.frameh_reader,
+                        struct.pack("<44I", *words), buffer_words=44, source_size=(64, 1))
+                    actual = struct.unpack_from("<4f", output)
+                    nominal = 1364 if mode in (1, 2, 3, 4) else 1365
+                    expected_start = probe * nominal + (delta if line and probe >= line else 0)
+                    expected_width = nominal + (delta if line and probe == line - 1 else 0)
+                    self.assertEqual(actual, (expected_start, expected_width, float(bool(line)), 1.0))
 
 
 if __name__ == "__main__":

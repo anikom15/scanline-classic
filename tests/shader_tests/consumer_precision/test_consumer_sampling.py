@@ -263,8 +263,8 @@ class VulkanSamplingPrecisionTests(unittest.TestCase):
         """Check equal-width identity and real unequal-width positions independently."""
         rng = random.Random(63147)
         cases = []
-        legacy_height = raster.float_from_bits(raster.float_bits(59.94))
-        mode_limits = {0: math.ceil(raster.float_from_bits(width.profiles()[0][1]) * legacy_height)}
+        unprofiled_height = raster.float_from_bits(raster.float_bits(59.94))
+        mode_limits = {0: math.ceil(raster.float_from_bits(width.profiles()[0][1]) * unprofiled_height)}
         for mode, height, frame, field in _preset_profile_fields():
             length = math.ceil(_field_clock_sum(mode, height, frame, field)[0])
             mode_limits[mode] = min(mode_limits.get(mode, length), length)

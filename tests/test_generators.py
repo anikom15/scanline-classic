@@ -187,12 +187,6 @@ class TimingGeneratorTests(unittest.TestCase):
         for symbol in ("timing_profile_pixel_clock_exact_bits", "timing_profile_storage_factors_bits"):
             self.assertNotIn(symbol, source)
             self.assertTrue(all(symbol not in text for text in parts.values()))
-        for obsolete in (
-            "timing-profiles.inc",
-            "timing-profile-data.inc",
-            "timing-raster-position.inc",
-        ):
-            self.assertNotIn(obsolete, parts)
         reference_source, with_reference = timing.generate_source_parts(self.data, include_reference=True)
         self.assertEqual(source, reference_source)
         reference = with_reference.pop("timing-profile-reference.inc")
@@ -242,11 +236,6 @@ class TimingGeneratorTests(unittest.TestCase):
         """Generated modules have unique owners and no compatibility aggregates."""
         _, parts = timing.generate_source_parts(self.data)
         runtime_names = set(parts)
-        self.assertFalse({
-            "timing-profiles.inc",
-            "timing-profile-data.inc",
-            "timing-raster-position.inc",
-        } & runtime_names)
         self.assertIn("timing_profile_field_rate_values", parts["timing-field-rate.inc"])
         self.assertNotIn("#ifndef TIMING_PROFILES_INC", parts["timing-selection.inc"])
         self.assertNotIn("#define TIMING_PROFILES_INC", parts["timing-selection.inc"])
@@ -281,8 +270,6 @@ class TimingGeneratorTests(unittest.TestCase):
                              (include_root / name).read_text(encoding="utf-8"))
         for path in (ROOT / "shaders").glob("*.slang"):
             text = path.read_text(encoding="utf-8")
-            self.assertNotIn('#include "include/timing-profiles.inc"', text)
-            self.assertNotIn('#include "include/timing-profile-data.inc"', text)
             self.assertNotIn('#include "include/contract.inc"', text)
 
     def test_duplicate_profile_id_and_invalid_clock_are_rejected(self):

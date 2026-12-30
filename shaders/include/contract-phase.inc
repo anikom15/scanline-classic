@@ -27,7 +27,7 @@
 // shift the packed storage grid, which remains anchored to geometry and line carry.
 //
 // Parameters:
-//   - `mode`: generated timing mode; zero selects the legacy phase behavior
+//   - `mode`: generated timing mode; zero selects the unprofiled phase behavior
 //   - `source_height`: selects progressive or interlaced timing
 //   - `frame_count`: zero-based frame index
 //   - `field_odd`: values greater than one half toggle the first-field parity

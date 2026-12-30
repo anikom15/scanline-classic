@@ -1,0 +1,795 @@
+{
+  "baseline_revision": "46f63b376be11cc57ebbeebb3dcef7634c5c49f9",
+  "gate": "G2",
+  "input_presets": 43,
+  "input_reachable_pipelines": [
+    "disp/crt-cv-sd",
+    "disp/crt-cv-sd-send",
+    "disp/crt-rgb-sd",
+    "disp/crt-rgb-vga",
+    "disp/crt-yc-sd",
+    "misc/post",
+    "send/disp/cv-sd",
+    "send/disp/rgb-sd",
+    "send/disp/rgb-vga",
+    "send/sys/rf-transmit",
+    "send/sys/rgb",
+    "send/sys/rgb-bandlimit",
+    "send/sys/rgb-vga",
+    "send/sys/rgb-ybr",
+    "send/sys/rgb-yc",
+    "send/sys/timing",
+    "sys/pce-cv-iq-send",
+    "sys/pce-cv-send",
+    "sys/rgb",
+    "sys/rgb-ttl",
+    "sys/rgb-vga",
+    "sys/rgb-ybr-cv",
+    "sys/rgb-ybr-cv-iq",
+    "sys/rgb-ybr-yc",
+    "sys/rgb-yc",
+    "sys/rgb-yc-cv",
+    "sys/rgb-yc-cv-iq"
+  ],
+  "famicom_test_pipelines": [
+    "sys/famicom-rgb",
+    "sys/famicom-rgb-ttl",
+    "sys/famicom-yc"
+  ],
+  "pipeline_shader_mappings": {
+    "disp/crt-cv-sd": {
+      "prefilter": "display-cv",
+      "input": "display-input-yc",
+      "clamp-y": "display-clamp-yc",
+      "sharpen": "display-yc-sharpen-amp",
+      "limiter-yc": "limiter-yc",
+      "demod": "display-yc-demod",
+      "clamp-br": "display-clamp-ybr",
+      "filter": "display-ybr-filter",
+      "amp": "display-rgb-amp",
+      "limiter-rgb": "limiter-rgb",
+      "linear": "crt-linear",
+      "frame": "framev",
+      "phosphor": "phosphor-trichrome",
+      "beam": "beam",
+      "mask": "mask",
+      "curve": "crt-curve"
+    },
+    "disp/crt-cv-sd-send": {
+      "prefilter": "display-cv",
+      "input": "display-input-yc",
+      "clamp-y": "display-clamp-yc",
+      "sharpen": "display-yc-sharpen-amp",
+      "limiter-yc": "limiter-yc",
+      "demod": "display-yc-demod",
+      "clamp-br": "display-clamp-ybr",
+      "filter": "display-ybr-filter",
+      "amp": "display-rgb-amp",
+      "limiter-rgb": "limiter-rgb",
+      "linear": "crt-linear",
+      "frame": "framev",
+      "phosphor": "phosphor-trichrome",
+      "beam": "beam",
+      "mask": "mask",
+      "curve": "crt-curve"
+    },
+    "disp/crt-rgb-sd": {
+      "input": "display-input-rgb",
+      "clamp": "display-clamp-rgb",
+      "filter": "display-rgb-filter",
+      "amp": "display-rgb-amp",
+      "limiter": "limiter-rgb",
+      "linear": "crt-linear",
+      "frame": "framev",
+      "phosphor": "phosphor-trichrome",
+      "beam": "beam",
+      "mask": "mask",
+      "curve": "crt-curve"
+    },
+    "disp/crt-rgb-vga": {
+      "input": "display-input-rgb",
+      "clamp": "display-clamp-rgb-vga",
+      "filter": "display-rgb-vga-filter",
+      "amp": "display-rgb-amp",
+      "limiter": "limiter-rgb",
+      "linear": "crt-linear",
+      "frame": "framev",
+      "phosphor": "phosphor-trichrome",
+      "beam": "beam-vga",
+      "mask": "mask",
+      "curve": "crt-curve"
+    },
+    "disp/crt-yc-sd": {
+      "input": "display-input-yc",
+      "clamp-y": "display-clamp-yc",
+      "sharpen": "display-yc-sharpen-amp",
+      "limiter-yc": "limiter-yc",
+      "demod": "display-yc-demod",
+      "clamp-br": "display-clamp-ybr",
+      "filter": "display-ybr-filter",
+      "amp": "display-rgb-amp",
+      "limiter-rgb": "limiter-rgb",
+      "linear": "crt-linear",
+      "frame": "framev",
+      "phosphor": "phosphor-trichrome",
+      "beam": "beam",
+      "mask": "mask",
+      "curve": "crt-curve"
+    },
+    "misc/post": {
+      "color": "color",
+      "bezel": "bezel"
+    },
+    "send/disp/cv-sd": {
+      "display-setup-yc": "send-display-setup-yc",
+      "clamp-setup": "send-display-clamp-setup",
+      "beam-setup": "send-display-beam-setup"
+    },
+    "send/disp/rgb-sd": {
+      "clamp-setup": "send-display-rgb-clamp-setup",
+      "filter-setup": "send-display-rgb-filter-setup",
+      "beam-setup": "send-display-beam-setup"
+    },
+    "send/disp/rgb-vga": {
+      "clamp-setup": "send-display-rgb-vga-clamp-setup",
+      "filter-setup": "send-display-rgb-vga-filter-setup",
+      "beam-setup": "send-display-beam-vga-setup"
+    },
+    "send/sys/rf-transmit": {
+      "rf-transmit-setup": "send-system-rf-transmit-setup"
+    },
+    "send/sys/rgb": {
+      "system-setup": "send-system-setup"
+    },
+    "send/sys/rgb-bandlimit": {
+      "system-setup": "send-system-bandlimit-setup"
+    },
+    "send/sys/rgb-vga": {
+      "system-setup": "send-system-bandlimit-vga-setup"
+    },
+    "send/sys/rgb-ybr": {
+      "system-setup": "send-system-setup",
+      "component-setup": "send-system-component-setup"
+    },
+    "send/sys/rgb-yc": {
+      "system-setup": "send-system-setup",
+      "yc-filter-setup": "send-system-yc-filter-setup"
+    },
+    "send/sys/timing": {
+      "timing": "send-timing"
+    },
+    "sys/famicom-rgb": {
+      "frame": "frameh-fetch",
+      "special": "famicom-rgb",
+      "sync": "sys-sync",
+      "noise-dac": "noise-dac",
+      "noise-trace": "noise-trace",
+      "bandlimit": "sys-bandlimit",
+      "amp": "sys-rgb-amp",
+      "noise-txrx": "noise-txrx-dsp"
+    },
+    "sys/famicom-rgb-ttl": {
+      "frame": "frameh-fetch",
+      "special": "famicom-rgb",
+      "sync": "sys-sync"
+    },
+    "sys/famicom-yc": {
+      "frame": "frameh-fetch",
+      "special": "famicom-rgb",
+      "sync": "sys-sync",
+      "noise-dac": "noise-dac",
+      "noise-trace": "noise-trace",
+      "bandlimit": "sys-bandlimit",
+      "component": "sys-ybr",
+      "mod": "sys-ybr-yc",
+      "amp": "sys-yc-amp",
+      "noise-txrx": "noise-txrx-dsp"
+    },
+    "sys/pce-cv-iq-send": {
+      "frame": "frameh-fetch",
+      "special": "special-pce",
+      "sync": "sys-sync",
+      "noise-dac": "noise-dac",
+      "yc3": "sys-ybr-yc3-pixel",
+      "sum": "sum-pce",
+      "bandlimit": "sys-bandlimit-cv",
+      "amp": "sys-cv-amp",
+      "cv-iq": "sys-cv-rf-iq",
+      "iq-tx-filter": "sys-iq-filter",
+      "noise-txrx": "noise-txrx-iq",
+      "iq-rx-filter": "display-iq-filter",
+      "iq-cv": "display-cv-rf-iq"
+    },
+    "sys/pce-cv-send": {
+      "frame": "frameh-fetch",
+      "special": "special-pce",
+      "sync": "sys-sync",
+      "noise-dac": "noise-dac",
+      "yc3": "sys-ybr-yc3-pixel",
+      "sum": "sum-pce",
+      "bandlimit": "sys-bandlimit-cv",
+      "amp": "sys-cv-amp",
+      "noise-txrx": "noise-txrx-dsp"
+    },
+    "sys/rgb": {
+      "frame": "frameh-fetch",
+      "sync": "sys-sync",
+      "noise-dac": "noise-dac",
+      "noise-trace": "noise-trace",
+      "bandlimit": "sys-bandlimit",
+      "amp": "sys-rgb-amp",
+      "noise-txrx": "noise-txrx-dsp"
+    },
+    "sys/rgb-ttl": {
+      "frame": "frameh-fetch",
+      "sync": "sys-sync"
+    },
+    "sys/rgb-vga": {
+      "frame": "frameh-fetch",
+      "sync": "sys-sync",
+      "noise-dac": "noise-dac",
+      "noise-trace": "noise-trace",
+      "bandlimit": "sys-bandlimit-vga",
+      "amp": "sys-rgb-amp",
+      "noise-txrx": "noise-txrx-pixel"
+    },
+    "sys/rgb-ybr-cv": {
+      "frame": "frameh-fetch",
+      "sync": "sys-sync",
+      "noise-dac": "noise-dac",
+      "noise-trace": "noise-trace",
+      "bandlimit": "sys-bandlimit",
+      "component": "sys-ybr",
+      "mod": "sys-ybr-yc",
+      "amp": "sys-cv-amp",
+      "noise-txrx": "noise-txrx-dsp"
+    },
+    "sys/rgb-ybr-cv-iq": {
+      "frame": "frameh-fetch",
+      "sync": "sys-sync",
+      "noise-dac": "noise-dac",
+      "noise-trace": "noise-trace",
+      "bandlimit": "sys-bandlimit",
+      "component": "sys-ybr",
+      "mod": "sys-ybr-yc",
+      "amp": "sys-cv-amp",
+      "noise-cv": "noise-txrx-dsp",
+      "cv-iq": "sys-cv-rf-iq",
+      "iq-tx-filter": "sys-iq-filter",
+      "noise-txrx": "noise-txrx-iq",
+      "iq-rx-filter": "display-iq-filter",
+      "iq-cv": "display-cv-rf-iq"
+    },
+    "sys/rgb-ybr-yc": {
+      "frame": "frameh-fetch",
+      "sync": "sys-sync",
+      "noise-dac": "noise-dac",
+      "noise-trace": "noise-trace",
+      "bandlimit": "sys-bandlimit",
+      "component": "sys-ybr",
+      "mod": "sys-ybr-yc",
+      "amp": "sys-yc-amp",
+      "noise-txrx": "noise-txrx-dsp"
+    },
+    "sys/rgb-yc": {
+      "frame": "frameh-fetch",
+      "sync": "sys-sync",
+      "noise-dac": "noise-dac",
+      "noise-trace": "noise-trace",
+      "bandlimit": "sys-bandlimit",
+      "mod": "sys-yc",
+      "filter-c": "sys-yc-chroma-filter",
+      "filter-y": "sys-yc-luma-filter",
+      "amp": "sys-yc-amp",
+      "noise-txrx": "noise-txrx-dsp"
+    },
+    "sys/rgb-yc-cv": {
+      "frame": "frameh-fetch",
+      "sync": "sys-sync",
+      "noise-dac": "noise-dac",
+      "noise-trace": "noise-trace",
+      "bandlimit": "sys-bandlimit",
+      "mod": "sys-yc",
+      "filter-c": "sys-yc-chroma-filter",
+      "filter-y": "sys-yc-luma-filter",
+      "amp": "sys-cv-amp",
+      "noise-txrx": "noise-txrx-dsp"
+    },
+    "sys/rgb-yc-cv-iq": {
+      "frame": "frameh-fetch",
+      "sync": "sys-sync",
+      "noise-dac": "noise-dac",
+      "noise-trace": "noise-trace",
+      "bandlimit": "sys-bandlimit",
+      "mod": "sys-yc",
+      "filter-c": "sys-yc-chroma-filter",
+      "filter-y": "sys-yc-luma-filter",
+      "amp": "sys-cv-amp",
+      "noise-cv": "noise-txrx-dsp",
+      "cv-iq": "sys-cv-rf-iq",
+      "iq-tx-filter": "sys-iq-filter",
+      "noise-txrx": "noise-txrx-iq",
+      "iq-rx-filter": "display-iq-filter",
+      "iq-cv": "display-cv-rf-iq"
+    }
+  },
+  "planned_keep_file_count": 207,
+  "planned_keep_file_hashes": {
+    "shaders/beam-vga.slang": "17490ba720138fb64c0197352792379c90b800a5e1cfd17cdace1fe3c0b4ebbf",
+    "shaders/beam.slang": "8c9f3de9105520e9114b469424e9fa96f7c3a67aeac1c00e76bc85cb1f247a68",
+    "shaders/bezel.slang": "11e67f6b506d844f18e380e95514cce0abbe7a6e99eced16fe90627975a91810",
+    "shaders/color.slang": "0fb80d5b08cd79b59f15649c8fe6ffba23bb845b890c6aab6377039d2057aa77",
+    "shaders/crt-curve.slang": "66b751f9d3f0628c4e17e46ca5e56ba6dd806d0b77150a967b98af7596c63636",
+    "shaders/crt-linear.slang": "c23330ef8eddef48c6780ec19eacac594c7628665ebec6b7b5774c9c5d167066",
+    "shaders/display-clamp-rgb-vga.slang": "ab16650abed1a8b36fa5fe03b308968f0afe0ee043eb2a129460710d57de1a9b",
+    "shaders/display-clamp-rgb.slang": "35f2570aa9b0cc47d5d26113a0b8db91900457627a2e2867728d70e334e6a4c4",
+    "shaders/display-clamp-ybr.slang": "e19404b2c4a855896e99e8d5fde2aa2a4293fdeef7da6fc5460eed5cbb418274",
+    "shaders/display-clamp-yc.slang": "79f1c8bbb9aba1fa46e880e07617b7c46335dd66e8b5710bea7eca2b3e5800f3",
+    "shaders/display-cv-rf-iq.slang": "a0f7c7cb7a521d3aa0c16e183ea4eebdbe7471f5fce379c4c4008bc4d9076388",
+    "shaders/display-cv.slang": "1074870b645156582e309aa464bf1d3bedf37d8e6d75b71dde3d36561d468816",
+    "shaders/display-input-rgb.slang": "c0994fef1c8b0805bf190e23d3373774a50e04791dbf1b92fcf714470a3aaea5",
+    "shaders/display-input-yc.slang": "1e01479d4cccee6ee235f130e08add458cf3cc5cf7013aa2c3b5eeb9ac9a0aa9",
+    "shaders/display-iq-filter.slang": "82b81a62a4c828e17a3a1c39638f0086c9917fbf927ef82f540a1f6830448ae3",
+    "shaders/display-rgb-amp.slang": "72240dc29bb20b8c3ff7bee77f4ab39ab10e72ee9de5356240b2bf1035f26140",
+    "shaders/display-rgb-filter.slang": "188153b7cf867e9cd561b277db2f9cdefb28998ad66ec3c2a8e1d030733f4f4c",
+    "shaders/display-rgb-vga-filter.slang": "e1598f5760f07b428067222da5c406b64e7bfc44f1e3858fcc2eaa5d65d73c58",
+    "shaders/display-ybr-filter.slang": "3ba69e01b4d4e4cf8921b307352f510129c700e07de19abe1b67ca6d1641ef17",
+    "shaders/display-yc-demod.slang": "745085680cb7643ef6667332e4277dd947e07a1482d5bc28fc383c05f07ff4e3",
+    "shaders/display-yc-sharpen-amp.slang": "8ba5a00f9d215d218334b42f5f0232be2275780c7dada769b17db693199743ab",
+    "shaders/famicom-rgb.slang": "7187c39720a3c27fdd8d18f334a9fd9befc69ab71874125885399efd9a899593",
+    "shaders/frameh-fetch.slang": "c986651d7898451eefab2243412a0bc5e013dd34f0550f4aa106062f224fefa6",
+    "shaders/framev.slang": "dfbd025395244dd3303d18b2faeda539035190ca67846cc73cf6bc8040489550",
+    "shaders/include/bandpass.inc": "2aa3fc78e35b7705c6021eb30768566708a1aa276f4eaa7a718ae4b09ea26dbb",
+    "shaders/include/beam-render.inc": "aab9fa0de2e560500e3e70b1c5b957ac89a9440d13fc40260f914ae5cc98f94c",
+    "shaders/include/cfetch-display-beam-setup.inc": "ae9f7595495e544397097d4cd47d3691feba1e01263fcb5105a116dafb34780d",
+    "shaders/include/cfetch-display-clamp-setup.inc": "f9315beb40e0c9d2d6ecd2c14b1ad3d69569216e11c60071c359a2458151037a",
+    "shaders/include/cfetch-display-rgb-filter-setup.inc": "0b25ae95d4a69bc9e1bd2dd937884950f2a0b1de17dedf1ae1df6ab50e4768d7",
+    "shaders/include/cfetch-display-setup-yc.inc": "ea66342fc2a0dc34e85cd5ed2153492f52d5b7608786e5de1ae91f96e5dff15d",
+    "shaders/include/cfetch-system-component-setup.inc": "aafad1a373485a29d5865cbf0302e2a32bdaf1b15d0dd6cf71acf8e3d8db01f4",
+    "shaders/include/cfetch-system-rf-transmit-setup.inc": "662818c0f227a94ddd4b99f1cd13f33dca1e7b8fdb1af68d7091049b421cc76e",
+    "shaders/include/cfetch-system-setup.inc": "b7fbab830ba794f2bfda7bfeb0799dd080f7bc91cd91ac0e745f25ca47b941ef",
+    "shaders/include/cfetch-system-yc-filter-setup.inc": "35d8dc8205eb03fca1a1cff7bf6dcbb4710d10e5b2383783343bef2e0207f8f0",
+    "shaders/include/cfetch-timing.inc": "147b7c37964b7b9cf623ea2a2e0a07b25709dac16a29b3761e13674295230d36",
+    "shaders/include/clamp-render.inc": "68f50d7187cf01fc9adc9223d83abd86d4d21e99cca072585feaaa0f6d343a0b",
+    "shaders/include/clamp-timing.inc": "7ebb19d3d87451d2dc349cb526f56078883452bfe941b554d380b0fd6e387e2a",
+    "shaders/include/clamp.inc": "43ba6b70f6d830a65ad743eb5a181d528eccd755804926f66c77d26c1223ad0b",
+    "shaders/include/color.inc": "8b55c543b0bc1d46682a5297a979c7f04242a93c0d6143ca912cc01e18b6aecc",
+    "shaders/include/comb.inc": "8c6c82f0ebc7ca5a707e186e725998a7576db5d82a4372c033695cf43018ac92",
+    "shaders/include/common.inc": "9652eeb882a8c325501383c981146baa3beb4b9223af9b32c24db37735f5ebf0",
+    "shaders/include/contract-field-rate.inc": "ed7f75c46cf74da95335677795ff3bdbf5c4779bd250e00d10a6ef91844676c2",
+    "shaders/include/contract-phase.inc": "700eeeeb3fa498702574673a334239804c85734061525c88bba1dbdbf393793c",
+    "shaders/include/contract-sampling.inc": "408eadaa7f218930eb2be1e78bd9820456bd6f085bd5a4d0f1430ddd6b8b15fa",
+    "shaders/include/contract-storage-api.inc": "2e4769e5a6fb8b22baa2c01d5c5f61faa72fdcdbb345d04571ee3cc74df287ee",
+    "shaders/include/contract-storage.inc": "cec6b661a02c9b15d5b56f4abd8db439bbb9f24d14cb85d139628971cc972cba",
+    "shaders/include/contract-timing.inc": "a282e5785adf8a7c1960114aa612e3c8bffcb572575d68b4c026f6442aedb70c",
+    "shaders/include/decibel.inc": "d07aa353b32d9b97e1956cc161a485443cb82f64f2ccc78bd1cc990c29ca8696",
+    "shaders/include/digital.inc": "a3ba94ccb9f70a4df63502798c22b7419e59926cc21844e461acccbe778ac08e",
+    "shaders/include/display-beam-frame.inc": "574d7b876716d2f035ef6986da533c6c1577b3cfce364d35b073d9cfd85f9765",
+    "shaders/include/display-clamp-setup.inc": "cf51da68e3a4a00342ec337662a559b1f5689a4576fea058eea3254d619d976b",
+    "shaders/include/display-cv-setup.inc": "8b2a75d7b52c2d24c24973baa73220150f23314b7c50b62609ef7c9c4979b458",
+    "shaders/include/display-input.inc": "215d9a6dbd17b82c3a9fc1b1dd76f48e3a8767a1354b913a1cc81408f6128ec7",
+    "shaders/include/display-raster-timing.inc": "524c6387c4f128ffbd997bbcc88d543ea6d72c8d3602cc14e8d4e45403d94e0a",
+    "shaders/include/display-rgb-filter.inc": "a93f938bb81a5a45925afb789cb0350f1138711a16869546fb3c134d8861ab9d",
+    "shaders/include/display-sampling.inc": "aa450703b6c9977f7a5e7e2764da687f8287bc336e20656c8b3a87dc49698742",
+    "shaders/include/display-ybr-design.inc": "3f517cf5f6de428374e250a9d2f55505bceea1bd4195fbd2dbd03ac82423c43b",
+    "shaders/include/display-ybr-filter.inc": "e5a462a4a22dd9bb34215a89e75fc94566cf068a06c433448d29903465204032",
+    "shaders/include/display-yc-demod.inc": "33e73f99e0dec578e9598fda170cc9fa7e626fc84706d9a340d061ba53d758a9",
+    "shaders/include/display-yc-sharpen-setup.inc": "95c7db59d607bb4a11967c53967097a61d5d9aa56a778d7359fd466c157d8d91",
+    "shaders/include/dsp.inc": "a01ec9bd03af9ca52a0bd21e948c341a9f648636cd8c5c6dee81db14be826c25",
+    "shaders/include/famicom-raster.inc": "b4831c4a1e49de8d94e9738e8247d1cf16db015daaeb60163635a65be7418939",
+    "shaders/include/filter-taps.inc": "1be0d1c0a26fa08fb3a5149134889159b0fd99ad97ad981afe532211b68a7772",
+    "shaders/include/fp32x-expansion.inc": "640ad570498ae8510ccd2ad75daf9298e41d3e447bd666db31ffa8859a612131",
+    "shaders/include/fp32x-sampling.inc": "8ef3cf6fbad67d02de81a12de9bc3841e25c45861bf2e3288c9e974a6bdc8d64",
+    "shaders/include/fp32x-scaling.inc": "9ba9f2567123a5e6c33e5c11d158e58f9dd59086597f7eb48982338cb3d732bf",
+    "shaders/include/frameh-state.inc": "13bfe456950b47afbb37215249e998dea9a36d06a8e795abe1cc362d487efae1",
+    "shaders/include/framev-render.inc": "2f7e24e2e835b8a7c414a176006e7321b69df57baadbaefab9a244a6e2741334",
+    "shaders/include/gamma.inc": "fa6322d5cd21e5f3976658cb939700193ef1030ce418d30566854528a90e2411",
+    "shaders/include/gaussian.inc": "0b9c5ddfdb24c14f5559421a20fda768f4bcad938e907a58dbd047867e6bb81d",
+    "shaders/include/geometry.inc": "5d194bddee066f0570ccb92faabf1bbef3d08d52833d02aa6237ae13f8bb9f91",
+    "shaders/include/lowpass.inc": "e7dc71dde1de2ceebb923d25855ddc760607bbf81634ddfb4438462ab6b3a767",
+    "shaders/include/modulation.inc": "8c6d3024ed4b8714fd3c970c4cffe7eb10aca7153907df48c2b66695c6ae098a",
+    "shaders/include/mvp-ubo.inc": "729f1184f658c9d8ab3e7acb2d882c105f5bc4928d87d43d168c3940b875b4a4",
+    "shaders/include/noise-dac-render.inc": "5c790465b255720dccb2758c6ac55b81420fa938b366d899a7246ec6589a9a14",
+    "shaders/include/noise-frame-data.inc": "267cbba03f93eb3c1049d9453cab84bc6b74d943067ef7d6d38c584a24c4752e",
+    "shaders/include/noise-frame.inc": "10ee0bb788e46cd851d639aee2e810bf59382af4c26fb3fb48a0f1127498973c",
+    "shaders/include/noise-render-debug.inc": "2c0f9d98f8ab894645accefabfdb063a4a4fd8ccb3393522f3485cf74421ca36",
+    "shaders/include/noise-render.inc": "993220bf320605d2c6f645c617cc98dd7134f1fef5f9398278a0084c038ac78e",
+    "shaders/include/noise-sampling.inc": "83a099ac304e0e769512ef97a9192c0a52181ab85384544fe92306671fe07cb8",
+    "shaders/include/noise-trace.inc": "cdf9716efda836be6c60204a596d259544c20c3214be2197196b0f579dd23924",
+    "shaders/include/phase.inc": "9a63ee2859a062c9daeb3e2d14b55d0dda4a82660e6e426e0eab6831165c547e",
+    "shaders/include/phosphor-trichrome.inc": "796bf51237bd3f911ec6d532560388ddf20ca02345b6265e9deb43ea89543bd0",
+    "shaders/include/random.inc": "e85799a1a5ff7e680e426f19d40d09406dc4009a916ff3132cf08535a92c48ee",
+    "shaders/include/raster-mapping.inc": "ac9d11391f695f9e108c738cfddb258b04edac8de2da07ac4f9450658ae2b5da",
+    "shaders/include/region-select.inc": "819cb3923be16e3c5668cb979e234b56f3f83692310ba92b64102f5ea44f4a88",
+    "shaders/include/rf-cheb-filter.inc": "4f6c255ecef242bef22c51bad5c72de4591345410fcbdc1ef84b9f5127bed7ea",
+    "shaders/include/rf-cheb-taps.inc": "d079d1736fe4a490c64e644b832547bd3cdaec26dcab0b3293bb15596a764d69",
+    "shaders/include/rf-filter-receive.inc": "cdc6c70f6cd99a9f1e7080ee4e79b655d48d72ec69b1c9b832ec1caf8ff271a2",
+    "shaders/include/rf-filter-transmit.inc": "536170c3368dea5b746deb3e5de560bba00319a24b39f8a541972dead3a33ca5",
+    "shaders/include/rf-filter.inc": "fe80052a3f319b6efbc2568570d8afd0acee72fc1ad63393ad2525ed78dd5c9e",
+    "shaders/include/rf-frame.inc": "0c16ce88107b64d6b9ba53029e431ebc4fc96c6118428ae1b9e64b6725887be0",
+    "shaders/include/rf-interpolation.inc": "eb697ab846759016703a02cd90cfea5ef25f1005b9b5199252513656f67f7e73",
+    "shaders/include/rf-modulation.inc": "b93effbc80369bb8591e362fd3989336e16a4c02bc2c4e386c34f1ba2d11615e",
+    "shaders/include/rf-region.inc": "d18f21f03ba629792905e1ba6dbd1a9d60c1796297515104455b8149ef949aa9",
+    "shaders/include/rf-taps.inc": "5f77c18c3fee9d4a754cf2a881a4104f7e43c07c6e89d23620fcc96b07b3b1e0",
+    "shaders/include/sample-geometry.inc": "89648d3392cce179b4bb9acf80c8e656def09d963dfe8dbaa0bccf2c680a05a2",
+    "shaders/include/send-system-bandlimit-setup.inc": "9a2590d35c20563c7ad559c7e9bdbe3babdc71bb03faaa2ee44f43646e7ddc73",
+    "shaders/include/signal-standard.inc": "142734a4d27d079a398135121f4aae513894bc10f525447694873d98c650d99a",
+    "shaders/include/subframe.inc": "e6479f11187668192804820a035567c70303388418a9f2d58714d00b4ab4469b",
+    "shaders/include/sys-bandlimit-filter.inc": "b61b990c94a3fc2d987a22d9442b6a4492c85a6e6d833d877e9c567787963674",
+    "shaders/include/sys-component-filter.inc": "9c99d4a5e4a86e3b9c9e42f1b97b995c009f0a6ef0a26f91e5bc04ba6719205f",
+    "shaders/include/sys-sync-render.inc": "153299739404c80b4b75d2fcfb0e0e6f63987565332021a1125693b8e17f0ff4",
+    "shaders/include/sys-yc-filter-design.inc": "a8aeb8624b665f37e0d9bdcf51756029d8c5e778b7629fb6e321ea54c9a0e161",
+    "shaders/include/sys-yc-frame.inc": "646fe8061915cddbfbdb6eecaaa2ab492b3d16294219f4a35a608db78a4432c1",
+    "shaders/include/sys-yc-modulate.inc": "467d8173f56806b524d8957efcb42156902512746489f307177e3a026c36d3e7",
+    "shaders/include/sys-yc3-pixel-render.inc": "e0ffa685b7af6d40884fe0b143741f693282430e31e57420ac96eb2f74248cae",
+    "shaders/include/texture.inc": "ebc5f35c71637a9b2f3fd2ca6aa0861b3c385a14e04a8ab87606b828a9bc6356",
+    "shaders/include/timing-carrier-data.inc": "b7640d35dc763d581a728820fe6f2818e106e61bdd058a59985de9c97d2227ea",
+    "shaders/include/timing-famicom-state.inc": "b497824662cf1e1966c86704b5a13a6134349779466ad6c3becc38c04929fc0f",
+    "shaders/include/timing-field-rate.inc": "943068dd2acc87b2d7b8f00e362792959edbe40aa6d91930a70f628d61d0c69c",
+    "shaders/include/timing-presentation-fast.inc": "a213e7fe192854ac6cb80ba1b940db0f62afbc96ccf657fdee9906a1f9464fc5",
+    "shaders/include/timing-presentation.inc": "cb061d6859948edc20b185265c41a14769fb16fe04bc0c0e408cee1aedd0d64c",
+    "shaders/include/timing-properties.inc": "a6768c50ab43fa310eb0f8cc4c19c9a1f7c2bd581ac8ff88bd41d428da4deee9",
+    "shaders/include/timing-raster.inc": "03663b18aef981111ec5090d565eaaec6a903a4c6e2419bc1634e2bc62e648ee",
+    "shaders/include/timing-sample-data.inc": "bcae363cc1bd32450120728e4b948b1cc659a84bd02aaa0e68d52a694833aff5",
+    "shaders/include/timing-selection.inc": "bd932367c6961aaf7a32c072376a88fab15571948b37966bf169c2c4f56634a9",
+    "shaders/include/timing-send-raster.inc": "713bcd6cf1eca64a336cf8ecd5332c1c03e65d8be4d8307180bd9dc6a074eb4a",
+    "shaders/include/timing-send-read.inc": "8511e8c7c608ef914972f2e3dd2169a27b129c6679cbb2c13119a5c3815bde48",
+    "shaders/include/timing-send.inc": "decc1c112582031469ca1fee3ffb6577a202ebeb2586f3e149172337e3ff9ecb",
+    "shaders/include/timing-storage-data.inc": "3cf7c13d19c5a9afa12decd631841323de9beea69bd2665cfd3fdc5ea50890b3",
+    "shaders/include/window.inc": "74fa9f3cb0b8bf8d62cba1373db44b38b28f03802632252ee2be419d09f16f7e",
+    "shaders/include/zebra.inc": "d56443dc13d74f676bb45a5716411fa6929e1d6bc152d4bdc6ccb7e61d4175f7",
+    "shaders/include/zoh.inc": "e4d53a67497882ca158f748e08a1baf9b023c3d4a57a340dd450dacdeb5fe2a7",
+    "shaders/limiter-rgb.slang": "eb9d851d6c9fc127c6cfddada7837594bae26c1996ab0595fc8743badf6d6360",
+    "shaders/limiter-yc.slang": "f4213fa11fbce90393e3111bf831022d9e77827be30132232df22a297458e938",
+    "shaders/mask.slang": "6df673981e9746ffbf93ff45538c6c55f931efc105e9a17a85b56207c2168c43",
+    "shaders/menus/parameters/aaa-user-common.inc": "2ecb92b1112b308aabb1865cf905f81332fd028e1dcfb9e5397142315c60086a",
+    "shaders/menus/parameters/aba-user-video.inc": "80721cebbd93f7fab6a08a8110a550d08417ed0dd4887880c50b9aef13b7742f",
+    "shaders/menus/parameters/aca-user-pro.inc": "4181e2198d81fddb01ee8fa757e9a0e9fe2fbe83392afd421cfc14e7bace5c1b",
+    "shaders/menus/parameters/ada-user-input-common.inc": "2f3e912cf113dac1a8a8c4ffe7c1d1e295fa4fcea960b998377e8d5900b778cc",
+    "shaders/menus/parameters/adb-user-input-rgb.inc": "813bd7a7a5778a90e1839a21bb47c7678523367713ca8a08664bdadb432950a3",
+    "shaders/menus/parameters/add-user-input-yc.inc": "4b62d5823116cec5af2767e873a379b3c7213521195208794e0154072e55be64",
+    "shaders/menus/parameters/baa-output-viewport.inc": "2643481456fe25355b6367644aacbec45fb3448df8399b1a32e09295c9264401",
+    "shaders/menus/parameters/bba-output-bezel.inc": "398b90db09cb81e24eb3ba9b1997addd81ec4f2b8365e9bf758bb86b93bcf06d",
+    "shaders/menus/parameters/caa-service-geometry.inc": "3a9bab21889e755e647db869f33f1ac987f8a5f0175e2f344c47c65acef26c1d",
+    "shaders/menus/parameters/cba-service-scanraster.inc": "0591c64bd94cd064fb99370bca56820a6c0f2e6927e8501fcead90fbb073b3c0",
+    "shaders/menus/parameters/cca-service-rgb-amp.inc": "00e41b48d5d46f0c2ebf5012fbec85502662304a71a6b200731855fb6bbfae3f",
+    "shaders/menus/parameters/ccb-service-rgb-filter.inc": "7aa6ce4d67c3bcc5cb6b1e483ae50ebcafae78887e7555b66757b9a2e3e8e434",
+    "shaders/menus/parameters/cea-service-video.inc": "fa9d2857b0c3a6f1aaf816f0cd14ef5a99e9b75f22fdf90771d7c4f1066f1e66",
+    "shaders/menus/parameters/ceb-service-video-cv.inc": "5a45f7e33e666125584857d3fa0283f7c815c81abea7b5ed8391616820164eb5",
+    "shaders/menus/parameters/cfa-service-yc-amp.inc": "4239d969a74d8c42aad349a982a5dce51c991892fc4c2dc7ba5f85d360399861",
+    "shaders/menus/parameters/daa-factory-region.inc": "7ffaaa3adf0d31834e66a4b2c3d0db158b58c08a246d20fa3de5857c7930c180",
+    "shaders/menus/parameters/dba-factory-scanraster.inc": "49c7e9dfeea76b457771af7b2108a1707cf9d6c10955e952d8df9cd12b9fea1b",
+    "shaders/menus/parameters/dca-factory-geometry.inc": "87b7cf3115db15fa16bade93be0e7a3b872bbb7676dac2ebba5c9a039bbbce2c",
+    "shaders/menus/parameters/dda-factory-mask.inc": "754d09f28ddce706bb0ebc553ad17b1046f0d521049552652e2034a62660279c",
+    "shaders/menus/parameters/dea-factory-colorimetry.inc": "9a9fce7eb5728b2b2492b72be413a02ab8d45ea72b68626aded36bd934bbcfd3",
+    "shaders/menus/parameters/dfa-factory-phosphor.inc": "928c1df71a1759ebf55afc758fe0af31ceaebd249a12ce0152bb9f38925ace22",
+    "shaders/menus/parameters/dga-factory-limiter-rgb.inc": "73b5e397160123850ca1a2ec3233316131a7a0134f2f939c3bbd2bb87cea2a67",
+    "shaders/menus/parameters/dgb-factory-limiter-yc.inc": "f02348271c8bb302706a575ab93070fdc66029f0728c9ef6f64e4aede088ac84",
+    "shaders/menus/parameters/eaa-sys-rf.inc": "0b50f32d9b08f292c13ccc021662336f91876dd4520fa8ba2c80a730c6c39a7d",
+    "shaders/menus/parameters/eab-noise-rf.inc": "bcff12a6e3967746deda3050b0ce8a5ec9022a24878ea9251df6e39796547697",
+    "shaders/menus/parameters/eba-noise-txrx.inc": "f07f584cfa2a2de625aa318c8e29ef69a464a3892b0626ac7f8b9d102c294440",
+    "shaders/menus/parameters/faa-sys-cv.inc": "b5e5cfb311c934d7b0eb6410e3158dd8e13a8df60a0abd4506aae4e7264c8760",
+    "shaders/menus/parameters/fab-sys-yc-amp.inc": "0e3fb7319496582dcf277ee40412c1f70cf8663acf5692d5f6a4e7a9db302cf7",
+    "shaders/menus/parameters/fac-sys-rgb-amp.inc": "fc0f0e51836532082f866bbeeda8aa410e6ce7866b1dbbaa2526a6c25302c3ad",
+    "shaders/menus/parameters/fba-sys-encode.inc": "5689fdb994a69567751e117fbac48bffb1a01ab60014dcefc761ea7ad9ded572",
+    "shaders/menus/parameters/fbb-sys-encode-filter.inc": "739ec352c1d5e083b1b007870405e448c149dce2a1e4fe5890091593dbccb0ee",
+    "shaders/menus/parameters/fbc-sys-encode-bandpass.inc": "93eabe2290495207ad88f5c4981a38488de334aa56712701425298dc33d49889",
+    "shaders/menus/parameters/fbd-sys-encode-noise.inc": "40c92651019ad5122e39caea6fae217dd98435c841cb810c3c4c42fa50503a20",
+    "shaders/menus/parameters/fbe-sys-encode-noise-cv.inc": "f1a2925e1815420ffda9a435ef3210f18c396a21906299bdc7f3fb4fc22bff28",
+    "shaders/menus/parameters/gaa-sum.inc": "dd6a0e3a0da1a3ac627bdac302b0cc944a063c0207df744d738089377322eb59",
+    "shaders/menus/parameters/haa-sys-bandlimit.inc": "2bdfccaa2f64a7c0e71c7a4b1dab7998eb869f53b465c64800a0e38e06053ac9",
+    "shaders/menus/parameters/iaa-noise-trace.inc": "50c4a46f4738e9e0d96c769bdc1fc06229cd9cd407cfc639d2369a575c302c49",
+    "shaders/menus/parameters/jaa-noise-dac.inc": "985faf8bfbb961c59b018fddcb3866316810f3957436827479e10aa37f93a054",
+    "shaders/menus/parameters/kaa-sys-sync.inc": "39326d491fdd602e64683113b46cd26c446cc9a1fb3a648c5d22b65bd498d1bd",
+    "shaders/menus/parameters/maa-sys-timing.inc": "45d713eb62d8337f100a27e74c376eafc978443ac40d51f3a60fda7da4266948",
+    "shaders/menus/parameters/naa-special-pce.inc": "7111a1a65e6ed07289c2fe0c4a6686e132bb9c3ba8006ff637202ca54d82d9de",
+    "shaders/menus/parameters/zzz-vga-dsp.inc": "d7a9595c6c92d8280d4839f0ae96280dd7d22483c9920474cd13a1e62750187b",
+    "shaders/noise-dac.slang": "70afa2cca18ebd9f28640f2867d4ef4cbd62e8dc088840b0c1f3de7a0a0417f6",
+    "shaders/noise-trace.slang": "6492812329f0f14854d6785ca6c9f0d2d30ce43065db7bd83ec260db5e74ed2d",
+    "shaders/noise-txrx-dsp.slang": "e13c362c3faf7ebbcda8481f9850b32a8bb5c10416fc1044a8f4d98cb776535c",
+    "shaders/noise-txrx-iq.slang": "2fbb0e6943b14beaf7abf4e2de0001424268da8945cf9c2e1a8621f304e8421f",
+    "shaders/noise-txrx-pixel.slang": "63ef961ee3d21497ad36777b1be4779aa7a8e71b62162289b57e55a12f5607f0",
+    "shaders/phosphor-trichrome.slang": "46397e94d6e8cee61517e3e80543b66bcd9881bd04a857d542777c178e678ca0",
+    "shaders/send-display-beam-setup.slang": "a7379d8d516aa6c96c49f68d4ee8af201d181a80300ce9943c5177c53859e97e",
+    "shaders/send-display-beam-vga-setup.slang": "d3c9704789c8ddd47a34b0055f7957881496b00ff9d8e30c755b9c8115c9ce03",
+    "shaders/send-display-clamp-setup.slang": "94c5f3f8817b6d124d90671ba7382832ef01fc39583dffa638e673a9ab600fc9",
+    "shaders/send-display-rgb-clamp-setup.slang": "73e86649aa70ea6a0afa5e28610bba0cc0b196a00b45e3f9505caae076c8a4c6",
+    "shaders/send-display-rgb-filter-setup.slang": "0c5e70a4b0f906bb6b53fa33d13bc83795ed47055cd98efefdc937d4d8ff49cb",
+    "shaders/send-display-rgb-vga-clamp-setup.slang": "0d25ee09d0e21dd6091307f4db24924e9bc63ed5a37febdd2f84ddce659d0c42",
+    "shaders/send-display-rgb-vga-filter-setup.slang": "69443272ed7f34437ab8c6389d95b4b47ad5176fa36a3d42269ed519d403485e",
+    "shaders/send-display-setup-yc.slang": "65a79ea2b712157002adaf4d34838d1d1a9d622059983b8f8a80400a7af605be",
+    "shaders/send-system-bandlimit-setup.slang": "ee4970ee445b6fed7ed1376015ae0af7bc99e5de77cb37109621d1b9417a113b",
+    "shaders/send-system-bandlimit-vga-setup.slang": "457277893f21d632d184375d48bfe83f56d17adcaa898f4e733662287c826272",
+    "shaders/send-system-component-setup.slang": "015d7bfe2c4d5f1038d1643419ea3b6e058c7e844d56817d7037343abd52fb0d",
+    "shaders/send-system-rf-transmit-setup.slang": "2a9fa4c2c5939fe83b66993a6b0605fb5c869ce65c98ceeda57e55efc900a0de",
+    "shaders/send-system-setup.slang": "de79b1fa36fc6baf9839d8654abc3ff4774eceb5293a6283a992b1e66bf01523",
+    "shaders/send-system-yc-filter-setup.slang": "8eec0c3633c8aea8382a4791fe1891d711f05dd43314d7e8f5d0ed72b8f49e68",
+    "shaders/send-timing.slang": "42da05c9f42e2b655fbb4de7f8725f052a15851c88adfd27bc6217dd7817149e",
+    "shaders/special-pce.slang": "35ded4d6d9bc51957d6d8112da63d801096e43e7c4607a1586d505a84c56f948",
+    "shaders/sum-pce.slang": "75e1726fe9a4deaec61500adfc0555e5a7a15e46336f1aff496cd08d616e55b5",
+    "shaders/sys-bandlimit-cv.slang": "e65f9e3b3bf368c4f373c30366000e0902846a82aff3849ea4c1e611d01899d5",
+    "shaders/sys-bandlimit-vga.slang": "3c9302e0a9c1f0c152b3450e0705c0a0fe290e2cd4a446cc5ad10f44c3e909c6",
+    "shaders/sys-bandlimit.slang": "8d4e692b5613fc64525fb25b58caf8fdb37fc1b08180b2bf38f67b4348b53e27",
+    "shaders/sys-cv-amp.slang": "47010eaad97d5ef2b72b32e1514ec7419579d41614b163ab8015fe86b65f40fd",
+    "shaders/sys-cv-rf-iq.slang": "05bd00270fcbb49899b00f3661fd41abb45c99d4992c3c14736d56d6c1d0405c",
+    "shaders/sys-iq-filter.slang": "1df081224cc63d381c1dcf731629673e80286f7f70e65f379d23d2c908a3e535",
+    "shaders/sys-rgb-amp.slang": "a1794a9168f7700028a3fcec2fede1a5594429084407b21e49ba42ead15fb4bd",
+    "shaders/sys-sync.slang": "e1a69634fc33229533c2c02b404beb9efe2a76f9509ae9100789b80ba8540b9c",
+    "shaders/sys-ybr-yc.slang": "07f23af8e8d9638822ca560c9c34f4fe960e6b8c22674dd0cc5dacfbb559580a",
+    "shaders/sys-ybr-yc3-pixel.slang": "420a3d4deed9931dd7565d2c406fabc043fb732a29c910732c7f8eaf2c2353fb",
+    "shaders/sys-ybr.slang": "982cf615478fdfbd87819b4e4decd9299b81863e2300bee2ea604b1005afe17c",
+    "shaders/sys-yc-amp.slang": "43cedc668957b87105c14ec3a5368db6985ac902f201e4b1739e393d5edea2d8",
+    "shaders/sys-yc-chroma-filter.slang": "36d4a8bdad67b00bb0dcc48b199b4944afe04075e029d15a6dbe0e78f368d0c5",
+    "shaders/sys-yc-luma-filter.slang": "4b73608841673ec86b97231b9fbe422adda9eca43a312d1291a04216843cd05e",
+    "shaders/sys-yc.slang": "ea8d0e79fd32ff41637d2effb3f1d24eea1a28149ba1ae783a482c4376f0af4a"
+  },
+  "post_edit_correction": {
+    "retained_file": "shaders/include/display-ycc-frame.inc",
+    "reason": "Included by display-ypbpr.slang and the presentation-filter test harness. No preset selects display-ypbpr, so the file is unreached and is not part of the G2 keep set.",
+    "sha256": "4145a3d23790df9dab859045b7872a9d000337ac8c12ebe8a3a7b952d0ab2ed9",
+    "deleted_from_keep_set": [
+      "shaders/include/timing-send-raster.inc",
+      "shaders/include/timing-send-read.inc"
+    ],
+    "post_edit_keep_file_count": 205,
+    "post_edit_unreached_file_count": 24,
+    "supersedes": "revised_keep_file_count 208, which was wrong."
+  },
+  "G1": {
+    "baseline_source_revision": "46f63b376be11cc57ebbeebb3dcef7634c5c49f9",
+    "classification": {
+      "port_transport_methods": [
+        "test_profile_send_matches_json_phase_reference",
+        "test_valid_catalog_mode_scan_payloads",
+        "test_header_and_size_validation",
+        "test_invalid_profile_invalidates_scalar_send",
+        "test_field_and_subframe_rates_through_texture",
+        "test_selected_mode_changes_through_texture",
+        "test_profile_zero_does_not_crash_producer",
+        "test_vga_geometry_from_transported_clock",
+        "test_cfetch_raster_exception_tail",
+        "test_cfetch_multi_exception_tail",
+        "test_famicom_gate_state_through_texture",
+        "test_famicom_gate_decisions_from_transported_state",
+        "test_iq_geometry_from_timing_texture",
+        "test_timing_validation_at_consumer_boundaries",
+        "test_production_exception_tail_boundaries",
+        "test_frameh_reads_timing_exceptions"
+      ],
+      "port_setup_methods": [
+        "test_setup_fetch_contracts",
+        "test_display_beam_setup_output_height_uses_consumer_image_size",
+        "test_famicom_active_left_uses_transported_placement",
+        "test_display_beam_setup_precomputes_frame_state",
+        "test_display_beam_vga_setup_uses_requested_sample_geometry",
+        "test_display_clamp_setup_precomputes_shared_state",
+        "test_display_rgb_clamp_setup_transports_native_pixel_state",
+        "test_display_rgb_vga_filter_setup_uses_native_pixel_geometry",
+        "test_display_rgb_clamp_setup_consumer_checks_actual_allocations",
+        "test_system_setup_variants_fetch_only_available_precomputations",
+        "test_system_component_setup_precomputes_filter_design",
+        "test_system_yc_filter_setup_precomputes_filter_designs",
+        "test_bandlimit_setup_producers_compute_in_their_respective_domains",
+        "test_frameh_record_fetch_contracts",
+        "test_system_setup_validates_timing_and_transport",
+        "test_display_setup_uses_transported_working_rate"
+      ],
+      "port_phase_raster_methods": [
+        "test_phase_endpoints_and_subnormals",
+        "test_phase_near_wrap",
+        "test_texture_demodulation_phase",
+        "test_texture_demodulation_pal_line_parity",
+        "test_texture_phase_discrete_gate",
+        "test_texture_width_and_descriptor_feed_raster",
+        "test_texture_width_and_descriptor_feed_deskew",
+        "test_texture_deskew_subunit_profile_start"
+      ],
+      "port_storage_method": "test_timing_send_storage_transport (now test_timing_cfetch_storage)",
+      "retire": [
+        "timing_texture.benchmark and deprecated-reader-only comparison fixtures"
+      ]
+    },
+    "baseline_results": [
+      {
+        "scope": "timing_texture_setup.py",
+        "result": "PASS, 16 tests",
+        "command": "scripts/run_unittests.py -s tests -p test_timing_texture_setup.py -j 1 -v"
+      },
+      {
+        "scope": "test_timing_send_storage_transport",
+        "result": "PASS, 1 test",
+        "command": "scripts/run_unittests.py -j 1 shader_tests.consumer_precision.test_consumer_storage_raster.VulkanConsumerPrecisionTests.test_timing_send_storage_transport"
+      },
+      {
+        "scope": "phase_raster.py",
+        "result": "PASS, 8 tests",
+        "command": "scripts/run_unittests.py -s tests -p test_timing_texture_*.py -j 1 -v (initial baseline run before source edits)"
+      },
+      {
+        "scope": "selected transport methods",
+        "result": "PASS: test_profile_send_matches_legacy_and_phase_reference, test_cfetch_multi_exception_tail, test_cfetch_raster_exception_tail, test_famicom_gate_decisions_from_transported_state, test_header_and_size_validation, test_production_exception_tail_boundaries",
+        "command": "Direct baseline test selections on the 46f63b3 archive tree."
+      },
+      {
+        "scope": "full test_timing_texture_transport.py",
+        "result": "PASS, 16 tests in 64 seconds, no skips.",
+        "command": "scripts/run_unittests.py -s tests -p test_timing_texture_transport.py -j 1 -v",
+        "log": "var/stage5-step2-baseline-transport.log"
+      }
+    ],
+    "status": "COMPLETE: steps 1-4 recorded. The only baseline difference is the expected D13 rejection.",
+    "superseded_attempts": [
+      {
+        "scope": "full test_timing_texture_transport.py",
+        "result": "INCOMPLETE; baseline execution exceeded four minutes without completing; no aggregate pass is claimed."
+      },
+      {
+        "scope": "baseline timing_texture_transport.py isolated direct run",
+        "result": "INCOMPLETE: passed the first exception-tail checks and the Famicom decision check; interrupted while the next Famicom-state test was still running."
+      }
+    ],
+    "gpu_backend": "Vulkan, NVIDIA GeForce RTX 4060 Ti, driver 621.47 (from vulkaninfo; test logs do not print the device).",
+    "step4_pipeline_key_check": "disp/crt-cv-sd.json and disp/crt-cv-sd-send.json at 46f63b3 are identical apart from line endings.",
+    "step3": {
+      "tree": "var/stage5-step2-g1step3: copy of the baseline tree; producer and shader includes from 46f63b3.",
+      "recorded_after_source_edits": true,
+      "overlaid_files_sha256": {
+        "tests/shadercases/integration/timing-cfetch-reader.frag": "e7e359bd8672dd974c086517bd1528589fc52f2f559692ecec85ec97d8865d88",
+        "tests/experiments/shadercases/integration/timing-cfetch-candidate.frag": "e0d48b28f2b55fbcc3a11d9c5e2ec8631d996ad93a57e190896a3cda5835f25f",
+        "tests/harness/timing_texture.py": "94e6fd00c947b6b00e5b5c696b88bbbf63063239daaa28e2de6461de7abde049",
+        "tests/shader_tests/timing_texture/support.py": "441a9c0f265a2dbba8525892f401dcffa9418c4cf01f132c39964c221d48d7b9",
+        "tests/shader_tests/timing_texture/test_timing_texture_transport.py": "dbf7844c6e32911d0c1d48d1247cdd41b7db6e26da32b7cf31ac87b28d2ce9b7",
+        "tests/shader_tests/consumer_precision/test_consumer_storage_raster.py": "aa06b4fea06d6c28d7c744f357cfdec40dce16eee92d55f79c758941992c54b3"
+      },
+      "results": [
+        {
+          "scope": "test_timing_texture_transport.py",
+          "result": "16 tests; 15 pass, 1 subcase of 1 test differs.",
+          "log": "var/stage5-step2-g1step3.log"
+        },
+        {
+          "scope": "test_timing_texture_phase_raster.py",
+          "result": "PASS, 8 tests.",
+          "log": "var/stage5-step2-g1step3-other.log"
+        },
+        {
+          "scope": "test_timing_cfetch_storage",
+          "result": "PASS, 1 test.",
+          "log": "var/stage5-step2-g1step3-other.log"
+        },
+        {
+          "scope": "test_timing_texture_setup.py",
+          "result": "PASS, 16 tests.",
+          "log": "var/stage5-step2-g1step3-setup.log"
+        }
+      ],
+      "difference": {
+        "test": "test_timing_validation_at_consumer_boundaries",
+        "case": {
+          "width": 11,
+          "version": 1015,
+          "count": 0,
+          "offset": 11
+        },
+        "cause": "Expected under D13: the baseline accepts version 1015 at width 11 (G4).",
+        "baseline_outputs": {
+          "validation": [
+            1,
+            99,
+            -4,
+            0
+          ],
+          "system_setup": [
+            3,
+            0,
+            0,
+            0
+          ],
+          "display_setup": [
+            6,
+            0,
+            0,
+            0
+          ],
+          "frameh": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "expected_after_D13": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "method": "The test stops at the first reader; a temporary probe printed all four outputs, then the test file was restored."
+      }
+    }
+  },
+  "G4": {
+    "baseline_source_revision": "46f63b376be11cc57ebbeebb3dcef7634c5c49f9",
+    "baseline_test": "test_contract_fetch_api.VulkanContractFetchApiTests.test_timing_valid_boundaries",
+    "baseline_result": "PASS. Width 11/version 1015 valid; width 11/version 1016/count 0 valid; width 10 invalid.",
+    "post_edit_result": "PASS in the focused test_contract_fetch_api.py Vulkan run; width 11/version 1015 is now invalid.",
+    "decision": "D13 expected invalidation.",
+    "baseline_command": "scripts/run_unittests.py -j 1 test_contract_fetch_api.VulkanContractFetchApiTests.test_timing_valid_boundaries"
+  },
+  "G5": {
+    "baseline_source_revision": "46f63b376be11cc57ebbeebb3dcef7634c5c49f9",
+    "classification": "The six PCE-specific checks below validate shipped PCE routes; re-pointed to base consumer/professional PCE-CV and PCE-RF input presets. Selection is by those four preset identities because unrelated presets also share the display pipeline.",
+    "tests": [
+      "test_send_clamp_physical_porch_and_texture_reads",
+      "test_send_beam_output_width",
+      "test_send_preset_presentation_fitting",
+      "test_send_uniform_presentation_fp32",
+      "test_send_preset_presentation_full_filter",
+      "test_send_preset_filter_texture_states"
+    ],
+    "baseline_result": "PASS, all six tests.",
+    "post_edit_result": "PASS, all six tests against the base PCE presets.",
+    "baseline_commands": [
+      "scripts/run_unittests.py -j 1 shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_send_beam_output_width",
+      "scripts/run_unittests.py -j 1 shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_send_preset_presentation_fitting shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_send_uniform_presentation_fp32 shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_send_preset_presentation_full_filter shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_send_preset_filter_texture_states shader_tests.consumer_precision.test_consumer_deskew_clamp.VulkanDeskewClampPrecisionTests.test_send_clamp_physical_porch_and_texture_reads"
+    ],
+    "post_edit_command": "scripts/run_unittests.py -j 1 shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_send_beam_output_width shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_send_preset_presentation_fitting shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_send_uniform_presentation_fp32 shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_send_preset_presentation_full_filter shader_tests.consumer_precision.test_consumer_presentation.VulkanPresentationPrecisionTests.test_send_preset_filter_texture_states shader_tests.consumer_precision.test_consumer_deskew_clamp.VulkanDeskewClampPrecisionTests.test_send_clamp_physical_porch_and_texture_reads",
+    "other_cases": [
+      {
+        "file": "tests/test_shader_compilation_presets.py",
+        "classification": "Retired the crt-cv-sd-send display-send entry; re-pointed the two checks that read that pipeline to disp/crt-cv-sd.json.",
+        "baseline_result": "PASS, 11 tests.",
+        "baseline_command": "scripts/run_unittests.py -s tests -p test_shader_compilation_presets.py -j 1"
+      },
+      {
+        "file": "tests/test_retroarch_harness.py",
+        "classification": "Retired the two pceav-send mapping entries.",
+        "baseline_result": "PASS, test_shared_mappings_cover_current_source_presets.",
+        "baseline_command": "scripts/run_unittests.py -j 1 tests.test_retroarch_harness.RetroArchHarnessTests.test_shared_mappings_cover_current_source_presets"
+      }
+    ]
+  },
+  "review_fixes": {
+    "D17": "PASS: stale beam-width test and shadercase retired; parallelization inventory entry removed.",
+    "D18": "PASS: invalid cfetch payload clears texture_fits; dummy comparison lane removed; candidate invalid-version rejection kept.",
+    "D19": "PASS: expected 1016 exception tuple restored to (1, 259, -4, 0).",
+    "D20": "PASS: inventory and ID mapping updated; test_split_ids_map_to_baseline_without_omissions passes.",
+    "D22": "PASS: six PCE checks restored and re-pointed; baseline and post-edit runs pass."
+  },
+  "G2": {
+    "baseline_revision": "46f63b376be11cc57ebbeebb3dcef7634c5c49f9",
+    "input_reachable_pipeline_count": 27,
+    "famicom_pipeline_count": 3,
+    "planned_keep_file_count": 207,
+    "manifest_path": "doc/cfetch/CONTRACT_FETCH_STAGE5_STEP2_GATES.json",
+    "method": "Baseline archive of revision 46f63b3; hash each shader/include file in the 207-file planned keep set. 205 of these remain after the L4 and L6 deletions; see post_edit_correction."
+  },
+  "full_suite": {
+    "earlier_attempts": "Two interrupted runs without an aggregate result.",
+    "first_complete_run": {
+      "result": "FAIL, 1 unit: test_profile_send_matches_json_phase_reference expected 1.0 in the removed comparison lane.",
+      "log": "var/stage5-step2-review2-unittest.log"
+    },
+    "after_fix": {
+      "command": "scripts/run_unittests.py",
+      "environment": "SCANLINE_VULKAN_TESTS=1",
+      "result": "PASS: 376 tests, 44 units, 0 failed; one MSYS/Cygwin platform check skipped.",
+      "log": "var/stage5-step2-review2-unittest-fixed.log"
+    },
+    "lint_result": "PASS, 229 files.",
+    "status": "PASS"
+  },
+  "review_focused_tests": {
+    "D18_D19_command": "scripts/run_unittests.py -j 1 shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_header_and_size_validation shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_production_exception_tail_boundaries",
+    "D18_D19_result": "PASS, 2 tests.",
+    "D20_command": "scripts/run_unittests.py -j 1 tests.test_parallel_unittest_runner.ParallelUnittestRunnerTests.test_split_ids_map_to_baseline_without_omissions",
+    "D20_result": "PASS.",
+    "lint_command": "scripts/lint_shaders.py --strict-structure",
+    "lint_result": "PASS, 229 files."
+  },
+  "baseline_collection": {
+    "source_revision": "46f63b376be11cc57ebbeebb3dcef7634c5c49f9",
+    "isolated_tree": "var/stage5-step2-baseline-46f63b3 (git archive plus pinned PresetGen submodule)",
+    "recorded_after_source_edits": true
+  }
+}

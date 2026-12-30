@@ -173,8 +173,6 @@ class ShaderCompilationPresetTests(unittest.TestCase):
                 if path.name in system_routes:
                     self.assertEqual(shaders["frame"], "frameh-fetch")
                     self.assertNotIn("parameters", pipeline)
-                elif shaders.get("frame") == "frameh":
-                    self.assertNotIn("timing", shaders)
                 expected_send = system_routes.get(path.name)
                 if expected_send:
                     send = json.loads(
@@ -206,7 +204,6 @@ class ShaderCompilationPresetTests(unittest.TestCase):
         }
         display_sends = {
             "crt-cv-sd": "send/disp/cv-sd.json",
-            "crt-cv-sd-send": "send/disp/cv-sd.json",
             "crt-yc-sd": "send/disp/cv-sd.json",
             "crt-rgb-sd": "send/disp/rgb-sd.json",
             "crt-rgb-vga": "send/disp/rgb-vga.json",
@@ -220,17 +217,7 @@ class ShaderCompilationPresetTests(unittest.TestCase):
                 continue
             system = json.loads(
                 (ROOT / "presetdata" / "pipelines" / sys_ref).read_text(encoding="utf-8"))
-            if system["shaders"]["frame"] != "frameh-fetch":
-                actual_sends = [name for name in pipelines if name.startswith("send/")]
-                expected_sends = (
-                    ["send/sys/timing.json", "send/sys/rf-transmit.json"]
-                    if sys_ref == "sys/pce-cv-iq.json" else []
-                )
-                self.assertEqual(actual_sends, expected_sends, path.as_posix())
-                if expected_sends:
-                    self.assertLess(max(pipelines.index(name) for name in actual_sends),
-                                    pipelines.index(sys_ref))
-                continue
+            self.assertEqual(system["shaders"]["frame"], "frameh-fetch", path.as_posix())
 
             sys_name = Path(sys_ref).stem
             disp_ref = next((name for name in pipelines if name.startswith("disp/")), None)
@@ -275,7 +262,7 @@ class ShaderCompilationPresetTests(unittest.TestCase):
     def test_display_beam_setup_does_not_query_future_image_size(self):
         """Beam setup sends stay independent of image passes that run after FrameH."""
         for send_file, image_file, send_shader, beam_shader in (
-                ("cv-sd.json", "crt-cv-sd-send.json", "send-display-beam-setup", "beam"),
+                ("cv-sd.json", "crt-cv-sd.json", "send-display-beam-setup", "beam"),
                 ("rgb-vga.json", "crt-rgb-vga.json", "send-display-beam-vga-setup", "beam-vga")):
             with self.subTest(route=send_file):
                 send = json.loads(
@@ -304,7 +291,7 @@ class ShaderCompilationPresetTests(unittest.TestCase):
             (ROOT / "presetdata" / "pipelines" / "send" / "disp" / "cv-sd.json").read_text(
                 encoding="utf-8"))
         image = json.loads(
-            (ROOT / "presetdata" / "pipelines" / "disp" / "crt-cv-sd-send.json").read_text(
+            (ROOT / "presetdata" / "pipelines" / "disp" / "crt-cv-sd.json").read_text(
                 encoding="utf-8"))
         names = list(image["shaders"])
         self.assertEqual(send["shaders"]["display-setup-yc"], "send-display-setup-yc")

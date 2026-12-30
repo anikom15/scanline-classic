@@ -120,7 +120,7 @@ ivec2 vRasterExceptions;
 void noise_dac_read_timing()
 {
     vNoiseState.texture_fits = 0.0;
-    if (config.TimingSize.x < CFETCH_TIMING_1015_WIDTH
+    if (config.TimingSize.x < CFETCH_TIMING_MIN_WIDTH
         || config.TimingSize.y != CFETCH_TIMING_HEIGHT)
         return;
     vec4 header = cfetch_timing_header(Timing);

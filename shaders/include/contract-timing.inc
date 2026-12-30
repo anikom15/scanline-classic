@@ -35,17 +35,6 @@ float contract_clocks_per_line(int mode)
     return timing_profile_clocks_per_line(mode);
 }
 
-// Returns the unbounded frame count as a float.
-//
-// Parameters:
-//   - `frame_count`: zero-based frame index
-//
-// Returns: the unbounded frame count as a float
-float contract_field(uint frame_count)
-{
-    return float(frame_count);
-}
-
 // Returns field zero's selected profile parity, reversed by FIELD_ODD.
 //
 // Parameters:
@@ -88,7 +77,7 @@ float contract_frame_width(int mode)
     return timing_profile_clocks_per_line(mode);
 }
 
-// Returns the framed-signal sample rate emitted by `frameh.slang`.
+// Returns the framed-signal sample rate emitted by `frameh-fetch.slang`.
 //
 // Parameters:
 //   - `mode`: generated timing mode
@@ -152,17 +141,6 @@ float contract_is_interlaced(int mode, float source_height)
     if (!(v_mode == 5.0 || v_mode == 6.0))
         return uintBitsToFloat(0x7fc00000u);
     return v_mode > 5.5 ? 1.0 : 0.0;
-}
-
-// Returns the pixel clock in Hz for the selected timing configuration.
-//
-// Parameters:
-//   - `mode`: generated timing mode
-//
-// Returns: the pixel clock in Hz
-float contract_pixel_clock(int mode)
-{
-    return timing_profile_pixel_clock_hz(mode);
 }
 
 // Returns the subcarrier frequency in Hz or 0.0 if the subcarrier is disabled.

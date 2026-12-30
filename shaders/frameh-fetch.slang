@@ -123,7 +123,7 @@ FrameHState frameh_read_state()
 {
     // Callers read only the fit flag when the transport is invalid.
     FrameHState state;
-    if (config.TimingSize.x < CFETCH_TIMING_1015_WIDTH
+    if (config.TimingSize.x < CFETCH_TIMING_MIN_WIDTH
         || config.TimingSize.y != CFETCH_TIMING_HEIGHT) {
         state.texture_fits = 0.0;
         return state;
@@ -145,8 +145,7 @@ FrameHState frameh_read_state()
         state.texture_fits = 0.0;
     } else if (state.exceptions.y == 1) {
         TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_exception(
-            Timing, timing_header.x, 1,
-            timing_header.x == CFETCH_TIMING_VERSION_1015 ? 6 : int(timing_layout.y), 0);
+            Timing, timing_header.x, 1, int(timing_layout.y), 0);
         state.exceptions = ivec2(0, 1);
     }
     state.texture_fits *= contract_pixel_texture_fits(
