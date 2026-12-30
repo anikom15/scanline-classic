@@ -112,7 +112,13 @@ void main()
     vec4 storage = cfetch_timing_frame_storage(Timing);
     vec4 placement = cfetch_timing_active_placement(Timing);
     vec4 pattern = cfetch_timing_raster_pattern(Timing);
-    ivec2 exception = ivec2(cfetch_timing_raster_record(Timing).xy);
+    FrameHState frameh = cfetch_timing_frameh_state(header.x, header, geometry, storage,
+        placement, pattern, exception_layout, cfetch_timing_raster_record(Timing));
+    if (frameh.exception.x < -1) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    ivec2 exception = frameh.exception;
     FamicomRaster famicom = famicom_raster_state_from_timing(
         config.OriginalSize.xy, config.SourceSize.xy, config.OutputSize.xy,
         geometry, storage, placement, pattern, exception);

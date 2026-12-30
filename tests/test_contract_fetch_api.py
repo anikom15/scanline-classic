@@ -133,6 +133,9 @@ class VulkanContractFetchApiTests(unittest.TestCase):
              (1017.0, 23, 282.5, 242.0), *common, (0.0, 0.0)),
             ((12.0, 1.0), 1016.0, (1.0, 11.0, 256.0, 224.0), 1,
              (1016.0, 23, 282.5, 242.0), *common, (18.0, 4.0)),
+            # Count 0 with a stray nonzero record 6 must not apply an exception.
+            ((12.0, 1.0), 1016.0, (0.0, 11.0, 256.0, 224.0), 0,
+             (1016.0, 23, 282.5, 242.0), *common, (18.0, 4.0)),
         ]
         results = self.run_cases(cases)
         expected_fields = (
@@ -140,7 +143,7 @@ class VulkanContractFetchApiTests(unittest.TestCase):
             16.0, 20.0, 220.0, 0.0, 1364.0, 1366.0, 1365.0, 242.0,
         )
         for index, (actual, exceptions) in enumerate(
-            zip(results, ((0, 2), (0, 2), (20, 6)), strict=True)
+            zip(results, ((0, 2), (0, 2), (20, 6), (2, 2)), strict=True)
         ):
             with self.subTest(case=index):
                 self.assertEqual(actual[31], 23)

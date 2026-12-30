@@ -165,9 +165,10 @@ one commit, with the generator, shaders, harnesses and docs together.
 6. **Local names in test references keep `exception_span`.** They are test-only
    references whose meaning is now the pair. Renaming them would not change any
    result, and they are not production code.
-7. **The `famicom-rgb` bug is fixed by reading the pair.** It now reads
-   `ivec2(record.xy)` in place of the span. The bug was found by reading the code and
-   is not reproduced; the current profiles have no exception for its modes.
+7. **`famicom-rgb` takes the exception from `cfetch_timing_frameh_state`.** The
+   pair is read as record 6 through the same count gate as every other consumer.
+   The old span bug was found by reading the code and is not reproduced; the current
+   profiles have no exception for its modes.
 
 ### Deviations
 
@@ -188,6 +189,10 @@ one commit, with the generator, shaders, harnesses and docs together.
   it compiled against `shaders/include`, which holds prototypes. The check now
   overlays the generated timing includes onto a copy of `shaders/`, as the build
   does with `out/`. The check script is outside the repository.
+- **`famicom-rgb` read record 6 without the count gate.** It was caught in review after
+  the step was committed. It now calls `cfetch_timing_frameh_state` and rejects
+  `(-2, 0)`. A count-0 case with a stray record 6 was added to
+  `test_frameh_state_composition` to cover this.
 - **Experiment `adjusted-raster-audit.comp` keeps old-encoding logic.** Only the field
   name was changed to compile. Its `span.y == 0` test now reads the delta, not the
   count. It is an audit experiment and is not used for any production result.
