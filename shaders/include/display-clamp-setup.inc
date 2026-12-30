@@ -22,7 +22,7 @@
 
 bool display_clamp_setup_from_timing(sampler2D timing_texture, vec2 timing_size,
     bool native_pixel_domain,
-    out ClampState state, out int mode, out ivec2 raster_exception)
+    out ClampState state, out int mode)
 {
     if (timing_size.x < CFETCH_TIMING_MIN_WIDTH
         || timing_size.y != CFETCH_TIMING_HEIGHT)
@@ -39,10 +39,7 @@ bool display_clamp_setup_from_timing(sampler2D timing_texture, vec2 timing_size,
     vec4 placement = cfetch_timing_active_placement(timing_texture);
     vec4 pattern = cfetch_timing_raster_pattern(timing_texture);
     FrameHState timing = cfetch_timing_frameh_state(header.x, header, geometry,
-        storage, placement, pattern, exception_layout);
-    raster_exception = cfetch_timing_raster_exception(timing_texture, header.x);
-    if (timing.exceptions.y == 1 && timing.exceptions.x >= 0)
-        timing.exceptions.x = 0;
+        storage, placement, pattern, exception_layout, cfetch_timing_raster_record(timing_texture));
 
     vec4 signal = cfetch_timing_yc_signal(timing_texture);
     float width = native_pixel_domain ? header.z : cfetch_timing_working_width(timing_texture);
@@ -57,8 +54,7 @@ bool display_clamp_setup_from_timing(sampler2D timing_texture, vec2 timing_size,
     return state.valid > 0.5;
 }
 
-vec4 display_clamp_setup_record(ClampState state, int mode,
-    ivec2 raster_exception, int record)
+vec4 display_clamp_setup_record(ClampState state, int mode, int record)
 {
     if (record == 0)
         return vec4(CFETCH_DISPLAY_CLAMP_SETUP_VERSION, float(mode),
@@ -75,7 +71,7 @@ vec4 display_clamp_setup_record(ClampState state, int mode,
     if (record == 4)
         return state.pattern;
     if (record == 5)
-        return vec4(vec2(state.exceptions), vec2(raster_exception));
+        return vec4(vec2(state.exception), 0.0, 0.0);
     if (record == 6)
         return vec4(vec2(state.horizontal_phase), 0.0, 0.0);
     return vec4(0.0);

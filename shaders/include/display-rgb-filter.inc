@@ -132,10 +132,10 @@ void display_rgb_frame(int mode, vec4 original_size, vec4 source_size, vec4 outp
     out float InputFrameWidth, out float OutputFrameWidth, out float InputPackedWidth,
     out float InputTextureFits, out float BaseFrameWidthOut, out float DeskewSampleRatio,
     out float LineCarryClocksOut, out float ClockFactorOut, out vec4 vRasterPattern,
-    out ivec2 vRasterExceptions)
+    out ivec2 vRasterException)
 {
     timing_profile_raster_descriptor(mode, original_size.y, frame_count,
-        field_odd, vRasterPattern, vRasterExceptions);
+        field_odd, vRasterPattern, vRasterException);
 
     float BaseFrameWidth = contract_frame_width(mode);
     float InputFrameHeight = timing_profile_v_freq(mode, original_size.y, frame_count, field_odd, 59.94);
@@ -161,7 +161,7 @@ void display_rgb_frame(int mode, vec4 original_size, vec4 source_size, vec4 outp
     InputTextureFits = contract_pixel_texture_fits(source_size.xy, InputDataLength, InputPackedWidth) &&
         timing_profile_presentation_fits_maximum(OutputFrameWidth, BaseFrameWidth,
             OutputFrameHeight, output_size.xy,
-            raster_max_line_clocks(OutputFrameHeight, BaseFrameWidth, vRasterPattern, vRasterExceptions))
+            raster_max_line_clocks(OutputFrameHeight, BaseFrameWidth, vRasterPattern, vRasterException))
         ? 1.0 : 0.0;
     OutputDataLength = max(contract_profile_storage_length(mode, original_size.y,
         frame_count, field_odd, OutputFrameWidth), 1.0);
@@ -181,10 +181,10 @@ void display_rgb_frame_from_timing(FrameHState timing, vec4 source_size,
     out float OutputDataLength, out float InputFrameWidth, out float OutputFrameWidth,
     out float InputPackedWidth, out float InputTextureFits, out float BaseFrameWidthOut,
     out float DeskewSampleRatio, out float LineCarryClocksOut, out float ClockFactorOut,
-    out vec4 vRasterPattern, out ivec2 vRasterExceptions)
+    out vec4 vRasterPattern, out ivec2 vRasterException)
 {
     vRasterPattern = timing.pattern;
-    vRasterExceptions = timing.exceptions;
+    vRasterException = timing.exception;
 
     float line_count = timing.height;
     float base_frame_width = timing.width;
@@ -199,7 +199,7 @@ void display_rgb_frame_from_timing(FrameHState timing, vec4 source_size,
     InputDataLength = vga ? timing.data_length : working_geometry.x;
     InputPackedWidth = vga ? timing.packed_width : working_geometry.y;
     OutputDataLength = display_raster_output_length(
-        line_count, base_frame_width, OutputFrameWidth, vRasterPattern, vRasterExceptions);
+        line_count, base_frame_width, OutputFrameWidth, vRasterPattern, vRasterException);
     if (OutputDataLength < 1.0)
         OutputDataLength = 1.0;
 
@@ -209,7 +209,7 @@ void display_rgb_frame_from_timing(FrameHState timing, vec4 source_size,
             OutputFrameWidth, base_frame_width, OutputFrameHeight,
             output_size.xy,
             raster_max_line_clocks(OutputFrameHeight, base_frame_width,
-                vRasterPattern, vRasterExceptions))
+                vRasterPattern, vRasterException))
         ? 1.0 : 0.0;
     BaseFrameWidthOut = base_frame_width;
     DeskewSampleRatio = output_sample_rate / max(native_pixel_rate, EPS);
@@ -224,7 +224,7 @@ vec4 display_rgb_sample(
     float OutputDataLength, float InputFrameWidth, float OutputFrameWidth, float InputPackedWidth,
     float InputTextureFits, float BaseFrameWidthOut, float DeskewSampleRatio,
     float LineCarryClocksOut, float ClockFactorOut, vec4 vRasterPattern,
-    ivec2 vRasterExceptions, bool vga, float filter_bypass, float deskew_bypass
+    ivec2 vRasterException, bool vga, float filter_bypass, float deskew_bypass
 )
 {
     vec2 UV = pixel;
@@ -243,10 +243,10 @@ vec4 display_rgb_sample(
     if (vga)
         line_range = raster_uniform_split_line_range(OutputFrameWidth, output_y);
     else if (!raster_working_line_range(
-            OutputFrameWidth, vRasterPattern, vRasterExceptions, output_y, line_range))
+            OutputFrameWidth, vRasterPattern, vRasterException, output_y, line_range))
         return vec4(1.0, 0.0, 1.0, 1.0);
     vec2 clock_range = raster_pixel_line_range(
-        BaseFrameWidthOut, vRasterPattern, vRasterExceptions, output_y);
+        BaseFrameWidthOut, vRasterPattern, vRasterException, output_y);
     float line_width;
     if (!raster_scaled_line_width(clock_range.y, OutputFrameWidth, BaseFrameWidthOut, line_width))
         return vec4(1.0, 0.0, 1.0, 1.0);

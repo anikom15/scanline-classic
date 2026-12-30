@@ -53,8 +53,13 @@ void main()
     results.words[base + 30u] =
         cfetch_timing_famicom_available(size, version, count) ? 1u : 0u;
 
+    vec4 exception_record = vec4(
+        uintBitsToFloat(results.words[base + 52u]),
+        uintBitsToFloat(results.words[base + 53u]),
+        0.0, 0.0);
     FrameHState state = cfetch_timing_frameh_state(
-        version, header, geometry, storage, placement, pattern, exception_layout);
+        version, header, geometry, storage, placement, pattern, exception_layout,
+        exception_record);
     results.words[base + 31u] = uint(state.mode);
     results.words[base + 32u] = floatBitsToUint(state.width);
     results.words[base + 33u] = floatBitsToUint(state.height);
@@ -74,6 +79,6 @@ void main()
     results.words[base + 47u] = floatBitsToUint(state.pattern.y);
     results.words[base + 48u] = floatBitsToUint(state.pattern.z);
     results.words[base + 49u] = floatBitsToUint(state.pattern.w);
-    results.words[base + 50u] = uint(state.exceptions.x + 2);
-    results.words[base + 51u] = uint(state.exceptions.y + 2);
+    results.words[base + 50u] = uint(state.exception.x + 2);
+    results.words[base + 51u] = uint(state.exception.y + 2);
 }

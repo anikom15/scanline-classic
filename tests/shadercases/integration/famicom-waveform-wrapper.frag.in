@@ -75,7 +75,7 @@ void main()
     float ClockFactor = state.clock_factor;
     vec4 ActivePlacement = state.active_placement;
     vec4 vRasterPattern = state.pattern;
-    ivec2 vRasterExceptions = state.exceptions;
+    ivec2 vRasterException = state.exception;
     uvec2 CarrierPerClockOperands;
 @CARRIER_SETUP@
     float InitialPhase = contract_initial_subcarrier_phase_frac(vTimingProfileMode, height, frame, field,

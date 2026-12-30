@@ -383,6 +383,8 @@ def generate_source_parts(data, include_reference=False):
             for scan in ('progressive', 'interlaced'):
                 for parity in ('even', 'odd'):
                     changes = [entry for entry in overrides if entry['scan'] == scan and entry['field'] == parity]
+                    if len(changes) > 1:
+                        raise ValueError(f'Multiple line overrides for {name}/{mode_name} {scan} {parity}')
                     if changes or pair:
                         count = mode['field_lines'][scan][parity]
                         expected = (count // 2 * (pair['odd'] + pair['even']) + count % 2 * pair['odd']
@@ -544,36 +546,15 @@ def generate_source_parts(data, include_reference=False):
 
     scans = (('progressive', 'even'), ('progressive', 'odd'),
              ('interlaced', 'even'), ('interlaced', 'odd'))
-    exception_sets = {}
-    exceptions = []
-    for mode in modes:
-        pair = mode.get('line_clocks')
-        for scan, parity in scans:
-            changes = tuple(
-                (entry['line'], entry['clocks'] -
-                 (pair['odd' if entry['line'] % 2 else 'even'] if pair else mode['clocks_per_line']))
-                for entry in mode.get('line_overrides', [])
-                if entry['scan'] == scan and entry['field'] == parity
-            )
-            if changes and changes not in exception_sets:
-                exception_sets[changes] = len(exceptions)
-                exceptions.extend(changes)
-    if not exceptions:
-        exceptions.append((0, 0))
-    lines += ['// Timing-send consumers may replace entry zero within a shader invocation.',
-              'ivec2 TIMING_RASTER_EXCEPTIONS[] = ivec2[](']
-    lines += [f'    ivec2({line}, {delta}){"," if i + 1 < len(exceptions) else ""}'
-              for i, (line, delta) in enumerate(exceptions)]
-    lines += [');', '',
-              'void timing_profile_raster_descriptor(int mode, float height, uint frame_count, float field_odd,',
-              '    out vec4 pattern, out ivec2 exception_span)', '{',
+    lines += ['void timing_profile_raster_descriptor(int mode, float height, uint frame_count, float field_odd,',
+              '    out vec4 pattern, out ivec2 exception)', '{',
               '    if (mode == 0) {',
               '        pattern = vec4(1.0, 1.0, 1.0, 0.0);',
-              '        exception_span = ivec2(-1, 0);',
+              '        exception = ivec2(-1, 0);',
               '        return;', '    }']
 
     def descriptor_output(mode, scan, parity):
-        """Return the generated raster pattern and exception span for one case."""
+        """Return the generated raster pattern and exception pair for one case."""
         pair = mode.get('line_clocks')
         odd_clocks = pair['odd'] if pair else mode['clocks_per_line']
         even_clocks = pair['even'] if pair else mode['clocks_per_line']
@@ -583,17 +564,17 @@ def generate_source_parts(data, include_reference=False):
             for entry in mode.get('line_overrides', [])
             if entry['scan'] == scan and entry['field'] == parity
         )
-        offset = exception_sets[changes] if changes else 0
         count = _glsl(mode['field_lines'][scan][parity])
         pattern = f'vec4({_glsl(odd_clocks)}, {_glsl(even_clocks)}, ' \
             f'{_glsl(mode["clocks_per_line"])}, {count})'
-        return pattern, f'ivec2({offset}, {len(changes)})'
+        exception = f'ivec2({changes[0][0]}, {changes[0][1]})' if changes else 'ivec2(0, 0)'
+        return pattern, exception
 
     def append_descriptor_return(output, indent):
         """Append assignments and a return for one descriptor result."""
         lines.extend([
             f'{indent}pattern = {output[0]};',
-            f'{indent}exception_span = {output[1]};',
+            f'{indent}exception = {output[1]};',
             f'{indent}return;',
         ])
 
@@ -638,7 +619,7 @@ def generate_source_parts(data, include_reference=False):
             lines.append('        }')
         lines += ['    }']
     lines += ['    pattern = vec4(uintBitsToFloat(0x7fc00000u));',
-              '    exception_span = ivec2(-2, 0);',
+              '    exception = ivec2(-2, 0);',
               '}', '']
 
     def profile_pixel_clock(mode):
@@ -1166,7 +1147,7 @@ def generate_source_parts(data, include_reference=False):
                 return index
         raise ValueError(f'Missing generated timing section end: {needles}')
 
-    selection_end = section_start(['// Timing-send consumers may replace entry zero'])
+    selection_end = section_start(['void timing_profile_raster_descriptor(int mode, float height,'])
     raster_start = selection_end
     raster_end = section_start(['float timing_profile_subcarrier_hz(int mode)'])
     properties_start = raster_end

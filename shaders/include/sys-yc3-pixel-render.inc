@@ -32,7 +32,7 @@ struct SysYC3PixelRenderParameters {
     float fs;
     float fsc;
     vec4 raster_pattern;
-    ivec2 raster_exceptions;
+    ivec2 raster_exception;
     float pal;
     float encoder_setup;
     float carrier_shape;
@@ -60,7 +60,7 @@ vec4 sys_yc3_pixel_render(sampler2D source, vec2 tex_coord, SysYC3PixelRenderPar
     vec4 ybrs = fetch_input_sample(source, p.output_size, sample_index,
         p.storage_width, ceil(p.data_length) - 1.0);
     vec2 raster = raster_pixel_position(
-        p.frame_width, p.raster_pattern, p.raster_exceptions, sample_index);
+        p.frame_width, p.raster_pattern, p.raster_exception, sample_index);
     vec3 yc3 = modulate_sys_component_yc3(
         ybrs.rgb, sample_index, raster.y, p.fsc, p.fs, p.phase,
         p.pal, p.encoder_setup, p.carrier_shape);

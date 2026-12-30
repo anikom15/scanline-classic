@@ -148,16 +148,12 @@ void main()
     vec4 raster_pattern = cfetch_timing_raster_pattern(Timing);
     FrameHState timing = cfetch_timing_frameh_state(header.x, header,
         cfetch_timing_frame_geometry(Timing), cfetch_timing_frame_storage(Timing),
-        cfetch_timing_active_placement(Timing), raster_pattern, exception_layout);
-    ivec2 raster_exceptions = timing.exceptions;
-    if (raster_exceptions.y < 0 || raster_exceptions.y > 1
-        || (raster_exceptions.y == 1 && raster_exceptions.x < 0)) {
+        cfetch_timing_active_placement(Timing), raster_pattern, exception_layout,
+        cfetch_timing_raster_record(Timing));
+    ivec2 raster_exception = timing.exception;
+    if (raster_exception.x < -1) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
-    }
-    if (raster_exceptions.y == 1) {
-        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_raster_exception(Timing, header.x);
-        raster_exceptions.x = 0;
     }
     float pal_mode = DEBUG_PAL_VALUE > 0.5 ? 1.0 : signal.w;
 
@@ -186,7 +182,7 @@ void main()
         ceil(frame.data_length) - 1.0).rgb;
 
     vec2 raster;
-    if (!raster_working_position(frame.width, raster_pattern, raster_exceptions, sample_index, raster)) {
+    if (!raster_working_position(frame.width, raster_pattern, raster_exception, sample_index, raster)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }

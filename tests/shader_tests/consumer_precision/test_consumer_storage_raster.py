@@ -588,12 +588,13 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         words = []
         for width_value, pattern, span, line, exception in cases:
             width_bits = raster.double_bits(width_value)
+            pair = exception if span[1] == 1 else span
             words.extend((
                 width_bits & 0xFFFFFFFF, width_bits >> 32,
                 *(raster.float_bits(value) for value in pattern),
-                span[0] & 0xFFFFFFFF, span[1],
+                pair[0] & 0xFFFFFFFF, pair[1] & 0xFFFFFFFF,
                 raster.float_bits(line),
-                exception[0], exception[1] & 0xFFFFFFFF,
+                0, 0,
                 0, 0,
             ))
 

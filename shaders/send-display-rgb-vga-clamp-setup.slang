@@ -60,13 +60,12 @@ void main()
 {
     ClampState state;
     int mode;
-    ivec2 raster_exception;
     if (!display_clamp_setup_from_timing(Timing, config.TimingSize.xy, true,
-        state, mode, raster_exception)) {
+        state, mode)) {
         FragColor = vec4(0.0);
         return;
     }
 
-    FragColor = display_clamp_setup_record(state, mode, raster_exception,
+    FragColor = display_clamp_setup_record(state, mode,
         int(vTexCoord.x * CFETCH_DISPLAY_CLAMP_SETUP_WIDTH));
 }

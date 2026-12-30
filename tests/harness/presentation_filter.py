@@ -84,7 +84,7 @@ def compile_filter(ycc, candidate, fixed_delta=False, reference_vga_raster=False
             r"vec2 line_range;\s*if\s*\(vga\)\s*"
             r"line_range\s*=\s*raster_uniform_split_line_range\(OutputFrameWidth,\s*output_y\);"
             r"\s*else\s+if\s*\(!raster_working_line_range\("
-            r"\s*OutputFrameWidth,\s*vRasterPattern,\s*vRasterExceptions,\s*output_y,\s*line_range\)\)"
+            r"\s*OutputFrameWidth,\s*vRasterPattern,\s*vRasterException,\s*output_y,\s*line_range\)\)"
             r"\s*return\s+vec4\(1\.0,\s*0\.0,\s*1\.0,\s*1\.0\);",
             _read_shadercase("presentation-filter-p64-range.inc").strip())
     if fixed_delta:
@@ -108,7 +108,7 @@ def compile_filter(ycc, candidate, fixed_delta=False, reference_vga_raster=False
             r"timing_profile_presentation_fits_maximum\(\s*OutputFrameWidth,"
             r"\s*BaseFrameWidth(?:Out)?,\s*OutputFrameHeight,\s*output_size\.xy,"
             r"\s*raster_max_line_clocks\(\s*OutputFrameHeight,\s*BaseFrameWidth(?:Out)?,"
-            r"\s*vRasterPattern,\s*vRasterExceptions\s*\)\s*\)",
+            r"\s*vRasterPattern,\s*vRasterException\s*\)\s*\)",
             _read_shadercase("presentation-filter-candidate-fit.inc").strip())
     digest = hashlib.sha256(frame.encode("utf-8")).hexdigest()
     directory = vulkan_compute.CACHE / ("presentation-frame-" + digest)
@@ -161,7 +161,7 @@ def compile_send_filter(candidate, uniform_fp32=False, uniform_length_fp32=False
         body = _replace_pattern_once(
             body,
             r"display_raster_output_length\(\s*(?:timing\.mode,\s*)?timing\.height,\s*timing\.width,"
-            r"\s*output_width_f32,\s*timing\.pattern,\s*timing\.exceptions\s*\)",
+            r"\s*output_width_f32,\s*timing\.pattern,\s*timing\.exception\s*\)",
             _read_shadercase("presentation-send-uniform-length.inc").strip())
     if candidate or uniform_fp32:
         replacement = "presentation-send-uniform-fit.inc" if uniform_fp32 else \
@@ -169,7 +169,7 @@ def compile_send_filter(candidate, uniform_fp32=False, uniform_length_fp32=False
         body = _replace_pattern_once(
             body,
             r"display_raster_presentation_fits\(\s*(?:timing\.mode,\s*)?timing\.height,\s*timing\.width,"
-            r"\s*output_width_f32,\s*timing\.pattern,\s*timing\.exceptions,\s*config\.OutputSize\.xy\s*\)",
+            r"\s*output_width_f32,\s*timing\.pattern,\s*timing\.exception,\s*config\.OutputSize\.xy\s*\)",
             _read_shadercase(replacement).strip())
     if candidate or uniform_fp32 or uniform_length_fp32:
         experiment_includes += _read_shadercase("presentation-send-candidate-includes.inc")

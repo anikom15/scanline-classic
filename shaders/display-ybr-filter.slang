@@ -106,11 +106,8 @@ void main()
     vec4 placement = cfetch_timing_active_placement(Timing);
     vec4 raster_pattern = cfetch_timing_raster_pattern(Timing);
     FrameHState timing = cfetch_timing_frameh_state(header.x, header,
-        frame_geometry, frame_storage, placement, raster_pattern, exception_layout);
-    if (timing.exceptions.y == 1 && timing.exceptions.x >= 0) {
-        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_raster_exception(Timing, header.x);
-        timing.exceptions.x = 0;
-    }
+        frame_geometry, frame_storage, placement, raster_pattern, exception_layout,
+        cfetch_timing_raster_record(Timing));
     float input_width = cfetch_timing_working_width(Timing);
     float output_width_f32 = cfetch_timing_output_width(Timing);
     vec3 geometry = cfetch_timing_working_geometry(Timing).xyz;
@@ -125,21 +122,20 @@ void main()
         || output_width_f32 != input_width * 0.5
         || !(cfetch_timing_output_sample_rate(Timing) > 0.0) || isinf(cfetch_timing_output_sample_rate(Timing))
         || !(pixel_rate > 0.0) || isinf(pixel_rate)
-        || timing.exceptions.x < -1 || timing.exceptions.y < 0 || timing.exceptions.y > 1
-        || (timing.exceptions.y > 0 && timing.exceptions.x < 0)
+        || timing.exception.x < -1
         || any(isnan(timing.pattern)) || any(isinf(timing.pattern))) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
     float output_length = display_raster_output_length(timing.height,
-        timing.width, output_width_f32, timing.pattern, timing.exceptions);
+        timing.width, output_width_f32, timing.pattern, timing.exception);
     if (!(output_length >= 1.0 && output_length < 2147483648.0)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
     float fits = contract_pixel_texture_fits(config.SourceSize.xy, geometry.x, geometry.y)
         && display_raster_presentation_fits(timing.height, timing.width,
-            output_width_f32, timing.pattern, timing.exceptions, config.OutputSize.xy) ? 1.0 : 0.0;
+            output_width_f32, timing.pattern, timing.exception, config.OutputSize.xy) ? 1.0 : 0.0;
     vec4 y_design = cfetch_display_setup_yc_y_filter(DisplaySetupYC);
     vec4 c_design = cfetch_display_setup_yc_c_filter(DisplaySetupYC);
     const float tap_capacity = CFETCH_DISPLAY_SETUP_YC_WIDTH
@@ -168,7 +164,7 @@ void main()
         Source, DisplaySetupYC, true, config.SourceSize.xy, vTexCoord * config.OutputSize.xy,
         kfilty, kfiltc, timing.height, geometry.x, output_length, input_width, output_width_f32,
         vec3(1.0), vec3(0.0), cfetch_timing_output_sample_rate(Timing) / max(pixel_rate, EPS), 0.0, timing.factor,
-        geometry.y, fits, timing.width, timing.pattern, timing.exceptions, RGB_TO_Y_601, false, true,
+        geometry.y, fits, timing.width, timing.pattern, timing.exception, RGB_TO_Y_601, false, true,
         config.USER_MONOCHROME, ycc_bypass, filter_bypass, deskew_bypass
     );
 }

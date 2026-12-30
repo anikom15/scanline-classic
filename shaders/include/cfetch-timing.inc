@@ -146,18 +146,16 @@ vec2 cfetch_timing_sync_dimensions(sampler2D timing)
     return texelFetch(timing, ivec2(5, 0), 0).zw;
 }
 
-// Returns the first raster exception pair in the timing payload.
+// Returns record 6: the first raster exception pair, with the porch end and active top.
 //
 // Parameters:
 //   - `timing`: validated timing texture
-//   - `version`: version from that validated texture
 //
-// Returns: exception line in x and clock delta in y, or zero when absent.
-ivec2 cfetch_timing_raster_exception(sampler2D timing, float version)
+// Returns: exception line in x and clock delta in y, or zero when absent; porch end
+//   in z and active top in w.
+vec4 cfetch_timing_raster_record(sampler2D timing)
 {
-    if (version == CFETCH_TIMING_VERSION_1016 && texelFetch(timing, ivec2(5, 0), 0).x >= 1.0)
-        return ivec2(texelFetch(timing, ivec2(11, 0), 0).xy);
-    return ivec2(0);
+    return texelFetch(timing, ivec2(6, 0), 0);
 }
 
 // Returns the number of actual raster exceptions in the timing payload.
@@ -185,28 +183,6 @@ int cfetch_timing_exception_offset(float version)
     if (version == CFETCH_TIMING_VERSION_1016)
         return 11;
     return -1;
-}
-
-// Returns one raster exception record.
-//
-// Parameters:
-//   - `timing`: validated timing texture
-//   - `version`: version from that validated texture
-//   - `count`: number of exception records in the validated texture
-//   - `offset`: first exception texel offset for the validated version
-//   - `index`: zero-based exception index
-//
-// Returns: exception line in x and clock delta in y.
-//
-// Precondition: `timing` is validated, and `index` is within `[0, count)`.
-ivec2 cfetch_timing_exception(sampler2D timing, float version, int count, int offset, int index)
-{
-    if (version == CFETCH_TIMING_VERSION_1016) {
-        if (index < 0 || index >= count || offset != int(CFETCH_TIMING_1016_RECORD_COUNT))
-            return ivec2(0);
-        return ivec2(texelFetch(timing, ivec2(offset + index, 0), 0).xy);
-    }
-    return ivec2(0);
 }
 
 // Returns whether a version-1016 texture has capacity for the optional Famicom
@@ -365,12 +341,15 @@ vec4 cfetch_timing_field_rates(sampler2D timing)
 //   - `storage`: native frame storage record
 //   - `placement`: active-image placement record
 //   - `pattern`: raster line pattern record
-//   - `exception_header`: version-specific exception metadata record
+//   - `exception_header`: version-specific exception metadata record (record 5)
+//   - `exception_record`: raster exception record (record 6)
 //
 // Returns: FrameH state assembled from the supplied records. No `texelFetch`
-//   or other cfetch accessor is called.
+//   or other cfetch accessor is called. The exception is (0, 0) when absent, and
+//   (-2, 0) when the count is above one or the record is not one exception line.
 FrameHState cfetch_timing_frameh_state(float version, vec4 header, vec4 geometry,
-    vec4 storage, vec4 placement, vec4 pattern, vec4 exception_header)
+    vec4 storage, vec4 placement, vec4 pattern, vec4 exception_header,
+    vec4 exception_record)
 {
     FrameHState state;
     state.mode = int(header.y);
@@ -386,10 +365,14 @@ FrameHState cfetch_timing_frameh_state(float version, vec4 header, vec4 geometry
     state.full_height = storage.w;
     state.placement = placement;
     state.pattern = pattern;
-    if (version == CFETCH_TIMING_VERSION_1016)
-        state.exceptions = ivec2(0, int(exception_header.x));
+    if (version != CFETCH_TIMING_VERSION_1016)
+        state.exception = ivec2(-2, 0);
+    else if (exception_header.x == 0.0)
+        state.exception = ivec2(0);
+    else if (exception_header.x == 1.0 && exception_record.x >= 1.0)
+        state.exception = ivec2(exception_record.xy);
     else
-        state.exceptions = ivec2(-2, 0);
+        state.exception = ivec2(-2, 0);
     return state;
 }
 

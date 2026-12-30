@@ -39,10 +39,10 @@ void display_ycc_frame(
     out float InputFrameWidth, out float OutputFrameWidth, out vec3 ybrGain,
     out vec3 ybrBias, out float DeskewSampleRatio, out float LineCarryClocksOut,
     out float ClockFactorOut, out float InputPackedWidth, out float InputTextureFits,
-    out float BaseFrameWidthOut, out vec4 vRasterPattern, out ivec2 vRasterExceptions)
+    out float BaseFrameWidthOut, out vec4 vRasterPattern, out ivec2 vRasterException)
 {
     timing_profile_raster_descriptor(mode, original_size.y, frame_count,
-        field_odd, vRasterPattern, vRasterExceptions);
+        field_odd, vRasterPattern, vRasterException);
 
     float fs_original = contract_fs_original(mode);
     float LineCarryClocks = 0.0;
@@ -60,7 +60,7 @@ void display_ycc_frame(
     InputTextureFits = contract_pixel_texture_fits(source_size.xy, InputDataLength, InputPackedWidth) &&
         timing_profile_presentation_fits_maximum(OutputFrameWidth, BaseFrameWidthOut,
             OutputFrameHeight, output_size.xy,
-            raster_max_line_clocks(OutputFrameHeight, BaseFrameWidthOut, vRasterPattern, vRasterExceptions))
+            raster_max_line_clocks(OutputFrameHeight, BaseFrameWidthOut, vRasterPattern, vRasterException))
         ? 1.0 : 0.0;
     OutputDataLength = max(contract_profile_storage_length(mode, original_size.y,
         frame_count, field_odd, OutputFrameWidth), 1.0);

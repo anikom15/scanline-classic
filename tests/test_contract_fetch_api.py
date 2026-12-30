@@ -19,7 +19,8 @@ class VulkanContractFetchApiTests(unittest.TestCase):
         """Pack, execute and unpack one complete 55-word result record per case."""
         words = []
         for case in cases:
-            size, version, layout, count, header, geometry, storage, placement, pattern = case
+            size, version, layout, count, header, geometry, storage, placement, pattern, *rest = case
+            record = rest[0] if rest else (0.0, 0.0)
             words.extend((
                 struct.unpack("<I", struct.pack("<f", size[0]))[0],
                 struct.unpack("<I", struct.pack("<f", size[1]))[0],
@@ -27,12 +28,14 @@ class VulkanContractFetchApiTests(unittest.TestCase):
                 *(struct.unpack("<I", struct.pack("<f", value))[0] for value in layout),
                 count & 0xFFFFFFFF,
             ))
-            for record in (header, geometry, storage, placement, pattern):
+            for group in (header, geometry, storage, placement, pattern):
                 words.extend(
                     struct.unpack("<I", struct.pack("<f", value))[0]
-                    for value in record
+                    for value in group
                 )
-            words.extend([0] * 27)
+            words.extend([0] * 24)
+            words.extend(struct.unpack("<I", struct.pack("<f", value))[0] for value in record)
+            words.append(0)
 
         shader = vulkan_compute.compile_shader(
             Path("unit") / "cfetch-timing-pure.comp",
@@ -125,9 +128,11 @@ class VulkanContractFetchApiTests(unittest.TestCase):
         )
         cases = [
             ((12.0, 1.0), 1016.0, (2.0, 11.0, 256.0, 224.0), 2,
-             (1016.0, 23, 282.5, 242.0), *common),
+             (1016.0, 23, 282.5, 242.0), *common, (0.0, 0.0)),
             ((12.0, 1.0), 1017.0, (2.0, 11.0, 256.0, 224.0), 2,
-             (1017.0, 23, 282.5, 242.0), *common),
+             (1017.0, 23, 282.5, 242.0), *common, (0.0, 0.0)),
+            ((12.0, 1.0), 1016.0, (1.0, 11.0, 256.0, 224.0), 1,
+             (1016.0, 23, 282.5, 242.0), *common, (18.0, 4.0)),
         ]
         results = self.run_cases(cases)
         expected_fields = (
@@ -135,7 +140,7 @@ class VulkanContractFetchApiTests(unittest.TestCase):
             16.0, 20.0, 220.0, 0.0, 1364.0, 1366.0, 1365.0, 242.0,
         )
         for index, (actual, exceptions) in enumerate(
-            zip(results, ((2, 4), (0, 2)), strict=True)
+            zip(results, ((0, 2), (0, 2), (20, 6)), strict=True)
         ):
             with self.subTest(case=index):
                 self.assertEqual(actual[31], 23)
@@ -250,23 +255,20 @@ void main()
         ])
 
     def test_timing_exception_records(self):
-        """Read exception records across current version-1016 layouts."""
+        """Read the exception count and the record-6 pair across version-1016 layouts."""
         for version, count in ((1016, 0), (1016, 2)):
             with self.subTest(version=version, count=count):
-                offset = 11
                 records = {
                     0: (version, 23, 1365, 262),
                     5: (count, 11, 92, 3),
+                    6: (18, 4, 0, 0) if count else (0, 0, 0, 0),
                 }
                 if count:
                     records.update({11: (18, 4, 0, 0), 12: (251, -2, 0, 0)})
-                pairs = [(18, 4), (251, -2)]
                 args = f"payload, {version}.0"
                 self.assert_reads("timing", 11 + count, records, [
                     (f"cfetch_timing_exception_count({args})", (count,)),
-                    (f"cfetch_timing_raster_exception({args})", pairs[0] if count else (0, 0)),
-                    *((f"cfetch_timing_exception({args}, {count}, {offset}, {index})", pairs[index])
-                      for index in range(count)),
+                    ("cfetch_timing_raster_record(payload)", records[6]),
                 ])
 
     def test_timing_famicom_state(self):
@@ -409,7 +411,7 @@ void main()
     def test_display_clamp_setup(self):
         """Read clamp setup records for frame, dimensions, raster, and phase."""
         records = {
-            0: (1, 23, 2034.75, 1365), 1: (492409, 4096, 4, 1), 2: (132, 18, 224, 92),
+            0: (2, 23, 2034.75, 1365), 1: (492409, 4096, 4, 1), 2: (132, 18, 224, 92),
             3: (124, 146, 9, 0.375), 4: (1364, 1366, 1365, 242),
             5: (259, -4, 1, 11), 6: (0.125, 0.25, 0.5, 0.875),
         }

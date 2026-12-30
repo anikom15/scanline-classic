@@ -38,7 +38,7 @@ struct FrameHState {
     vec4 placement;
     int mode;
     vec4 pattern;
-    ivec2 exceptions;
+    ivec2 exception;
 };
 
 // Profile-based computation used to produce the timing send.
@@ -49,7 +49,7 @@ FrameHState get_frameh_state(int mode, vec2 original_size,
     FrameHState state;
     state.mode = mode;
     timing_profile_raster_descriptor(mode, original_size.y, frame_count,
-        field_odd, state.pattern, state.exceptions);
+        field_odd, state.pattern, state.exception);
     state.width = 1.0;
     state.height = 1.0;
     state.full_height = 1.0;

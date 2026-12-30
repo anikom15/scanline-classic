@@ -27,7 +27,7 @@ void main()
         return;
     }
     vec2 range;
-    if (!raster_working_line_range(state.width, state.pattern, state.exceptions, line, range)) {
+    if (!raster_working_line_range(state.width, state.pattern, state.exception, line, range)) {
         result = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
@@ -52,7 +52,7 @@ void main()
         vec2 clocks = clamp_horizontal_window(state.horizontal_sync, min(left, state.horizontal_porch_end),
             state.maximum_porch_clocks, state.guard_clocks,
             clamp_in_vertical_sync(state, mode, current), mode == 0);
-        vec2 window = clamp_sample_window(state.pattern, state.exceptions, current,
+        vec2 window = clamp_sample_window(state.pattern, state.exception, current,
             state.width, state.base_width, clocks.x, clocks.y, false);
         window.y = min(window.y, state.data_length);
         windows[i] = window;

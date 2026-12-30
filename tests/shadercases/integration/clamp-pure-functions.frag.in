@@ -51,7 +51,7 @@ void main()
         state.base_width = a(3u);
         state.horizontal_phase = ivec2(int(a(6u)), int(a(7u)));
         state.pattern = vec4(a(8u), a(9u), a(10u), a(11u));
-        state.exceptions = ivec2(int(a(12u)), int(a(13u)));
+        state.exception = ivec2(int(a(12u)), int(a(13u)));
         value.x = clamp_active_left(state, int(a(5u)), a(4u));
     } else if (operation == 3u) {
         ClampState state = empty_state();

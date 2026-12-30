@@ -13,17 +13,17 @@ vec2 reference_raster_position(vec4 pattern, ivec2 exception_span, float sample_
     if (exception_span.x < 0)
         return vec2(uintBitsToFloat(0x7fc00000u));
 
-    if (exception_span.y == 0 && pattern.x == pattern.z && pattern.y == pattern.z) {
+    if (exception_span.x == 0 && pattern.x == pattern.z && pattern.y == pattern.z) {
         float line = float(floor(double(sample_index) / width));
         float start = float(ceil(double(raster_clock_start(line, pattern, exception_span)) * width / double(pattern.z)));
         return vec2(sample_index - start, line);
     }
 
-    if (exception_span.y <= 1) {
+    if (exception_span.x >= 0) {
         double clock = floor(double(sample_index) * double(pattern.z) / width);
         float line;
-        if (exception_span.y == 1) {
-            ivec2 exception = TIMING_RASTER_EXCEPTIONS[exception_span.x];
+        if (exception_span.x >= 1) {
+            ivec2 exception = exception_span;
             float exception_line = float(exception.x - 1);
             float start_clock = raster_clock_start(exception_line, pattern, exception_span);
             float end_clock = raster_clock_start(exception_line + 1.0, pattern, exception_span);
@@ -43,7 +43,7 @@ vec2 reference_raster_position(vec4 pattern, ivec2 exception_span, float sample_
             if (start <= double(sample_index) && double(sample_index) < end)
                 return vec2(sample_index - float(start), line);
         }
-        if (exception_span.y == 0 && line >= ceil(pattern.w)) {
+        if (exception_span.x == 0 && line >= ceil(pattern.w)) {
             float start = float(ceil(double(raster_clock_start(line, pattern, exception_span)) * width / double(pattern.z)));
             return vec2(sample_index - start, line);
         }

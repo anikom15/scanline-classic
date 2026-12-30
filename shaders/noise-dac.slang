@@ -107,7 +107,7 @@ NoiseDACState noise_dac_state_from_timing(FrameHState timing, vec2 source_size, 
     state.data_length = max(timing.data_length, 1.0);
     state.packed_width = timing.packed_width;
     state.texture_fits = timing.texture_fits
-        * (timing.exceptions.y >= 0 && timing.exceptions.y <= 1
+        * (timing.exception.x >= -1
             && contract_pixel_texture_fits(source_size, state.data_length, state.packed_width)
             && contract_pixel_texture_fits(output_size, state.data_length, state.packed_width) ? 1.0 : 0.0);
     return state;
@@ -115,7 +115,7 @@ NoiseDACState noise_dac_state_from_timing(FrameHState timing, vec2 source_size, 
 
 NoiseDACState vNoiseState;
 vec4 vRasterPattern;
-ivec2 vRasterExceptions;
+ivec2 vRasterException;
 
 void noise_dac_read_timing()
 {
@@ -133,14 +133,10 @@ void noise_dac_read_timing()
     vec4 placement = cfetch_timing_active_placement(Timing);
     vec4 pattern = cfetch_timing_raster_pattern(Timing);
     FrameHState timing = cfetch_timing_frameh_state(header.x, header, geometry,
-        storage, placement, pattern, exception_layout);
+        storage, placement, pattern, exception_layout, cfetch_timing_raster_record(Timing));
     vNoiseState = noise_dac_state_from_timing(timing, config.SourceSize.xy, config.OutputSize.xy);
     vRasterPattern = timing.pattern;
-    vRasterExceptions = timing.exceptions;
-    if (vRasterExceptions.y == 1) {
-        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_raster_exception(Timing, header.x);
-        vRasterExceptions.x = 0;
-    }
+    vRasterException = timing.exception;
 }
 
 void main()
@@ -158,7 +154,7 @@ void main()
     p.packed_width = vNoiseState.packed_width;
     p.texture_fits = vNoiseState.texture_fits;
     p.raster_pattern = vRasterPattern;
-    p.raster_exceptions = vRasterExceptions;
+    p.raster_exception = vRasterException;
     p.frame_count = config.FrameCount;
     p.current_subframe = CURRENT_SUBFRAME;
     p.total_subframes = TOTAL_SUBFRAMES;

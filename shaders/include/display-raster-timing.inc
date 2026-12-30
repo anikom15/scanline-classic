@@ -27,14 +27,14 @@
 //   - `base_width`: nominal binary32 clocks per line
 //   - `width`: output width rounded to binary32
 //   - `pattern`: odd/even/nominal clocks and line count
-//   - `exceptions`: raster exception span; x == -1 selects uniform geometry
+//   - `exception`: raster exception pair; x == -1 selects uniform geometry
 //
 // Returns: max(ceil(raster clocks * width / base width), 1), rounded to binary32.
 float display_raster_output_length(
-    float height, float base_width, float width, vec4 pattern, ivec2 exceptions)
+    float height, float base_width, float width, vec4 pattern, ivec2 exception)
 {
-    precise float clocks = exceptions.x == -1
-        ? height * base_width : raster_clock_start(height, pattern, exceptions);
+    precise float clocks = exception.x == -1
+        ? height * base_width : raster_clock_start(height, pattern, exception);
     precise float product = clocks * width;
     precise float samples = product / base_width;
     return max(ceil(samples), 1.0);
@@ -46,13 +46,13 @@ float display_raster_output_length(
 //   - `height`: raster height
 //   - `base_width`: nominal clocks per line
 //   - `pattern`: odd/even/nominal clocks and line count
-//   - `exceptions`: raster exception span; x == -1 selects uniform geometry
+//   - `exception`: raster exception pair; x == -1 selects uniform geometry
 //
 // Returns: maximum clocks across the raster's lines.
 float display_raster_max_line_clocks(
-    float height, float base_width, vec4 pattern, ivec2 exceptions)
+    float height, float base_width, vec4 pattern, ivec2 exception)
 {
-    return raster_max_line_clocks(height, base_width, pattern, exceptions);
+    return raster_max_line_clocks(height, base_width, pattern, exception);
 }
 
 // Checks whether the output texture fits each line using binary32 scaling.
@@ -62,24 +62,24 @@ float display_raster_max_line_clocks(
 //   - `base_width`: nominal clocks per line
 //   - `width`: output width rounded to binary32
 //   - `pattern`: odd/even/nominal clocks and line count
-//   - `exceptions`: raster exception span; x == -1 selects uniform geometry
+//   - `exception`: raster exception pair; x == -1 selects uniform geometry
 //   - `texture_size`: available texture dimensions in samples
 //
 // Returns: true when the texture contains the complete output geometry.
 bool display_raster_presentation_fits(float height, float base_width, float width,
-    vec4 pattern, ivec2 exceptions, vec2 texture_size)
+    vec4 pattern, ivec2 exception, vec2 texture_size)
 {
     if (!(width > 0.0) || !(base_width > 0.0) || !(height > 0.0)
         || !(texture_size.y >= ceil(height)))
         return false;
-    float maximum = display_raster_max_line_clocks(height, base_width, pattern, exceptions);
+    float maximum = display_raster_max_line_clocks(height, base_width, pattern, exception);
     if (ceil(height) * maximum <= 16777216.0) {
         float samples;
         return fp32x_ceil_scaled(maximum, width, base_width, samples)
             && samples <= texture_size.x;
     }
     for (int line = 0; line < int(ceil(height)); ++line) {
-        vec2 range = raster_pixel_line_range(base_width, pattern, exceptions, float(line));
+        vec2 range = raster_pixel_line_range(base_width, pattern, exception, float(line));
         float samples;
         if (!fp32x_ceil_scaled(range.y, width, base_width, samples)
             || !(samples <= texture_size.x))

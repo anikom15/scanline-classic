@@ -44,7 +44,7 @@ ClampState clamp_state_from_timing(FrameHState timing, float width, vec3 geometr
     state.maximum_porch_clocks = pixel_rate * 6.0e-6;
     state.guard_clocks = guard_clocks;
     state.pattern = timing.pattern;
-    state.exceptions = timing.exceptions;
+    state.exception = timing.exception;
     state.texture_fits = 0.0;
     state.valid = 0.0;
 
@@ -57,8 +57,7 @@ ClampState clamp_state_from_timing(FrameHState timing, float width, vec3 geometr
         || any(isnan(timing.placement)) || any(isinf(timing.placement))
         || any(isnan(sync)) || any(isinf(sync)) || isnan(porch_end) || isinf(porch_end)
         || !(timing.factor >= 1.0 && timing.factor < 2147483648.0)
-        || timing.exceptions.x < -1 || timing.exceptions.y < 0 || timing.exceptions.y > 1
-        || (timing.exceptions.y > 0 && timing.exceptions.x < 0))
+        || timing.exception.x < -1 || (timing.exception.x <= 0 && timing.exception.y != 0))
         return state;
 
     int factor = max(int(floor(state.clock_factor + 0.5)), 1);
@@ -118,8 +117,7 @@ bool clamp_read_setup(sampler2D setup, vec2 setup_size, vec2 source_size, vec2 o
     state.valid = 1.0;
     state.horizontal_phase = ivec2(horizontal_phase.xy);
     state.pattern = pattern;
-    state.exceptions = ivec2(raster.xy);
-    TIMING_RASTER_EXCEPTIONS[0] = ivec2(raster.zw);
+    state.exception = ivec2(raster.xy);
     mode = int(frame.y);
     clamp_state_set_texture_fit(state, source_size, output_size);
     return true;

@@ -132,11 +132,12 @@ void main()
     vec4 placement = cfetch_timing_active_placement(Timing);
     vec4 raster_pattern = cfetch_timing_raster_pattern(Timing);
     FrameHState timing = cfetch_timing_frameh_state(header.x, header, frame_geometry,
-        frame_storage, placement, raster_pattern, exception_layout);
+        frame_storage, placement, raster_pattern, exception_layout,
+        cfetch_timing_raster_record(Timing));
     vec3 geometry = cfetch_timing_working_geometry(Timing).xyz;
     float width = cfetch_timing_working_width(Timing);
     float max_lod = cfetch_system_setup_noise_max_lod(SystemSetup);
-    if (timing.mode < 0 || timing.exceptions.y < 0 || timing.exceptions.y > 1
+    if (timing.mode < 0 || timing.exception.x < -1
         || !(width > 0.0) || isinf(width)
         || !(geometry.x >= 1.0) || geometry.x >= 2147483648.0 || isnan(geometry.x)
         || !(geometry.y > 0.0) || isinf(geometry.y)
@@ -144,11 +145,7 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    ivec2 exceptions = timing.exceptions;
-    if (exceptions.y == 1) {
-        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_raster_exception(Timing, header.x);
-        exceptions.x = 0;
-    }
+    ivec2 exception = timing.exception;
     float sc_hz = cfetch_timing_yc_signal(Timing).z;
     float carrier_present = isnan(sc_hz) || isinf(sc_hz) || sc_hz < 0.0
         ? uintBitsToFloat(0x7fc00000u) : (sc_hz == 0.0 ? 0.0 : 1.0);
@@ -159,7 +156,7 @@ void main()
         p.frame.data_length, 0.0, 0.0, 0.0, 0.0);
     p.output_size = config.OutputSize.xy;
     p.raster_pattern = timing.pattern;
-    p.raster_exceptions = exceptions;
+    p.raster_exception = exception;
     p.carrier_present = carrier_present;
     p.feedback_db = config.TXRX_NOISE_FEEDBACK_DB;
     p.crosstalk_db = config.TXRX_NOISE_XTALK_DB;

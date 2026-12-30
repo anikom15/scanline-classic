@@ -23,9 +23,6 @@ void main()
         floatBitsToInt(uintBitsToFloat(results.words[base + 6u])),
         floatBitsToInt(uintBitsToFloat(results.words[base + 7u])));
     float line = uintBitsToFloat(results.words[base + 8u]);
-    TIMING_RASTER_EXCEPTIONS[0] = ivec2(
-        floatBitsToInt(uintBitsToFloat(results.words[base + 9u])),
-        floatBitsToInt(uintBitsToFloat(results.words[base + 10u])));
     vec2 range = p64_raster_line_range(width, pattern, exception_span, line);
     results.words[base + 11u] = floatBitsToUint(range.x);
     results.words[base + 12u] = floatBitsToUint(range.y);

@@ -219,14 +219,14 @@ class TimingGeneratorTests(unittest.TestCase):
         self.assertNotIn("dvec", parts["timing-properties.inc"])
         self.assertNotIn("timing_profile_raster_position(", source)
         self.assertNotIn("double", parts["timing-raster.inc"])
-        self.assertIn(
-            "ivec2 TIMING_RASTER_EXCEPTIONS[] = ivec2[](",
-            parts["timing-raster.inc"],
-            "timing consumers need a writable invocation-local exception table",
-        )
         self.assertNotIn(
-            "const ivec2 TIMING_RASTER_EXCEPTIONS",
+            "TIMING_RASTER_EXCEPTIONS", source,
+            "the generated timing source must not declare a mutable exception table",
+        )
+        self.assertIn(
+            "out ivec2 exception)",
             parts["timing-raster.inc"],
+            "the raster descriptor returns the single exception pair",
         )
         with tempfile.TemporaryDirectory() as directory:
             timing.generate_timing_profiles(ROOT, directory)
@@ -304,6 +304,16 @@ class TimingGeneratorTests(unittest.TestCase):
         override = mode["line_overrides"][0]
         override["clocks"] += 1
         with self.assertRaisesRegex(ValueError, "contradict field clocks"):
+            timing.generate_source(data)
+
+    def test_second_line_override_in_one_field_is_rejected(self):
+        """A raster exception carries one line override per mode, scan and field."""
+        data = copy.deepcopy(self.data)
+        mode = data["profiles"][0]["modes"][0]
+        extra = dict(mode["line_overrides"][0])
+        extra["line"] -= 2
+        mode["line_overrides"].append(extra)
+        with self.assertRaisesRegex(ValueError, "Multiple line overrides"):
             timing.generate_source(data)
 
     def test_storage_clock_sum_preserves_alternating_lines_and_overrides(self):

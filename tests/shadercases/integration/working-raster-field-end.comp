@@ -34,7 +34,7 @@ void main()
     NoiseRenderParameters parameters;
     parameters.frame = state;
     parameters.raster_pattern = pattern;
-    parameters.raster_exceptions = span;
+    parameters.raster_exception = span;
     parameters.pixel_domain = false;
     parameters.trace = false;
     int line_start;

@@ -100,4 +100,130 @@ change) and the full suite. Both are deferred to step 2's focused set and step 7
 
 ## Work order 2: remove the raster exception global
 
-Recorded when the step is complete.
+Four steps, as [RASTER_EXCEPTIONS.md](RASTER_EXCEPTIONS.md) orders them. The step is
+one commit, with the generator, shaders, harnesses and docs together.
+
+### Changes
+
+- **Generator (step 1 and 2).** `scripts/generate_timing_profiles.py` rejects a
+  second line override for the same mode, scan and field (`Multiple line overrides`).
+  `timing_profile_raster_descriptor` now returns `out ivec2 exception`: `(line, delta)`,
+  `(0, 0)` none, `(-1, 0)` uniform, `(-2, 0)` invalid. The `TIMING_RASTER_EXCEPTIONS`
+  table and `exception_sets` are no longer emitted.
+- **Source prototype.** `shaders/include/timing-raster.inc` declares the descriptor
+  with `out ivec2 exception` and no global.
+- **Raster functions.** `raster-mapping.inc`, `p64-raster.inc`: every loop over a
+  span and table is one test of the pair. `raster_clock_start` takes one pair.
+- **State and fetch.** `cfetch-timing.inc`: `cfetch_timing_frameh_state` takes record 6
+  as an extra argument and derives `exception` from record 5 and record 6. It gives
+  `(0, 0)` for count 0, the pair for count 1 with line at least 1, and `(-2, 0)`
+  otherwise. `cfetch_timing_raster_exception` and `cfetch_timing_exception` are removed
+  (step 4). The new `cfetch_timing_raster_record` returns record 6 as stored.
+- **Setup payload.** `cfetch-display-clamp-setup.inc` version 2.0 (was 1.0).
+  `display-clamp-setup.inc` carries the pair in record 5. The payload stays 7 x 1.
+- **Writers.** 18 passes: `display-cv`, `display-yc-demod`, `display-rgb-filter`,
+  `display-rgb-vga-filter`, `display-ybr-filter`, `noise-dac`, `noise-trace`,
+  `noise-txrx-dsp`, `noise-txrx-iq`, `noise-txrx-pixel`, `sys-bandlimit-cv`,
+  `sys-sync`, `sys-ybr-yc`, `sys-ybr-yc3-pixel`, `sys-yc`, `frameh-fetch`. Each passes
+  record 6 to `cfetch_timing_frameh_state` and checks `exception.x < -1`. The global
+  rebasing blocks are gone.
+- **Send side.** `send-timing.slang` reads the pair from `vFrameH.exception` and
+  writes record 5 with count `exception.x > 0`. `timing-send.inc` matches.
+- **Other passes.** `famicom-rgb` (the latent bug, see below), `famicom-special`,
+  `display-ypbpr`, `send-display-clamp-setup` and `send-display-rgb-vga-clamp-setup`
+  (the record signature changed) and the pass-through renames.
+- **Naming.** `exception_span`, `exceptions` and `raster_exceptions` are now
+  `exception` and `raster_exception`; `vRasterExceptions` is `vRasterException`.
+  Comments that said "exception range" or "span" now say "exception pair".
+- **Tests.** `test_generators.py` (one-override test; asserts the table is gone and the
+  prototype declares `out ivec2 exception`), `test_contract_fetch_api.py` (record 6
+  pair, count-gated frameh state, version 2 fixture), the timing-texture harnesses,
+  the pseudo64 and descriptor reference shaders, `presentation_filter.py` regexes,
+  and the shadercase field renames. The experiments changed only where they
+  would not compile: `timing-cfetch-candidate.frag` (one accessor) and
+  `adjusted-raster-audit.comp` (one field name).
+- **Docs.** `doc/cfetch/CONTRACT_FETCH_API.md`: removed accessors, record 6 and
+  tail descriptions, the frameh-state gating, and clamp setup version 2.0.
+
+### Decisions
+
+1. **One pair end to end.** The descriptor returns the pair, so there is no
+   span to decode. Consumers read record 6 through `cfetch_timing_raster_record`, and
+   `cfetch_timing_frameh_state` gates it on the record 5 count.
+2. **Count above one is rejected by `cfetch_timing_frameh_state` only.** The send side
+   cannot produce such a payload: the generator rejects a second override, and the
+   send writes count 1 for a pair and 0 otherwise. The payload format does not change,
+   so a count above one from another writer is still rejected by the consumer.
+3. **Payload values for uniform and invalid descriptors are unchanged.** Record 5 and
+   record 6 are written as before: count 0, and `(0, 0)`. Uniform and invalid
+   descriptors are not transported; this matches the old behaviour.
+4. **`cfetch_timing_raster_record` does not gate on the count.** Consumers must check
+   count before using the pair. The frameh state does this, and the validation reader
+   test shader does it too.
+5. **Setup version 2.0.** The pair is carried in clamp setup record 5, so the payload
+   changes and the version changes with it. The payload size stays 7 x 1.
+6. **Local names in test references keep `exception_span`.** They are test-only
+   references whose meaning is now the pair. Renaming them would not change any
+   result, and they are not production code.
+7. **The `famicom-rgb` bug is fixed by reading the pair.** It now reads
+   `ivec2(record.xy)` in place of the span. The bug was found by reading the code and
+   is not reproduced; the current profiles have no exception for its modes.
+
+### Deviations
+
+- **Count-two tests were rewritten.** `test_cfetch_multi_exception_tail` and the
+  second half of `test_production_exception_tail_boundaries` built a two-exception
+  payload through the test producer. The new contract transports no tail for that
+  request (count 0, pair `(0, 0)`), so those assertions now check that. The
+  consumer-side rejection of count above one stays covered by
+  `test_frameh_state_composition`.
+- **Frameh reader expectation.** The third field of the frameh reader output is the
+  exception delta, not the old 0/1 indicator. The expectation changed to the delta.
+- **Validation reader gates the pair on count.** It returns the pair only when count is
+  1, as the consumer does. Without this it reported a stray record 6 value.
+- **Loop variable shadowing in the contract harness.** My first edit reused `record`
+  as a loop variable in `run_cases`, so the case pair was overwritten by the pattern
+  words. The contract test caught it; it was fixed before the step was committed.
+- **Stage check needed the generated includes.** The first stage check failed because
+  it compiled against `shaders/include`, which holds prototypes. The check now
+  overlays the generated timing includes onto a copy of `shaders/`, as the build
+  does with `out/`. The check script is outside the repository.
+- **Experiment `adjusted-raster-audit.comp` keeps old-encoding logic.** Only the field
+  name was changed to compile. Its `span.y == 0` test now reads the delta, not the
+  count. It is an audit experiment and is not used for any production result.
+
+### Validation
+
+Environment as above. Focused tests with `SCANLINE_VULKAN_TESTS=1` through
+`scripts/run_unittests.py -p`, one file per call:
+
+| Check | Result |
+| --- | --- |
+| `scripts/lint_shaders.py --strict-structure` | Passed, 226 files |
+| `scripts/lint_py.py` | Passed, 90 files |
+| Stage compile, all 69 passes with `#pragma stage` (glslangValidator and spirv-val, both stages) | All pass, exit 0 |
+| `test_generators.py` | 19 passed |
+| `test_contract_fetch_api.py` (GPU) | 14 passed |
+| `test_timing_texture_transport.py` (GPU) | 16 passed |
+| `test_timing_texture_setup.py` (GPU) | 16 passed |
+| `test_consumer_storage_raster.py` (GPU) | 26 passed |
+| `test_consumer_presentation.py` (GPU) | 16 passed |
+| `test_consumer_sampling.py` (GPU) | 8 passed |
+| `test_consumer_field_rate.py` (GPU) | 7 passed |
+| `test_consumer_deskew_clamp.py` (GPU) | 14 passed |
+| `test_clamp_pure_functions.py` (GPU) | 12 passed |
+| `test_display_beam_frame.py`, `test_region_select.py`, `test_yc_limiter_amp.py` | 6, 6, 5 passed |
+| `test_vulkan_noise_render.py`, `test_shader_harness_stages.py`, `test_shader_compilation_presets.py` | 1, 5, 11 passed |
+| `test_lint_py.py` | 7 passed |
+
+Baseline: the two timing-texture files were run at `HEAD` (`27d51c15`, in a scratch
+worktree that was then removed). They passed 16 of 16 each, so every failure seen
+during this step came from the change and was investigated, not left as an
+existing failure.
+
+Not run: RetroArch compilation (not installed), the full suite, and the
+step 7 compilation suite. The GPU list above is the focused set for this step. The
+other GPU files under `tests/shader_tests/` were not run.
+
+Remaining mention: `test_generators.py` keeps one string assertion that
+`TIMING_RASTER_EXCEPTIONS` is absent. It is the check the plan asks for.

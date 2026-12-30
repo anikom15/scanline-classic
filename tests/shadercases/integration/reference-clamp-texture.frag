@@ -32,10 +32,10 @@ void main()
     state.valid = mask_mode == 3u ? 0.0 : 1.0;
     state.horizontal_phase = ivec2(1, 0);
     state.pattern = vec4(1.0, 1.0, 1.0, 4.0);
-    state.exceptions = ivec2(-1, 0);
+    state.exception = ivec2(-1, 0);
     if (mask_mode == 5u) {
         state.pattern = vec4(1.0, 2.0, 1.0, 4.0);
-        state.exceptions = ivec2(0, 0);
+        state.exception = ivec2(0, 0);
     }
     vec4 offset_mask = mask_mode == 1u ? vec4(1.0, 0.0, 0.0, 0.0)
         : mask_mode == 2u ? vec4(0.0, 1.0, 1.0, 0.0) : vec4(1.0);

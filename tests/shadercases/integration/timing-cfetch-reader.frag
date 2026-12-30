@@ -82,31 +82,18 @@ void main()
     vec4 pattern = cfetch_timing_raster_pattern(timing);
     vec4 exception_header = cfetch_timing_exception_layout(timing);
     FrameHState state = cfetch_timing_frameh_state(timing_version, timing_header, geometry,
-        storage, placement, pattern, exception_header);
+        storage, placement, pattern, exception_header, cfetch_timing_raster_record(timing));
     if (!cfetch_timing_valid(vec2(textureSize(timing, 0)), timing_version, exception_header))
         state.texture_fits = 0.0;
-    int exception_count = cfetch_timing_exception_count(timing, timing_version);
-    if (exception_count > 1) {
+    if (state.exception.x < -1)
         state.texture_fits = 0.0;
-        state.exceptions = ivec2(0, exception_count);
-    } else if (exception_count == 1) {
-        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_exception(
-            timing, timing_version, exception_count, int(exception_header.y), 0);
-        state.exceptions = ivec2(0, 1);
-    } else {
-        state.exceptions = ivec2(0, 0);
-    }
-    if (state.exceptions.y == 1) {
-        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_raster_exception(timing, timing_version);
-        state.exceptions.x = 0;
-    }
     if (input_data.words[12] == 4u) {
         float line = float(input_data.words[13]);
         float width = cfetch_timing_output_width(timing);
         vec2 clocks = p64_raster_line_range(
-            p64_width_from_f32(state.clocks), state.pattern, state.exceptions, line);
+            p64_width_from_f32(state.clocks), state.pattern, state.exception, line);
         vec2 samples = p64_raster_line_range(
-            p64_width_from_f32(width), state.pattern, state.exceptions, line);
+            p64_width_from_f32(width), state.pattern, state.exception, line);
         result = vec4(contract_hsync_sample_offset(clocks.x, state.clocks, float(width), samples.x),
                       clocks.x, samples.x, 1.0);
         return;
@@ -115,10 +102,10 @@ void main()
         uvec2 bits = experiment_geometry_unpack_width(vec3(cfetch_timing_working_width(timing), 0.0, 0.0));
         uint line = input_data.words[13];
         uint sample_index = input_data.words[14];
-        ivec2 exception = cfetch_timing_raster_exception(timing, timing_version);
+        ivec2 exception = ivec2(cfetch_timing_raster_record(timing).xy);
         ExperimentGeometry geometry = ExperimentGeometry(uint(state.pattern.x), uint(state.pattern.y),
             uint(state.pattern.z), state.pattern.w, uint(exception.x), exception.y);
-        bool is_uniform = state.exceptions.x == -1;
+        bool is_uniform = state.exception.x == -1;
         uint start = is_uniform ? experiment_geometry_boundary(bits, line, 1u)
                              : experiment_geometry_start(bits, geometry, line);
         uint end = is_uniform ? experiment_geometry_boundary(bits, line + 1u, 1u)
@@ -127,9 +114,9 @@ void main()
                                  : experiment_geometry_position(bits, geometry, sample_index);
         double width = cfetch_timing_working_width(timing);
         vec2 reference_range = reference_raster_line_range(
-            state.pattern, state.exceptions, float(line), width);
+            state.pattern, state.exception, float(line), width);
         vec2 reference_position = reference_raster_position(
-            state.pattern, state.exceptions, float(sample_index), width);
+            state.pattern, state.exception, float(sample_index), width);
         if (record == 0)
             result = vec4(float(start), float(end), vec2(position));
         else if (record == 1)
@@ -150,7 +137,7 @@ void main()
                 signal.z, signal.y, signal.x, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
             vec2 raster;
             if (!raster_working_position(cfetch_timing_working_width(timing), state.pattern,
-                    state.exceptions, sample_index, raster)) {
+                    state.exception, sample_index, raster)) {
                 result = vec4(1.0, 0.0, 1.0, 1.0);
                 return;
             }
@@ -175,7 +162,7 @@ void main()
             result = vec4(float(cfetch_timing_exception_count(timing, version)),
                 float(cfetch_timing_exception_offset(version)), sync);
         } else {
-            result = vec4(vec2(state.exceptions), cfetch_timing_sync_dimensions(timing));
+            result = vec4(vec2(state.exception), cfetch_timing_sync_dimensions(timing));
         }
     }
     else if (record == 6) {
@@ -186,7 +173,7 @@ void main()
             int index = int(uintBitsToFloat(input_data.words[10]));
             ivec2 exception = ivec2(0);
             if (index >= 0 && index < count)
-                exception = cfetch_timing_exception(timing, version, count, int(exception_header.y), index);
+                exception = ivec2(texelFetch(timing, ivec2(int(exception_header.y) + index, 0), 0).xy);
             vec2 sync = cfetch_timing_sync_dimensions(timing);
             result = vec4(vec2(exception), sync);
         } else if (input_data.words[12] != 0u) {
@@ -196,7 +183,7 @@ void main()
             int phase_index = int(mod(floor(12.0 * phase + 1e-4), 12.0));
             result = vec4(phase, float(phase_index), float(phase_gate_high(5, phase_index)), initial);
         } else {
-            result = vec4(vec2(cfetch_timing_raster_exception(timing, timing_version)),
+            result = vec4(vec2(cfetch_timing_raster_record(timing).xy),
                           cfetch_timing_clamp_porch_end(timing), cfetch_timing_beam_active_top(timing));
         }
     }

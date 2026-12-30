@@ -116,7 +116,7 @@ FrameHState frameh;
 #define ActivePlacement frameh.placement
 #define vTimingProfileMode frameh.mode
 #define vRasterPattern frameh.pattern
-#define vRasterExceptions frameh.exceptions
+#define vRasterException frameh.exception
 
 // The Timing alias supplies the precomputed sideband state.
 FrameHState frameh_read_state()
@@ -139,14 +139,9 @@ FrameHState frameh_read_state()
     vec4 placement = cfetch_timing_active_placement(Timing);
     vec4 pattern = cfetch_timing_raster_pattern(Timing);
     state = cfetch_timing_frameh_state(timing_header.x, timing_header, geometry,
-        storage, placement, pattern, timing_layout);
-    if (state.exceptions.y < 0 || state.exceptions.y > 1
-        || (state.exceptions.y == 1 && state.exceptions.x < 0)) {
+        storage, placement, pattern, timing_layout, cfetch_timing_raster_record(Timing));
+    if (state.exception.x < -1) {
         state.texture_fits = 0.0;
-    } else if (state.exceptions.y == 1) {
-        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_exception(
-            Timing, timing_header.x, 1, int(timing_layout.y), 0);
-        state.exceptions = ivec2(0, 1);
     }
     state.texture_fits *= contract_pixel_texture_fits(
         config.OutputSize.xy, state.data_length, state.packed_width) ? 1.0 : 0.0;
@@ -174,7 +169,7 @@ bool sample_maps_to_active_time(
     float active_left = ActivePlacement.x;
     if (ActivePlacement.w > 0.5) {
         float line_width = raster_pixel_line_range(
-            FrameWidth, vRasterPattern, vRasterExceptions, line_index).y;
+            FrameWidth, vRasterPattern, vRasterException, line_index).y;
         active_left += line_width - FrameWidth;
     }
 
@@ -254,7 +249,7 @@ void main()
     }
 
     vec2 raster = raster_pixel_position(
-        FrameWidth, vRasterPattern, vRasterExceptions, sample_index);
+        FrameWidth, vRasterPattern, vRasterException, sample_index);
     vec2 source_sample_pos;
     bool in_active = sample_maps_to_active_time(raster.x, raster.y, source_sample_pos);
 

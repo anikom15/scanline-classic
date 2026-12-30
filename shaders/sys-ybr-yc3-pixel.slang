@@ -102,16 +102,12 @@ void main()
     vec4 placement = cfetch_timing_active_placement(Timing);
     vec4 pattern = cfetch_timing_raster_pattern(Timing);
     FrameHState timing = cfetch_timing_frameh_state(header.x, header, geometry,
-        storage, placement, pattern, exception_layout);
-    if (timing.texture_fits < 0.5 || timing.exceptions.y < 0 || timing.exceptions.y > 1) {
+        storage, placement, pattern, exception_layout, cfetch_timing_raster_record(Timing));
+    if (timing.texture_fits < 0.5 || timing.exception.x < -1) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    ivec2 exceptions = timing.exceptions;
-    if (exceptions.y == 1) {
-        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_raster_exception(Timing, header.x);
-        exceptions.x = 0;
-    }
+    ivec2 exception = timing.exception;
     vec4 signal = cfetch_timing_yc_signal(Timing);
     SysYC3PixelRenderParameters p;
     p.output_size = config.OutputSize.xy;
@@ -123,7 +119,7 @@ void main()
     p.fs = signal.y;
     p.fsc = signal.z;
     p.raster_pattern = timing.pattern;
-    p.raster_exceptions = exceptions;
+    p.raster_exception = exception;
     p.pal = signal.w;
     p.encoder_setup = region_resolve_encoder_setup(config.ENCODER_SETUP,
         timing_profile_line_standard(int(header.y)), config.REGION_SELECT_525);

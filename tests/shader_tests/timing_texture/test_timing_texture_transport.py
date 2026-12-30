@@ -247,13 +247,11 @@ class VulkanTimingTextureTests(_TimingTextureSupport, unittest.TestCase):
                 self.assertEqual(texels[6][:2], (float(line), float(delta)))
 
     def test_cfetch_multi_exception_tail(self):
-        """Verify production constructs multiple exception records."""
+        """A request for two exceptions is not transported; the single pair is the only record."""
         tail = ((18, 4), (259, -4))
         texels = self.render(mode=23, height=242, gate=6, index=0, tail=tail)
-        self.assertEqual(texels[5][:2], (2.0, 11.0))
-        for index, pair in enumerate(tail):
-            actual = self.render(mode=23, height=242, gate=6, index=index, tail=tail)
-            self.assertEqual(actual[6][:2], (float(pair[0]), float(pair[1])))
+        self.assertEqual(texels[5][:2], (0.0, 11.0))
+        self.assertEqual(texels[6][:2], (0.0, 0.0))
         expected = self.render(mode=1, height=240, gate=9)[0]
         self.assertEqual(self.render(mode=1, height=240, gate=9, tail=tail)[0], expected)
 
@@ -395,11 +393,10 @@ class VulkanTimingTextureTests(_TimingTextureSupport, unittest.TestCase):
         words.extend([0] * (44 - len(words)))
         words[20:24] = [18, raster.float_bits(4), 259, raster.float_bits(-4)]
         words[43] = 2
-        data = struct.pack("<44I", *words)
-        for size, reader in (((12, 1), self.validation_reader), ((64, 1), self.frameh_reader)):
-            output, _ = vulkan_compute.execute_fragments(
-                self.shaders[0], self.shaders[1], reader, data, buffer_words=44, source_size=size)
-            self.assertEqual(struct.unpack_from("<4f", output), (0.0, 0.0, 0.0, 0.0))
+        output, _ = vulkan_compute.execute_fragments(
+            self.shaders[0], self.shaders[1], self.validation_reader, struct.pack("<44I", *words),
+            buffer_words=44, source_size=(12, 1))
+        self.assertEqual(struct.unpack_from("<4f", output), (1.0, 0.0, 0.0, 0.0))
 
     def test_frameh_reads_timing_exceptions(self):
         """Run production FrameH state loading against the version-1016 timing format."""
@@ -422,7 +419,7 @@ class VulkanTimingTextureTests(_TimingTextureSupport, unittest.TestCase):
                     nominal = 1364 if mode in (1, 2, 3, 4) else 1365
                     expected_start = probe * nominal + (delta if line and probe >= line else 0)
                     expected_width = nominal + (delta if line and probe == line - 1 else 0)
-                    self.assertEqual(actual, (expected_start, expected_width, float(bool(line)), 1.0))
+                    self.assertEqual(actual, (expected_start, expected_width, float(delta), 1.0))
 
 
 if __name__ == "__main__":

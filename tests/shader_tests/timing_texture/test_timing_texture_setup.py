@@ -29,7 +29,7 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
         writer = vulkan_compute.compile_shader(Path("integration") / "presentation-send-producer.frag", [])
         for system, size, version, metadata_records in (
                 (1, 3, 2, 3), (0, 512, 6, 8), (2, 64, 2, 3), (3, 128, 2, 4),
-                (4, 3, 3, 3), (5, 7, 1, 7)):
+                (4, 3, 3, 3), (5, 7, 2, 7)):
             for actual_size, rows, actual_version, valid in (
                     (size, 1, version, True), (size - 1, 1, version, False),
                     (size + 1, 1, version, False), (size, 2, version, False),
@@ -214,7 +214,7 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
                 storage = working[9]
                 timing_inputs = timing[3]
                 expected = (
-                    (1.0, float(mode), timing[8][0], timing[1][2]),
+                    (2.0, float(mode), timing[8][0], timing[1][2]),
                     (storage[0], storage[1], timing[1][3], timing_inputs[3]),
                     (*timing_inputs[:3], timing[5][2]),
                     (timing[5][3], timing[6][2], pixel_rate * 6.0e-6, pixel_rate * 0.1e-6),
@@ -256,7 +256,7 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
                 timing = self.render(mode, height, field=field, source_size=(64, 1))
                 pixel_rate = timing[7][1]
                 expected = (
-                    (1.0, float(mode), timing[0][1], timing[0][1]),
+                    (2.0, float(mode), timing[0][1], timing[0][1]),
                     (timing[2][1], timing[2][0], timing[1][3], timing[3][3]),
                     (*timing[3][:3], timing[5][2]),
                     (timing[5][3], timing[6][2], pixel_rate * 6.0e-6, 8.0),
@@ -323,7 +323,7 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
                               output=(output_width, output_height)):
                 words = [0] * 48
                 payload = (
-                    1.0, 1.0, 1364.0, 1364.0,
+                    2.0, 1.0, 1364.0, 1364.0,
                     357368.0, 1024.0, 4.0, 0.0,
                     0.0, 18.0, 240.0, 100.0,
                     3.0, 1364.0, 128.86362, 8.0,

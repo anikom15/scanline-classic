@@ -114,12 +114,8 @@ void main()
     vec4 placement = cfetch_timing_active_placement(Timing);
     vec4 pattern = cfetch_timing_raster_pattern(Timing);
     FrameHState timing = cfetch_timing_frameh_state(header.x, header, geometry,
-        storage, placement, pattern, exception_layout);
-    ivec2 exceptions = timing.exceptions;
-    if (exceptions.y == 1) {
-        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_raster_exception(Timing, header.x);
-        exceptions.x = 0;
-    }
+        storage, placement, pattern, exception_layout, cfetch_timing_raster_record(Timing));
+    ivec2 exception = timing.exception;
     vec4 yc = cfetch_timing_yc_signal(Timing);
     float fs = yc.y;
     float fsc = yc.z;
@@ -135,7 +131,7 @@ void main()
         timing.data_length, config.TRACE_LAYOUT, fs, fsc, yc.x);
     p.output_size = config.OutputSize.xy;
     p.raster_pattern = pattern;
-    p.raster_exceptions = exceptions;
+    p.raster_exception = exception;
     p.carrier_present = 1.0;
     p.feedback_db = config.TRACE_NOISE_FEEDBACK_DB;
     p.crosstalk_db = config.TRACE_NOISE_XTALK_DB;

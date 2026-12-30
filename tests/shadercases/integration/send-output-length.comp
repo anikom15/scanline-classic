@@ -15,11 +15,11 @@ void main()
     float width = uintBitsToFloat(results.words[base + 2u]);
     vec4 pattern = vec4(uintBitsToFloat(results.words[base + 3u]),
                         uintBitsToFloat(results.words[base + 4u]), nominal, height);
-    ivec2 exceptions = ivec2(int(results.words[base + 5u]), int(results.words[base + 6u]));
-    TIMING_RASTER_EXCEPTIONS[0] = ivec2(2, 1);
+    ivec2 span = ivec2(int(results.words[base + 5u]), int(results.words[base + 6u]));
+    ivec2 exception = span.y == 1 ? ivec2(2, 1) : span;
     results.words[base + 8u] = uint(display_raster_presentation_fits(
-        height, nominal, width, pattern, exceptions,
+        height, nominal, width, pattern, exception,
         vec2(uintBitsToFloat(results.words[base + 7u]), ceil(height))));
     results.words[base + 9u] = floatBitsToUint(
-        display_raster_output_length(height, nominal, width, pattern, exceptions));
+        display_raster_output_length(height, nominal, width, pattern, exception));
 }

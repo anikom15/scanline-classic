@@ -32,7 +32,7 @@ struct NoiseDACRenderParameters {
     float packed_width;
     float texture_fits;
     vec4 raster_pattern;
-    ivec2 raster_exceptions;
+    ivec2 raster_exception;
     uint frame_count;
     uint current_subframe;
     uint total_subframes;
@@ -101,7 +101,7 @@ vec4 noise_dac_render(sampler2D source, vec2 tex_coord, NoiseDACRenderParameters
         return vec4(0.0);
 
     vec2 raster = raster_pixel_position(
-        p.frame_width, p.raster_pattern, p.raster_exceptions, sample_index);
+        p.frame_width, p.raster_pattern, p.raster_exception, sample_index);
     int raster_y_i = int(raster.y);
 
     if (p.bypass)

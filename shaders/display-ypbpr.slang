@@ -128,7 +128,7 @@ layout(location = 22) flat out float InputPackedWidth;
 layout(location = 23) flat out float InputTextureFits;
 layout(location = 24) flat out float BaseFrameWidthOut;
 layout(location = 25) flat out vec4 vRasterPattern;
-layout(location = 26) flat out ivec2 vRasterExceptions;
+layout(location = 26) flat out ivec2 vRasterException;
 
 void main()
 {
@@ -142,7 +142,7 @@ void main()
         yfilt, cfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
         InputFrameWidth, OutputFrameWidth, ybrGain, ybrBias, DeskewSampleRatio,
         LineCarryClocksOut, ClockFactorOut, InputPackedWidth, InputTextureFits,
-        BaseFrameWidthOut, vRasterPattern, vRasterExceptions);
+        BaseFrameWidthOut, vRasterPattern, vRasterException);
 }
 
 #pragma stage fragment
@@ -163,7 +163,7 @@ layout(location = 22) flat in float InputPackedWidth;
 layout(location = 23) flat in float InputTextureFits;
 layout(location = 24) flat in float BaseFrameWidthOut;
 layout(location = 25) flat in vec4 vRasterPattern;
-layout(location = 26) flat in ivec2 vRasterExceptions;
+layout(location = 26) flat in ivec2 vRasterException;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 
@@ -183,7 +183,7 @@ void main()
         InputFrameWidth, OutputFrameWidth,
         ybrGain, ybrBias, DeskewSampleRatio,
         LineCarryClocksOut, ClockFactorOut, InputPackedWidth, InputTextureFits, BaseFrameWidthOut,
-        vRasterPattern, vRasterExceptions, display_ypbpr_luma_weights(config.YPBPR_INPUT_MODE), true, false,
+        vRasterPattern, vRasterException, display_ypbpr_luma_weights(config.YPBPR_INPUT_MODE), true, false,
         config.USER_MONOCHROME, ycc_bypass, filter_bypass, deskew_bypass
     );
 }

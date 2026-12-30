@@ -18,5 +18,6 @@ void main()
         result = vec4(0.0);
         return;
     }
-    result = vec4(1.0, vec2(cfetch_timing_raster_exception(Timing, version)), 0.0);
+    vec2 pair = layout_data.x > 0.0 ? cfetch_timing_raster_record(Timing).xy : vec2(0.0);
+    result = vec4(1.0, pair, 0.0);
 }

@@ -19,7 +19,7 @@ void main()
     vec4 pattern = cfetch_timing_raster_pattern(timing);
     float exception_count = float(cfetch_timing_exception_count(timing, version));
     vec2 span_data = vec2(0.0, exception_count);
-    vec2 exception_data = vec2(cfetch_timing_raster_exception(timing, version));
+    vec2 exception_data = vec2(cfetch_timing_raster_record(timing).xy);
     vec3 parts = vec3(cfetch_timing_working_width(timing), 0.0, 0.0);
     uint line = input_data.words[13];
     uint sample_index = input_data.words[14];

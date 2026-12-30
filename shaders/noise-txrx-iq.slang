@@ -118,13 +118,10 @@ void main()
     float iq_frame_width = sample_geometry.x
         * (DSP_SD_IQ_WORKING_FS / DSP_SD_WORKING_FS);
     vec4 raster_pattern = cfetch_timing_raster_pattern(Timing);
-    ivec2 raster_exceptions = cfetch_timing_frameh_state(header.x, header,
+    ivec2 raster_exception = cfetch_timing_frameh_state(header.x, header,
         cfetch_timing_frame_geometry(Timing), cfetch_timing_frame_storage(Timing),
-        cfetch_timing_active_placement(Timing), raster_pattern, exception_layout).exceptions;
-    if (raster_exceptions.y == 1) {
-        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_raster_exception(Timing, header.x);
-        raster_exceptions.x = 0;
-    }
+        cfetch_timing_active_placement(Timing), raster_pattern, exception_layout,
+        cfetch_timing_raster_record(Timing)).exception;
 
     NoiseRenderParameters p;
     p.frame = NoiseFrame(iq_frame_width, rf.iq_length, rf.iq_width, rf.texture_fits,
@@ -133,7 +130,7 @@ void main()
         p.frame.data_length, 0.0, 0.0, 0.0, 0.0);
     p.output_size = config.OutputSize.xy;
     p.raster_pattern = raster_pattern;
-    p.raster_exceptions = raster_exceptions;
+    p.raster_exception = raster_exception;
     p.carrier_present = 1.0;
     p.feedback_db = config.RF_TXRX_NOISE_FEEDBACK_DB;
     p.crosstalk_db = config.RF_TXRX_NOISE_XTALK_DB;

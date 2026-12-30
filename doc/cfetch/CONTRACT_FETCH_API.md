@@ -52,12 +52,12 @@ Famicom record immediately follows the tail; later records are zero.
 | 3 | active placement: left, top, active height, active-left line tracking |
 | 4 | raster descriptor/pattern |
 | 5 | exception count, exception offset, horizontal/vertical sync dimensions |
-| 6 | first exception pair (x/y), clamp porch end (z), beam active top (w) |
+| 6 | exception pair (x = one-based line, y = clock delta; zero when absent), clamp porch end (z), beam active top (w) |
 | 7 | YC phase fraction, pixel rate, subcarrier rate, PAL selection |
 | 8 | working width, output width, output sample rate, reserved zero |
 | 9 | data length, packed width, working sample rate, horizontal frequency |
 | 10 | field/subframe rates and validity flags |
-| 11+ | exception line/delta pairs for the complete selected raster catalog |
+| 11+ | the single exception pair (x/y) when the count is 1, then zeros |
 | 11 + exception count | optional Famicom carrier numerator/denominator and even/odd field clocks |
 
 Focused accessors:
@@ -71,10 +71,9 @@ Focused accessors:
 - `cfetch_timing_raster_pattern`
 - `cfetch_timing_exception_layout`
 - `cfetch_timing_sync_dimensions`
-- `cfetch_timing_raster_exception`
+- `cfetch_timing_raster_record`
 - `cfetch_timing_exception_count`
 - `cfetch_timing_exception_offset`
-- `cfetch_timing_exception`
 - `cfetch_timing_famicom_available`
 - `cfetch_timing_famicom_state`
 - `cfetch_timing_clamp_porch_end`
@@ -89,7 +88,7 @@ Focused accessors:
 - `cfetch_timing_field_rates`
 
 `cfetch_timing_frameh_state()` is fetch-free: callers fetch the fixed records
-and pass them as values. It does not call `texelFetch` or another cfetch
+and pass them as values, including record 6 for the exception pair. It does not call `texelFetch` or another cfetch
 function. Migrated code should prefer focused accessors unless it genuinely
 consumes the complete state.
 
@@ -103,8 +102,9 @@ heights other than 1. Then read version from record 0 and the actual exception
 header from record 5; pass dimensions, version and header to
 `cfetch_timing_valid(size, version, exception_header)`. Accessors require a
 validated 1016 timing texture.
-`cfetch_timing_raster_exception()` returns zero if no exception is present;
-indexed reads require an index below the declared count.
+`cfetch_timing_raster_record()` returns record 6 as stored. Use its pair only when
+record 5 declares count 1: `cfetch_timing_frameh_state()` gates it on that count, giving
+`(0, 0)` when absent and `(-2, 0)` when the count is above one.
 The sender does not validate the consumer's `SourceSize`, `OutputSize`,
 framebuffer allocation or aliasing.
 
@@ -216,7 +216,7 @@ from the send producer, use the setup texture as an image, or infer image fit
 from the setup's allocation.
 
 `DisplayClampSetup` requires valid `Timing` and exact dimensions `7 x 1`,
-version `1.0`. Its producer variant transports either DSP-domain Y/C clamp
+version `2.0`. Its producer variant transports either DSP-domain Y/C clamp
 state (including the DSP porch guard) or native-domain RGB clamp state
 (including the eight-clock guard), with limits, raster descriptor, selected
 exception and horizontal phase. Select only the matching producer in a graph.

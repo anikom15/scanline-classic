@@ -37,7 +37,7 @@ struct SyncRenderParameters {
     int timing_mode;
     vec2 sync_dimensions;
     vec4 raster_pattern;
-    ivec2 raster_exceptions;
+    ivec2 raster_exception;
     float sync_type;
 };
 
@@ -67,7 +67,7 @@ vec4 sys_sync_render(sampler2D source, vec2 tex_coord, SyncRenderParameters p)
     if (output_x >= p.packed_width || sample_index >= p.data_length)
         return vec4(0.0);
     vec2 raster = raster_pixel_position(
-        p.base_frame_width, p.raster_pattern, p.raster_exceptions, sample_index);
+        p.base_frame_width, p.raster_pattern, p.raster_exception, sample_index);
     output_x = raster.x;
     output_y = raster.y;
     output_y_i = int(output_y);

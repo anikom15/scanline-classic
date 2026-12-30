@@ -114,7 +114,7 @@ void main()
     float LineCarryClocksOut;
     float ClockFactorOut;
     vec4 vRasterPattern;
-    ivec2 vRasterExceptions;
+    ivec2 vRasterException;
     vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
         ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
@@ -127,9 +127,7 @@ void main()
     vec4 placement = cfetch_timing_active_placement(Timing);
     vec4 pattern = cfetch_timing_raster_pattern(Timing);
     FrameHState timing = cfetch_timing_frameh_state(header.x, header, geometry,
-        storage, placement, pattern, exception_layout);
-    if (timing.exceptions.y == 1 && timing.exceptions.x >= 0)
-        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_raster_exception(Timing, header.x);
+        storage, placement, pattern, exception_layout, cfetch_timing_raster_record(Timing));
     vec4 sample_geometry = cfetch_timing_sample_geometry(Timing);
     vec4 working_geometry = cfetch_timing_working_geometry(Timing);
     vec4 yc_signal = cfetch_timing_yc_signal(Timing);
@@ -139,7 +137,7 @@ void main()
         OutputFrameHeight,
         InputDataLength, OutputDataLength, InputFrameWidth, OutputFrameWidth, InputPackedWidth,
         InputTextureFits, BaseFrameWidthOut, DeskewSampleRatio, LineCarryClocksOut, ClockFactorOut,
-        vRasterPattern, vRasterExceptions);
+        vRasterPattern, vRasterException);
     float filter_bypass = 0.0;
     float deskew_bypass = 0.0;
 
@@ -153,7 +151,7 @@ void main()
         kfilt, OutputFrameHeight, InputDataLength, OutputDataLength,
         InputFrameWidth, OutputFrameWidth,
         InputPackedWidth, InputTextureFits, BaseFrameWidthOut,
-        DeskewSampleRatio, LineCarryClocksOut, ClockFactorOut, vRasterPattern, vRasterExceptions,
+        DeskewSampleRatio, LineCarryClocksOut, ClockFactorOut, vRasterPattern, vRasterException,
         false, filter_bypass, deskew_bypass
     );
 }

@@ -89,7 +89,7 @@ void main()
     vec4 placement = cfetch_timing_active_placement(Timing);
     vec4 pattern = cfetch_timing_raster_pattern(Timing);
     FrameHState timing = cfetch_timing_frameh_state(header.x, header, geometry,
-        storage, placement, pattern, exception_layout);
+        storage, placement, pattern, exception_layout, cfetch_timing_raster_record(Timing));
     vec3 working_geometry = cfetch_timing_working_geometry(Timing).xyz;
     float output_width = cfetch_timing_working_width(Timing);
     if (!(output_width > 0.0) || isinf(output_width)) {

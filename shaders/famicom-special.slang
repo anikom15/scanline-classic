@@ -84,7 +84,7 @@ layout(location = 9) flat out vec4 ActivePlacement;
 layout(location = 10) flat out float ClockFactor;
 layout(location = 11) flat out int vTimingProfileMode;
 layout(location = 12) flat out vec4 vRasterPattern;
-layout(location = 13) flat out ivec2 vRasterExceptions;
+layout(location = 13) flat out ivec2 vRasterException;
 
 void main()
 {
@@ -107,7 +107,7 @@ void main()
     ClockFactor = raster.clock_factor;
     ActivePlacement = raster.active_placement;
     vRasterPattern = raster.pattern;
-    vRasterExceptions = raster.exceptions;
+    vRasterException = raster.exception;
 
     float fsc = contract_subcarrier_freq_hz(TIMING_PROFILE_MODE);
     float fs = contract_fs_original(TIMING_PROFILE_MODE);
@@ -318,7 +318,7 @@ layout(location = 9) flat in vec4 ActivePlacement;
 layout(location = 10) flat in float ClockFactor;
 layout(location = 11) flat in int vTimingProfileMode;
 layout(location = 12) flat in vec4 vRasterPattern;
-layout(location = 13) flat in ivec2 vRasterExceptions;
+layout(location = 13) flat in ivec2 vRasterException;
 layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 2) uniform sampler2D Source;
 
@@ -337,9 +337,9 @@ void main()
     }
 
     vec2 raster = raster_pixel_position(
-        FrameWidth, vRasterPattern, vRasterExceptions, sample_index);
+        FrameWidth, vRasterPattern, vRasterException, sample_index);
     if (!famicom_raster_active(raster, config.OriginalSize.x, FrameWidth, ClockFactor, ActivePlacement,
-        TIMING_PROFILE_MODE, vRasterPattern, vRasterExceptions)) {
+        TIMING_PROFILE_MODE, vRasterPattern, vRasterException)) {
         FragColor = vec4(texelFetch(Source, ivec2(output_pos), 0).r, 0.0, 0.0, 1.0);
         return;
     }

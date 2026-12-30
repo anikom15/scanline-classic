@@ -27,7 +27,7 @@ void main()
     state.valid = 1.0;
     state.horizontal_phase = ivec2(1, 0);
     state.pattern = vec4(4.0, 4.0, 4.0, 2.0);
-    state.exceptions = ivec2(-1, 0);
+    state.exception = ivec2(-1, 0);
     float index = float(min(record / 2u, 4u));
     result = clamp_sample_components(Source, vec2(textureSize(Source, 0)),
         vec2(index, 0.0), state, 1, 0u,

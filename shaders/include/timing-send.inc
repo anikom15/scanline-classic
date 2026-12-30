@@ -34,7 +34,7 @@ vec4 timing_send_frameh_record(FrameHState state, vec2 sync_dimensions, ivec2 ex
     if (record == 4)
         return state.pattern;
     if (record == 5)
-        return vec4(float(max(state.exceptions.y, 0)), 11.0, sync_dimensions);
+        return vec4(exception.x > 0 ? 1.0 : 0.0, 11.0, sync_dimensions);
     return vec4(vec2(exception), 0.0, 0.0);
 }
 

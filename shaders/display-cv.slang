@@ -161,16 +161,13 @@ void main()
     vec4 placement = cfetch_timing_active_placement(Timing);
     vec4 raster_pattern = cfetch_timing_raster_pattern(Timing);
     FrameHState timing = cfetch_timing_frameh_state(timing_header.x, timing_header,
-        frame_geometry, frame_storage, placement, raster_pattern, timing_layout);
-    if (timing.mode < 0 || timing.exceptions.y < 0 || timing.exceptions.y > 1) {
+        frame_geometry, frame_storage, placement, raster_pattern, timing_layout,
+        cfetch_timing_raster_record(Timing));
+    if (timing.mode < 0 || timing.exception.x < -1) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    ivec2 exceptions = timing.exceptions;
-    if (exceptions.y == 1) {
-        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_raster_exception(Timing, timing_header.x);
-        exceptions.x = 0;
-    }
+    ivec2 exception = timing.exception;
     float texture_fits = contract_pixel_texture_fits(
         input_size, data_length, storage_width)
         && contract_pixel_texture_fits(config.OutputSize.xy, data_length, storage_width) ? 1.0 : 0.0;
@@ -195,19 +192,19 @@ void main()
     bool adaptive_comb = config.COLOR_FILTER_MODE >= 1.5;
     if (use_comb && signal.z > 0.5 && signal.x > 0.0 && signal.y > 0.0) {
         vec2 raster;
-        if (!raster_working_position(frame_width, timing.pattern, exceptions, index, raster)) {
+        if (!raster_working_position(frame_width, timing.pattern, exception, index, raster)) {
             FragColor = vec4(1.0, 0.0, 1.0, 1.0);
             return;
         }
         float previous_y = max(raster.y - 1.0, 0.0);
         vec2 previous_range;
-        if (!raster_working_line_range(frame_width, timing.pattern, exceptions, previous_y, previous_range)) {
+        if (!raster_working_line_range(frame_width, timing.pattern, exception, previous_y, previous_range)) {
             FragColor = vec4(1.0, 0.0, 1.0, 1.0);
             return;
         }
         float subcarrier_frequency = signal.x / (2.0 * PI);
         float system_phase_shift = comb_system_phase_shift(subcarrier_frequency, signal.y);
-        if (exceptions.x >= 0)
+        if (exception.x >= 0)
             system_phase_shift = comb_system_phase_shift(subcarrier_frequency, 1.0 / previous_range.y);
         float phase_offset = comb_phase_offset(PI, system_phase_shift, signal.x);
         float previous_line = fetch_comb_line_sample(InputSignal, input_size,

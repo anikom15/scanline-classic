@@ -27,10 +27,10 @@
 // Parameters:
 //   - `line`: zero-based line boundary
 //   - `pattern`: odd/even/nominal clocks and field line count
-//   - `exception_span`: exception range; x == -1 selects uniform geometry
+//   - `exception`: exception pair; x == -1 selects uniform geometry
 //
 // Returns: cumulative clock count at the requested line boundary
-float raster_clock_start(float line, vec4 pattern, ivec2 exception_span);
+float raster_clock_start(float line, vec4 pattern, ivec2 exception);
 
 // Converts a signed 32-bit exception delta exactly to binary64.
 //
@@ -50,14 +50,14 @@ P64Real p64_raster_from_i32(int value)
 // Parameters:
 //   - `width`: encoded frame width
 //   - `pattern`: odd/even/nominal clocks and field line count
-//   - `exception_span`: exception range; x == -1 selects uniform geometry
+//   - `exception`: exception pair; x == -1 selects uniform geometry
 //   - `scalar`: receives the binary32 width when supported
 //
 // Returns: true for a binary32 width and a supported uniform descriptor
 bool p64_raster_uniform_split_width(
-    P64Width width, vec4 pattern, ivec2 exception_span, out float scalar)
+    P64Width width, vec4 pattern, ivec2 exception, out float scalar)
 {
-    if (!raster_uniform_descriptor(pattern, exception_span))
+    if (!raster_uniform_descriptor(pattern, exception))
         return false;
     P64Real value = p64_width_to_real(width);
     scalar = p64_real_to_f32(value);
@@ -70,16 +70,16 @@ bool p64_raster_uniform_split_width(
 // Parameters:
 //   - `width`: exact frame width in the P64 semantic type
 //   - `pattern`: odd/even/nominal clocks and field line count
-//   - `exception_span`: exception range; x == -1 selects uniform geometry
+//   - `exception`: exception pair; x == -1 selects uniform geometry
 //   - `line`: zero-based raster line
 //
 // Returns: (sample start, sample count) rounded to binary32; invalid negative
-//   exception spans return NaNs
+//   exception pairs return NaNs
 vec2 p64_raster_line_range(
-    P64Width width, vec4 pattern, ivec2 exception_span, float line)
+    P64Width width, vec4 pattern, ivec2 exception, float line)
 {
     float scalar;
-    if (p64_raster_uniform_split_width(width, pattern, exception_span, scalar)
+    if (p64_raster_uniform_split_width(width, pattern, exception, scalar)
             && raster_uniform_split_supported(scalar, line)
             && raster_uniform_split_supported(scalar, line + 1.0))
         return raster_uniform_split_line_range(scalar, line);
@@ -87,9 +87,9 @@ vec2 p64_raster_line_range(
     scalar = p64_real_to_f32(width_value);
     vec2 scaled_range;
     if (p64_real_eq(width_value, p64_real_from_f32(scalar))
-            && raster_scaled_line_range(scalar, pattern, exception_span, line, scaled_range))
+            && raster_scaled_line_range(scalar, pattern, exception, line, scaled_range))
         return scaled_range;
-    if (exception_span.x == -1) {
+    if (exception.x == -1) {
         float next_line = line + 1.0;
         P64Real start_value = p64_real_ceil(p64_real_mul(
             p64_real_from_f32(line), width_value));
@@ -99,11 +99,11 @@ vec2 p64_raster_line_range(
         float end = p64_real_to_f32(end_value);
         return vec2(start, end - start);
     }
-    if (exception_span.x < 0)
+    if (exception.x < 0)
         return vec2(uintBitsToFloat(0x7fc00000u));
 
-    float clock_start = raster_clock_start(line, pattern, exception_span);
-    float clock_end = raster_clock_start(line + 1.0, pattern, exception_span);
+    float clock_start = raster_clock_start(line, pattern, exception);
+    float clock_end = raster_clock_start(line + 1.0, pattern, exception);
     P64Real nominal = p64_real_from_f32(pattern.z);
     P64Real start_value = p64_real_ceil(p64_real_div(
         p64_real_mul(p64_real_from_f32(clock_start), width_value), nominal));
@@ -119,44 +119,44 @@ vec2 p64_raster_line_range(
 // Parameters:
 //   - `width`: exact frame width in the P64 semantic type
 //   - `pattern`: odd/even/nominal clocks and field line count
-//   - `exception_span`: exception range; x == -1 selects uniform geometry
+//   - `exception`: exception pair; x == -1 selects uniform geometry
 //   - `sample_index`: packed frame sample coordinate
 //
 // Returns: (offset within line, zero-based line); invalid negative spans return
 //   NaNs
 vec2 p64_raster_position(
-    P64Width width, vec4 pattern, ivec2 exception_span, float sample_index)
+    P64Width width, vec4 pattern, ivec2 exception, float sample_index)
 {
     float scalar;
     vec2 split_position;
-    if (p64_raster_uniform_split_width(width, pattern, exception_span, scalar)
+    if (p64_raster_uniform_split_width(width, pattern, exception, scalar)
             && raster_uniform_split_position(scalar, sample_index, split_position))
         return split_position;
     P64Real width_value = p64_width_to_real(width);
     scalar = p64_real_to_f32(width_value);
     vec2 scaled_position;
     if (p64_real_eq(width_value, p64_real_from_f32(scalar))
-            && raster_scaled_position(scalar, pattern, exception_span, sample_index, scaled_position))
+            && raster_scaled_position(scalar, pattern, exception, sample_index, scaled_position))
         return scaled_position;
     P64Real sample_value = p64_real_from_f32(sample_index);
     P64Real nominal_value = p64_real_from_f32(pattern.z);
     P64Real zero = P64Real(0u, 0u);
     P64Real one = P64Real(0u, 0x3ff00000u);
     P64Real two = P64Real(0u, 0x40000000u);
-    if (exception_span.x == -1) {
+    if (exception.x == -1) {
         float line = p64_real_to_f32(p64_real_floor(
             p64_real_div(sample_value, width_value)));
         float start = p64_real_to_f32(p64_real_ceil(p64_real_mul(
             p64_real_from_f32(line), width_value)));
         return vec2(sample_index - start, line);
     }
-    if (exception_span.x < 0)
+    if (exception.x < 0)
         return vec2(uintBitsToFloat(0x7fc00000u));
 
-    if (exception_span.y == 0 && pattern.x == pattern.z && pattern.y == pattern.z) {
+    if (exception.x == 0 && pattern.x == pattern.z && pattern.y == pattern.z) {
         float line = p64_real_to_f32(p64_real_floor(
             p64_real_div(sample_value, width_value)));
-        float clock_start = raster_clock_start(line, pattern, exception_span);
+        float clock_start = raster_clock_start(line, pattern, exception);
         P64Real start_value = p64_real_ceil(p64_real_div(
             p64_real_mul(p64_real_from_f32(clock_start), width_value),
             nominal_value));
@@ -164,15 +164,14 @@ vec2 p64_raster_position(
         return vec2(sample_index - start, line);
     }
 
-    if (exception_span.y <= 1) {
+    if (exception.x >= 0) {
         P64Real clock = p64_real_floor(p64_real_div(
             p64_real_mul(sample_value, nominal_value), width_value));
         float line;
-        if (exception_span.y == 1) {
-            ivec2 exception = TIMING_RASTER_EXCEPTIONS[exception_span.x];
+        if (exception.x >= 1) {
             float exception_line = float(exception.x - 1);
-            float start_clock = raster_clock_start(exception_line, pattern, exception_span);
-            float end_clock = raster_clock_start(exception_line + 1.0, pattern, exception_span);
+            float start_clock = raster_clock_start(exception_line, pattern, exception);
+            float end_clock = raster_clock_start(exception_line + 1.0, pattern, exception);
             P64Real start = p64_real_ceil(p64_real_div(
                 p64_real_mul(p64_real_from_f32(start_clock), width_value), nominal_value));
             P64Real end = p64_real_ceil(p64_real_div(
@@ -194,21 +193,21 @@ vec2 p64_raster_position(
         if (line >= 0.0 && line < ceil(pattern.w)) {
             P64Real start = p64_real_ceil(p64_real_div(
                 p64_real_mul(
-                    p64_real_from_f32(raster_clock_start(line, pattern, exception_span)),
+                    p64_real_from_f32(raster_clock_start(line, pattern, exception)),
                     width_value),
                 nominal_value));
             P64Real end = p64_real_ceil(p64_real_div(
                 p64_real_mul(
-                    p64_real_from_f32(raster_clock_start(line + 1.0, pattern, exception_span)),
+                    p64_real_from_f32(raster_clock_start(line + 1.0, pattern, exception)),
                     width_value),
                 nominal_value));
             if (p64_real_le(start, sample_value) && p64_real_lt(sample_value, end))
                 return vec2(sample_index - p64_real_to_f32(start), line);
         }
-        if (exception_span.y == 0 && line >= ceil(pattern.w)) {
+        if (exception.x == 0 && line >= ceil(pattern.w)) {
             float start = p64_real_to_f32(p64_real_ceil(p64_real_div(
                 p64_real_mul(
-                    p64_real_from_f32(raster_clock_start(line, pattern, exception_span)),
+                    p64_real_from_f32(raster_clock_start(line, pattern, exception)),
                     width_value),
                 nominal_value)));
             return vec2(sample_index - start, line);
@@ -221,7 +220,7 @@ vec2 p64_raster_position(
         float middle = floor((low + high + 1.0) * 0.5);
         P64Real start = p64_real_ceil(p64_real_div(
             p64_real_mul(
-                p64_real_from_f32(raster_clock_start(middle, pattern, exception_span)),
+                p64_real_from_f32(raster_clock_start(middle, pattern, exception)),
                 width_value),
             nominal_value));
         if (p64_real_le(start, sample_value))
@@ -231,7 +230,7 @@ vec2 p64_raster_position(
     }
     float start = p64_real_to_f32(p64_real_ceil(p64_real_div(
         p64_real_mul(
-            p64_real_from_f32(raster_clock_start(low, pattern, exception_span)),
+            p64_real_from_f32(raster_clock_start(low, pattern, exception)),
             width_value),
         nominal_value)));
     return vec2(sample_index - start, low);

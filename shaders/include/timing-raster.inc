@@ -20,10 +20,10 @@
 #ifndef TIMING_RASTER_INC
 #define TIMING_RASTER_INC
 
-// Timing-send consumers may replace entry zero within a shader invocation.
-ivec2 TIMING_RASTER_EXCEPTIONS[] = ivec2[](ivec2(0));
-
+// Returns the raster line pattern for one timing mode and field, and its single line
+// exception as (line, clock delta). (0, 0) means no exception; (-1, 0) means uniform
+// geometry; (-2, 0) means an invalid descriptor.
 void timing_profile_raster_descriptor(int mode, float height, uint frame_count, float field_odd,
-                                      out vec4 pattern, out ivec2 exception_span);
+                                      out vec4 pattern, out ivec2 exception);
 
 #endif  // TIMING_RASTER_INC

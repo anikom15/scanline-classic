@@ -112,10 +112,10 @@ void main()
     vec4 storage = cfetch_timing_frame_storage(Timing);
     vec4 placement = cfetch_timing_active_placement(Timing);
     vec4 pattern = cfetch_timing_raster_pattern(Timing);
-    ivec2 exceptions = cfetch_timing_raster_exception(Timing, header.x);
+    ivec2 exception = ivec2(cfetch_timing_raster_record(Timing).xy);
     FamicomRaster famicom = famicom_raster_state_from_timing(
         config.OriginalSize.xy, config.SourceSize.xy, config.OutputSize.xy,
-        geometry, storage, placement, pattern, exceptions);
+        geometry, storage, placement, pattern, exception);
     if (famicom.texture_fits < 0.5) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
@@ -126,7 +126,7 @@ void main()
     float ClockFactor = famicom.clock_factor;
     vec4 ActivePlacement = famicom.active_placement;
     vec4 RasterPattern = famicom.pattern;
-    ivec2 RasterExceptions = famicom.exceptions;
+    ivec2 RasterException = famicom.exception;
     vec2 output_pos = floor(vTexCoord * config.OutputSize.xy);
     float sample_index = output_pos.y * StorageWidth + output_pos.x;
     if (output_pos.x >= StorageWidth || sample_index >= DataLength) {
@@ -134,9 +134,9 @@ void main()
         return;
     }
     vec2 pixel = raster_pixel_position(
-        FrameWidth, RasterPattern, RasterExceptions, sample_index);
+        FrameWidth, RasterPattern, RasterException, sample_index);
     if (!famicom_raster_active_from_timing(pixel, config.OriginalSize.x, FrameWidth, ClockFactor,
-        ActivePlacement, header.z, int(header.y), RasterPattern, RasterExceptions)) {
+        ActivePlacement, header.z, int(header.y), RasterPattern, RasterException)) {
         FragColor = texelFetch(Source, ivec2(output_pos), 0);
         return;
     }

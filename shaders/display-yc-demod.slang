@@ -144,16 +144,13 @@ void main()
     vec4 placement = cfetch_timing_active_placement(Timing);
     vec4 raster_pattern = cfetch_timing_raster_pattern(Timing);
     FrameHState timing = cfetch_timing_frameh_state(timing_header.x, timing_header,
-        frame_geometry, frame_storage, placement, raster_pattern, timing_layout);
-    if (timing.mode < 0 || timing.exceptions.y < 0 || timing.exceptions.y > 1) {
+        frame_geometry, frame_storage, placement, raster_pattern, timing_layout,
+        cfetch_timing_raster_record(Timing));
+    if (timing.mode < 0 || timing.exception.x < -1) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    ivec2 exceptions = timing.exceptions;
-    if (exceptions.y == 1) {
-        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_raster_exception(Timing, timing_header.x);
-        exceptions.x = 0;
-    }
+    ivec2 exception = timing.exception;
     float InitialSubcarrierPhaseFrac = decoder.x;
     float Fsc = decoder.y;
     float DecoderPal = decoder.z;
@@ -181,7 +178,7 @@ void main()
 
     // Demodulate chroma from real subcarrier.
     vec2 raster;
-    if (!raster_working_position(FrameWidth, timing.pattern, exceptions, sample_index, raster)) {
+    if (!raster_working_position(FrameWidth, timing.pattern, exception, sample_index, raster)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
@@ -199,12 +196,12 @@ void main()
         float previous_y = max(raster.y - 1.0, 0.0);
         vec2 previous_range;
         if (!raster_working_line_range(
-                FrameWidth, timing.pattern, exceptions, previous_y, previous_range)) {
+                FrameWidth, timing.pattern, exception, previous_y, previous_range)) {
             FragColor = vec4(1.0, 0.0, 1.0, 1.0);
             return;
         }
         float system_phase_shift = comb_system_phase_shift(Fsc, HorizontalFrequency);
-        if (exceptions.x >= 0)
+        if (exception.x >= 0)
             system_phase_shift = comb_system_phase_shift(Fsc, Fs / previous_range.y);
         float phase_offset = comb_phase_offset(0.0, system_phase_shift, phase_inc_per_sample);
         phase_offset += comb_adjust_x;

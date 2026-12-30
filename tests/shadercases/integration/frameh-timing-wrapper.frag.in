@@ -27,7 +27,7 @@ void main()
         result = vec4(0.0);
         return;
     }
-    vec2 range = raster_pixel_line_range(state.width, state.pattern, state.exceptions,
+    vec2 range = raster_pixel_line_range(state.width, state.pattern, state.exception,
         float(input_data.words[13]));
-    result = vec4(range, float(state.exceptions.y), state.texture_fits);
+    result = vec4(range, float(state.exception.y), state.texture_fits);
 }

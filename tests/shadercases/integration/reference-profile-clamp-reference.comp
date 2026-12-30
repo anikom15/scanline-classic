@@ -50,7 +50,7 @@ void main()
     state.guard_clocks = guard;
     state.horizontal_phase = ivec2(phase_factor, phase);
     state.pattern = pattern;
-    state.exceptions = span;
+    state.exception = span;
 
     float previous_line = line > 0.0 ? line - 1.0 : 1.0;
     float left = clamp_active_left(state, mode, line);

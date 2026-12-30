@@ -16,7 +16,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // Selected line pattern: odd clocks, even clocks, nominal clocks, field lines.
-// The exception span indexes one-based line numbers and clock deltas.
+// The exception pair holds a one-based line number and a clock delta; (0, 0) is none.
 
 #include "fp32x-scaling.inc"
 #include "timing-raster.inc"
@@ -25,47 +25,41 @@
 #define RASTER_MAPPING_INC
 
 // line is a zero-based raster boundary. pattern stores odd-line clocks, even-line
-// clocks, nominal clocks, and field line count; exception_span indexes entries
-// (one-based line, signed clock delta). Returns cumulative clocks before line,
-// including every exception whose line number is at or before that boundary.
-float raster_clock_start(float line, vec4 pattern, ivec2 exception_span)
+// clocks, nominal clocks, and field line count; exception is the (one-based line,
+// signed clock delta) pair, or (0, 0) when absent. Returns cumulative clocks before
+// the boundary, including the exception when its line is at or before that boundary.
+float raster_clock_start(float line, vec4 pattern, ivec2 exception)
 {
     float pairs = floor(line * 0.5);
     float clocks = pattern.x == pattern.y ? line * pattern.x
         : pairs * (pattern.x + pattern.y) + (line - pairs * 2.0) * pattern.x;
-    for (int i = 0; i < exception_span.y; ++i) {
-        ivec2 exception = TIMING_RASTER_EXCEPTIONS[exception_span.x + i];
-        if (line >= float(exception.x))
-            clocks += float(exception.y);
-    }
+    if (exception.x >= 1 && line >= float(exception.x))
+        clocks += float(exception.y);
     return clocks;
 }
 
 // Returns the largest line clock count within the requested height.
-float raster_max_line_clocks(float height, float base_width, vec4 pattern, ivec2 exception_span)
+float raster_max_line_clocks(float height, float base_width, vec4 pattern, ivec2 exception)
 {
-    if (!(height > 0.0) || !(base_width > 0.0) || exception_span.y < 0)
+    if (!(height > 0.0) || !(base_width > 0.0))
         return uintBitsToFloat(0x7fc00000u);
-    if (exception_span.x == -1)
-        return exception_span.y == 0 ? base_width : uintBitsToFloat(0x7fc00000u);
-    if (exception_span.x < 0)
+    if (exception.x == -1)
+        return exception.y == 0 ? base_width : uintBitsToFloat(0x7fc00000u);
+    if (exception.x < 0)
         return uintBitsToFloat(0x7fc00000u);
 
     float lines = ceil(height);
     float odd_count = ceil(lines * 0.5);
     float even_count = floor(lines * 0.5);
     float exception_clocks = 0.0;
-    for (int i = 0; i < exception_span.y; ++i) {
-        ivec2 exception = TIMING_RASTER_EXCEPTIONS[exception_span.x + i];
-        if (exception.x >= 1 && float(exception.x) <= lines) {
-            bool odd = (exception.x % 2) != 0;
-            float clocks = (odd ? pattern.x : pattern.y) + float(exception.y);
-            exception_clocks = max(exception_clocks, clocks);
-            if (odd)
-                odd_count -= 1.0;
-            else
-                even_count -= 1.0;
-        }
+    if (exception.x >= 1 && float(exception.x) <= lines) {
+        bool odd = (exception.x % 2) != 0;
+        float clocks = (odd ? pattern.x : pattern.y) + float(exception.y);
+        exception_clocks = max(exception_clocks, clocks);
+        if (odd)
+            odd_count -= 1.0;
+        else
+            even_count -= 1.0;
     }
     return max(exception_clocks, max(odd_count > 0.0 ? pattern.x : 0.0,
         even_count > 0.0 ? pattern.y : 0.0));
@@ -211,24 +205,25 @@ bool raster_scaled_line_width(float clocks, float width, float nominal, out floa
 //
 // Parameters:
 //   - `pattern`: odd/even/nominal clocks and field line count
-//   - `exception_span`: generated exception range
+//   - `exception`: generated exception pair
 //
 // Returns: true for positive integer line clocks and at most one valid exception
-bool raster_scaled_descriptor_supported(vec4 pattern, ivec2 exception_span)
+bool raster_scaled_descriptor_supported(vec4 pattern, ivec2 exception)
 {
-    if (!(exception_span.x >= 0 && exception_span.y >= 0 && exception_span.y <= 1
+    if (!(exception.x >= 0
             && pattern.x >= 1.0 && pattern.x < 16384.0 && pattern.x == floor(pattern.x)
             && pattern.y >= 1.0 && pattern.y < 16384.0 && pattern.y == floor(pattern.y)
             && pattern.z >= 1.0 && pattern.z < 16384.0 && pattern.z == floor(pattern.z)
             && pattern.w > 0.0 && ceil(pattern.w) <= 1024.0))
         return false;
-    if (exception_span.y == 1) {
-        ivec2 exception = TIMING_RASTER_EXCEPTIONS[exception_span.x];
-        if (exception.x < 1 || float(exception.x) > ceil(pattern.w))
+    if (exception.x >= 1) {
+        if (float(exception.x) > ceil(pattern.w))
             return false;
         float clocks = (exception.x % 2 == 1 ? pattern.x : pattern.y) + float(exception.y);
         if (!(clocks >= 1.0 && clocks < 16384.0))
             return false;
+    } else if (exception.y != 0) {
+        return false;
     }
     return true;
 }
@@ -238,22 +233,22 @@ bool raster_scaled_descriptor_supported(vec4 pattern, ivec2 exception_span)
 // Parameters:
 //   - `width`: binary32 width from 512 inclusive to 16384 exclusive
 //   - `pattern`: odd/even/nominal clocks and field line count
-//   - `exception_span`: generated nonuniform exception range
+//   - `exception`: generated nonuniform exception pair
 //   - `line`: nonnegative integer line boundary below 1024
 //   - `range`: receives the starting sample and sample count
 //
 // Returns: true when both boundaries were computed in the supported domain
 bool raster_scaled_line_range(
-    float width, vec4 pattern, ivec2 exception_span, float line, out vec2 range)
+    float width, vec4 pattern, ivec2 exception, float line, out vec2 range)
 {
-    if (!raster_scaled_descriptor_supported(pattern, exception_span)
+    if (!raster_scaled_descriptor_supported(pattern, exception)
             || !(line >= 0.0 && line < 1024.0 && line == floor(line)))
         return false;
     float start;
     float end;
-    if (!raster_scaled_boundary(raster_clock_start(line, pattern, exception_span),
+    if (!raster_scaled_boundary(raster_clock_start(line, pattern, exception),
             width, pattern.z, start)
-        || !raster_scaled_boundary(raster_clock_start(line + 1.0, pattern, exception_span),
+        || !raster_scaled_boundary(raster_clock_start(line + 1.0, pattern, exception),
             width, pattern.z, end))
         return false;
     range = vec2(start, end - start);
@@ -265,20 +260,20 @@ bool raster_scaled_line_range(
 // Parameters:
 //   - `width`: binary32 width from 512 inclusive to 16384 exclusive
 //   - `pattern`: odd/even/nominal clocks and field line count
-//   - `exception_span`: generated nonuniform exception range
+//   - `exception`: generated nonuniform exception pair
 //   - `sample_index`: nonnegative integer packed sample below 2^24
 //   - `position`: receives line offset and zero-based line
 //
 // Returns: true when the sample and all searched boundaries are supported
 bool raster_scaled_position(
-    float width, vec4 pattern, ivec2 exception_span, float sample_index, out vec2 position)
+    float width, vec4 pattern, ivec2 exception, float sample_index, out vec2 position)
 {
-    if (!raster_scaled_descriptor_supported(pattern, exception_span)
+    if (!raster_scaled_descriptor_supported(pattern, exception)
             || !(sample_index >= 0.0 && sample_index < 16777216.0
             && sample_index == floor(sample_index)))
         return false;
     float end;
-    if (!raster_scaled_boundary(raster_clock_start(ceil(pattern.w), pattern, exception_span),
+    if (!raster_scaled_boundary(raster_clock_start(ceil(pattern.w), pattern, exception),
             width, pattern.z, end) || sample_index >= end)
         return false;
     float low = 0.0;
@@ -286,7 +281,7 @@ bool raster_scaled_position(
     while (low < high) {
         float middle = floor((low + high + 1.0) * 0.5);
         float start;
-        if (!raster_scaled_boundary(raster_clock_start(middle, pattern, exception_span),
+        if (!raster_scaled_boundary(raster_clock_start(middle, pattern, exception),
                 width, pattern.z, start))
             return false;
         if (start <= sample_index)
@@ -295,7 +290,7 @@ bool raster_scaled_position(
             high = middle - 1.0;
     }
     float start;
-    if (!raster_scaled_boundary(raster_clock_start(low, pattern, exception_span),
+    if (!raster_scaled_boundary(raster_clock_start(low, pattern, exception),
             width, pattern.z, start))
         return false;
     position = vec2(sample_index - start, low);
@@ -306,13 +301,13 @@ bool raster_scaled_position(
 //
 // Parameters:
 //   - `pattern`: odd/even/nominal clocks and field line count
-//   - `exception_span`: exception range; x == -1 selects uniform geometry
+//   - `exception`: exception pair; x == -1 selects uniform geometry
 //
 // Returns: true when uniform split-width calculations apply
-bool raster_uniform_descriptor(vec4 pattern, ivec2 exception_span)
+bool raster_uniform_descriptor(vec4 pattern, ivec2 exception)
 {
-    return exception_span.x == -1
-        || (exception_span.x >= 0 && exception_span.y == 0
+    return exception.x == -1
+        || (exception.x == 0
             && pattern.x == pattern.z && pattern.y == pattern.z
             && pattern.z > 0.0 && pattern.z < 16384.0 && pattern.z == floor(pattern.z));
 }
@@ -322,15 +317,15 @@ bool raster_uniform_descriptor(vec4 pattern, ivec2 exception_span)
 // Parameters:
 //   - `width`: binary32 samples per nominal line
 //   - `pattern`: odd/even/nominal clocks and field line count
-//   - `exception_span`: generated exception range
+//   - `exception`: generated exception pair
 //   - `line`: nonnegative integer raster line
 //   - `range`: receives the start and sample count
 //
 // Returns: true when both boundaries are supported
 bool raster_working_line_range(
-    float width, vec4 pattern, ivec2 exception_span, float line, out vec2 range)
+    float width, vec4 pattern, ivec2 exception, float line, out vec2 range)
 {
-    if (raster_uniform_descriptor(pattern, exception_span)) {
+    if (raster_uniform_descriptor(pattern, exception)) {
         if (!raster_uniform_split_supported(width, line)
             || !raster_uniform_split_supported(width, line + 1.0))
             return false;
@@ -339,7 +334,7 @@ bool raster_working_line_range(
         range = vec2(start, end - start);
         return true;
     }
-    return raster_scaled_line_range(width, pattern, exception_span, line, range);
+    return raster_scaled_line_range(width, pattern, exception, line, range);
 }
 
 // Maps a working-domain sample using bounded binary32 arithmetic.
@@ -347,17 +342,17 @@ bool raster_working_line_range(
 // Parameters:
 //   - `width`: binary32 samples per nominal line
 //   - `pattern`: odd/even/nominal clocks and field line count
-//   - `exception_span`: generated exception range
+//   - `exception`: generated exception pair
 //   - `sample_index`: nonnegative integer packed sample
 //   - `position`: receives line offset and zero-based line
 //
 // Returns: true when the position is supported; nonuniform samples must be in-field
 bool raster_working_position(
-    float width, vec4 pattern, ivec2 exception_span, float sample_index, out vec2 position)
+    float width, vec4 pattern, ivec2 exception, float sample_index, out vec2 position)
 {
-    if (raster_uniform_descriptor(pattern, exception_span))
+    if (raster_uniform_descriptor(pattern, exception))
         return raster_uniform_split_position(width, sample_index, position);
-    return raster_scaled_position(width, pattern, exception_span, sample_index, position);
+    return raster_scaled_position(width, pattern, exception, sample_index, position);
 }
 
 // Returns pixel-domain line start and length without scaling equal clock units.
@@ -365,18 +360,18 @@ bool raster_working_position(
 // Parameters:
 //   - `width`: nominal pixel clocks per line
 //   - `pattern`: odd/even/nominal clocks and field line count
-//   - `exception_span`: exception range; x == -1 selects uniform geometry
+//   - `exception`: exception pair; x == -1 selects uniform geometry
 //   - `line`: zero-based integer line
 //
 // Returns: line start and length; invalid negative spans return NaNs
-vec2 raster_pixel_line_range(float width, vec4 pattern, ivec2 exception_span, float line)
+vec2 raster_pixel_line_range(float width, vec4 pattern, ivec2 exception, float line)
 {
-    if (exception_span.x == -1)
+    if (exception.x == -1)
         return vec2(line * width, width);
-    if (exception_span.x < 0)
+    if (exception.x < 0)
         return vec2(uintBitsToFloat(0x7fc00000u));
-    float start = raster_clock_start(line, pattern, exception_span);
-    float end = raster_clock_start(line + 1.0, pattern, exception_span);
+    float start = raster_clock_start(line, pattern, exception);
+    float end = raster_clock_start(line + 1.0, pattern, exception);
     return vec2(start, end - start);
 }
 
@@ -385,30 +380,29 @@ vec2 raster_pixel_line_range(float width, vec4 pattern, ivec2 exception_span, fl
 // Parameters:
 //   - `width`: nominal pixel clocks per line
 //   - `pattern`: odd/even/nominal clocks and field line count
-//   - `exception_span`: exception range; x == -1 selects uniform geometry
+//   - `exception`: exception pair; x == -1 selects uniform geometry
 //   - `sample_index`: integer packed pixel-domain sample coordinate
 //
 // Returns: line offset and zero-based line; invalid negative spans return NaNs
-vec2 raster_pixel_position(float width, vec4 pattern, ivec2 exception_span, float sample_index)
+vec2 raster_pixel_position(float width, vec4 pattern, ivec2 exception, float sample_index)
 {
-    if (exception_span.x == -1 ||
-        (exception_span.x >= 0 && exception_span.y == 0 &&
+    if (exception.x == -1 ||
+        (exception.x == 0 &&
             pattern.x == pattern.z && pattern.y == pattern.z)) {
         float line = floor(sample_index / width);
-        float start = exception_span.x == -1 ? line * width
-            : raster_clock_start(line, pattern, exception_span);
+        float start = exception.x == -1 ? line * width
+            : raster_clock_start(line, pattern, exception);
         return vec2(sample_index - start, line);
     }
-    if (exception_span.x < 0)
+    if (exception.x < 0)
         return vec2(uintBitsToFloat(0x7fc00000u));
 
-    if (exception_span.y <= 1) {
+    if (exception.x >= 0) {
         float clock = sample_index;
-        if (exception_span.y == 1) {
-            ivec2 exception = TIMING_RASTER_EXCEPTIONS[exception_span.x];
+        if (exception.x >= 1) {
             float exception_line = float(exception.x - 1);
-            float start = raster_clock_start(exception_line, pattern, exception_span);
-            float end = raster_clock_start(exception_line + 1.0, pattern, exception_span);
+            float start = raster_clock_start(exception_line, pattern, exception);
+            float end = raster_clock_start(exception_line + 1.0, pattern, exception);
             if (sample_index >= start && sample_index < end)
                 return vec2(sample_index - start, exception_line);
             if (sample_index >= end)
@@ -418,23 +412,23 @@ vec2 raster_pixel_position(float width, vec4 pattern, ivec2 exception_span, floa
         float pair = floor(clock / pair_clocks);
         float line = pair * 2.0 + (clock - pair * pair_clocks >= pattern.x ? 1.0 : 0.0);
         if (line >= 0.0 && line < ceil(pattern.w)) {
-            vec2 range = raster_pixel_line_range(width, pattern, exception_span, line);
+            vec2 range = raster_pixel_line_range(width, pattern, exception, line);
             if (range.x <= sample_index && sample_index < range.x + range.y)
                 return vec2(sample_index - range.x, line);
         }
-        if (exception_span.y == 0 && line >= ceil(pattern.w))
-            return vec2(sample_index - raster_clock_start(line, pattern, exception_span), line);
+        if (exception.x == 0 && line >= ceil(pattern.w))
+            return vec2(sample_index - raster_clock_start(line, pattern, exception), line);
     }
     float low = 0.0;
     float high = floor(pattern.w);
     while (low < high) {
         float middle = floor((low + high + 1.0) * 0.5);
-        if (raster_clock_start(middle, pattern, exception_span) <= sample_index)
+        if (raster_clock_start(middle, pattern, exception) <= sample_index)
             low = middle;
         else
             high = middle - 1.0;
     }
-    return vec2(sample_index - raster_clock_start(low, pattern, exception_span), low);
+    return vec2(sample_index - raster_clock_start(low, pattern, exception), low);
 }
 
 #endif  // RASTER_MAPPING_INC

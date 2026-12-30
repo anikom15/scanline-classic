@@ -23,9 +23,9 @@
 // Exact height required by a valid display clamp setup send.
 #define CFETCH_DISPLAY_CLAMP_SETUP_HEIGHT 1.0
 // Payload version accepted by the display clamp fetch API.
-#define CFETCH_DISPLAY_CLAMP_SETUP_VERSION 1.0
+#define CFETCH_DISPLAY_CLAMP_SETUP_VERSION 2.0
 
-// Returns true for an exact 7 x 1 version-1 display clamp setup texture.
+// Returns true for an exact 7 x 1 version-2 display clamp setup texture.
 //
 // Parameters:
 //   - `setup`: display clamp setup texture to validate
@@ -97,13 +97,12 @@ vec4 cfetch_display_clamp_setup_pattern(sampler2D setup)
     return texelFetch(setup, ivec2(4, 0), 0);
 }
 
-// Returns timing exception metadata and the selected raster exception.
+// Returns the selected raster exception pair.
 //
 // Parameters:
 //   - `setup`: validated display clamp setup texture
 //
-// Returns: timing exception count and offset in x and y, selected raster
-//   exception line in z and clock delta in w.
+// Returns: exception line in x and clock delta in y; z and w are zero.
 vec4 cfetch_display_clamp_setup_raster(sampler2D setup)
 {
     return texelFetch(setup, ivec2(5, 0), 0);

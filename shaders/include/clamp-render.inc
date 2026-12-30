@@ -45,7 +45,7 @@
 //   - `texture_fits`, `valid`: setup checks; 1.0 when satisfied
 //   - `horizontal_phase`: per-line phase divisor and multiplier, used in mode 0
 //   - `pattern`: odd-line clocks, even-line clocks, nominal clocks, field lines
-//   - `exceptions`: exception span start and count; x == -1 selects uniform geometry
+//   - `exception`: raster exception pair (line, clock delta); x == -1 selects uniform geometry
 struct ClampState {
     float width;
     float base_width;
@@ -65,7 +65,7 @@ struct ClampState {
     float valid;
     ivec2 horizontal_phase;
     vec4 pattern;
-    ivec2 exceptions;
+    ivec2 exception;
 };
 
 // Deterministic low-pass noise used to choose clamp samples.
@@ -104,7 +104,7 @@ float clamp_active_left(ClampState state, int mode, float line)
     float left = state.active_left;
     if (state.active_left_tracks_line > 0.5) {
         float line_width = raster_pixel_line_range(
-            state.base_width, state.pattern, state.exceptions, line).y;
+            state.base_width, state.pattern, state.exception, line).y;
         left += line_width - state.base_width;
     }
     if (mode == 0) {
@@ -151,7 +151,7 @@ vec2 clamp_horizontal_window(float sync, float active_left, float maximum_porch,
 // Intersects a physical clock interval with the samples stored for one line.
 //
 // Parameters:
-//   - `pattern`, `exceptions`: raster description of the setup
+//   - `pattern`, `exception`: raster description of the setup
 //   - `line`: zero-based raster line
 //   - `width_scalar`: working-domain width, used when pixel_domain is false
 //   - `base_width`: nominal pixel clocks per line
@@ -159,15 +159,15 @@ vec2 clamp_horizontal_window(float sync, float active_left, float maximum_porch,
 //   - `pixel_domain`: true to use pixel-domain line ranges
 //
 // Returns: vec2(first, end) sample indices; both NaN when the interval cannot be mapped
-vec2 clamp_sample_window(vec4 pattern, ivec2 exceptions, float line, float width_scalar,
+vec2 clamp_sample_window(vec4 pattern, ivec2 exception, float line, float width_scalar,
     float base_width, float first_clock, float end_clock, bool pixel_domain)
 {
     vec2 range;
     if (pixel_domain)
-        range = raster_pixel_line_range(base_width, pattern, exceptions, line);
-    else if (!raster_working_line_range(width_scalar, pattern, exceptions, line, range))
+        range = raster_pixel_line_range(base_width, pattern, exception, line);
+    else if (!raster_working_line_range(width_scalar, pattern, exception, line, range))
         return vec2(uintBitsToFloat(0x7fc00000u));
-    vec2 clocks = raster_pixel_line_range(base_width, pattern, exceptions, line);
+    vec2 clocks = raster_pixel_line_range(base_width, pattern, exception, line);
     uint nominal = uint(base_width);
     uint first_sample;
     uint end_sample;
@@ -243,8 +243,8 @@ bool clamp_reference(sampler2D source, vec2 source_size, float index,
 {
     vec2 raster;
     if (pixel_domain)
-        raster = raster_pixel_position(state.base_width, state.pattern, state.exceptions, index);
-    else if (!raster_working_position(state.width, state.pattern, state.exceptions, index, raster))
+        raster = raster_pixel_position(state.base_width, state.pattern, state.exception, index);
+    else if (!raster_working_position(state.width, state.pattern, state.exception, index, raster))
         return false;
     float line = raster.y;
     float previous_line = line > 0.0 ? line - 1.0 : 1.0;
@@ -257,12 +257,12 @@ bool clamp_reference(sampler2D source, vec2 source_size, float index,
     vec2 hp = clamp_horizontal_window(state.horizontal_sync, min(previous_left, state.horizontal_porch_end),
         state.maximum_porch_clocks, state.guard_clocks, previous_v_sync, mode == 0);
     vec2 h_clocks = raster_pixel_line_range(
-        state.base_width, state.pattern, state.exceptions, line);
+        state.base_width, state.pattern, state.exception, line);
     vec2 hp_clocks = raster_pixel_line_range(
-        state.base_width, state.pattern, state.exceptions, previous_line);
-    vec2 h_window = clamp_sample_window(state.pattern, state.exceptions, line, state.width,
+        state.base_width, state.pattern, state.exception, previous_line);
+    vec2 h_window = clamp_sample_window(state.pattern, state.exception, line, state.width,
         state.base_width, h.x, h.y, pixel_domain);
-    vec2 hp_window = clamp_sample_window(state.pattern, state.exceptions, previous_line, state.width,
+    vec2 hp_window = clamp_sample_window(state.pattern, state.exception, previous_line, state.width,
         state.base_width, hp.x, hp.y, pixel_domain);
     if (any(isnan(h_window)) || any(isnan(hp_window)))
         return false;

@@ -8,26 +8,26 @@ Updated with each step. Decisions and deviations are recorded in the
 | Step | Work order | Status |
 | --- | --- | --- |
 | 1 | Remove `agc`, `clamp.inc`, the sync measurement path and unused parameters | Done |
-| 2 | Remove the raster exception global from all shaders | In progress |
+| 2 | Remove the raster exception global from all shaders | Done |
 | 3 | Move each bypass to the top of `main` | Not started |
 | 4 | Split `clamp-math.inc`; boundary functions; `mode` in state | Not started |
 | 5 | Split renderers by domain; shared pass and send procedures | Not started |
 | 6 | Remaining unit tests, doc comments, redundant tests | Not started |
 | 7 | Compilation testing and final validation | Not started |
 
-Progress: 1 of 7 steps done. This run covers work orders 1 and 2.
+Progress: 2 of 7 steps done. This run covers work orders 1 and 2.
 
 Metrics, from the live sources (`shaders/`, `tests/`, `scripts/`, `tools/`,
 `presetdata/`; experiment shaders are excluded):
 
 | Metric | At HEAD before this run | Now |
 | --- | --- | --- |
-| Files with `TIMING_RASTER_EXCEPTIONS` | 29 | 29 |
-| Lines with `TIMING_RASTER_EXCEPTIONS` | 36 | 36 |
+| Files with `TIMING_RASTER_EXCEPTIONS` | 29 | 1 (a test asserting it is gone) |
+| Lines with `TIMING_RASTER_EXCEPTIONS` | 36 | 1 (same assertion) |
 | Files with `agc.slang`, `include/clamp.inc` or `sync_measurement` | 7 | 0 |
 | Focused GPU tests passing (clamp pure, consumer deskew) | 26 | 26 |
 
-Status: agreed; implementation in progress, as above.
+Status: agreed; steps 1 and 2 implemented, as above; steps 3 to 7 not started.
 
 The first stage, merging the clamp passes, is done; see the [simplification
 record](clamp/SIMPLIFICATION_RECORD.md). This plan covers the second stage:

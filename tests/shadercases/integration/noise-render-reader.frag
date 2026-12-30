@@ -15,7 +15,7 @@ void main()
     p.trace_state = NoiseTraceSampling(vec2(11.0, 1.0), 11.0, 11.0, 0.0, 0.0, 0.0, 0.0);
     p.output_size = vec2(11.0, 1.0);
     p.raster_pattern = vec4(11.0, 11.0, 11.0, 1.0);
-    p.raster_exceptions = ivec2(-1, 0);
+    p.raster_exception = ivec2(-1, 0);
     p.carrier_present = record == 1 ? 1.0 : record == 3 ? uintBitsToFloat(0x7fc00000u) : 0.0;
     p.feedback_db = 0.0;
     p.crosstalk_db = -1000.0;

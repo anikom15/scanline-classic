@@ -107,7 +107,7 @@ SyncState sync_state_from_timing(FrameHState timing, vec2 source_size, vec2 outp
     state.data_length = timing.data_length;
     state.packed_width = timing.packed_width;
     state.texture_fits = timing.texture_fits
-        * (timing.exceptions.y >= 0 && timing.exceptions.y <= 1
+        * (timing.exception.x >= -1
             && contract_pixel_texture_fits(source_size, state.data_length, state.packed_width)
             && contract_pixel_texture_fits(output_size, state.data_length, state.packed_width) ? 1.0 : 0.0);
     return state;
@@ -117,7 +117,7 @@ SyncState vSyncState;
 int vTimingProfileMode;
 vec2 SyncDimensions;
 vec4 vRasterPattern;
-ivec2 vRasterExceptions;
+ivec2 vRasterException;
 
 void sync_read_timing()
 {
@@ -135,16 +135,12 @@ void sync_read_timing()
     vec4 placement = cfetch_timing_active_placement(Timing);
     vec4 pattern = cfetch_timing_raster_pattern(Timing);
     FrameHState timing = cfetch_timing_frameh_state(header.x, header, geometry,
-        storage, placement, pattern, exception_layout);
+        storage, placement, pattern, exception_layout, cfetch_timing_raster_record(Timing));
     vSyncState = sync_state_from_timing(timing, config.SourceSize.xy, config.OutputSize.xy);
     vTimingProfileMode = timing.mode;
     SyncDimensions = cfetch_timing_sync_dimensions(Timing);
     vRasterPattern = timing.pattern;
-    vRasterExceptions = timing.exceptions;
-    if (vRasterExceptions.y == 1) {
-        TIMING_RASTER_EXCEPTIONS[0] = cfetch_timing_raster_exception(Timing, header.x);
-        vRasterExceptions.x = 0;
-    }
+    vRasterException = timing.exception;
 }
 
 void main()
@@ -171,7 +167,7 @@ void main()
     p.timing_mode = vTimingProfileMode;
     p.sync_dimensions = SyncDimensions;
     p.raster_pattern = vRasterPattern;
-    p.raster_exceptions = vRasterExceptions;
+    p.raster_exception = vRasterException;
     p.sync_type = SYS_SYNC_TYPE;
     FragColor = sys_sync_render(Source, vTexCoord, p);
 }

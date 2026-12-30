@@ -31,12 +31,11 @@ void main()
     FrameHState vFrameH = get_frameh_state(mode, config.OriginalSize.xy,
         config.FrameCount, config.FIELD_ODD);
     if (input_data.words[43] != 0u) {
-        vFrameH.exceptions = ivec2(0, int(input_data.words[43]));
-        for (int i = 0; i < vFrameH.exceptions.y; ++i)
-            TIMING_RASTER_EXCEPTIONS[i] = ivec2(int(input_data.words[20 + i * 2]),
-                int(uintBitsToFloat(input_data.words[21 + i * 2])));
+        vFrameH.exception = input_data.words[43] == 1u
+            ? ivec2(int(input_data.words[20]), int(uintBitsToFloat(input_data.words[21])))
+            : ivec2(-2, 0);
     }
-    ivec2 exception = vFrameH.exceptions.y > 0 ? TIMING_RASTER_EXCEPTIONS[vFrameH.exceptions.x] : ivec2(0);
+    ivec2 exception = vFrameH.exception.x > 0 ? vFrameH.exception : ivec2(0);
     vec4 vFamicomGate = timing_famicom_gate_state(vFrameH.mode, vFrameH.interlaced);
     vec4 vRasterSync = vec4(timing_profile_horizontal_sync_cycles(vFrameH.mode, 0.0),
         timing_profile_vertical_sync_lines(vFrameH.mode, 0.0), vec2(exception));

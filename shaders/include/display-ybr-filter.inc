@@ -71,7 +71,7 @@ vec4 display_ycc_sample(
     float OutputFrameWidth, vec3 ybrGain, vec3 ybrBias,
     float DeskewSampleRatio, float LineCarryClocksOut, float ClockFactorOut,
     float InputPackedWidth, float InputTextureFits, float BaseFrameWidthOut,
-    vec4 vRasterPattern, ivec2 vRasterExceptions, vec3 weights, bool ypbpr,
+    vec4 vRasterPattern, ivec2 vRasterException, vec3 weights, bool ypbpr,
     bool svideo, float monochrome, float ycc_bypass, float filter_bypass,
     float deskew_bypass
 )
@@ -93,10 +93,10 @@ vec4 display_ycc_sample(
         return vec4(0.0);
     vec2 line_range;
     if (!raster_working_line_range(
-            OutputFrameWidth, vRasterPattern, vRasterExceptions, output_y, line_range))
+            OutputFrameWidth, vRasterPattern, vRasterException, output_y, line_range))
         return vec4(1.0, 0.0, 1.0, 1.0);
     vec2 clock_range = raster_pixel_line_range(
-        BaseFrameWidthOut, vRasterPattern, vRasterExceptions, output_y);
+        BaseFrameWidthOut, vRasterPattern, vRasterException, output_y);
     float line_width;
     if (!raster_scaled_line_width(clock_range.y, OutputFrameWidth, BaseFrameWidthOut, line_width))
         return vec4(1.0, 0.0, 1.0, 1.0);

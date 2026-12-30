@@ -29,7 +29,7 @@ struct NoiseRenderParameters
     NoiseTraceSampling trace_state;
     vec2 output_size;
     vec4 raster_pattern;
-    ivec2 raster_exceptions;
+    ivec2 raster_exception;
     float carrier_present;
     float feedback_db;
     float crosstalk_db;
@@ -96,9 +96,9 @@ bool noise_render_line_start(int sample_index_i, NoiseRenderParameters p, out in
     vec2 raster;
     if (p.pixel_domain)
         raster = raster_pixel_position(
-            p.frame.frame_width, p.raster_pattern, p.raster_exceptions, float(sample_index_i));
+            p.frame.frame_width, p.raster_pattern, p.raster_exception, float(sample_index_i));
     else if (!raster_working_position(
-            p.frame.frame_width, p.raster_pattern, p.raster_exceptions, float(sample_index_i), raster))
+            p.frame.frame_width, p.raster_pattern, p.raster_exception, float(sample_index_i), raster))
         return false;
     if (isnan(raster.x) || isinf(raster.x))
         return false;

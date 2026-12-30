@@ -75,8 +75,7 @@ void main()
         config.OriginalFPS, config.REGION_SELECT_525, config.REGION_SELECT_625, config.TIMING_MODE);
     vFrameH = get_frameh_state(mode, config.OriginalSize.xy, config.FrameCount, config.FIELD_ODD);
     vFamicomGate = timing_famicom_gate_state(mode, vFrameH.interlaced);
-    ivec2 exception = vFrameH.exceptions.y > 0
-        ? TIMING_RASTER_EXCEPTIONS[vFrameH.exceptions.x] : ivec2(0);
+    ivec2 exception = vFrameH.exception.x > 0 ? vFrameH.exception : ivec2(0);
     vRasterSync = vec4(timing_profile_horizontal_sync_cycles(mode, 0.0),
         timing_profile_vertical_sync_lines(mode, 0.0), vec2(exception));
 }
@@ -93,13 +92,13 @@ void main()
     int record = int(vTexCoord.x * config.OutputSize.x);
     if (record >= 11) {
         int exception_index = record - 11;
-        if (exception_index == vFrameH.exceptions.y)
+        int exception_count = vFrameH.exception.x > 0 ? 1 : 0;
+        if (exception_index == exception_count)
             FragColor = vFamicomGate;
-        else if (exception_index > vFrameH.exceptions.y)
+        else if (exception_index > exception_count)
             FragColor = vec4(0.0);
         else
-            FragColor = vec4(vec2(TIMING_RASTER_EXCEPTIONS[
-                vFrameH.exceptions.x + exception_index]), 0.0, 0.0);
+            FragColor = vec4(vec2(vFrameH.exception), 0.0, 0.0);
     } else if (record == 7) {
         SysYCFrame yc = sys_yc_frame(vFrameH.mode, config.OriginalSize.xy,
             config.FrameCount, config.FIELD_ODD, config.PHASE_ZERO, true);
