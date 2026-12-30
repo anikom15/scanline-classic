@@ -2,10 +2,6 @@
 
 This document is not for the discussion of implementation details, nor is it a ChangeLog.  It is simply a place to state work that needs to be done.  New entries should provide enough context to get started, but nothing further.
 
-## Evidence freeze
-
-Audit doc for references to evidence in volatile directories like var/. Direct these references to the tracked directory evidence/. Only evidence directly referenced or depended on by other direct references are stored.
-
 ## Clamp simplification
 
 The current clamp code is messy. Only RGB and YBR clamps are necessary, and luma and chroma clamping can occur in one pass together at clamp-ybr. Conform the clamp shaders to the General Architecture below for ease of maintenance and simpler profiling.
