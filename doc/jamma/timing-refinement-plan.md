@@ -15,7 +15,7 @@ the refinement row in the progress table of [JAMMA_TIMING.md](../JAMMA_TIMING.md
 | --- | --- | --- | --- |
 | R1 | [Pure functions](#step-r1-pure-functions) | Done | `44c5c10e` |
 | R2 | [Arcade send](#step-r2-arcade-send) | Done | `ccd3b891` |
-| R3 | [Validation and documentation](#step-r3-validation-and-documentation) | Done | |
+| R3 | [Validation and documentation](#step-r3-validation-and-documentation) | Done | `2b5bc649` |
 
 ## Goal
 

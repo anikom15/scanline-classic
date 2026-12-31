@@ -17,7 +17,7 @@ Update this table and the step's checkboxes in the commit that completes the wor
 | 2 | [Retire old profile 0](#step-2-retire-old-profile-0) | Done | `9bc9dd62` |
 | 3 | [Arcade Timing send](#step-3-arcade-timing-send) | Done | `48a11161` |
 | 4 | [System pipeline and SD presets](#step-4-system-pipeline-and-sd-presets) | Done | `42735a9d` |
-| R | [Timing refinement](jamma/timing-refinement-plan.md) | Done | |
+| R | [Timing refinement](jamma/timing-refinement-plan.md) | Done | `2b5bc649` |
 | 5 | [Medium presets](#step-5-medium-presets) | In progress, see [notes](jamma/step-5-medium-presets.md) | |
 | 6 | [High presets](#step-6-high-presets) | Not started | |
 | 7 | [Documentation and final validation](#step-7-documentation-and-final-validation) | Not started | |
