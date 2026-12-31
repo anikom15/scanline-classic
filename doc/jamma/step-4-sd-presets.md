@@ -77,3 +77,20 @@ final pass gets the rotated `mvp`, and that the Vulkan chain swaps width and hei
 viewport-scaled passes, so frameh needs no rotation and a rotation in bezel would double it.
 The D3D12 driver sizes these passes differently: its viewport scale does not swap, and its
 final-pass swap assigns the width to both axes. This has not been tried on a real core.
+
+## Vertical zoom option
+
+`OPTION_TATE_ZOOM` (in `config/options.skel.cfg`, default value 1.1, off unless defined) zooms
+rotated content, `Rotation` 1 or 3, by its value. It works like `OPTION_NOBEZEL_ZOOM`, and it
+also zooms the bezel, which is still drawn. `crt-curve.slang` zooms the image in
+`curve_zoom_factor()`, and `bezel.slang` divides the bezel's `scale` by it in the vertex stage.
+Both shaders read `Rotation` from their push blocks.
+
+Checked with a scratch build that defines the option: the 3:4 rotated render changes by 180,871
+pixels, and the 4:3 unrotated render is identical. The picture grows by about 9%.
+
+## Open: D3D12 aspect
+
+The user reports that the D3D12 output is oriented correctly but has a 4:3 ratio. The driver
+sizes viewport-scaled passes differently from Vulkan (see the rotation section). It is not
+fixed here and needs a real-core test.

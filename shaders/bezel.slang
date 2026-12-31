@@ -45,6 +45,7 @@ layout(push_constant) uniform Push
     vec4 OutputSize;
     uint FrameCount;
     uint CurrentSubFrame;
+    uint Rotation;
     uint TotalSubFrames;
     float ASPECT;
     float BEZEL_ZOOM;
@@ -224,6 +225,12 @@ void main()
 
     // Apply bezel zoom
     scale /= (BEZEL_ZOOM / 100.0);
+
+#ifdef OPTION_TATE_ZOOM
+    // Rotation 1 or 3 is vertical content: zoom the bezel with the image (see OPTION_TATE_ZOOM).
+    if ((config.Rotation & 1u) != 0u)
+        scale /= OPTION_TATE_ZOOM;
+#endif  // OPTION_TATE_ZOOM
 
     vTexCoord = (TexCoord.xy - 0.5) * scale + 0.5;
 

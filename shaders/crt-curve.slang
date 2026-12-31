@@ -47,6 +47,7 @@ layout(push_constant) uniform Push
     vec4 SourceSize;
     vec4 OutputSize;
     uint FrameCount;
+    uint Rotation;
 
     // Control
     float SCREEN_FOCUS;
@@ -170,6 +171,12 @@ float curve_zoom_factor()
     zoom *= OPTION_NOBEZEL_ZOOM; // Compensate for bezel cropping when zooming
 #endif  // OPTION_NOBEZEL_ZOOM
 #endif  // OPTION_NOBEZEL
+
+#ifdef OPTION_TATE_ZOOM
+    // Rotation 1 or 3 is vertical content, which is zoomed to use more of the screen.
+    if ((config.Rotation & 1u) != 0u)
+        zoom *= OPTION_TATE_ZOOM;
+#endif  // OPTION_TATE_ZOOM
 
     return zoom;
 }
