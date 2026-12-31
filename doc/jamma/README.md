@@ -11,7 +11,7 @@ the implementation departs from the plan's wording.
 | 1 | [Derivation model](step-1-derivation-model.md) | Done |
 | 2 | [Retire profile 0](step-2-retire-profile-0.md) | Done |
 | 3 | [Arcade Timing send](step-3-arcade-send.md) | Done |
-| 4 | [SD presets](step-4-sd-presets.md) | Awaiting capture review |
+| 4 | [SD presets](step-4-sd-presets.md) | Done |
 
 ## Deviation log
 

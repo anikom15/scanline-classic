@@ -1,6 +1,8 @@
 # Arcade General (JAMMA) timing plan
 
-Status: final. Steps 1 to 3 are done; notes and deviations are in [doc/jamma/](jamma/README.md).
+Status: the design is final; implementation is in progress. Steps 1 to 4 are done. Steps 5 to 7
+are not started. Notes and deviations are in
+[doc/jamma/](jamma/README.md).
 
 ## Progress
 
@@ -13,10 +15,13 @@ Update this table and the step's checkboxes in the commit that completes the wor
 | 1 | [Derivation model](#step-1-derivation-model) | Done | `bb7e1762` |
 | 2 | [Retire old profile 0](#step-2-retire-old-profile-0) | Done | `9bc9dd62` |
 | 3 | [Arcade Timing send](#step-3-arcade-timing-send) | Done | `48a11161` |
-| 4 | [System pipeline and SD presets](#step-4-system-pipeline-and-sd-presets) | Awaiting capture review, see [notes](jamma/step-4-sd-presets.md) | `42735a9d` |
+| 4 | [System pipeline and SD presets](#step-4-system-pipeline-and-sd-presets) | Done | `42735a9d` |
 | 5 | [Medium presets](#step-5-medium-presets) | Not started | |
 | 6 | [High presets](#step-6-high-presets) | Not started | |
 | 7 | [Documentation and final validation](#step-7-documentation-and-final-validation) | Not started | |
+
+Step 4: all seven 4:3 captures are accepted. The 1024x768 capture was re-rendered after the
+diagnostic fix and reviewed. See the [step notes](jamma/step-4-sd-presets.md).
 
 ## Goal
 
@@ -602,7 +607,7 @@ Exit criteria:
 - [x] The preset builds and compiles on RetroArch with Vulkan and D3D12.
 - [x] A 320x224 source renders with no diagnostic color.
 - [x] The harness runs arcade cases with the fixture's size, rate and aspect ratio.
-- [ ] The SD captures meet the [visual baselines](#visual-baselines).
+- [x] The SD captures meet the [visual baselines](#visual-baselines).
 - [x] A test reads the built preset and finds the parameters in the preset table.
 - [x] `H` = 240 renders progressive, `H` = 480 renders interlaced (`h` = 240), and `H` = 320
       shows the diagnostic.

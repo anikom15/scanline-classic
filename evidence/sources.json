@@ -74,5 +74,14 @@
     "retroarch-test-logs/run-s21ybmht",
     "retroarch-test-logs/run-gnpcpbj4",
     "retroarch-test-logs/run-96o54nlu"
+  ],
+  "arcade": [
+    "librashader-test-runs/run-xpkumpc2/0001-vulkan-aspect_4x3-320x224.png",
+    "librashader-test-runs/run-xpkumpc2/0004-vulkan-aspect_4x3-320x240.png",
+    "librashader-test-runs/run-xpkumpc2/0005-vulkan-aspect_4x3-384x224.png",
+    "librashader-test-runs/run-xpkumpc2/0006-vulkan-aspect_4x3-512x384.png",
+    "librashader-test-runs/run-xpkumpc2/0007-vulkan-aspect_4x3-640x480.png",
+    "librashader-test-runs/run-xpkumpc2/0008-vulkan-aspect_4x3-800x600.png",
+    "librashader-test-runs/run-wr6qcl09/0009-vulkan-aspect_4x3-1024x768/025-bezel.png"
   ]
 }

@@ -1,6 +1,7 @@
 # Step 4: System pipeline and SD presets
 
-Status: built and checked. One exit criterion is open: the visual baselines need a reviewer.
+Status: done. All seven 4:3 captures are accepted, including the 1024x768 capture re-rendered
+after the diagnostic fix.
 
 ## Built
 
@@ -50,8 +51,8 @@ expects `timing-arcade`, and the consumer-precision preset walk skips profile 0.
   `C:\msys64\clang64\bin` and `C:\msys64\mingw64\bin` on `PATH`.
 - Vulkan captures, frame 1, 1920x1080:
   - The eight cases from 320x224 to 800x600 show the picture; 1024x768 shows the diagnostic, as the
-    plan's table says. The diagnostic reaches the screen as a dim purple, not pure magenta, so
-    a search for (1, 0, 1) pixels cannot detect it.
+    plan's table says. In this run the diagnostic reached the screen as dim purple, which was
+    later fixed (see [Diagnostic color](#diagnostic-color)).
   - Border aspect with deflection, screen angles and magnetic correction 0 and both sizes 35:
     within 0.2% of `OriginalAspect` for every picture case, including 3:2. The rotated 3:4 case is
     pixel-identical to the 4:3 capture, since librashader does not turn the output.
@@ -62,8 +63,9 @@ expects `timing-arcade`, and the consumer-precision preset walk skips profile 0.
 
 ## Open
 
-- A reviewer must look at the captures and record any tuned values. Accepted captures are then
-  archived as `evidence/README.md` describes.
+- None. All seven captures were accepted without tuned values. The 320x240 picture reaching past
+  the bezel is expected: its unadjusted active area is in overscan on a display set up for 224
+  visible lines.
 
 ## Rotation (vertical games)
 
@@ -94,3 +96,47 @@ pixels, and the 4:3 unrotated render is identical. The picture grows by about 9%
 The user reports that the D3D12 output is oriented correctly but has a 4:3 ratio. The driver
 sizes viewport-scaled passes differently from Vulkan (see the rotation section). It is not
 fixed here and needs a real-core test.
+
+## Evidence: 4:3 captures
+
+The seven 4:3 Vulkan captures come from two runs: six from `run-xpkumpc2`, and 1024x768 from
+`run-wr6qcl09`, rendered after the diagnostic fix. They are in `evidence/arcade/` and listed
+under `arcade` in `evidence/sources.json`;
+[the inventory](../../evidence/arcade/INVENTORY.md) gives each file and its review state. The
+PNGs are untracked, as the other renders are; they go into the archive.
+
+`evidence/archive.py collect` was not run, because it rewrites `MANIFEST.sha256` from
+`sources.json` and `var/` here lacks most of the older sources. The arcade entries were added to
+the manifest with their hashes. The other files were restored from the previous archive, and
+`pack` then built a new archive with both.
+
+## Diagnostic color
+
+The 1024x768 case is rejected by the send. The stages wrote a literal `vec4(1.0, 0.0, 1.0, 1.0)`
+whatever their signal was. After the phosphor stage the signal is luminance in nits, so the color
+pass divided the literal by `TARGET_NITS` (100) and showed it at about 1% (72, 25, 91).
+
+Every stage diagnostic now comes from `shaders/include/diagnostic.inc`, which writes magenta in the
+units of the stage's output and takes the alpha the stage's normal output would carry. Alpha is sync
+level or make-up gain, so a diagnostic does not change it. The sync stage writes no sync level on
+its own failure, and `framev`, which produces the gain, writes unity gain.
+
+| Signal | Helper |
+|---|---|
+| RGB and linear light | `diagnostic_rgb` |
+| Component (Y, B-Y, R-Y) | `diagnostic_ybr` |
+| Y/C and composite | `diagnostic_luma` |
+| RF and IQ | `diagnostic_rf` |
+| Nits (phosphor, beam) | `diagnostic_nits` |
+
+Limits:
+
+- Y/C, composite and RF diagnostics carry only the luma of magenta, so they show gray. Chroma needs
+  a subcarrier phase, which a failed stage cannot assume. When the timing is invalid, the display
+  stages fail too and write magenta over it.
+- The noise passes other than RF, such as `noise-txrx-dsp`, run on RGB or an encoded signal
+  depending on the pipeline. They write the RGB value.
+- With sync on green (RGsB), the diagnostic replaces green and with it the sync.
+
+The 1024x768 output is now magenta (255, 88, 252). The other six 4:3 captures are pixel-identical
+to the accepted ones.
