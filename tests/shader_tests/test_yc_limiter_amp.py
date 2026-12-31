@@ -24,32 +24,26 @@ LIMITER_SOFT = (0.0, 100.0, 33.0, 110.0, 40.0, 0.0)
 # Amplifier input texel: Y, B-Y, R-Y and alpha.
 AMP_INPUT = (0.5, 0.2, -0.3, 0.75)
 
-# Hard-knee rows: (input Y, input C) -> expected (Y, C). Expected alpha is 1.
+# Hard-knee rows: (input Y, input C) -> expected (Y, C). Expected alpha is 1. The rows
+# that also appear in test_limiter_amp_pure_functions.py are left there; these rows are
+# the ones that check the stage wiring beyond the pure values.
 HARD_CASES = (
-    ((-0.80, 0.50), (-0.50, 0.33)),
-    ((-0.80, -0.20), (-0.50, -0.20)),
     ((-0.50, 0.20), (-0.50, 0.20)),
     ((-0.40, -0.20), (-0.40, -0.20)),
-    ((0.0, -0.50), (0.0, -0.33)),
-    ((0.60, 0.50), (0.60, 0.33)),
-    ((1.30, -0.50), (1.0, -0.33)),
     ((1.30, 0.20), (1.0, 0.20)),
 )
-# Soft-knee rows: (input Y, input C) -> expected (Y, C). Expected alpha is 1.
+# Soft-knee rows: (input Y, input C) -> expected (Y, C). Expected alpha is 1. Rows that
+# also appear in the pure tests are omitted, as for HARD_CASES.
 SOFT_CASES = (
     ((-2.0, 0.47), (-0.55, 0.3974819)),
     ((-2.0, -0.20), (-0.55, -0.20)),
-    ((-0.60, 0.20), (-0.5482014, 0.20)),
-    ((-0.50, -0.20), (-0.50, -0.20)),
     ((-0.40, -0.47), (-0.40, -0.3974819)),
-    ((0.90, 0.47), (0.90, 0.3974819)),
-    ((1.20, -0.47), (1.0964028, -0.3974819)),
     ((1.20, 0.20), (1.0964028, 0.20)),
 )
 
-# Amplifier rows: (name, controls that differ from zero, expected YBR-alpha output).
+# Amplifier rows: (name, controls that differ from zero, expected YBR-alpha output). The
+# unity row is covered by the pure amplifier test, so it is not repeated here.
 AMP_CASES = (
-    ("none", {}, (0.5, 0.2, -0.3, 0.75)),
     ("DISPLAY_GAIN_Y", {"DISPLAY_GAIN_Y": 6.0206}, (1.0, 0.2, -0.3, 0.75)),
     ("DISPLAY_GAIN_BY", {"DISPLAY_GAIN_BY": 6.0206}, (0.5, 0.4, -0.3, 0.75)),
     ("DISPLAY_GAIN_RY", {"DISPLAY_GAIN_RY": 6.0206}, (0.5, 0.2, -0.6, 0.75)),

@@ -3,7 +3,11 @@
 #include "timing-test-profiles.inc"
 #include "clamp-render.inc"
 
+// Harness for the two renderers on one fixed state. Even records use the native pixel
+// domain and odd records the working domain, so each pair compares the two at one index.
+// Source texel row, from clamp-texture-producer.frag.
 layout(set = 0, binding = 1) uniform sampler2D Source;
+// Output: the renderer's sample, or its diagnostic or zero.
 layout(location = 0) out vec4 result;
 
 void main()
@@ -32,7 +36,14 @@ void main()
     storage.size = ivec2(textureSize(Source, 0));
     storage.packed_width = 8;
     storage.data_length = 8;
-    float index = float(min(record / 2u, 4u));
-    result = clamp_sample_components(Source, state, storage,
-        vec2(index, 0.0), 0u, vec4(1.0), 2.0, record % 2u == 0u);
+    float pixel_x = float(min(record / 2u, 4u));
+    // The pass procedure resolves the output index before rendering; this mirrors it.
+    int index;
+    if (!clamp_output_index(storage, vec2(pixel_x, 0.0), index)) {
+        result = vec4(0.0);
+        return;
+    }
+    result = record % 2u == 0u
+        ? clamp_render_pixel(Source, storage, state, index, 0u, 2.0, vec4(1.0))
+        : clamp_render_working(Source, storage, state, index, 0u, 2.0, vec4(1.0));
 }

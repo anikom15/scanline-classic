@@ -39,35 +39,24 @@ vec4 clamp_read_samples(sampler2D source, DSPStorage storage, vec2 taps)
     return sum * (1.0 / taps.y);
 }
 
-// Computes the clamp reference from the current and previous line windows.
-// Reads the source texture only when both lines are accepted.
+// Mean of the taps on a line and on the line above it. Reads the source texture only
+// when both lines are accepted.
 //
 // Parameters:
 //   - `source`: packed sample texture
 //   - `storage`: packed layout from a validated `clamp_storage`
 //   - `state`: validated clamp state
-//   - `index`: packed sample index being corrected
+//   - `line`, `range`: current raster line and its sample range
+//   - `previous_line`, `previous_range`: the line above and its sample range
 //   - `frame`: frame counter for the sample walk
 //   - `horizontal_count`: maximum taps per line
-//   - `pixel_domain`: the index is a pixel-domain index
-//   - `reference`: receives the average of both lines
+//   - `reference`: receives the average of both lines when both are accepted
 //
-// Returns: true when the reference is valid; the line 0 previous line is line 1
-bool clamp_reference(sampler2D source, DSPStorage storage, ClampState state, float index,
-    uint frame, float horizontal_count, bool pixel_domain, out vec4 reference)
+// Returns: false when either line's window is rejected; `reference` is then unset
+bool clamp_line_pair_reference(sampler2D source, DSPStorage storage, ClampState state,
+    float line, vec2 range, float previous_line, vec2 previous_range, uint frame,
+    float horizontal_count, out vec4 reference)
 {
-    vec2 raster;
-    if (pixel_domain)
-        raster = raster_pixel_position(state.base_width, state.pattern, state.exception, index);
-    else if (!raster_working_position(state.width, state.pattern, state.exception, index, raster))
-        return false;
-    float line = raster.y;
-    float previous_line = line > 0.0 ? line - 1.0 : 1.0;
-    vec2 range;
-    vec2 previous_range;
-    if (!clamp_sample_range(state, line, pixel_domain, range)
-        || !clamp_sample_range(state, previous_line, pixel_domain, previous_range))
-        return false;
     vec2 window;
     vec2 taps;
     vec2 previous_window;
@@ -82,55 +71,57 @@ bool clamp_reference(sampler2D source, DSPStorage storage, ClampState state, flo
     return true;
 }
 
-// Removes the clamp reference from the channels selected by a mask.
+// Corrected sample in the working domain. Reads the source texture.
 //
 // Parameters:
 //   - `source`: packed sample texture
-//   - `state`: validated clamp state
 //   - `storage`: packed layout from a validated `clamp_storage`
-//   - `pixel`: output pixel coordinate
+//   - `state`: validated clamp state
+//   - `index`: packed sample index inside the stored data, from `clamp_output_index`
 //   - `frame`: frame counter for the sample walk
-//   - `offset_mask`: per-channel mask; 1 subtracts the reference
 //   - `horizontal_count`: maximum taps per line
-//   - `pixel_domain`: the pixel is a pixel-domain coordinate
+//   - `mask`: per-channel mask; 1 subtracts the reference
 //
-// Returns: corrected sample; `CLAMP_DIAGNOSTIC` when a line is rejected; zero outside the data
-vec4 clamp_sample_components(sampler2D source, ClampState state, DSPStorage storage, vec2 pixel,
-    uint frame, vec4 offset_mask, float horizontal_count, bool pixel_domain)
+// Returns: corrected sample; `CLAMP_DIAGNOSTIC` when the position, a line range or a line
+// window is rejected, in which case no sample is read
+vec4 clamp_render_working(sampler2D source, DSPStorage storage, ClampState state, int index,
+    uint frame, float horizontal_count, vec4 mask)
 {
-    int index;
-    if (!clamp_output_index(storage, pixel, index))
-        return vec4(0.0);
-    vec4 offset;
-    if (!clamp_reference(source, storage, state, float(index), frame, horizontal_count,
-        pixel_domain, offset))
+    vec2 raster;
+    if (!raster_working_position(state.width, state.pattern, state.exception, float(index), raster))
         return CLAMP_DIAGNOSTIC;
-    vec4 input_value = fetch_input_sample_new(source, storage, index);
-    return input_value - offset * offset_mask;
+    float line = raster.y;
+    float previous_line = clamp_previous_line(line);
+    vec2 range;
+    vec2 previous_range;
+    if (!clamp_working_line_range(state, line, range)
+        || !clamp_working_line_range(state, previous_line, previous_range))
+        return CLAMP_DIAGNOSTIC;
+    vec4 offset;
+    if (!clamp_line_pair_reference(source, storage, state, line, range, previous_line,
+        previous_range, frame, horizontal_count, offset))
+        return CLAMP_DIAGNOSTIC;
+    return fetch_input_sample_new(source, storage, index) - offset * mask;
 }
 
-// Removes the DC offset from all four channels.
+// Corrected sample in the native pixel domain. Reads the source texture.
 //
-// Parameters: as for `clamp_sample_components`, with the RGBA mask.
+// Parameters: as for `clamp_render_working`.
 //
-// Returns: corrected sample with alpha included
-vec4 clamp_sample(sampler2D source, ClampState state, DSPStorage storage, vec2 pixel,
-    uint frame, float horizontal_count, bool pixel_domain)
+// Returns: corrected sample; `CLAMP_DIAGNOSTIC` when a line window is rejected, in which
+// case no sample is read
+vec4 clamp_render_pixel(sampler2D source, DSPStorage storage, ClampState state, int index,
+    uint frame, float horizontal_count, vec4 mask)
 {
-    return clamp_sample_components(source, state, storage, pixel, frame,
-        CLAMP_MASK_RGBA, horizontal_count, pixel_domain);
-}
-
-// Removes the DC offset from luma, B-Y and R-Y; alpha passes through.
-//
-// Parameters: as for `clamp_sample_components`, with the YBR mask.
-//
-// Returns: corrected sample with alpha unchanged
-vec4 clamp_ybr_sample(sampler2D source, ClampState state, DSPStorage storage, vec2 pixel,
-    uint frame, float horizontal_count, bool pixel_domain)
-{
-    return clamp_sample_components(source, state, storage, pixel, frame,
-        CLAMP_MASK_YBR, horizontal_count, pixel_domain);
+    float line = raster_pixel_position(state.base_width, state.pattern, state.exception,
+        float(index)).y;
+    float previous_line = clamp_previous_line(line);
+    vec4 offset;
+    if (!clamp_line_pair_reference(source, storage, state, line,
+        clamp_pixel_line_range(state, line), previous_line,
+        clamp_pixel_line_range(state, previous_line), frame, horizontal_count, offset))
+        return CLAMP_DIAGNOSTIC;
+    return fetch_input_sample_new(source, storage, index) - offset * mask;
 }
 
 #endif  // CLAMP_RENDER_INC

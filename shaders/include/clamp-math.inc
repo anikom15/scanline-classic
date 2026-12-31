@@ -155,22 +155,40 @@ vec2 clamp_horizontal_window(float sync, float active_left, float maximum_porch,
     return vec2(sync + guard, min(active_left - guard, sync + maximum_porch));
 }
 
-// Sample range of one raster line, in the working or the pixel domain.
+// Pixel-domain sample range of one raster line.
 //
 // Parameters:
-//   - `state`: clamp state; uses `width`, `base_width`, `pattern` and `exception`
+//   - `state`: clamp state; uses `base_width`, `pattern` and `exception`
 //   - `line`: zero-based raster line
-//   - `pixel_domain`: true for the pixel domain, false for the working domain
+//
+// Returns: vec2(first sample, count) of the line
+vec2 clamp_pixel_line_range(ClampState state, float line)
+{
+    return raster_pixel_line_range(state.base_width, state.pattern, state.exception, line);
+}
+
+// Working-domain sample range of one raster line.
+//
+// Parameters:
+//   - `state`: clamp state; uses `width`, `pattern` and `exception`
+//   - `line`: zero-based raster line
 //   - `range`: receives vec2(first sample, count) for the line
 //
-// Returns: false when the working-domain range cannot be computed
-bool clamp_sample_range(ClampState state, float line, bool pixel_domain, out vec2 range)
+// Returns: false when the range cannot be computed; `range` is then unset
+bool clamp_working_line_range(ClampState state, float line, out vec2 range)
 {
-    if (pixel_domain) {
-        range = raster_pixel_line_range(state.base_width, state.pattern, state.exception, line);
-        return true;
-    }
     return raster_working_line_range(state.width, state.pattern, state.exception, line, range);
+}
+
+// Line whose samples form the previous half of the clamp reference. Line 0 uses line 1.
+//
+// Parameters:
+//   - `line`: zero-based raster line
+//
+// Returns: the previous line index
+float clamp_previous_line(float line)
+{
+    return line > 0.0 ? line - 1.0 : 1.0;
 }
 
 // Intersects a physical clock interval with the samples stored for one line.
@@ -181,7 +199,7 @@ bool clamp_sample_range(ClampState state, float line, bool pixel_domain, out vec
 //   - `width_scalar`: working-domain width, used to scale clocks to samples
 //   - `base_width`: nominal pixel clocks per line
 //   - `first_clock`, `end_clock`: clock interval relative to the line start
-//   - `sample_range`: vec2(first sample, count) of the line, from `clamp_sample_range`
+//   - `sample_range`: vec2(first sample, count) of the line, from `clamp_pixel_line_range` or `clamp_working_line_range`
 //   - `data_length`: count of stored samples; the window never extends past it
 //   - `window`: receives vec2(first, end) sample indices; NaN when the clocks cannot be mapped
 //
@@ -238,7 +256,7 @@ vec2 clamp_sample_taps(vec2 window, float index, float maximum_count)
 // Parameters:
 //   - `state`: clamp state
 //   - `line`: zero-based raster line
-//   - `sample_range`: vec2(first sample, count) of the line, from `clamp_sample_range`
+//   - `sample_range`: vec2(first sample, count) of the line, from `clamp_pixel_line_range` or `clamp_working_line_range`
 //   - `frame`: frame counter for the sample walk
 //   - `horizontal_count`: maximum taps per line
 //   - `window`: receives the validated sample window

@@ -364,24 +364,48 @@ def compile_display_yc_amp():
         [vulkan_compute.generate_timing_include(), vulkan_compute.ROOT / "shaders" / "include"])
 
 
+def _compile_pure_harness(name, cache_name, **slots):
+    """Fill a pure-function harness template, cache the source and compile it.
+
+    Parameters:
+      - `name`: harness template under tests/shadercases/integration
+      - `cache_name`: prefix of the cache directory, keyed by the source digest
+      - `slots`: template slot values, passed to `_render_template`
+
+    Returns: compiled fragment shader for the rendered source
+    """
+    root = vulkan_compute.ROOT
+    source = _render_template(name, **slots)
+    digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
+    path = vulkan_compute.CACHE / (cache_name + "-" + digest) / (cache_name + ".frag")
+    timing_texture.cache_text(path, source)
+    return vulkan_compute.compile_shader(
+        path, [vulkan_compute.generate_timing_include(), root / "shaders" / "include"])
+
+
 def compile_clamp_pure_functions():
-    """Compile the record-driven harness for the pure clamp, limiter and amplifier helpers.
+    """Compile the record-driven harness for the pure clamp helpers.
 
     Parameters: none.
 
     Returns: compiled fragment shader; each output texel evaluates one input record
     """
-    root = vulkan_compute.ROOT
+    return _compile_pure_harness("clamp-pure-functions.frag.in", "clamp-pure")
+
+
+def compile_limiter_amp_pure_functions():
+    """Compile the record-driven harness for the pure Y/C limiter and amplifier helpers.
+
+    Parameters: none.
+
+    Returns: compiled fragment shader; each output texel evaluates one input record
+    """
     functions = "\n".join((
         _production_function("limiter-yc.slang", "vec2 limit_yc("),
         _production_function("display-yc-sharpen-amp.slang", "vec4 apply_display_yc_amp("),
     ))
-    source = _render_template("clamp-pure-functions.frag.in", PURE_FUNCTIONS=functions)
-    digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
-    path = vulkan_compute.CACHE / ("clamp-pure-" + digest) / "clamp-pure.frag"
-    timing_texture.cache_text(path, source)
-    return vulkan_compute.compile_shader(
-        path, [vulkan_compute.generate_timing_include(), root / "shaders" / "include"])
+    return _compile_pure_harness("limiter-amp-pure-functions.frag.in", "limiter-amp-pure",
+                                 PURE_FUNCTIONS=functions)
 
 
 def compile_display_rgb_vga_clamp_setup():

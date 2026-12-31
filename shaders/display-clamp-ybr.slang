@@ -32,8 +32,7 @@
 #pragma parameter CLAMP_YBR_HORIZONTAL_SAMPLES "Horizontal samples" 16.0 1.0 32.0 1.0
 
 #define FRAMEH_STATE_DATA_ONLY
-#include "include/clamp-timing.inc"
-#include "include/clamp-render.inc"
+#include "include/display-clamp.inc"
 
 #include "include/mvp-ubo.inc"
 
@@ -97,17 +96,11 @@ void main()
         return;
     }
 #endif  // OPTION_DEBUG
-    ClampState state;
-    DSPStorage storage;
-    if (!clamp_read_setup(DisplayClampSetup, config.DisplayClampSetupSize.xy,
-        config.SourceSize.xy, config.OutputSize.xy, state, storage)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
-        return;
-    }
     float horizontal_count = 16.0;
 #ifdef OPTION_DEBUG
     horizontal_count = clamp_horizontal_count(config.CLAMP_YBR_HORIZONTAL_SAMPLES);
 #endif
-    FragColor = clamp_ybr_sample(Source, state, storage, vTexCoord * config.OutputSize.xy,
-        config.FrameCount, horizontal_count, false);
+    FragColor = display_clamp_working(Source, config.SourceSize.xy, DisplayClampSetup,
+        config.DisplayClampSetupSize.xy, config.OutputSize.xy, vTexCoord * config.OutputSize.xy,
+        config.FrameCount, horizontal_count, CLAMP_MASK_YBR);
 }

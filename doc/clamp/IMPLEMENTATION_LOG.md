@@ -293,8 +293,8 @@ Not run: RetroArch, the full suite, and the step 7 compilation suite.
 
 ## Work order 4: clamp-math, boundaries, mode in state (uncommitted)
 
-Left uncommitted for review, as requested. It sits in the working tree on top of
-`b8352d69`.
+Committed as `b489fb42` on top of `b8352d69`. The notes below were written while the step
+was uncommitted, for review.
 
 ### Decisions
 
@@ -413,3 +413,150 @@ Checks: `test_clamp_pure_functions.py` 18 passed; `test_timing_texture_setup.py`
 `test_consumer_deskew_clamp.py` 14; `test_clamp_bypass_stage.py` 4;
 `test_shader_compilation_presets.py` 11; stage check on the five passes; lint on
 227 shader files and 91 Python files.
+
+## Work orders 5 and 6: renderers, procedures, tests and comments
+
+Batched: all edits were made first, then the focused tests were run once, as the
+run instructions asked. Steps 5 and 6 are not committed; the plan asks for one commit
+each, which needs the user's go-ahead.
+
+### Work order 5: renderers by domain; pass and send procedures
+
+#### Changes
+
+- `clamp-math.inc`: `clamp_sample_range`, which took a domain flag, is replaced by
+  `clamp_pixel_line_range` and `clamp_working_line_range`. `clamp_previous_line` gives the
+  line above, using line 1 for line 0.
+- `clamp-render.inc`: `clamp_reference`, `clamp_sample_components`, `clamp_sample` and
+  `clamp_ybr_sample` are removed. Added:
+  - `clamp_line_pair_reference`: the taps and windows of both lines, reads the source only
+    when both lines are accepted, returns the mean.
+  - `clamp_render_working` and `clamp_render_pixel`: take the validated output index and
+    the mask. Each finds its own line and ranges, then calls `clamp_line_pair_reference`
+    and subtracts. Neither takes a domain flag or a bypass argument.
+- `display-clamp.inc` (new): `display_clamp_working` and `display_clamp_pixel`. Each reads
+  the setup (diagnostic colour on failure), resolves the output index (zero outside the
+  stored data), then calls its renderer.
+- `display-clamp-setup.inc`: `display_clamp_setup_render`, the body both setup sends
+  share. Its native-pixel flag stays, as the target design says.
+- `display-clamp-rgb.slang`, `display-clamp-rgb-vga.slang`, `display-clamp-ybr.slang`:
+  include `display-clamp.inc`; `main` is the bypass, the horizontal count and one call.
+  The two RGB passes use `mvp-ubo.inc` and the MVP push block as the YBR pass does.
+- `send-display-clamp-setup.slang`, `send-display-rgb-vga-clamp-setup.slang`: `main` is one
+  call to `display_clamp_setup_render`.
+- Harnesses now call the new functions: `reference-clamp-texture.frag`,
+  `pixel-clamp-texture.frag`, `send-clamp-safety.frag`, `reference-profile-clamp.comp`,
+  `reference-profile-clamp-reference.comp`, and `clamp-pass-wrapper.frag.in`, which
+  includes `display-clamp.inc`.
+
+#### Decisions
+
+1. **One shared line-pair subprocedure.** The target design has each renderer call
+   `clamp_line_taps` and `clamp_read_samples` itself. Both renderers do the same reference
+   work, so it is `clamp_line_pair_reference`. Each renderer keeps only its position and
+   range lookup, and the renderers stay separate functions (plan decision 4).
+2. **Two range functions instead of a flag.** Work order 4 noted that the domain flag of
+   `clamp_sample_range` would go in this step. The two ranges are now pure functions, and
+   the reference harnesses call them directly.
+3. **Two pass procedures, not one with a flag.** `display_clamp_working` and
+   `display_clamp_pixel` repeat three lines of setup and index handling. The plan keeps
+   the domains separate, so the repetition stays.
+4. **The forced-invalid mask is removed from the reference harness.** Mask 3 used to
+   return the diagnostic colour directly, which simulated an invalid setup. Rejection is
+   now tested with real states in `test_clamp_render_cases.py`. The deskew comparison
+   against the Pseudo64 candidate uses masks 0 to 2. The candidate returns magenta for
+   mask 3 and is not edited, as with mask 4 in work order 3.
+5. **RGB passes follow the YBR UBO pattern.** `OPTION_UBO_NONCOMPATIBLE` is commented out
+   in `config/options.skel.cfg`, so the default push layout does not change. With the
+   option set, the RGB passes now read MVP from the push block, as the YBR pass does.
+
+#### Deviations
+
+- **The send-safety harness lost its reference gate.** It called `clamp_reference` to
+  reject a line before the per-line loop. The loop already returns the same diagnostic for
+  a rejected line, so the gate is gone; no expected value changed.
+- **The render harnesses mirror the pass procedures.** `display_clamp_*` read a setup
+  texture, and the hand-built harnesses have none. They call `clamp_storage` or
+  `clamp_output_index` and then the renderer, in the same order as the procedures.
+
+### Work order 6: tests, doc comments and redundant tests
+
+#### Changes
+
+- **New unit coverage** (`clamp-state-functions.frag`, `clamp-render-cases.frag`):
+  - `clamp_pixel_line_range` and `clamp_working_line_range` (op 10, op 16).
+  - `clamp_state_from_timing` (op 17): derived sync for mode 0 and for another mode,
+    and one rejection for each validated input group.
+  - The setup round trip through `display_clamp_setup_record` (op 18), for the valid
+    payload and one with exception (2, 5).
+  - `clamp_sample_window` with a data-length cut that leaves a window and one that leaves
+    it empty (`test_clamp_pure_functions.py`).
+  - Rejection coverage on hand-built states (`test_clamp_render_cases.py`, new): the
+    current line alone, the previous line alone and both rejected give the diagnostic
+    colour in all four channels; both accepted gives the corrected value, in both domains
+    and for both masks; line 0 uses line 1 as its previous line; texels outside the data
+    are zero; a zero working width is diagnostic.
+- **Shared test helper:** `tests/harness/reference_math.py` (new) holds the binary32
+  rounding, the hash, the walk and the tap formulas. The clamp tests use it, and no shader
+  output is used as an expected value.
+- **Moved:** the limiter and amplifier pure tests moved from `test_clamp_pure_functions.py`
+  to `test_limiter_amp_pure_functions.py`, with the wrapper
+  `limiter-amp-pure-functions.frag.in` and `compile_limiter_amp_pure_functions`. Their
+  values are unchanged. The clamp harness `clamp-pure-functions.frag.in` now holds clamp
+  code only.
+- **Trimmed, exact matches only** (the plan's rule: a case goes only when its input and
+  expected value remain elsewhere):
+  - `test_yc_limiter_amp.py`: five hard-knee rows and four soft-knee rows removed, because
+    the pure tests hold the same inputs and expected values. The unity amplifier row was
+    removed, because the pure amplifier test's first record is the same. The bypass loop
+    still runs for every remaining amplifier row. The amplifier row with all components
+    stays, because its expected value differs from the pure test.
+  - `test_shader_harness_stages.py`: three tests that asserted spliced source text were
+    removed. The two rejection tests remain.
+- **Structure:** the `__main__` guard in `test_clamp_pure_functions.py` sat between two
+  test classes. It is now at the end of the file.
+- **Doc comments:** the new and touched includes (`display-clamp.inc`, `clamp-render.inc`,
+  `clamp-math.inc`, `display-clamp-setup.inc`), the push blocks, stage interfaces, samplers
+  and `main` of the three image passes and both setup sends, the globals of the new and
+  changed harnesses, and the new Python globals and helpers.
+
+#### Decisions
+
+1. **Rejection coverage uses real states.** The earlier harness forced a diagnostic with
+   mask 3. That case is removed, so each rejection in the test now comes from a rule.
+2. **Expected values are independent.** They come from the documented formulas in
+   `reference_math.py`, the stated geometry, or literals. None is read back from the shader.
+
+#### Deviations
+
+- **A zero working width rejects both domains.** The first version of the zero-width test
+  assumed the pixel domain would still correct the sample. The GPU run disagreed. The
+  sample window scales clocks by the working width, which is zero, so the pixel window is
+  rejected too. The shader was not changed (the old renderer did the same), and the test
+  now asserts both domains are diagnostic.
+
+### Validation
+
+Environment as above. Focused tests with `SCANLINE_VULKAN_TESTS=1` through
+`scripts/run_unittests.py -j 1 -p`, one file per call, run once after the last edit:
+
+| Check | Result |
+| --- | --- |
+| `scripts/lint_shaders.py --strict-structure` | Passed, 228 files |
+| `scripts/lint_py.py` | Passed, 94 files |
+| Stage compile of the five clamp shaders, each stage, under default, `OPTION_DEBUG`, `OPTION_UBO_NONCOMPATIBLE` and both (glslangValidator, scratch script outside the repository) | 40 of 40 passed |
+| `test_clamp_pure_functions.py` (GPU) | 19 passed |
+| `test_limiter_amp_pure_functions.py` (GPU, new file) | 3 passed |
+| `test_clamp_render_cases.py` (GPU, new file) | 7 passed |
+| `test_clamp_bypass_stage.py` (GPU) | 4 passed |
+| `test_yc_limiter_amp.py` (GPU) | 5 passed |
+| `test_consumer_deskew_clamp.py` (GPU) | 14 passed |
+| `test_timing_texture_setup.py` (GPU) | 16 passed |
+| `test_shader_compilation_presets.py` | 11 passed |
+| `test_shader_harness_stages.py` | 2 passed |
+| Search for `clamp_sample_range`, `clamp_sample_components`, `clamp_sample(`, `clamp_ybr_sample`, `clamp_reference`, `sync_measurement`, `include/clamp.inc` in `shaders/`, `tests/` (excluding experiments), `scripts/`, `presetdata/`, `tools/` | No matches |
+
+Not run: the RetroArch and D3D12 compilation suite (step 7); the full test suite;
+`test_generators.py` and `test_contract_fetch_api.py`, which cover generated timing and the
+contract, not the clamp shaders changed here; the stage check used glslangValidator only,
+without spirv-val. Visual comparison in RetroArch or librashader is not planned.

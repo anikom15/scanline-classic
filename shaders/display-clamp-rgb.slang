@@ -26,8 +26,8 @@
 
 // get_frameh_state is not used by these passes, so it is left out.
 #define FRAMEH_STATE_DATA_ONLY
-#include "include/clamp-timing.inc"
-#include "include/clamp-render.inc"
+#include "include/display-clamp.inc"
+#include "include/mvp-ubo.inc"
 
 // Debug section header in the parameter menu.
 #pragma parameter DEBUG_CLAMP_RGB_HEADER " —— Debug RGB Clamp —— " 0.0 0.0 0.0 0.0
@@ -36,8 +36,9 @@
 // Debug: taps per line used for the clamp reference.
 #pragma parameter CLAMP_RGB_HORIZONTAL_SAMPLES "Horizontal samples" 16.0 1.0 32.0 1.0
 
-// Push constants: sizes of the source, output and clamp setup, frame counter,
-// and the debug bypass and sample count when enabled.
+// Push constants: sizes of the input, output and clamp setup textures, the frame
+// counter, and the debug bypass and sample count when enabled. The MVP matrix is
+// pushed only in the non-compatible UBO layout.
 layout(push_constant) uniform Push
 {
     vec4 ClampInputSize;
@@ -48,13 +49,10 @@ layout(push_constant) uniform Push
     float CLAMP_RGB_BYPASS;
     float CLAMP_RGB_HORIZONTAL_SAMPLES;
 #endif  // OPTION_DEBUG
-} config;
-
-// Uniform block: model-view-projection matrix for the vertex stage.
-layout(std140, set = 0, binding = 0) uniform UBO
-{
+#ifdef OPTION_UBO_NONCOMPATIBLE
     mat4 MVP;
-} global;
+#endif
+} config;
 
 #pragma stage vertex
 // Vertex position from the quad geometry.
@@ -67,7 +65,11 @@ layout(location = 0) out vec2 vTexCoord;
 // Vertex stage: transforms the quad and passes the texture coordinate.
 void main()
 {
+#ifdef OPTION_UBO_NONCOMPATIBLE
+    gl_Position = config.MVP * Position;
+#else
     gl_Position = global.MVP * Position;
+#endif
     vTexCoord = TexCoord;
 }
 
@@ -81,7 +83,7 @@ layout(set = 0, binding = 1) uniform sampler2D ClampInput;
 // Clamp setup texture: window and raster parameters from the setup send.
 layout(set = 0, binding = 2) uniform sampler2D DisplayClampSetup;
 
-// Fragment stage: removes the clamp reference from the sampled signal.
+// Fragment stage: removes the clamp reference from the sampled signal, in the working domain.
 void main()
 {
 #ifdef OPTION_DEBUG
@@ -100,14 +102,7 @@ void main()
     horizontal_count = clamp_horizontal_count(config.CLAMP_RGB_HORIZONTAL_SAMPLES);
 #endif  // OPTION_DEBUG
 
-    ClampState state;
-    DSPStorage storage;
-    if (!clamp_read_setup(DisplayClampSetup, config.DisplayClampSetupSize.xy,
-        config.ClampInputSize.xy, config.OutputSize.xy, state, storage)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
-        return;
-    }
-    FragColor = clamp_sample(
-        ClampInput, state, storage, vTexCoord * config.OutputSize.xy,
-        config.FrameCount, horizontal_count, false);
+    FragColor = display_clamp_working(ClampInput, config.ClampInputSize.xy,
+        DisplayClampSetup, config.DisplayClampSetupSize.xy, config.OutputSize.xy,
+        vTexCoord * config.OutputSize.xy, config.FrameCount, horizontal_count, CLAMP_MASK_RGBA);
 }

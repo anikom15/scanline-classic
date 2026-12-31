@@ -10,12 +10,13 @@ Updated with each step. Decisions and deviations are recorded in the
 | 1 | Remove `agc`, `clamp.inc`, the sync measurement path and unused parameters | Done |
 | 2 | Remove the raster exception global from all shaders | Done |
 | 3 | Move each bypass to the top of `main` | Done |
-| 4 | Split `clamp-math.inc`; boundary functions; `mode` in state | In progress (uncommitted, for review) |
-| 5 | Split renderers by domain; shared pass and send procedures | Not started |
-| 6 | Remaining unit tests, doc comments, redundant tests | Not started |
+| 4 | Split `clamp-math.inc`; boundary functions; `mode` in state | Done (`b489fb42`) |
+| 5 | Split renderers by domain; shared pass and send procedures | Done (uncommitted, focused tests pass) |
+| 6 | Remaining unit tests, doc comments, redundant tests | Done (uncommitted, focused tests pass) |
 | 7 | Compilation testing and final validation | Not started |
 
-Progress: 3 of 7 steps committed. Work order 4 is in the working tree, uncommitted, for review.
+Progress: 4 of 7 steps committed; steps 5 and 6 are in the working tree, not yet
+committed, so they need one commit each as the plan's order of work says.
 
 Metrics, from the live sources (`shaders/`, `tests/`, `scripts/`, `tools/`,
 `presetdata/`; experiment shaders are excluded):
@@ -25,9 +26,11 @@ Metrics, from the live sources (`shaders/`, `tests/`, `scripts/`, `tools/`,
 | Files with `TIMING_RASTER_EXCEPTIONS` | 29 | 1 (a test asserting it is gone) |
 | Lines with `TIMING_RASTER_EXCEPTIONS` | 36 | 1 (same assertion) |
 | Files with `agc.slang`, `include/clamp.inc` or `sync_measurement` | 7 | 0 |
-| Focused GPU tests passing (clamp pure, consumer deskew) | 26 | 26 |
+| Focused GPU tests passing (clamp pure, consumer deskew) | 26 | 33 (19 and 14) |
+| Focused GPU tests passing, all clamp-related files in steps 5 and 6 | not measured | 68 (the 33 above, plus render cases 7, limiter and amplifier pure 3, bypass stage 4, limiter stage 5, timing texture setup 16) |
 
-Status: agreed; steps 1 to 3 committed and step 4 implemented but uncommitted, as above; steps 5 to 7 not started.
+Status: steps 1 to 4 committed; steps 5 and 6 implemented and validated with focused
+tests, uncommitted; step 7 not started.
 
 The first stage, merging the clamp passes, is done; see the [simplification
 record](clamp/SIMPLIFICATION_RECORD.md). This plan covers the second stage:

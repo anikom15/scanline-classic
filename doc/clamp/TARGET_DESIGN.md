@@ -79,6 +79,8 @@ packer and unpacker together.
 | `clamp_line_taps(state, line, sample_range, frame, count, out window, out taps) -> bool` | New: one line's validated window and taps (C2, C3) |
 | `clamp_output_index(state, storage, pixel, out index) -> bool` | New: false outside the stored data (C5) |
 | `clamp_horizontal_count(raw)` | New: rounds and bounds the debug value |
+| `clamp_pixel_line_range(state, line)`, `clamp_working_line_range(state, line, out range)` | As built: replace the domain-flag function `clamp_sample_range`, so no renderer takes a flag |
+| `clamp_previous_line(line)` | As built: line 0 uses line 1 |
 
 With the exception passed by value, the raster functions they call are pure too.
 
@@ -95,6 +97,11 @@ Indices and taps arriving here are validated, so every read uses
 | `clamp_read_samples(source, storage, taps)` | Average of the tapped samples; takes `DSPStorage` |
 | `clamp_render_working(source, storage, state, index, frame, count, mask)` | Working-domain position and line ranges, then subtract |
 | `clamp_render_pixel(...)` | The same for the native pixel domain |
+| `clamp_line_pair_reference(source, storage, state, line, range, previous_line, previous_range, frame, count, out reference)` | As built: the subprocedure both renderers call. Calls `clamp_line_taps` for both lines and reads only when both are accepted |
+
+As built, each renderer finds its position and line ranges, calls
+`clamp_line_pair_reference`, then subtracts the masked reference from
+`fetch_input_sample_new`. Neither takes a domain flag.
 
 The two renderers differ only in how they find the line and its sample ranges
 (S1). Each does that, then calls `clamp_line_taps` for the current and previous

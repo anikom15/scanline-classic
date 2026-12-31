@@ -4,8 +4,7 @@
 // replaced with the body of the pass's main(); push constants are a buffer-fed struct.
 #define OPTION_DEBUG
 #define FRAMEH_STATE_DATA_ONLY
-#include "clamp-timing.inc"
-#include "clamp-render.inc"
+#include "display-clamp.inc"
 
 layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
 // The source texture also serves as the clamp setup texture; the bypass never reads setup.

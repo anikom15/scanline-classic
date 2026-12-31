@@ -28,6 +28,8 @@
 
 #include "include/mvp-ubo.inc"
 
+// Push constants: size of the Timing texture, and the MVP matrix in the non-compatible
+// UBO layout.
 layout(push_constant) uniform Push
 {
     vec4 TimingSize;
@@ -37,10 +39,14 @@ layout(push_constant) uniform Push
 } config;
 
 #pragma stage vertex
+// Vertex position from the quad geometry.
 layout(location = 0) in vec4 Position;
+// Texture coordinate from the quad geometry.
 layout(location = 1) in vec2 TexCoord;
+// Texture coordinate passed to the fragment stage.
 layout(location = 0) out vec2 vTexCoord;
 
+// Vertex stage: transforms the quad and passes the texture coordinate.
 void main()
 {
 #ifdef OPTION_UBO_NONCOMPATIBLE
@@ -52,19 +58,15 @@ void main()
 }
 
 #pragma stage fragment
+// Texture coordinate from the vertex stage.
 layout(location = 0) in vec2 vTexCoord;
+// Output: one clamp setup record per texel.
 layout(location = 0) out vec4 FragColor;
+// Timing texture: the frame's timing state, read by the setup send.
 layout(set = 0, binding = 1) uniform sampler2D Timing;
 
+// Fragment stage: writes the clamp setup record for this texel's column, in the working domain.
 void main()
 {
-    ClampState state;
-    if (!display_clamp_setup_from_timing(Timing, config.TimingSize.xy, false,
-        state)) {
-        FragColor = vec4(0.0);
-        return;
-    }
-
-    FragColor = display_clamp_setup_record(state,
-        int(vTexCoord.x * CFETCH_DISPLAY_CLAMP_SETUP_WIDTH));
+    FragColor = display_clamp_setup_render(Timing, config.TimingSize.xy, false, vTexCoord.x);
 }

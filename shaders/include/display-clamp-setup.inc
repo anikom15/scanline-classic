@@ -89,4 +89,22 @@ vec4 display_clamp_setup_record(ClampState state, int record)
     return vec4(0.0);
 }
 
+// Procedure: the setup send's texel for one record, shared by both clamp setup sends.
+// Reads the Timing texture.
+//
+// Parameters:
+//   - `timing_texture`, `timing_size`: Timing texture and its size
+//   - `native_pixel_domain`: true for the native pixel domain, false for the working domain
+//   - `u`: horizontal texture coordinate of the texel, in [0, 1]
+//
+// Returns: the record `int(u * CFETCH_DISPLAY_CLAMP_SETUP_WIDTH)`; zero when Timing is invalid
+vec4 display_clamp_setup_render(sampler2D timing_texture, vec2 timing_size,
+    bool native_pixel_domain, float u)
+{
+    ClampState state;
+    if (!display_clamp_setup_from_timing(timing_texture, timing_size, native_pixel_domain, state))
+        return vec4(0.0);
+    return display_clamp_setup_record(state, int(u * CFETCH_DISPLAY_CLAMP_SETUP_WIDTH));
+}
+
 #endif  // DISPLAY_CLAMP_SETUP_INC

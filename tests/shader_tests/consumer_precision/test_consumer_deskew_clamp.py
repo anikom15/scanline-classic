@@ -502,11 +502,12 @@ class VulkanDeskewClampPrecisionTests(unittest.TestCase):
                       float(10 - sample) / 8.0, 1.0)
             words.extend(raster.float_bits(value) for value in values)
         counts = (1.0, 2.0, 3.0, 4.0, 8.0)
-        # Mask 4 is a debug bypass in the experiment candidate only; the production
-        # renderer has no bypass, so it is excluded from this comparison.
+        # Masks 0 to 2 only. Mask 3 is a forced-invalid state and mask 4 a debug bypass, both
+        # in the experiment candidate only; the production renderer has neither, so they are
+        # excluded from this comparison. Rejection is tested in test_clamp_render_cases.py.
         for case in range(11):
             words.extend((case * 137, raster.float_bits(float(4 + case % 4)),
-                          raster.float_bits(counts[case % len(counts)]), case % 4))
+                          raster.float_bits(counts[case % len(counts)]), case % 3))
         data = struct.pack("<88I", *words)
         actual, _ = vulkan_compute.execute_fragments(
             vertex, producer, reference, data, buffer_words=88)

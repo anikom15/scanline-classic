@@ -36,6 +36,12 @@ see the order of work in the plan.
 | `integration/clamp-pure-functions.frag.in` | Include `clamp-math.inc`; new argument lists |
 | `integration/display-clamp-state-reader.frag` | `mode` comes from the state; no validity fields |
 | `integration/display-clamp-setup-wrapper.frag.in` | Check it still satisfies the send body |
+| `integration/clamp-render-cases.frag` (new) | Hand-built states through the storage, index and renderer steps, for the rejection tests |
+| `integration/limiter-amp-pure-functions.frag.in` (new) | The limiter and amplifier helpers, moved out of the clamp pure harness |
+| `integration/clamp-state-functions.frag` | Line ranges (replacing the domain-flag range), `clamp_state_from_timing` and the setup round trip |
+
+As built, the trimmed and moved tests and the new cases are listed in the
+[implementation log](IMPLEMENTATION_LOG.md#work-order-6-tests-doc-comments-and-redundant-tests).
 
 Paths are under `tests/shadercases/`.
 

@@ -11,6 +11,24 @@ layout(set = 0, binding = 0, std430) buffer Results {
     uint words[];
 } results;
 
+// Sample range of a line in the domain the test selects; a rate of zero is the pixel domain.
+//
+// Parameters:
+//   - `state`: clamp state
+//   - `line`: zero-based raster line
+//   - `pixel`: true for the pixel domain
+//   - `range`: receives vec2(first sample, count)
+//
+// Returns: false when the working-domain range cannot be computed
+bool reference_sample_range(ClampState state, float line, bool pixel, out vec2 range)
+{
+    if (pixel) {
+        range = clamp_pixel_line_range(state, line);
+        return true;
+    }
+    return clamp_working_line_range(state, line, range);
+}
+
 void main()
 {
     uint base = gl_GlobalInvocationID.x * 12u;
@@ -34,7 +52,7 @@ void main()
     // No stored-data cut here: the limit is larger than any line. A rejected range leaves NaN.
     vec2 window = vec2(uintBitsToFloat(0x7fc00000u));
     vec2 sample_range;
-    if (clamp_sample_range(state, line, rate == 0.0, sample_range))
+    if (reference_sample_range(state, line, rate == 0.0, sample_range))
         clamp_sample_window(pattern, span, line, state.width, state.base_width, first, end,
             sample_range, 2147483648.0, window);
     results.words[base + 8u] = floatBitsToUint(window.x);

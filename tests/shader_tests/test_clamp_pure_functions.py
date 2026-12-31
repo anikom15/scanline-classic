@@ -1,7 +1,8 @@
-"""GPU checks for the pure clamp window, limiter and amplifier helpers.
+"""GPU checks for the pure clamp window, tap and state helpers.
 
-Each expected value is derived by hand in a comment or evaluated by an independent
-Python implementation of the documented formula. None is read back from the shader.
+Each expected value is derived by hand in a comment or evaluated by the independent Python
+formulas in `harness.reference_math`. None is read back from the shader under test. The
+limiter and amplifier helpers are tested in `test_limiter_amp_pure_functions.py`.
 """
 
 import math
@@ -11,18 +12,21 @@ import unittest
 from pathlib import Path
 
 from harness import presentation_filter
+from harness import reference_math
 from harness import vulkan_compute
 
 # Texels in one runner row; record index is row * COLUMNS + column.
 COLUMNS = 11
 # Words per harness record: the operation code and 15 arguments.
 RECORD_WORDS = 16
+# Words per state-harness record: the operation code and 31 arguments.
+STATE_RECORD_WORDS = 32
 # Absolute tolerance for comparing shader output with expected values.
 TOLERANCE = 1e-5
-# Mask that gives 32-bit unsigned wraparound in the reference hash.
-MASK = 0xFFFFFFFF
 # Expected value for an unmappable window; compared with isnan.
 NAN = float("nan")
+# Infinite value for the boundary rejection cases.
+INF = float("inf")
 
 # Operation code: clamp_walk.
 WALK = 1
@@ -38,75 +42,92 @@ SAMPLE_WINDOW = 5
 CHOOSE_SAMPLE = 6
 # Operation code: clamp_sample_taps.
 SAMPLE_TAPS = 7
-# Operation code: limit_yc from limiter-yc.slang.
-LIMIT_YC = 8
-# Operation code: apply_display_yc_amp from display-yc-sharpen-amp.slang.
-AMPLIFY = 9
+# State-harness operation code: clamp_pixel_line_range.
+PIXEL_LINE_RANGE = 10
+# State-harness operation code: clamp_line_taps.
+LINE_TAPS = 11
+# State-harness operation code: clamp_output_index.
+OUTPUT_INDEX = 12
+# State-harness operation code: clamp_horizontal_count.
+HORIZONTAL_COUNT = 13
+# State-harness operation code: clamp_state_from_records.
+STATE_RECORDS = 14
+# State-harness operation code: clamp_storage.
+STORAGE = 15
+# State-harness operation code: clamp_working_line_range.
+WORKING_LINE_RANGE = 16
+# State-harness operation code: clamp_state_from_timing.
+STATE_TIMING = 17
+# State-harness operation code: display_clamp_setup_record after clamp_state_from_records.
+SETUP_ROUND_TRIP = 18
+# Line-taps output for a rejected line: the shader writes -1 to every channel.
+LINE_REJECTED = (-1.0, -1.0, -1.0, -1.0)
+# Output-index output for a rejected pixel: index -1 and flag 0.
+INDEX_REJECTED = (-1.0, 0.0)
+# Storage output for a layout that does not fit: all channels zero.
+ZERO = (0.0, 0.0, 0.0, 0.0)
+# Arguments of a clamp state in harness order (state arguments 1 to 22).
+STATE_KEYS = ("width", "base", "data", "packed", "hsync", "max_porch", "guard", "porch_end",
+              "active_left", "tracks", "active_top", "active_height", "vsync", "mode",
+              "phase", "pattern", "exception")
+# A clamp state with uniform 4-clock lines, one 4-clock porch and no sync, as the
+# harness arguments in STATE_KEYS order. Line 1 spans clocks [4, 8) and samples [4, 8).
+BASE_STATE = {
+    "width": 4.0, "base": 4.0, "data": 100.0, "packed": 8.0, "hsync": 0.0,
+    "max_porch": 4.0, "guard": 0.0, "porch_end": 4.0, "active_left": 4.0, "tracks": 0.0,
+    "active_top": 0.0, "active_height": 2.0, "vsync": 0.0, "mode": 1.0,
+    "phase": (1.0, 0.0), "pattern": (4.0, 4.0, 4.0, 4.0), "exception": (-1.0, 0.0),
+}
+# Arguments of a Timing-derived clamp state in harness order (state-harness arguments 1 to 23).
+TIMING_KEYS = ("mode", "width", "data", "packed", "clock", "sync", "porch_end", "pixel_rate",
+               "guard", "base", "height", "factor", "placement", "pattern", "exception")
+# A Timing-derived clamp state for a 1364-clock line in the working domain. Mode 0 derives
+# the sync dimensions from the Timing height; other modes take them from the sync pair.
+BASE_TIMING = {
+    "mode": 0.0, "width": 1364.0, "data": 357368.0, "packed": 1024.0, "clock": 4.0,
+    "sync": (5.0, 3.0), "porch_end": 1364.0, "pixel_rate": 1.0e7, "guard": 8.0,
+    "base": 1364.0, "height": 262.0, "factor": 4.0, "placement": (100.0, 18.0, 240.0, 1.0),
+    "pattern": (4.0, 4.0, 4.0, 2.0), "exception": (-1.0, 0.0),
+}
 
 
-def _float_word(value):
-    """Return the binary32 bit pattern of a value.
+def _state_arguments(**changes):
+    """Return the 22 state arguments of BASE_STATE with the given changes.
 
     Parameters:
-      - `value`: number to encode
+      - `changes`: keyword overrides of BASE_STATE keys
 
-    Returns: unsigned 32-bit integer with the binary32 encoding of `value`
+    Returns: tuple of 22 floats in harness order
     """
-    return struct.unpack("<I", struct.pack("<f", value))[0]
+    values = dict(BASE_STATE)
+    values.update(changes)
+    out = []
+    for key in STATE_KEYS:
+        value = values[key]
+        out.extend(value if isinstance(value, tuple) else (value,))
+    return tuple(out)
 
 
-def _hash_u32(x):
-    """Reference integer hash from shaders/include/random.inc.
+def _timing_arguments(**changes):
+    """Return the 23 arguments of a Timing-derived clamp state with the given changes.
 
     Parameters:
-      - `x`: unsigned 32-bit input
+      - `changes`: keyword overrides of BASE_TIMING keys
 
-    Returns: unsigned 32-bit hash
+    Returns: tuple of 23 floats in state-harness order
     """
-    x ^= x >> 17
-    x = (x * 0xED5AD4BB) & MASK
-    x ^= x >> 11
-    x = (x * 0xAC4C1B51) & MASK
-    x ^= x >> 15
-    x = (x * 0x31848BAB) & MASK
-    x ^= x >> 14
-    return x
-
-
-def _hash_float(x, y):
-    """Reference hash_float(uvec2(x, y)) from shaders/include/random.inc.
-
-    Parameters:
-      - `x`, `y`: unsigned 32-bit coordinates
-
-    Returns: value in [0, 1]
-    """
-    return _hash_u32(((x * 0x9E3779B9) & MASK) ^ y) * (1.0 / 4294967295.0)
-
-
-def _reference_walk(frame, stream):
-    """Independent evaluation of clamp_walk from its documented weighting.
-
-    Parameters:
-      - `frame`: frame counter
-      - `stream`: stream salt
-
-    Returns: weighted average of the last eight hashes, capped at 0.999999
-    """
-    total = 0.0
-    weighted = 0.0
-    weight = 1.0
-    for i in range(8):
-        tick = frame - i if frame >= i else 0
-        weighted += weight * _hash_float(tick, stream)
-        total += weight
-        weight *= 0.75
-    return min(weighted / total, 0.999999)
+    values = dict(BASE_TIMING)
+    values.update(changes)
+    out = []
+    for key in TIMING_KEYS:
+        value = values[key]
+        out.extend(value if isinstance(value, tuple) else (value,))
+    return tuple(out)
 
 
 @unittest.skipUnless(os.environ.get("SCANLINE_VULKAN_TESTS") == "1", "GPU test not requested")
 class VulkanClampPureFunctionTests(unittest.TestCase):
-    """Check each pure clamp, limiter and amplifier helper against derived values."""
+    """Check each pure clamp window and tap helper against derived values."""
 
     @classmethod
     def setUpClass(cls):
@@ -131,7 +152,7 @@ class VulkanClampPureFunctionTests(unittest.TestCase):
             if len(record) > RECORD_WORDS:
                 raise ValueError("record exceeds the harness word count")
             values = list(record) + [0.0] * (RECORD_WORDS - len(record))
-            words.extend(_float_word(value) for value in values)
+            words.extend(reference_math.float_word(value) for value in values)
         output, _ = vulkan_compute.execute_fragments(
             self.vertex, self.writer, self.reader, struct.pack(f"<{len(words)}I", *words),
             rows=rows, buffer_words=len(words), source_size=(COLUMNS, 1))
@@ -159,14 +180,15 @@ class VulkanClampPureFunctionTests(unittest.TestCase):
         streams = (0, 1, 7, 12345)
         out = self._evaluate([(WALK, 0.0, float(s)) for s in streams])
         for stream, texel in zip(streams, out):
-            self._assert_close((texel[0],), (_hash_float(0, stream),), ("frame zero", stream))
+            self._assert_close((texel[0],), (reference_math.hash_float(0, stream),),
+                               ("frame zero", stream))
 
     def test_walk_matches_the_weighted_history(self):
         """Frames 1 and 100 match the independent eight-frame weighted average."""
         cases = ((1, 3), (100, 9), (5, 0))
         out = self._evaluate([(WALK, float(f), float(s)) for f, s in cases])
         for (frame, stream), texel in zip(cases, out):
-            self._assert_close((texel[0],), (_reference_walk(frame, stream),),
+            self._assert_close((texel[0],), (reference_math.reference_walk(frame, stream),),
                                ("history", frame, stream))
             self.assertTrue(0.0 <= texel[0] <= 0.999999, ("range", frame, stream))
 
@@ -245,6 +267,26 @@ class VulkanClampPureFunctionTests(unittest.TestCase):
         for index, want in enumerate(expected):
             self._assert_close(out[index][:2], want, ("pixel window", index))
 
+    def test_sample_window_stored_data_cut(self):
+        """The window never extends past the stored data, and is empty when the cut leaves none.
+
+        Line 3 of the pixel domain spans samples [12, 16) with the same clocks as above. Data
+        length 13 cuts the window to [12, 13), which is not empty. Data length 12 leaves the
+        window empty. The ok flag is the third channel: 1 for a non-empty window, else 0.
+        """
+        pattern = (4.0, 4.0, 4.0, 4.0)
+        exceptions = (-1.0, 0.0)
+        line_range = (12.0, 4.0)
+        records = [
+            (SAMPLE_WINDOW, 4.0, 4.0, 0.0, 16.0, 13.0, 3.0) + pattern + exceptions + line_range,
+            (SAMPLE_WINDOW, 4.0, 4.0, 0.0, 16.0, 12.0, 3.0) + pattern + exceptions + line_range,
+            (SAMPLE_WINDOW, 4.0, 4.0, 0.0, 16.0, 11.0, 3.0) + pattern + exceptions + line_range,
+        ]
+        expected = ((12.0, 13.0, 1.0), (12.0, 12.0, 0.0), (12.0, 11.0, 0.0))
+        out = self._evaluate(records)
+        for index, want in enumerate(expected):
+            self._assert_close(out[index][:3], want, ("data cut", index))
+
     def test_sample_window_working_domain(self):
         """Working-domain windows: width scalar 2 halves the 4-clock line to 2 samples.
 
@@ -292,117 +334,8 @@ class VulkanClampPureFunctionTests(unittest.TestCase):
         for (window, index, count, want), texel in zip(cases, out):
             self._assert_close(texel[:2], want, ("taps", window, index, count))
 
-    def test_limit_yc_hard_knee(self):
-        """Hard knee: negative luma clips at half the compression point; chroma is symmetric."""
-        # yc, compression (1.0, 0.33), peak (1.1, 0.40), hard -> expected yc
-        cases = (
-            ((-0.80, 0.50), (-0.50, 0.33)),
-            ((-0.80, -0.20), (-0.50, -0.20)),
-            ((0.0, -0.50), (0.0, -0.33)),
-            ((0.60, 0.50), (0.60, 0.33)),
-            ((1.30, -0.50), (1.0, -0.33)),
-        )
-        out = self._evaluate([(LIMIT_YC, y, c, 1.0, 0.33, 1.1, 0.40, 1.0)
-                              for (y, c), _ in cases])
-        for ((y, c), want), texel in zip(cases, out):
-            self._assert_close(texel[:2], want, ("hard", y, c))
 
-    def test_limit_yc_soft_knee(self):
-        """Soft knee: values past the compression point approach the half-range asymptote."""
-        # yc, compression (1.0, 0.33), peak (1.1, 0.40), soft -> expected yc
-        cases = (
-            ((0.90, 0.47), (0.90, 0.3974819)),
-            ((-0.60, 0.20), (-0.5482014, 0.20)),
-            ((1.20, -0.47), (1.0964028, -0.3974819)),
-            ((-0.50, -0.20), (-0.50, -0.20)),
-        )
-        out = self._evaluate([(LIMIT_YC, y, c, 1.0, 0.33, 1.1, 0.40, 0.0)
-                              for (y, c), _ in cases])
-        for ((y, c), want), texel in zip(cases, out):
-            self._assert_close(texel[:2], want, ("soft", y, c))
-
-    def test_amplifier_applies_drive_and_bias_per_component(self):
-        """Output is gain * (input + bias * 0.01) per component; alpha is unchanged."""
-        records = [
-            # ybr (Y, B-Y, R-Y, A), gain (Y, B-Y, R-Y), bias (Y, B-Y, R-Y)
-            (AMPLIFY, 0.5, 0.2, -0.3, 0.75, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0),
-            (AMPLIFY, 0.5, 0.2, -0.3, 0.75, 2.0, 0.5, 3.0, 10.0, -20.0, 5.0),
-        ]
-        # Y: 2 * (0.5 + 0.1) = 1.2; B-Y: 0.5 * (0.2 - 0.2) = 0; R-Y: 3 * (-0.3 + 0.05) = -0.75
-        expected = ((0.5, 0.2, -0.3, 0.75), (1.2, 0.0, -0.75, 0.75))
-        out = self._evaluate(records)
-        for index, want in enumerate(expected):
-            self._assert_close(out[index], want, ("amplifier", index))
-
-
-if __name__ == "__main__":
-    unittest.main()
-
-
-# Words per state-harness record: the operation code and 31 arguments.
-STATE_RECORD_WORDS = 32
-# Operation codes for the state harness, clamp-state-functions.frag.
-SAMPLE_RANGE = 10
-LINE_TAPS = 11
-OUTPUT_INDEX = 12
-HORIZONTAL_COUNT = 13
-STATE_RECORDS = 14
-STORAGE = 15
-# Line-taps output for a rejected line: the shader writes -1 to every channel.
-LINE_REJECTED = (-1.0, -1.0, -1.0, -1.0)
-# Output-index output for a rejected pixel: index -1 and flag 0.
-INDEX_REJECTED = (-1.0, 0.0)
-# Storage output for a layout that does not fit: all channels zero.
-ZERO = (0.0, 0.0, 0.0, 0.0)
-# Arguments of a clamp state in harness order (state arguments 1 to 22).
-STATE_KEYS = ("width", "base", "data", "packed", "hsync", "max_porch", "guard", "porch_end",
-              "active_left", "tracks", "active_top", "active_height", "vsync", "mode",
-              "phase", "pattern", "exception")
-# A clamp state with uniform 4-clock lines, one 4-clock porch and no sync, as the
-# harness arguments in STATE_KEYS order. Line 1 spans clocks [4, 8) and samples [4, 8).
-BASE_STATE = {
-    "width": 4.0, "base": 4.0, "data": 100.0, "packed": 8.0, "hsync": 0.0,
-    "max_porch": 4.0, "guard": 0.0, "porch_end": 4.0, "active_left": 4.0, "tracks": 0.0,
-    "active_top": 0.0, "active_height": 2.0, "vsync": 0.0, "mode": 1.0,
-    "phase": (1.0, 0.0), "pattern": (4.0, 4.0, 4.0, 4.0), "exception": (-1.0, 0.0),
-}
-
-
-def _state_arguments(**changes):
-    """Return the 22 state arguments of BASE_STATE with the given changes.
-
-    Parameters:
-      - `changes`: keyword overrides of BASE_STATE keys
-
-    Returns: tuple of 22 floats in harness order
-    """
-    values = dict(BASE_STATE)
-    values.update(changes)
-    out = []
-    for key in STATE_KEYS:
-        value = values[key]
-        out.extend(value if isinstance(value, tuple) else (value,))
-    return tuple(out)
-
-
-def _expected_taps(window, frame, stream, count):
-    """Independent evaluation of the window choice and centred taps.
-
-    Parameters:
-      - `window`: (first, end) sample indices of the accepted window
-      - `frame`: frame counter for the walk
-      - `stream`: stream salt for the walk
-      - `count`: requested tap count
-
-    Returns: (first tap, tap count) as floats
-    """
-    first, end = window
-    chosen = first + math.floor(_reference_walk(frame, stream) * (end - first))
-    span = min(end - first, count)
-    start = min(max(chosen - math.floor((span - 1) * 0.5), first), end - span)
-    return (float(start), float(span))
-
-
+@unittest.skipUnless(os.environ.get("SCANLINE_VULKAN_TESTS") == "1", "GPU test not requested")
 class VulkanClampStateFunctionTests(unittest.TestCase):
     """Direct operation coverage for the helpers that need a full clamp state.
 
@@ -435,14 +368,14 @@ class VulkanClampStateFunctionTests(unittest.TestCase):
             if len(record) > STATE_RECORD_WORDS:
                 raise ValueError("record exceeds the state harness word count")
             values = list(record) + [0.0] * (STATE_RECORD_WORDS - len(record))
-            words.extend(_float_word(value) for value in values)
+            words.extend(reference_math.float_word(value) for value in values)
         output, _ = vulkan_compute.execute_fragments(
             self.vertex, self.writer, self.reader, struct.pack(f"<{len(words)}I", *words),
             rows=rows, buffer_words=len(words), source_size=(COLUMNS, 1))
         return list(struct.iter_unpack("<4f", output))[:len(records)]
 
     def _check(self, got, want, label):
-        """Compare channels exactly for flags and integers, with tolerance otherwise.
+        """Compare channels with the absolute tolerance; flags and integers are exact.
 
         Parameters:
           - `got`: channels from the shader
@@ -455,15 +388,15 @@ class VulkanClampStateFunctionTests(unittest.TestCase):
             self.assertTrue(math.isclose(actual, expected, rel_tol=0.0, abs_tol=TOLERANCE),
                             (label, index, got, want))
 
-    def test_sample_range_pixel_and_working_domains(self):
+    def test_line_range_pixel_and_working_domains(self):
         """Pixel line 1 spans [4, 8); working line 3 with width 2 spans [6, 8).
 
-        A zero working width has no mapping, so the flag is zero.
+        A zero working width has no mapping, so the working flag is zero.
         """
         out = self._evaluate([
-            (SAMPLE_RANGE,) + _state_arguments() + (1.0, 1.0),
-            (SAMPLE_RANGE,) + _state_arguments(width=2.0) + (3.0, 0.0),
-            (SAMPLE_RANGE,) + _state_arguments(width=0.0) + (3.0, 0.0),
+            (PIXEL_LINE_RANGE,) + _state_arguments() + (1.0,),
+            (WORKING_LINE_RANGE,) + _state_arguments(width=2.0) + (3.0,),
+            (WORKING_LINE_RANGE,) + _state_arguments(width=0.0) + (3.0,),
         ])
         self._check(out[0], (4.0, 4.0, 1.0, 0.0), "pixel line 1")
         self._check(out[1], (6.0, 2.0, 1.0, 0.0), "working line 3")
@@ -479,8 +412,8 @@ class VulkanClampStateFunctionTests(unittest.TestCase):
         cut to 4 leaves no samples, so the line is rejected.
         """
         stream = 1 ^ 0xBB67
-        taps = _expected_taps((4.0, 8.0), 5, stream, 2.0)
-        wide = _expected_taps((4.0, 8.0), 5, stream, 10.0)
+        taps = reference_math.expected_taps((4.0, 8.0), 5, stream, 2.0)
+        wide = reference_math.expected_taps((4.0, 8.0), 5, stream, 10.0)
         # (label, state arguments, tap count, expected output or None for a rejection)
         cases = [
             ("porch line", _state_arguments(), 2.0, (4.0, 8.0) + taps),
@@ -600,3 +533,73 @@ class VulkanClampStateFunctionTests(unittest.TestCase):
         out = self._evaluate([(STORAGE,) + state + size for _, state, size, _ in cases])
         for index, (label, _, _, want) in enumerate(cases):
             self._check(out[index], want, label)
+
+    def test_state_from_timing_derives_sync_for_each_mode_shape(self):
+        """Mode 0 derives the sync from the line and height; other modes take the sync pair.
+
+        Mode 0: horizontal sync is 1364 * 0.07 = 95.48; vertical sync is ceil(262 * 0.07) =
+        ceil(18.34) = 19. Mode 2: the sync pair (5, 3) is taken as given. Both store the
+        porch as the pixel rate times 6 microseconds: 1e7 * 6e-6 = 60.
+        """
+        out = self._evaluate([
+            (STATE_TIMING,) + _timing_arguments(),
+            (STATE_TIMING,) + _timing_arguments(mode=2.0),
+        ])
+        self._check(out[0], (1.0, 95.48, 19.0, 60.0), "mode 0")
+        self._check(out[1], (1.0, 5.0, 3.0, 60.0), "mode 2")
+
+    def test_state_from_timing_rejects_each_invalid_input_group(self):
+        """Each rejection changes one input from the valid Timing state; the output is zero."""
+        cases = {
+            "mode -1": {"mode": -1.0},
+            "working width 0": {"width": 0.0},
+            "Timing width 0": {"base": 0.0},
+            "Timing width at 2^31": {"base": 2147483648.0},
+            "data length 0.5": {"data": 0.5},
+            "packed width 0": {"packed": 0.0},
+            "clock factor 0": {"clock": 0.0},
+            "pixel rate 0": {"pixel_rate": 0.0},
+            "placement NaN": {"placement": (NAN, 18.0, 240.0, 1.0)},
+            "sync NaN": {"sync": (NAN, 3.0)},
+            "porch end infinite": {"porch_end": INF},
+            "Timing factor 0.5": {"factor": 0.5},
+            "exception x -2": {"exception": (-2.0, 0.0)},
+            "exception (0, 3)": {"exception": (0.0, 3.0)},
+        }
+        labels = list(cases)
+        out = self._evaluate([(STATE_TIMING,) + _timing_arguments(**cases[label])
+                              for label in labels])
+        for label, texel in zip(labels, out):
+            self._check(texel, ZERO, label)
+
+    def test_setup_record_round_trip(self):
+        """Packing a validated payload's records returns the payload, record by record.
+
+        Record 0 carries the setup version 2, so its first channel is 2. Records 5 and 6
+        keep their first two channels and store zero in the rest. The payload with the
+        exception (2, 5) is also checked, since its raster pair is not the empty one.
+        """
+        valid = [
+            (2.0, 1.0, 1364.0, 1364.0), (357368.0, 1024.0, 4.0, 0.0),
+            (0.0, 18.0, 240.0, 100.0), (3.0, 1364.0, 128.86362, 8.0),
+            (0.0, 0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 0.0), (4.0, 0.0, 0.0, 0.0),
+        ]
+        payloads = {
+            "empty raster pair": valid,
+            "exception (2, 5)": valid[:5] + [(2.0, 5.0, 0.0, 0.0)] + valid[6:],
+        }
+        records = []
+        labels = []
+        for label, payload in payloads.items():
+            flat = tuple(value for entry in payload for value in entry)
+            for index in range(7):
+                records.append((SETUP_ROUND_TRIP,) + flat + (float(index),))
+                labels.append((label, index))
+        out = self._evaluate(records)
+        for (label, index), texel in zip(labels, out):
+            payload = payloads[label]
+            self._check(texel, payload[index], (label, index))
+
+
+if __name__ == "__main__":
+    unittest.main()
