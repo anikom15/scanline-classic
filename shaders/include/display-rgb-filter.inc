@@ -89,11 +89,6 @@ bool display_rgb_filter_design_from_timing(sampler2D timing_texture, vec2 timing
     vec4 sample_geometry = cfetch_timing_sample_geometry(timing_texture);
     vec4 working_geometry = cfetch_timing_working_geometry(timing_texture);
     vec4 yc_signal = cfetch_timing_yc_signal(timing_texture);
-    if (!(yc_signal.y > 0.0) || isinf(yc_signal.y) || isnan(yc_signal.y))
-        return false;
-    if (!vga && (!(working_geometry.z > 0.0)
-        || isinf(working_geometry.z) || isnan(working_geometry.z)))
-        return false;
 
     vec2 output_geometry = sample_geometry.yz;
     if (vga) {
@@ -101,7 +96,7 @@ bool display_rgb_filter_design_from_timing(sampler2D timing_texture, vec2 timing
             sample_geometry.y, sample_geometry.z);
         output_geometry = sample_geometry_from_values(
             yc_signal.y, header.z, vga_input, vga_output_fs);
-        if (!(header.z > 0.0) || !(output_geometry.x > 0.0)
+        if (!(output_geometry.x > 0.0)
             || isinf(output_geometry.x) || isnan(output_geometry.x))
             return false;
         kfilt = display_rgb_filter_design(yc_signal.y, yc_signal.y,
@@ -112,7 +107,7 @@ bool display_rgb_filter_design_from_timing(sampler2D timing_texture, vec2 timing
             || isnan(kfilt.gain) || isinf(kfilt.gain)
             || isnan(kfilt.Delta) || isinf(kfilt.Delta));
     }
-    if (!(sample_geometry.x > 0.0) || !(output_geometry.x > 0.0)
+    if (!(output_geometry.x > 0.0)
         || isinf(output_geometry.x) || isnan(output_geometry.x))
         return false;
 

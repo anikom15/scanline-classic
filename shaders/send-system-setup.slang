@@ -96,10 +96,6 @@ void main()
     }
     if (record == 2) {
         float length = geometry.x;
-        if (!(length >= 1.0) || length >= 2147483648.0) {
-            FragColor = vec4(-1.0, 0.0, 0.0, 0.0);
-            return;
-        }
         FragColor = vec4(float(dyadic_max_lod(int(ceil(length)), OPTION_XTALK_SAMPLE_COUNT)), 0.0, 0.0, 0.0);
         return;
     }

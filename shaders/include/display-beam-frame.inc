@@ -147,22 +147,9 @@ bool display_beam_frame_from_timing_texture(sampler2D timing, vec2 timing_size,
     vec2 output_geometry = sample_geometry_from_values(signal.y, header.z,
         vec4(sample_geometry.x, working_geometry.z, sample_geometry.y, sample_geometry.z),
         output_fs);
-    if (!(header.y >= 0.0 && header.y < 2147483648.0 && header.y == floor(header.y))
-        || !(header.z > 0.0) || isinf(header.z)
-        || !(header.w > 0.0) || isinf(header.w)
-        || !(storage.w > 0.0) || isinf(storage.w)
-        || !(geometry.x == 0.0 || geometry.x == 1.0)
-        || !(geometry.w > 0.0) || isinf(geometry.w)
-        || isnan(placement.x) || isinf(placement.x)
-        || isnan(active_top) || isinf(active_top)
-        || !(sample_geometry.x > 0.0) || !(sample_geometry.y > 0.0)
-        || !(sample_geometry.z > 0.0) || any(isnan(sample_geometry))
-        || any(isinf(sample_geometry)) || sample_geometry.w != 0.0
-        || !(signal.y > 0.0) || isnan(signal.y) || isinf(signal.y)
-        || !(output_fs >= 0.0) || isnan(output_fs) || isinf(output_fs)
+    if (!(output_fs >= 0.0) || isnan(output_fs) || isinf(output_fs)
         || !(output_geometry.x > 0.0) || !(output_geometry.y > 0.0)
         || any(isnan(output_geometry)) || any(isinf(output_geometry))
-        || !(working_geometry.z > 0.0) || isinf(working_geometry.z)
         || !(original_size.x > 0.0) || isinf(original_size.x)
         || !(original_size.y > 0.0) || isinf(original_size.y))
         return false;

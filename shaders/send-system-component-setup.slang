@@ -78,10 +78,6 @@ void main()
         return;
     }
     float working_rate = cfetch_timing_working_geometry(Timing).z;
-    if (!(working_rate > 0.0) || isinf(working_rate) || isnan(working_rate)) {
-        FragColor = vec4(0.0);
-        return;
-    }
 
     int record = int(vTexCoord.x * config.OutputSize.x);
     if (record == 0) {

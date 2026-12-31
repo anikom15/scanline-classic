@@ -90,8 +90,7 @@ void main()
     }
     vec4 signal = cfetch_timing_yc_signal(Timing);
     vec4 geometry = cfetch_timing_working_geometry(Timing);
-    if (timing_header.y < 0.0 || !(geometry.z > EPS) || isinf(geometry.z)
-        || isnan(geometry.z) || !(signal.z >= 0.0) || isinf(signal.z)) {
+    if (!(geometry.z > EPS) || isinf(geometry.z)) {
         FragColor = vec4(0.0);
         return;
     }

@@ -85,11 +85,6 @@ void main()
     }
     vec4 working = cfetch_timing_working_geometry(Timing);
     vec4 signal = cfetch_timing_yc_signal(Timing);
-    if (!(working.z > 0.0) || isinf(working.z) || isnan(working.z)
-        || isnan(signal.z) || isinf(signal.z) || signal.z < 0.0) {
-        FragColor = vec4(0.0);
-        return;
-    }
 
     int record = int(vTexCoord.x * config.OutputSize.x);
     if (record == 0) {
