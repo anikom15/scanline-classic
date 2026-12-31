@@ -9,6 +9,7 @@ the implementation departs from the plan's wording.
 | Step | Notes | Status |
 | --- | --- | --- |
 | 1 | [Derivation model](step-1-derivation-model.md) | Done |
+| 2 | [Retire profile 0](step-2-retire-profile-0.md) | Done |
 
 ## Deviation log
 

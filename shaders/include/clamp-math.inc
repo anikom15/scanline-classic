@@ -53,7 +53,7 @@ const vec4 CLAMP_MASK_YBR = vec4(1.0, 1.0, 1.0, 0.0);
 //   - `maximum_porch_clocks`: widest porch window the clamp may use
 //   - `guard_clocks`: margin kept clear at each window edge
 //   - `mode`: clamp mode; mode 0 uses the per-line phase and outside-active sync rules
-//   - `horizontal_phase`: per-line phase divisor and multiplier, used in mode 0
+//   - `horizontal_phase`: per-line phase divisor and multiplier; no clamp window reads it
 //   - `pattern`: odd-line clocks, even-line clocks, nominal clocks, field lines
 //   - `exception`: raster exception pair (line, clock delta); x == -1 selects uniform geometry
 struct ClampState {
@@ -103,7 +103,7 @@ float clamp_walk(uint frame, uint stream)
 // Active picture start clock for one raster line.
 //
 // Parameters:
-//   - `state`: clamp state; `state.mode` 0 adds the per-line phase offset
+//   - `state`: clamp state
 //   - `line`: zero-based raster line
 //
 // Returns: active left clock, including line-width tracking and phase
@@ -115,23 +115,19 @@ float clamp_active_left(ClampState state, float line)
             state.base_width, state.pattern, state.exception, line).y;
         left += line_width - state.base_width;
     }
-    if (state.mode == 0) {
-        left += float((int(line) * state.horizontal_phase.y) % state.horizontal_phase.x);
-    }
     return left;
 }
 
 // Tests whether a line lies in vertical sync.
 //
 // Parameters:
-//   - `state`: clamp state; in mode 0 only lines outside the active picture count
+//   - `state`: clamp state
 //   - `line`: zero-based raster line
 //
 // Returns: true when the line is in vertical sync
 bool clamp_in_vertical_sync(ClampState state, float line)
 {
-    return line < state.vertical_sync && (state.mode != 0
-        || line < state.active_top || line >= state.active_top + state.active_height);
+    return line < state.vertical_sync;
 }
 
 // Horizontal clamp window in clocks.
@@ -142,14 +138,13 @@ bool clamp_in_vertical_sync(ClampState state, float line)
 //   - `maximum_porch`: widest allowed porch
 //   - `guard`: margin kept clear at each edge
 //   - `vertical_sync`: the line is in vertical sync
-//   - `unprofiled`: limits the window end to the active start
 //
 // Returns: vec2(start, end) in clocks; end may be below start for an empty window
 vec2 clamp_horizontal_window(float sync, float active_left, float maximum_porch, float guard,
-    bool vertical_sync, bool unprofiled)
+    bool vertical_sync)
 {
     if (vertical_sync) {
-        float end = unprofiled ? min(sync, max(active_left, 0.0)) : sync;
+        float end = sync;
         return vec2(max(0.0, end - maximum_porch) + guard, end - guard);
     }
     return vec2(sync + guard, min(active_left - guard, sync + maximum_porch));
@@ -271,7 +266,7 @@ bool clamp_line_taps(ClampState state, float line, vec2 sample_range, uint frame
     bool vertical_sync = clamp_in_vertical_sync(state, line);
     vec2 clocks = clamp_horizontal_window(state.horizontal_sync,
         min(left, state.horizontal_porch_end), state.maximum_porch_clocks, state.guard_clocks,
-        vertical_sync, state.mode == 0);
+        vertical_sync);
     vec2 line_clocks = raster_pixel_line_range(state.base_width, state.pattern, state.exception, line);
     if (clocks.y <= clocks.x || clocks.y > line_clocks.y)
         return false;

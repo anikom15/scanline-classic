@@ -1,6 +1,6 @@
 # Arcade General (JAMMA) timing plan
 
-Status: final. Step 1 is done; notes and deviations are in [doc/jamma/](jamma/README.md).
+Status: final. Steps 1 and 2 are done; notes and deviations are in [doc/jamma/](jamma/README.md).
 
 ## Progress
 
@@ -11,7 +11,7 @@ Update this table and the step's checkboxes in the commit that completes the wor
 | Step | Work | Status | Commit |
 | --- | --- | --- | --- |
 | 1 | [Derivation model](#step-1-derivation-model) | Done | |
-| 2 | [Retire old profile 0](#step-2-retire-old-profile-0) | Not started | |
+| 2 | [Retire old profile 0](#step-2-retire-old-profile-0) | Done | |
 | 3 | [Arcade Timing send](#step-3-arcade-timing-send) | Not started | |
 | 4 | [System pipeline and SD presets](#step-4-system-pipeline-and-sd-presets) | Not started | |
 | 5 | [Medium presets](#step-5-medium-presets) | Not started | |
@@ -563,11 +563,11 @@ to compile.
 
 Exit criteria:
 
-- [ ] A search finds no remaining mode 0 special case in production shaders or the generator.
-- [ ] A timing texture test shows that the catalog send writes zero for profile 0.
-- [ ] `tests/test_generators.py` checks the selection and the rejected `TIMING_MODE` values.
-- [ ] Values and rendered output for profiles 1 to 6 are unchanged.
-- [ ] Every shipped catalog preset sets `TIMING_PROFILE`, checked by a test, because the menu
+- [x] A search finds no remaining mode 0 special case in production shaders or the generator.
+- [x] A timing texture test shows that the catalog send writes zero for profile 0.
+- [x] `tests/test_generators.py` checks the selection and the rejected `TIMING_MODE` values.
+- [x] Values and rendered output for profiles 1 to 6 are unchanged.
+- [x] Every shipped catalog preset sets `TIMING_PROFILE`, checked by a test, because the menu
       default of 0 now means Arcade General.
 
 ### Step 3: Arcade Timing send

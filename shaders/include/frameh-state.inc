@@ -61,7 +61,7 @@ FrameHState get_frameh_state(int mode, vec2 original_size,
     state.data_length = 1.0;
     state.texture_fits = 0.0;
     state.placement = vec4(0.0);
-    if (mode < 0)
+    if (mode <= 0)
         return state;
 
     state.clocks = contract_clocks_per_line(mode);
@@ -89,7 +89,7 @@ FrameHState get_frameh_state(int mode, vec2 original_size,
         left = timing_profile_active_left(mode, state.width, original_size.x, factor, left);
     state.placement = vec4(left, top, active_height, timing_profile_active_left_tracks_line(mode, 0.0));
 
-    if (mode > 0 && centered_overscan < 0.5) {
+    if (centered_overscan < 0.5) {
         float height = state.interlaced > 0.5
             ? floor((original_size.y - state.field + 1.0) * 0.5) : original_size.y;
         if (timing_profile_left_blank_cycles(mode, 0.0) + original_size.x * state.factor > state.width

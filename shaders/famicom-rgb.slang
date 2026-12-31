@@ -142,7 +142,7 @@ void main()
     vec2 pixel = raster_pixel_position(
         FrameWidth, RasterPattern, RasterException, sample_index);
     if (!famicom_raster_active_from_timing(pixel, config.OriginalSize.x, FrameWidth, ClockFactor,
-        ActivePlacement, header.z, int(header.y), RasterPattern, RasterException)) {
+        ActivePlacement, header.z, RasterPattern, RasterException)) {
         FragColor = texelFetch(Source, ivec2(output_pos), 0);
         return;
     }

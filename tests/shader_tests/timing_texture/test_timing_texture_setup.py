@@ -126,6 +126,13 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
             with self.subTest(case=case):
                 self.assertEqual(raster.float_from_bits(actual[index * 4 + 3]), case[4])
 
+    def test_profile_zero_sends_no_timing_texture(self):
+        """The real send writes a texture that the reader rejects for mode 0 and accepts for mode 1."""
+        valid = self.render(mode=1, height=240, source_size=(64, 1))
+        invalid = self.render(mode=0, height=240, source_size=(64, 1))
+        self.assertEqual(valid[0][0], 1.0)
+        self.assertEqual(invalid[0][0], 0.0)
+
     def test_display_beam_setup_precomputes_frame_state(self):
         """Check the compact beam frame setup against GPU timing records."""
         setup = presentation_filter.compile_display_beam_setup()

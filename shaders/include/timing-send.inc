@@ -117,7 +117,8 @@ bool timing_send_count(float value)
 bool timing_send_valid(FrameHState state, float working_length, vec4 yc, vec4 sample_geometry,
     vec4 working, vec2 porch_top, vec2 sync)
 {
-    return state.mode >= 0
+    // Mode 0 is not a catalog mode, so it has no catalog timing to send.
+    return state.mode > 0
         && timing_send_count(state.width)
         && timing_send_positive(state.height) && state.height < 2147483648.0
         && timing_send_positive(state.full_height)

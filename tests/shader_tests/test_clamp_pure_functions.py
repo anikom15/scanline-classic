@@ -191,7 +191,7 @@ class VulkanClampPureFunctionTests(unittest.TestCase):
             self.assertTrue(0.0 <= texel[0] <= 0.999999, ("range", frame, stream))
 
     def test_active_left_adds_phase_and_line_width_offsets(self):
-        """Mode 0 adds (line * multiplier) mod divisor; tracking adds the line width minus base.
+        """Tracking adds the line width minus base; no mode adds a phase offset.
 
         Line widths with exception span (0, 0) and pattern odd 2, even 1: line 0 is
         2 clocks wide and line 1 is 1 clock wide, so with base width 1 the offsets
@@ -206,19 +206,19 @@ class VulkanClampPureFunctionTests(unittest.TestCase):
             (ACTIVE_LEFT, 10.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 2.0, 1.0, 1.0, 0.0, 0.0, 0.0),
             (ACTIVE_LEFT, 10.0, 1.0, 1.0, 7.0, 1.0, 0.0, 0.0, 4.0, 4.0, 4.0, 4.0, -1.0, 0.0),
         ]
-        expected = (10.0, 13.0, 11.0, 10.0, 10.0)
+        expected = (10.0, 10.0, 11.0, 10.0, 10.0)
         out = self._evaluate(records)
         for index, want in enumerate(expected):
             self._assert_close((out[index][0],), (want,), ("active left", index))
 
     def test_vertical_sync_membership(self):
-        """Mode 0 counts only lines outside the active picture; other modes use the sync count."""
+        """Lines before the vertical sync count, in every mode and whatever the active picture."""
         # (vertical_sync, active_top, active_height, line, mode) -> expected flag
         cases = (
             ((2.0, 5.0, 10.0, 1.0, 1.0), 1.0),
             ((2.0, 5.0, 10.0, 2.0, 1.0), 0.0),
             ((8.0, 5.0, 10.0, 3.0, 0.0), 1.0),
-            ((8.0, 5.0, 10.0, 7.0, 0.0), 0.0),
+            ((8.0, 5.0, 10.0, 7.0, 0.0), 1.0),
             ((8.0, 5.0, 10.0, 7.0, 1.0), 1.0),
             ((8.0, 5.0, 10.0, 9.0, 0.0), 0.0),
         )
@@ -228,15 +228,15 @@ class VulkanClampPureFunctionTests(unittest.TestCase):
 
     def test_horizontal_window_branches(self):
         """Each branch of clamp_horizontal_window gives the window derived by hand."""
-        # (sync, active_left, maximum_porch, guard, vertical, unprofiled) -> window
+        # (sync, active_left, maximum_porch, guard, vertical) -> window
         cases = (
             # Porch line: start sync+guard, end min(active-guard, sync+porch).
-            ((10.0, 30.0, 4.0, 1.0, 0.0, 0.0), (11.0, 14.0)),
-            # Vertical sync, profiled: end is sync; start is sync less the porch, plus guard.
-            ((10.0, 30.0, 4.0, 1.0, 1.0, 0.0), (7.0, 9.0)),
-            # Vertical sync, unprofiled: end is min(sync, max(active_left, 0)).
-            ((10.0, 6.0, 4.0, 1.0, 1.0, 1.0), (3.0, 5.0)),
-            ((10.0, -3.0, 4.0, 1.0, 1.0, 1.0), (1.0, -1.0)),
+            ((10.0, 30.0, 4.0, 1.0, 0.0), (11.0, 14.0)),
+            # Vertical sync: end is sync and start is sync less the porch, plus guard, at any
+            # active start. Start 10 - 4 + 1 = 7; end 10 - 1 = 9.
+            ((10.0, 30.0, 4.0, 1.0, 1.0), (7.0, 9.0)),
+            ((10.0, 6.0, 4.0, 1.0, 1.0), (7.0, 9.0)),
+            ((10.0, -3.0, 4.0, 1.0, 1.0), (7.0, 9.0)),
         )
         out = self._evaluate([(HORIZONTAL_WINDOW,) + args for args, _ in cases])
         for (args, want), texel in zip(cases, out):
@@ -404,9 +404,8 @@ class VulkanClampStateFunctionTests(unittest.TestCase):
         """Each case states the expected window, taps or rejection in its comment.
 
         Line 1 with frame 5 and stream 1 xor 0xbb67 uses the walk from Python.
-        A porch line has window [4, 8). Mode 1 rejects a line inside vertical sync
-        with an empty sync window, or with a sync window longer than the line. Mode 0
-        treats lines inside the active picture as not in vertical sync. A stored-data
+        A porch line has window [4, 8). Modes 0 and 1 reject a line inside vertical sync
+        with an empty sync window, or with a sync window longer than the line. A stored-data
         cut to 4 leaves no samples, so the line is rejected.
         """
         stream = 1 ^ 0xBB67
@@ -417,7 +416,7 @@ class VulkanClampStateFunctionTests(unittest.TestCase):
             ("porch line", _state_arguments(), 2.0, (4.0, 8.0) + taps),
             ("empty sync window", _state_arguments(vsync=2.0), 2.0, None),
             ("sync window longer than the line", _state_arguments(vsync=2.0, hsync=6.0), 2.0, None),
-            ("mode 0 active line", _state_arguments(mode=0.0, vsync=2.0), 2.0, (4.0, 8.0) + taps),
+            ("mode 0 in vertical sync", _state_arguments(mode=0.0, vsync=2.0), 2.0, None),
             ("data cut to nothing", _state_arguments(data=4.0), 2.0, None),
             ("count above the window", _state_arguments(), 10.0, (4.0, 8.0) + wide),
         ]
@@ -471,18 +470,16 @@ class VulkanClampStateFunctionTests(unittest.TestCase):
         for index, (label, _, _, want) in enumerate(cases):
             self._check(out[index], want, label)
 
-    def test_state_from_timing_derives_sync_for_each_mode_shape(self):
-        """Mode 0 derives the sync from the line and height; other modes take the sync pair.
+    def test_state_from_timing_takes_the_sync_pair_in_every_mode(self):
+        """Modes 0 and 2 both take the sync pair (5, 3); the porch is the pixel rate times 6 us.
 
-        Mode 0: horizontal sync is 1364 * 0.07 = 95.48; vertical sync is ceil(262 * 0.07) =
-        ceil(18.34) = 19. Mode 2: the sync pair (5, 3) is taken as given. Both store the
-        porch as the pixel rate times 6 microseconds: 1e7 * 6e-6 = 60.
+        The porch is 1e7 * 6e-6 = 60.
         """
         out = self._evaluate([
             (STATE_TIMING,) + _timing_arguments(),
             (STATE_TIMING,) + _timing_arguments(mode=2.0),
         ])
-        self._check(out[0], (1.0, 95.48, 19.0, 60.0), "mode 0")
+        self._check(out[0], (1.0, 5.0, 3.0, 60.0), "mode 0")
         self._check(out[1], (1.0, 5.0, 3.0, 60.0), "mode 2")
 
     def test_state_from_timing_rejects_each_invalid_raster_exception(self):

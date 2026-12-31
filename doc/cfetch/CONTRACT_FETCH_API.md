@@ -130,8 +130,8 @@ pure helpers, not fetch accessors; consumers fetch their inputs in fragments.
 
 Version `1016.0` is exact float data. Every other version
 fails validation. Invalid profile or scalar profile inputs must not
-produce a valid timing texture. Profile 0 is not supported timing-profile data;
-it may produce no-valid/ignored state and must not crash. No legacy fallback
+produce a valid timing texture. Profile 0 is reserved for Arcade General;
+it writes no valid timing texture and must not crash. No legacy fallback
 is permitted in a migrated consumer.
 
 ## Setup contracts

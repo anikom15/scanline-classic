@@ -266,7 +266,7 @@ class VulkanFieldPhaseTests(unittest.TestCase):
             (1, (0.0, 0.0, 0.0), 0.0, None),
             (0, (-1.0, 0.0, 0.0), float("inf"), None),
             (0, (-1.0, 0.0, 0.0), float("nan"), None),
-            (0, (0.0, 0.0, 0.0), 90.0, 0.25),
+            (0, (0.0, 0.0, 0.0), 90.0, None),
         ]
         words = []
         for mode, receiver, offset, _ in cases:

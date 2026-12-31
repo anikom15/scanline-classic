@@ -11,16 +11,6 @@ void main()
 {
     uint base = gl_GlobalInvocationID.x * 10u;
     int mode = int(results.words[base]);
-    if (mode == 0) {
-        results.words[base + 1u] = 1u;
-        // Legacy carrier ticks as low/high 32-bit words.
-        results.words[base + 2u] = 1472214432u;
-        results.words[base + 3u] = 83u;
-        results.words[base + 4u] = 2u;
-        results.words[base + 5u] = 0u;
-        results.words[base + 6u] = 1u;
-        return;
-    }
     ExperimentProfile profile;
     if (!experiment_profile(mode, 1.0, profile)) {
         results.words[base + 1u] = 0u;

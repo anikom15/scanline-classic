@@ -201,8 +201,6 @@ float reference_contract_initial_subcarrier_phase_frac(
     int mode, float source_height, uint frame_count, float field_odd,
     float phase_zero, vec3 receiver_carrier_parts)
 {
-    if (mode == 0)
-        return float(fract(double(phase_zero) / 360.0lf));
     float v_mode = timing_profile_v_mode(mode, source_height, 5.0);
     if (!(v_mode == 5.0 || v_mode == 6.0))
         return uintBitsToFloat(0x7fc00000u);

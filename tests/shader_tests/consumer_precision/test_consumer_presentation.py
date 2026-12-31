@@ -48,8 +48,6 @@ class VulkanPresentationPrecisionTests(unittest.TestCase):
         for case in preset_cases:
             vga = case[1] == "disp/crt-rgb-vga.json"
             selected.setdefault((case[8], vga), case[3][1])
-        selected[(0, False)] = 240
-        selected[(0, True)] = 240
         cases = []
         for (mode, vga), height in sorted(selected.items()):
             rates = (float(minimum + tick * step) for tick in range(ticks.numerator + 1)) if vga else (16.0,)

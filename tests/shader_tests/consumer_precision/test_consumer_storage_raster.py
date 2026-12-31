@@ -51,7 +51,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         data = json.loads((raster.ROOT / "presetdata" / "timing-profiles.json").read_text(
             encoding="utf-8"))
         modes = [mode for profile in data["profiles"] for mode in profile["modes"]]
-        expected = [(357954500000, 2, -1, 1)]
+        expected = [None]  # Profile 0 is invalid; catalog modes start at 1.
         for mode in modes:
             ticks = Fraction(str(mode.get("subcarrier_hz", 0))) * 100000
             self.assertEqual(ticks.denominator, 1)
@@ -82,7 +82,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                 "<Q", actual[base + offset] | (actual[base + offset + 1] << 32)))[0]
                 for offset in (1, 3, 5)]
             with self.subTest(mode=words[base]):
-                if index >= len(expected):
+                if index >= len(expected) or expected[index] is None:
                     self.assertTrue(all(math.isnan(value) for value in reference_values))
                     self.assertEqual(proposed[base + 1], 0)
                     continue
@@ -552,7 +552,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         for index, (mode, working, output, output_path) in enumerate(cases):
             reference_width = width.decode_double(actual, index * 6 + 4)
             candidate_bits = proposed[index * 14 + 5]
-            if not 0 <= mode < len(width.profiles()):
+            if not 1 <= mode < len(width.profiles()):
                 self.assertTrue(math.isnan(reference_width))
                 self.assertTrue(math.isnan(raster.float_from_bits(candidate_bits)))
                 continue
@@ -637,13 +637,6 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                 line_clocks = overrides.get(line + 1, pair["odd" if line % 2 == 0 else "even"])
                 cases.append((preset, mode, height, frame, field, line, clocks, clocks + line_clocks))
                 clocks += line_clocks
-        unprofiled_width = int(raster.float_from_bits(width.profiles()[0][1]))
-        for height in (224, 448):
-            for frame in (0, 1):
-                for field in (0.0, 1.0):
-                    for line in range(60):
-                        cases.append(("packaged mode zero", 0, height, frame, field, line,
-                                      line * unprofiled_width, (line + 1) * unprofiled_width))
         self.assertTrue(cases)
         words = [word for _, mode, height, frame, field, line, _, _ in cases
                  for word in (mode, raster.float_bits(height), frame, raster.float_bits(field),
@@ -704,18 +697,6 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
                     if sample < field_length:
                         cases.append((preset, mode, height, frame, field, sample, sample - start, line))
                 start += length
-        unprofiled_width = int(raster.float_from_bits(width.profiles()[0][1]))
-        unprofiled_height = raster.float_from_bits(raster.float_bits(59.94))
-        unprofiled_length = math.ceil(unprofiled_width * unprofiled_height)
-        for height in (224, 448):
-            for frame in (0, 1):
-                for field in (0.0, 1.0):
-                    for line in range(math.ceil(unprofiled_height)):
-                        start = line * unprofiled_width
-                        for sample in (start, start + 1, start + unprofiled_width // 2, start + unprofiled_width - 1):
-                            if sample < unprofiled_length:
-                                cases.append(("packaged mode zero", 0, height, frame, field,
-                                              sample, sample - start, line))
         self.assertTrue(cases)
         words = [word for _, mode, height, frame, field, sample, _, _ in cases
                  for word in (mode, raster.float_bits(height), frame, raster.float_bits(field),
@@ -781,20 +762,17 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
         self.assertEqual(device, candidate_device)
         for index, case in enumerate(cases):
             _, mode, height, frame, field, sample, offset, line = case
-            if mode == 0:
-                line_width = unprofiled_width
-            else:
-                profile = modes[mode - 1]
-                threshold = profile["raster"].get("interlace_height_threshold", math.inf)
-                scan = "interlaced" if height > threshold else "progressive"
-                odd = (frame + int(profile["first_field"] == "odd") + int(field > 0.5)) % 2
-                parity = "odd" if odd else "even"
-                pair = profile.get("line_clocks", {"odd": profile["clocks_per_line"],
-                                                   "even": profile["clocks_per_line"]})
-                line_width = pair["odd" if line % 2 == 0 else "even"]
-                for override in profile.get("line_overrides", []):
-                    if override["scan"] == scan and override["field"] == parity and override["line"] == line + 1:
-                        line_width = override["clocks"]
+            profile = modes[mode - 1]
+            threshold = profile["raster"].get("interlace_height_threshold", math.inf)
+            scan = "interlaced" if height > threshold else "progressive"
+            odd = (frame + int(profile["first_field"] == "odd") + int(field > 0.5)) % 2
+            parity = "odd" if odd else "even"
+            pair = profile.get("line_clocks", {"odd": profile["clocks_per_line"],
+                                               "even": profile["clocks_per_line"]})
+            line_width = pair["odd" if line % 2 == 0 else "even"]
+            for override in profile.get("line_overrides", []):
+                if override["scan"] == scan and override["field"] == parity and override["line"] == line + 1:
+                    line_width = override["clocks"]
             expected = [raster.float_bits(value) for value in (offset, line, sample - offset, line_width)]
             actual_result = described[index * 18 + 14:index * 18 + 18]
             candidate_result = selected[index * 18 + 14:index * 18 + 18]
@@ -817,24 +795,18 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
             encoding="utf-8"))["profiles"]
         modes = [mode for profile in profiles for mode in profile["modes"]]
         fields = list(_preset_profile_fields())
-        fields.extend((0, height, frame, field) for height in (224, 448)
-                      for frame in (0, 1) for field in (0.0, 1.0))
         cases = []
-        unprofiled_width = int(raster.float_from_bits(width.profiles()[0][1]))
         for mode, height, frame, field in fields:
-            if mode == 0:
-                count, pair, overrides = 60, {"odd": unprofiled_width, "even": unprofiled_width}, {}
-            else:
-                profile = modes[mode - 1]
-                threshold = profile["raster"].get("interlace_height_threshold", math.inf)
-                scan = "interlaced" if height > threshold else "progressive"
-                odd = (frame + int(profile["first_field"] == "odd") + int(field > 0.5)) % 2
-                parity = "odd" if odd else "even"
-                count = math.ceil(profile["field_lines"][scan][parity])
-                nominal = profile["clocks_per_line"]
-                pair = profile.get("line_clocks", {"odd": nominal, "even": nominal})
-                overrides = {entry["line"]: entry["clocks"] for entry in profile.get("line_overrides", [])
-                             if entry["scan"] == scan and entry["field"] == parity}
+            profile = modes[mode - 1]
+            threshold = profile["raster"].get("interlace_height_threshold", math.inf)
+            scan = "interlaced" if height > threshold else "progressive"
+            odd = (frame + int(profile["first_field"] == "odd") + int(field > 0.5)) % 2
+            parity = "odd" if odd else "even"
+            count = math.ceil(profile["field_lines"][scan][parity])
+            nominal = profile["clocks_per_line"]
+            pair = profile.get("line_clocks", {"odd": nominal, "even": nominal})
+            overrides = {entry["line"]: entry["clocks"] for entry in profile.get("line_overrides", [])
+                         if entry["scan"] == scan and entry["field"] == parity}
             for line in sorted({0, 1, count - 1, count, 511, 1023, 2047}):
                 start = (line // 2) * (pair["odd"] + pair["even"]) + (line % 2) * pair["odd"]
                 for override_line, clocks in overrides.items():
@@ -885,7 +857,7 @@ class VulkanConsumerPrecisionTests(unittest.TestCase):
     def test_uniform_adjusted_raster_boundaries_and_positions(self):
         """Check split-width boundaries and inverse positions against exact binary32 inputs."""
         rates = (0.0, 16.0, 32.0, 25.0, 100.0)
-        geometry_input = [word for mode in range(len(width.profiles())) for rate in rates
+        geometry_input = [word for mode in range(1, len(width.profiles())) for rate in rates
                           for word in (mode, raster.float_bits(rate), 0, 0)]
         vga_modes = {case[8] for case in _all_preset_presentation_cases()
                      if case[1] == "disp/crt-rgb-vga.json"

@@ -58,8 +58,8 @@ bool clamp_state_from_timing(FrameHState timing, float width, vec3 geometry,
     state.active_left = timing.placement.x;
     state.active_top = timing.placement.y;
     state.active_height = timing.placement.z;
-    state.horizontal_sync = timing.mode == 0 ? base_width * 0.07 : sync.x;
-    state.vertical_sync = timing.mode == 0 ? ceil(timing.height * 0.07) : sync.y;
+    state.horizontal_sync = sync.x;
+    state.vertical_sync = sync.y;
     state.horizontal_porch_end = porch_end;
     state.maximum_porch_clocks = pixel_rate * 6.0e-6;
     state.guard_clocks = guard_clocks;

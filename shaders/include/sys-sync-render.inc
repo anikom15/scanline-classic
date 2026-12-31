@@ -41,7 +41,6 @@ struct SyncRenderParameters {
     float sync_type;
 };
 
-const float BLANKING_APPROX_FRACTION = 0.07;
 
 vec4 fetch_source_texel(sampler2D source, vec2 source_size, int x, int y)
 {
@@ -77,30 +76,15 @@ vec4 sys_sync_render(sampler2D source, vec2 tex_coord, SyncRenderParameters p)
     bool in_frame_y = output_y >= 0.0 && output_y < frame_height_int;
     bool in_frame = in_frame_x && in_frame_y;
 
-    int clock_factor_int = max(int(floor(p.clock_factor + 0.5)), 1);
-    int phase_step_clocks_int = int(floor(p.clocks_per_line + 0.5)) % clock_factor_int;
-    int row_phase_clocks_int = (output_y_i * phase_step_clocks_int) % clock_factor_int;
-    float phase_clocks = p.timing_mode == 0 ? float(row_phase_clocks_int) : 0.0;
-
     float base_x = output_x;
-    float source_x_base = (base_x - p.active_left_base - phase_clocks) / max(p.clock_factor, 1.0);
+    float source_x_base = (base_x - p.active_left_base) / max(p.clock_factor, 1.0);
     bool in_active_x = source_x_base >= 0.0 && source_x_base < p.original_width;
     bool in_active_y = output_y >= p.active_top
         && output_y < p.active_top + p.active_source_height;
     bool in_active = in_frame && in_active_x && in_active_y;
 
-    float h_phase = base_x / max(p.base_frame_width, 1.0);
-    float v_phase = output_y / max(p.frame_height, 1.0);
-
-    bool in_h_blanking_window = h_phase >= 0.0 && h_phase < BLANKING_APPROX_FRACTION;
-    bool in_v_blanking_window = v_phase >= 0.0 && v_phase < BLANKING_APPROX_FRACTION;
-
-    bool h_sync = !in_active_x && in_frame_x && in_h_blanking_window;
-    bool v_sync = !in_active_y && in_frame_y && in_v_blanking_window;
-    if (p.timing_mode > 0) {
-        h_sync = in_frame && base_x < p.sync_dimensions.x;
-        v_sync = in_frame && output_y < p.sync_dimensions.y;
-    }
+    bool h_sync = in_frame && base_x < p.sync_dimensions.x;
+    bool v_sync = in_frame && output_y < p.sync_dimensions.y;
     bool blanking_active = h_sync || v_sync;
     bool sync_pulse = h_sync != v_sync;
 

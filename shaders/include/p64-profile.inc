@@ -4,7 +4,7 @@
 #ifndef P64_PROFILE_INC
 #define P64_PROFILE_INC
 
-// Validity tag used for generated and unprofiled profile carrier-tick records.
+// Validity tag used for generated profile carrier-tick records.
 const uint P64_PROFILE_VALID = 1u;
 // Invalidity tag used when a profile mode does not exist.
 const uint P64_PROFILE_INVALID = 0u;
@@ -22,7 +22,7 @@ struct P64ProfileCarrierTicks {
 // Looks up a profile's integer carrier tick count.
 //
 // Parameters:
-//   - `mode`: generated timing mode; zero selects the unprofiled profile
+//   - `mode`: generated timing mode; zero is not a catalog mode and is invalid
 //
 // Returns: valid tag and low-first tick limbs, or invalid tag and zero limbs
 P64ProfileCarrierTicks p64_profile_carrier_ticks(int mode)

@@ -375,8 +375,7 @@ class VulkanPseudo64ApiTests(unittest.TestCase):
         catalog = json.loads((ROOT / "presetdata" / "timing-profiles.json").read_text(
             encoding="utf-8"))
         modes = [mode for profile in catalog["profiles"] for mode in profile["modes"]]
-        expected = [(357954500000, 2, 0, 1, struct.unpack(
-            "<Q", struct.pack("<d", 13500000.0))[0])]
+        expected = [None]  # Profile 0 is invalid; catalog modes start at 1.
         for mode in modes:
             ticks = Fraction(str(mode.get("subcarrier_hz", 0))) * 100000
             self.assertEqual(ticks.denominator, 1)
@@ -413,7 +412,7 @@ class VulkanPseudo64ApiTests(unittest.TestCase):
         output = struct.unpack(f"<{len(words)}I", raw)
         for index, mode in enumerate(mode_ids):
             base = index * 9
-            if index >= len(expected):
+            if index >= len(expected) or expected[index] is None:
                 self.assertEqual(output[base + 1], 0, mode)
                 self.assertEqual(output[base + 2:base + 4], (0, 0), mode)
                 self.assertEqual(output[base + 5:base + 7], (0, 0), mode)

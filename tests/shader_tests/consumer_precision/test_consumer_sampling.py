@@ -268,7 +268,7 @@ class VulkanSamplingPrecisionTests(unittest.TestCase):
         for mode, height, frame, field in _preset_profile_fields():
             length = math.ceil(_field_clock_sum(mode, height, frame, field)[0])
             mode_limits[mode] = min(mode_limits.get(mode, length), length)
-        for mode, (_, nominal_bits) in enumerate(width.profiles()):
+        for mode, (_, nominal_bits) in enumerate(width.profiles()[1:], 1):
             if mode not in mode_limits:
                 continue
             nominal = raster.float_from_bits(nominal_bits)
@@ -325,7 +325,7 @@ class VulkanSamplingPrecisionTests(unittest.TestCase):
             [vulkan_compute.generate_timing_include(), presentation_filter._filter_taps(),
              raster.ROOT / "shaders" / "include"],
         )
-        modes = (0, 1, 3, 5, 6, 11, 13, 19, 20, 22, 23)
+        modes = (2, 1, 3, 5, 6, 11, 13, 19, 20, 22, 23)
         samples = [(float(index + 1) / 16.0, float(index * index) / 64.0,
                     float(10 - index) / 8.0, 1.0) for index in range(11)]
         for different_width in (False, True):
@@ -401,7 +401,7 @@ class VulkanSamplingPrecisionTests(unittest.TestCase):
              geometry.generated_geometry_include()],
         )
         raster.require_no_fp64(candidate)
-        modes = (0, 1, 5, 6, 11, 19, 22, 23, 3, 13, 20)
+        modes = (2, 1, 5, 6, 11, 19, 22, 23, 3, 13, 20)
         rates = (13.5, 54.0, 32.0, 13.5, 54.0, 13.5, 32.0, 54.0, 32.0, 54.0, 13.5)
         words = []
         for sample in range(11):
