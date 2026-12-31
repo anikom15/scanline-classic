@@ -1,7 +1,30 @@
 # Step 5: Medium presets
 
-Status: in progress. The sampling core is done and checked; the filter wiring, presets and
-captures are not.
+Status: in progress. The sampling core and the filter wiring are done and checked; the medium
+presets and captures are not.
+
+## Filter wiring
+
+- `display_ratio_from_rates()` in `shaders/include/display-ratio.inc` reduces the working and
+  output sample rates from Timing records 9 and 8 to 1, 4/3, 3/2 or 2. The quotient must match
+  within a relative 1e-5. That tolerance is needed because the catalog SD output rate is an
+  effective rate (`rounded width * clock / nominal`), not an exact 16 MHz. Other rates give no
+  ratio.
+- The non-VGA path of `display_rgb_sample()` uses `display_ratio_sample_position()` with that
+  ratio. A rate pair with no allowed ratio renders the diagnostic. The VGA branches are unchanged,
+  and the VGA 1:1 branch still calls `display_fixed_sample_position()`.
+- `Delta` is `den / num` from the same ratio, so the 2:1 SD filter keeps exactly 0.5. It is passed
+  to `display_rgb_filter_design()` as `nominal_delta`, which the VGA path does not use.
+- `display_rgb_frame()` and `display_rgb_frame_from_timing()` return the ratio as `SampleRatioOut`,
+  and `display_rgb_sample()` takes it as `sample_ratio`. The production filters and the test
+  harness callers are updated.
+- The legacy `display_rgb_frame()` path (test harness only) falls back to the width-derived Delta
+  when its rates give no allowed ratio. It used to use 0.5 in every case, so this differs only
+  for rates that are not 2:1, 4/3, 3/2 or 1:1.
+- Not wired: `display-ybr-filter.inc`. The medium and high presets are RGB only.
+- Behavior change: the 2:1 path used to accept any shift. It now accepts only [-1, 0], as the
+  sampler does. The catalog raster range is measured in [Deskew offset range](#deskew-offset-range);
+  the arcade path is checked by the capture below.
 
 ## Done
 
@@ -73,9 +96,7 @@ Checked against the plan:
 
 ## Not done
 
-- The filter still derives its ratio from the frame widths, and the setup still writes 0.5. The plan
-  asks for the ratio to come from the nominal rates. Neither `display-rgb-filter.inc` nor
-  `display-ybr-filter.inc` calls the new function yet.
+- `display-ybr-filter.inc` is not wired (see Filter wiring).
 - `disp/crt-rgb-med`, its parameters, and `arcade/jamma-med` and `arcade/jamma-med-interlace`.
 - RetroArch compilation of the medium presets, the 50 to 62 Hz texture fit, and the captures for
   review.

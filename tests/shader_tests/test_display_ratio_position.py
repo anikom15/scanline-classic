@@ -196,5 +196,63 @@ class VulkanDisplayRatioPositionTests(unittest.TestCase):
         self.assertEqual(got, [True, True, False, False, True])
 
 
+@unittest.skipUnless(GPU, "GPU test not requested")
+class VulkanDisplayRatioFromRatesTests(unittest.TestCase):
+    """Check the rate-to-ratio reduction against hand-computed ratios."""
+
+    @classmethod
+    def setUpClass(cls):
+        """Compile the rate wrapper once."""
+        cls.shader = vulkan_compute.compile_shader(
+            vulkan_compute.Path("unit") / "display-ratio-from-rates.comp",
+            [vulkan_compute.ROOT / "shaders" / "include"])
+
+    def run_rates(self, pairs):
+        """Dispatch (working_hz, output_hz) pairs and return (supported, num, den) per pair.
+
+        Parameters:
+          - `pairs`: list of (working_hz, output_hz) floats, rounded to binary32 first
+
+        Returns: list of (supported, numerator, denominator) tuples
+        """
+        values = []
+        for working, output in pairs:
+            values.extend(struct.unpack("<I", struct.pack("<f", v))[0] for v in (working, output))
+            values.extend((0, 0, 0))
+        data = struct.pack(f"<{len(values)}I", *values)
+        output, _ = vulkan_compute.execute(self.shader, data, len(pairs))
+        words = struct.unpack(f"<{len(values)}I", output)
+        return [(bool(words[i * 5 + 2]), words[i * 5 + 3], words[i * 5 + 4])
+                for i in range(len(pairs))]
+
+    def test_nominal_rates_give_the_board_ratios(self):
+        """The nominal SD, medium and high rates give 2, 4/3, 3/2 and 1 in lowest terms."""
+        cases = [((32e6, 16e6), (True, 2, 1)),
+                 ((32e6, 24e6), (True, 4, 3)),
+                 ((48e6, 24e6), (True, 2, 1)),
+                 ((32e6, 32e6), (True, 1, 1)),
+                 ((48e6, 32e6), (True, 3, 2)),
+                 ((64e6, 32e6), (True, 2, 1))]
+        got = self.run_rates([pair for pair, _ in cases])
+        for (pair, want), have in zip(cases, got):
+            with self.subTest(pair=pair):
+                self.assertEqual(have, want)
+
+    def test_effective_rate_within_tolerance_snaps_to_the_ratio(self):
+        """An effective output rate 5e-6 high still gives 2, as catalog SD rates do."""
+        got = self.run_rates([(32e6, 16e6 * (1.0 + 5e-6)), (32e6, 24e6 * (1.0 + 1e-6))])
+        self.assertEqual(got, [(True, 2, 1), (True, 4, 3)])
+
+    def test_rate_outside_tolerance_is_rejected(self):
+        """A rate 2e-5 high is rejected, and so are ratios that match no allowed value."""
+        pairs = [(32e6, 16e6 * (1.0 + 2e-5)),
+                 (32e6, 13.5e6), (48e6, 16e6), (32e6, 12e6), (32e6, 20e6),
+                 (16e6, 32e6), (32e6, 0.0), (0.0, 16e6),
+                 (float("inf"), 16e6), (32e6, float("inf"))]
+        for pair, have in zip(pairs, self.run_rates(pairs)):
+            with self.subTest(pair=pair):
+                self.assertEqual(have, (False, 0, 0))
+
+
 if __name__ == "__main__":
     unittest.main()

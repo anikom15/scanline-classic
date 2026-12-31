@@ -25,11 +25,12 @@ void main()
     float input_width, output_width;
     vec4 pattern;
     ivec2 exceptions;
+    ivec2 sample_ratio;
     display_rgb_frame(mode, vec4(256.0, height, 0.0, 0.0), vec4(1.0),
         vec4(2048.0, 2048.0, 0.0, 0.0), 0u, 0.0,
         vga ? 0.0 : 32.0, vga ? rate : 16.0, vga, 4.0, 5.0,
         kfilt, output_height, input_length, output_length, input_width, output_width,
-        packed_width, fits, base_width, deskew, carry, factor, pattern, exceptions);
+        packed_width, fits, base_width, deskew, carry, factor, pattern, exceptions, sample_ratio);
     precise float narrowed_input = float(input_width);
     precise float narrowed_output = float(output_width);
     precise float narrowed_delta = narrowed_output / max(narrowed_input, 1.0);

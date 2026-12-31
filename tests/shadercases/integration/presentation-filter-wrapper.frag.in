@@ -30,5 +30,6 @@ void main()
     float input_width, output_width;
     vec4 pattern;
     ivec2 exceptions;
+    ivec2 sample_ratio;
 @FILTER_CALLS@
 }

@@ -116,6 +116,7 @@ void main()
     float ClockFactorOut;
     vec4 vRasterPattern;
     ivec2 vRasterException;
+    ivec2 SampleRatio;
     vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
         ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
@@ -138,7 +139,7 @@ void main()
         OutputFrameHeight,
         InputDataLength, OutputDataLength, InputFrameWidth, OutputFrameWidth, InputPackedWidth,
         InputTextureFits, BaseFrameWidthOut, DeskewSampleRatio, LineCarryClocksOut, ClockFactorOut,
-        vRasterPattern, vRasterException);
+        vRasterPattern, vRasterException, SampleRatio);
     float filter_bypass = 0.0;
     float deskew_bypass = 0.0;
 
@@ -153,6 +154,6 @@ void main()
         InputFrameWidth, OutputFrameWidth,
         InputPackedWidth, InputTextureFits, BaseFrameWidthOut,
         DeskewSampleRatio, LineCarryClocksOut, ClockFactorOut, vRasterPattern, vRasterException,
-        false, filter_bypass, deskew_bypass
+        SampleRatio, false, filter_bypass, deskew_bypass
     );
 }

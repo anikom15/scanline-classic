@@ -91,7 +91,7 @@ def compile_filter(ycc, candidate, fixed_delta=False, reference_vga_raster=False
         frame = _replace_pattern_once(
             frame,
             r"kfilt\.Delta\s*=\s*!vga\s*&&\s*native_pixel_rate\s*>\s*0\.0\s*"
-            r"\?\s*0\.5\s*:\s*display_rgb_delta\(output_width,\s*input_width\);",
+            r"\?\s*nominal_delta\s*:\s*display_rgb_delta\(output_width,\s*input_width\);",
             _read_shadercase("presentation-filter-fixed-delta-statement.inc").strip())
         frame = _read_shadercase("presentation-filter-fixed-delta-include.inc") + frame
     if candidate:
