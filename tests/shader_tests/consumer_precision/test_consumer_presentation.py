@@ -281,8 +281,10 @@ class VulkanPresentationPrecisionTests(unittest.TestCase):
     def test_all_preset_automatic_presentation_fitting(self):
         """Exercise automatic, regional and documented manual mode selection for shipped presets."""
         cases = _all_preset_presentation_cases()
-        self.assertEqual(len({case[0] for case in cases}),
-                         len(list((raster.ROOT / "presetdata" / "input").rglob("*.json"))))
+        # JAMMA presets use Arcade General, which has no catalog modes to select.
+        catalog_presets = [path for path in (raster.ROOT / "presetdata" / "input").rglob("*.json")
+                           if not path.stem.startswith("jamma-")]
+        self.assertEqual(len({case[0] for case in cases}), len(catalog_presets))
         select_words = [word for _, _, profile, (source_width, height), fps, region_525,
                         region_625, timing_mode, _, _, _, _, _ in cases
                         for word in (raster.float_bits(float(profile)), raster.float_bits(float(source_width)),

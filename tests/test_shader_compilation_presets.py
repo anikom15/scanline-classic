@@ -204,6 +204,7 @@ class ShaderCompilationPresetTests(unittest.TestCase):
             "rgb-yc-cv": "send/sys/rgb-yc.json",
             "rgb-yc": "send/sys/rgb-yc.json",
             "rgb": "send/sys/rgb.json",
+            "rgb-jamma": "send/sys/rgb.json",
         }
         display_sends = {
             "crt-cv-sd": "send/disp/cv-sd.json",
@@ -225,7 +226,9 @@ class ShaderCompilationPresetTests(unittest.TestCase):
             sys_name = Path(sys_ref).stem
             disp_ref = next((name for name in pipelines if name.startswith("disp/")), None)
             disp_name = Path(disp_ref).stem if disp_ref else None
-            expected_sends = ["send/sys/timing.json"]
+            # Arcade General presets take their Timing from the arcade send.
+            expected_sends = ["send/sys/timing-arcade.json" if sys_name == "rgb-jamma"
+                              else "send/sys/timing.json"]
             if sys_name in system_sends:
                 expected_sends.append(system_sends[sys_name])
             if "sys-iq-filter" in system["shaders"].values():

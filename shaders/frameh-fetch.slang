@@ -163,7 +163,6 @@ bool sample_maps_to_active_time(
     float field_parity = current_field_parity();
 
     float line_index = floor(output_y);
-    int line_index_int = int(line_index);
     int clock_factor_int = max(int(floor(ClockFactor + 0.5)), 1);
     float clock_factor = float(clock_factor_int);
     float active_left = ActivePlacement.x;
@@ -173,18 +172,12 @@ bool sample_maps_to_active_time(
         active_left += line_width - FrameWidth;
     }
 
-    // Keep the wrapped line-carry in integer clock space so the storage grid
-    // stays field-stable and does not drift across wrap boundaries when
-    // `line_index` grows. Field/timebase phase is reconstructed downstream via
-    // the contract helpers and is intentionally not baked into `source_x`.
-    int phase_step_clocks_int = int(floor(ClocksPerLine + 0.5)) % clock_factor_int;
-    int row_phase_clocks_int = (line_index_int * phase_step_clocks_int) % clock_factor_int;
-    float phase_clocks = TIMING_PROFILE_MODE == 0 ? float(row_phase_clocks_int) : 0.0;
-
+    // Field/timebase phase is reconstructed downstream via the contract helpers
+    // and is intentionally not baked into `source_x`.
     // Output samples live directly in the pixel-clock domain. Active source
     // texels are held for `ClockFactor` clocks, while blanking remains at the
     // native 1-clock resolution.
-    float source_x = (output_x - active_left - phase_clocks) / clock_factor;
+    float source_x = (output_x - active_left) / clock_factor;
 
     bool in_active_y = line_index >= ActivePlacement.y && line_index < ActivePlacement.y + ActivePlacement.z;
     if (!in_active_y) {

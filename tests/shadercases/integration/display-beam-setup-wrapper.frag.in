@@ -15,7 +15,7 @@ struct TestConfig {
     vec4 TimingSize;
     float ASPECT;
     float VGA_OUTPUT_FS;
-    float OriginalAspect;
+    float OriginalAspectRotated;
 };
 
 void main()

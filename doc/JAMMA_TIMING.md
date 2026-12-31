@@ -10,10 +10,10 @@ Update this table and the step's checkboxes in the commit that completes the wor
 
 | Step | Work | Status | Commit |
 | --- | --- | --- | --- |
-| 1 | [Derivation model](#step-1-derivation-model) | Done | |
-| 2 | [Retire old profile 0](#step-2-retire-old-profile-0) | Done | |
-| 3 | [Arcade Timing send](#step-3-arcade-timing-send) | Done | |
-| 4 | [System pipeline and SD presets](#step-4-system-pipeline-and-sd-presets) | Not started | |
+| 1 | [Derivation model](#step-1-derivation-model) | Done | `bb7e1762` |
+| 2 | [Retire old profile 0](#step-2-retire-old-profile-0) | Done | `9bc9dd62` |
+| 3 | [Arcade Timing send](#step-3-arcade-timing-send) | Done | `48a11161` |
+| 4 | [System pipeline and SD presets](#step-4-system-pipeline-and-sd-presets) | Awaiting capture review, see [notes](jamma/step-4-sd-presets.md) | |
 | 5 | [Medium presets](#step-5-medium-presets) | Not started | |
 | 6 | [High presets](#step-6-high-presets) | Not started | |
 | 7 | [Documentation and final validation](#step-7-documentation-and-final-validation) | Not started | |
@@ -22,7 +22,7 @@ Update this table and the step's checkboxes in the commit that completes the wor
 
 Arcade General replaces timing profile 0 and the "unprofiled" behavior that went with it,
 which is obsolete. It is timing mode 0 and has no catalog entry: the
-send shader derives the timing at run time from the source size, `OriginalAspect` and
+send shader derives the timing at run time from the source size, `OriginalAspectRotated` and
 `OriginalFPS`. Those inputs are the source of truth. The profile does not try to reproduce a
 specific board; a board that needs exact timing gets a catalog profile, as Neo Geo has.
 
@@ -193,7 +193,7 @@ These go in `shaders/include/arcade-timing.inc`.
 
 ### Inputs and heights
 
-The only inputs from the frontend are `OriginalSize`, `OriginalAspect`, `OriginalFPS`,
+The only inputs from the frontend are `OriginalSize`, `OriginalAspectRotated`, `OriginalFPS`,
 `FrameCount` and `TotalSubFrames`. RetroArch gives no other sign of interlacing: there is no
 field flag, so the preset and the source height decide.
 
@@ -214,7 +214,7 @@ The send resolves them in this order:
    `2 * field_line + parity` is shown. A progressive field shows all `H` lines.
 
 The active line count in step 5 and the placement in record 3 follow `get_frameh_state()`. The
-beam's fallback pixel aspect uses the full frame height, `OriginalAspect * H / w`, which
+beam's fallback pixel aspect uses the full frame height, `OriginalAspectRotated * H / w`, which
 matches `PAR` for an interlaced field doubled.
 
 ### 1. Content class
@@ -251,7 +251,7 @@ boards near 14.4 kHz, although their real line rates are 15.6 to 15.8 kHz.
 ### 3. Dots per line
 
 ```text
-PAR  = OriginalAspect * h / w        (h is the field height)
+PAR  = OriginalAspectRotated * h / w (h is the field height)
 dot  = ref_hz / PAR
 dot  = max(dot, w * h_frequency / 0.84)
 dots = dot / h_frequency            (not rounded)
@@ -260,7 +260,7 @@ dots = dot / h_frequency            (not rounded)
 The 0.84 limit guarantees a minimum of horizontal blanking. At 4:3 the visible time is
 `(4/3) * h / ref_hz`, which grows with height: at 15.6 kHz, 256 lines leave about 8 us of
 blanking, and about 294 lines leave none. The limit affects only blanking and horizontal
-sharpness, because picture shape comes from `OriginalAspect`. Both limits, 1.04 and 0.84, are
+sharpness, because picture shape comes from `OriginalAspectRotated`. Both limits, 1.04 and 0.84, are
 initial values to tune.
 
 ### 4. Clock factor
@@ -390,7 +390,7 @@ With `ARCADE_INTERLACE` 0, every `H` is progressive.
 
 The send writes zero to every texel, which fails the version check, when any of these holds:
 
-- `w`, `H`, `fps` or `OriginalAspect` is not finite and positive.
+- `w`, `H`, `fps` or `OriginalAspectRotated` is not finite and positive.
 - `TIMING_PROFILE` is not 0.
 - `H` is above 1056.
 - The detected or forced class is above the monitor's class.
@@ -439,9 +439,12 @@ filter needs `ceil(output_width)` columns and `ceil(lines)` rows, and `framev` n
   about 600 lines draw at a `framev` scale of 1, without gaps.
 - **Tall progressive sources.** 1280x1024 at 60 Hz has only about 1,000 working samples per
   line at 64 MHz, fewer than its pixels. It is accepted but blurred.
-- **Rotated games.** Current RetroArch source inverts the core aspect for 90 and 270 degree
-  rotation before it sets `OriginalAspect`. The result is 4:3 if the core reports 3:4, and 3:4
-  if the core reports 4:3. Test vertical games on each target core.
+- **Rotated games.** The source arrives unrotated, as the monitor scans it, and the frontend
+  turns the final pass. No pass rotates the image. The send reads `OriginalAspectRotated`,
+  which for 90 and 270 degrees undoes the inversion RetroArch applies to `OriginalAspect`, so
+  it is the raster's own aspect: 4:3 where `OriginalAspect` is 3:4. The monitor, its controls
+  and the bezel are laid out in raster orientation and turn together. Vulkan sizes
+  viewport-scaled passes for this; D3D12 sizes them differently and needs a real-core test.
 - **Core settings.** Square-pixel aspect options and cropping change the derived timing. A
   core that reports a rounded rate, such as 60 Hz, moves the line count.
 
@@ -489,7 +492,7 @@ needed. Each capture sets the source image, `--aspect-ratio`, `--frames-per-seco
 
 Fixtures are PNG test patterns added under `tests/share/pixmaps/arcade/`. Each has a one-pixel
 border around the whole source, a grid, a centered circle, single-pixel line groups and a flat
-mid-gray patch. They are captured at 4:3, and the 320x224 fixture also at 3:4 and 3:2, because
+mid-gray patch. They are captured at 4:3, and the 320x224 fixture also as a rotated vertical game at 3:4 and unrotated at 3:2, because
 not every system is 4:3.
 
 | Fixture (`w`x`H`), fps | `jamma-sd` | `jamma-med` | `jamma-med-interlace` | `jamma-hi` | `jamma-hi-interlace` |
@@ -509,7 +512,7 @@ A capture is accepted when:
 
 - No pixel has the diagnostic color, or the whole picture does where the table says so.
 - With deflection and curvature set to zero, the width to height ratio of the drawn border is
-  within 1% of `OriginalAspect`, the value given to `--aspect-ratio`. `ASPECT` stays at 4:3,
+  within 1% of `OriginalAspectRotated`: the `--aspect-ratio` value, inverted for the rotated capture. `ASPECT` stays at 4:3,
   and the horizontal and vertical sizes are equal and small enough to show the whole border.
   The design makes this ratio exact: dot clock, rounding and blanking do not change it. The 1%
   allows only for finding filtered edges in the capture, so a larger error is a bug.
@@ -596,12 +599,12 @@ and does not pass an aspect ratio to librashader.
 
 Exit criteria:
 
-- [ ] The preset builds and compiles on RetroArch with Vulkan and D3D12.
-- [ ] A 320x224 source renders with no diagnostic color.
-- [ ] The harness runs arcade cases with the fixture's size, rate and aspect ratio.
+- [x] The preset builds and compiles on RetroArch with Vulkan and D3D12.
+- [x] A 320x224 source renders with no diagnostic color.
+- [x] The harness runs arcade cases with the fixture's size, rate and aspect ratio.
 - [ ] The SD captures meet the [visual baselines](#visual-baselines).
-- [ ] A test reads the built preset and finds the parameters in the preset table.
-- [ ] `H` = 240 renders progressive, `H` = 480 renders interlaced (`h` = 240), and `H` = 320
+- [x] A test reads the built preset and finds the parameters in the preset table.
+- [x] `H` = 240 renders progressive, `H` = 480 renders interlaced (`h` = 240), and `H` = 320
       shows the diagnostic.
 
 ### Step 5: Medium presets

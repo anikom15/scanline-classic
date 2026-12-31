@@ -63,3 +63,14 @@ not read the raw send texels, so "the send writes zero" is checked through the r
 - Historical records keep the old wording: `doc/cfetch/CONTRACT_FETCH_LEGACY_REMOVAL_INVENTORY.md`
   and `doc/clamp/IMPLEMENTATION_LOG.md`. They are not updated.
 - The `NEWS` entry for the profile 0 break belongs to Step 7, as the plan states.
+
+## Correction made in Step 4
+
+Three mode 0 paths were missed here, although the exit criterion was ticked. Arcade General
+showed them as a broken picture:
+
+- `display-beam-frame.inc` used a source width of 1 and no centering unless the mode was above 0.
+- `framev.slang` took the field from `FrameCount` in mode 0.
+- `frameh-fetch.slang` carried the dot phase from line to line in mode 0.
+
+All three are removed. See [the Step 4 notes](step-4-sd-presets.md).

@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// Arcade General timing send. It derives the timing from the source size, OriginalAspect and
+// Arcade General timing send. It derives the timing from the source size, OriginalAspectRotated and
 // OriginalFPS, and writes the same 1016 Timing layout as send-timing.slang. It is the one pass
 // that reads OriginalFPS; the plan is doc/JAMMA_TIMING.md.
 
@@ -39,7 +39,8 @@ layout(push_constant) uniform Push
 {
     vec4 OriginalSize;
     vec4 OutputSize;
-    float OriginalAspect;
+    // Aspect of the unrotated raster; OriginalAspect is inverted for vertical games.
+    float OriginalAspectRotated;
     float OriginalFPS;
     uint FrameCount;
     uint TotalSubFrames;
@@ -74,7 +75,7 @@ void main()
 {
     ArcadeSend send;
     // The one verdict. A false verdict writes zero to every texel, so the version check fails.
-    if (!arcade_send_derive(config.OriginalSize.xy, config.OriginalAspect, config.OriginalFPS,
+    if (!arcade_send_derive(config.OriginalSize.xy, config.OriginalAspectRotated, config.OriginalFPS,
             config.FrameCount, config.FIELD_ODD, config.TotalSubFrames, config.ARCADE_MONITOR,
             config.ARCADE_INTERLACE, config.TIMING_MODE, config.TIMING_PROFILE, send)) {
         FragColor = vec4(0.0);

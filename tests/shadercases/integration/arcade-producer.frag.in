@@ -14,7 +14,7 @@ void main()
     config.OriginalSize = vec4(uintBitsToFloat(input_data.words[0]),
         uintBitsToFloat(input_data.words[1]), 0.0, 0.0);
     config.OutputSize = vec4(64.0, 1.0, 0.0, 0.0);
-    config.OriginalAspect = uintBitsToFloat(input_data.words[2]);
+    config.OriginalAspectRotated = uintBitsToFloat(input_data.words[2]);
     config.OriginalFPS = uintBitsToFloat(input_data.words[3]);
     config.FrameCount = input_data.words[4];
     config.TotalSubFrames = input_data.words[5];

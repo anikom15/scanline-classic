@@ -31,9 +31,11 @@ void main()
     } else if (selector == 6) {
         result.xy = beam_reference_fill_scale(a);
     } else {
-        // a = interlaced, b = aspect menu selection, c = pixel aspect
+        // a = interlaced, b = aspect menu selection, c = pixel aspect.
+        // Selector 7 assembles the same frame for Arcade General, timing mode 0.
+        float mode = selector == 7 ? 0.0 : 1.0;
         DisplayBeamFrame frame = display_beam_frame_from_timing(
-            vec4(1016.0, 1.0, 1364.0, 262.0), vec4(a, 0.0, 0.0, 4.0),
+            vec4(1016.0, mode, 1364.0, 262.0), vec4(a, 0.0, 0.0, 4.0),
             vec4(0.0, 0.0, 0.0, 525.0), vec4(280.0, 0.0, 0.0, 0.0), 1017.0, 18.0,
             vec4(256.0, a > 0.5 ? 448.0 : 224.0, 0.0, 0.0), b, c);
         if (selector == 3)
@@ -42,6 +44,8 @@ void main()
         else if (selector == 4)
             result = vec4(frame.full_height, frame.interlaced,
                 frame.output_width, frame.output_height);
+        else if (selector == 7)
+            result = vec4(frame.active_center, frame.original_width, 0.0);
         else
             result = vec4(frame.active_center, 0.0, 0.0);
     }

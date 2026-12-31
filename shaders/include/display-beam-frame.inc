@@ -99,15 +99,11 @@ DisplayBeamFrame display_beam_frame_from_timing(vec4 header, vec4 geometry,
         ? frame.full_height : frame.original_height;
     frame.output_width = output_width;
     frame.output_height = presentation_height;
-    frame.original_width = 1.0;
-    frame.active_center = vec2(0.0);
     frame.pixel_aspect = pixel_aspect;
-    if (header.y > 0.0) {
-        frame.original_width = header.z / geometry.w;
-        frame.active_center = active_center_offset(header.z, frame.original_height,
-            original_size.x, original_size.y, geometry.w, active_top,
-            placement.x, frame.interlaced > 0.5);
-    }
+    frame.original_width = header.z / geometry.w;
+    frame.active_center = active_center_offset(header.z, frame.original_height,
+        original_size.x, original_size.y, geometry.w, active_top,
+        placement.x, frame.interlaced > 0.5);
     return frame;
 }
 

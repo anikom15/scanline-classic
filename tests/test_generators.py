@@ -8,6 +8,8 @@ import json
 import math
 from pathlib import Path
 import re
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -352,7 +354,7 @@ class TimingPresetTests(unittest.TestCase):
     """Check that every shipped preset selects a catalog timing profile explicitly."""
 
     def test_every_shipped_preset_sets_a_catalog_timing_profile(self):
-        """Each input preset sets TIMING_PROFILE to an ID in the catalog, never the removed profile 0."""
+        """Each catalog preset sets TIMING_PROFILE to an ID in the catalog; JAMMA presets use profile 0."""
         data = json.loads((ROOT / "presetdata" / "timing-profiles.json").read_text(encoding="utf-8"))
         profile_ids = {float(profile["id"]) for profile in data["profiles"]}
         presets = sorted((ROOT / "presetdata" / "input").rglob("*.json"))
@@ -366,7 +368,38 @@ class TimingPresetTests(unittest.TestCase):
             values.update(preset.get("parameter_overrides", {}))
             with self.subTest(preset=path.name):
                 self.assertIn("TIMING_PROFILE", values)
-                self.assertIn(float(values["TIMING_PROFILE"]), profile_ids)
+                if path.stem.startswith("jamma-"):
+                    self.assertEqual(float(values["TIMING_PROFILE"]), 0.0)
+                else:
+                    self.assertIn(float(values["TIMING_PROFILE"]), profile_ids)
+
+    def test_built_arcade_presets_hold_the_preset_table_values(self):
+        """PresetGen writes each JAMMA preset with the profile, monitor and interlace of the plan's table."""
+        expected = {"jamma-sd": (0.0, 0.0, 1.0)}
+        presets = sorted((ROOT / "presetdata" / "input" / "arcade").glob("jamma-*.json"))
+        self.assertEqual([path.stem for path in presets], sorted(expected))
+        with tempfile.TemporaryDirectory() as temporary:
+            config = {
+                "root_path": str(ROOT / "shaders"),
+                "pipeline_root": str(ROOT / "presetdata" / "pipelines"),
+                "parameter_root": str(ROOT / "presetdata" / "params"),
+            }
+            config_path = Path(temporary) / "presetgen.json"
+            config_path.write_text(json.dumps(config), encoding="utf-8")
+            output = Path(temporary) / "out"
+            for path in presets:
+                with self.subTest(preset=path.name):
+                    subprocess.run(
+                        [sys.executable, str(ROOT / "external" / "presetgen" / "presetgen.py"),
+                         "--input", str(path), "--output", str(output), "--config", str(config_path)],
+                        check=True, capture_output=True, text=True)
+                    built = (output / "presets" / "arcade" / f"{path.stem}.slangp").read_text(encoding="utf-8")
+                    values = dict(re.findall(r"^(TIMING_PROFILE|ARCADE_MONITOR|ARCADE_INTERLACE) = (\S+)$",
+                                             built, re.MULTILINE))
+                    self.assertEqual(
+                        tuple(float(values.get(name, "nan")) for name in
+                              ("TIMING_PROFILE", "ARCADE_MONITOR", "ARCADE_INTERLACE")),
+                        expected[path.stem])
 
 
 if __name__ == "__main__":

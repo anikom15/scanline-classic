@@ -39,7 +39,6 @@ layout(push_constant) uniform Push
     vec4 SourceSize;
     vec4 OutputSize;
     vec4 TimingSize;
-    uint FrameCount;
     uint CurrentSubFrame;
     uint TotalSubFrames;
     float DOUBLE_REFRESH;
@@ -101,8 +100,7 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    float field = header.y == 0.0 ? float(config.FrameCount) : geometry.y;
-    FrameVState state = framev_state(header.w, storage.w, geometry.x, field, rates.x,
+    FrameVState state = framev_state(header.w, storage.w, geometry.x, geometry.y, rates.x,
         config.OutputSize.y, config.DOUBLE_REFRESH, config.CurrentSubFrame, config.TotalSubFrames);
     float output_x = floor(vTexCoord.x * config.OutputSize.x);
     float output_y = floor(vTexCoord.y * config.OutputSize.y);

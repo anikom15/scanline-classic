@@ -175,6 +175,9 @@ def _all_preset_presentation_cases():
                 break
         if source_size is None:
             raise ValueError(f"{path}: cannot determine filter input texture size")
+        # Arcade General, profile 0, has no catalog modes; the arcade send tests cover it.
+        if parameters["TIMING_PROFILE"] == 0:
+            continue
         profile = next(item for item in profiles if item["id"] == parameters["TIMING_PROFILE"])
         vga = display == "disp/crt-rgb-vga.json"
         rate = parameters["VGA_OUTPUT_FS"] if vga else sd_rate

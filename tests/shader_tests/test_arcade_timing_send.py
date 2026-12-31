@@ -34,7 +34,7 @@ def reference(source_width, source_height, aspect, fps, frame, field_odd, subfra
 
     Parameters:
       - `source_width`, `source_height`: OriginalSize.xy
-      - `aspect`: OriginalAspect
+      - `aspect`: OriginalAspectRotated
       - `fps`: OriginalFPS
       - `frame`: FrameCount
       - `field_odd`: FIELD_ODD
@@ -250,6 +250,18 @@ class VulkanArcadeTimingSendTests(unittest.TestCase):
                                           interlace, timing_mode, profile)
                 self.assertEqual(flag, 0.0)
                 self.assertTrue(all(value == 0.0 for texel in actual for value in texel), actual)
+
+    def test_sd_monitor_scan_follows_the_field_height(self):
+        """With the jamma-sd settings, 240 is progressive, 480 is interlaced and 320 is rejected."""
+        for height, interlaced, active in ((240.0, 0.0, 240.0), (480.0, 1.0, 240.0)):
+            with self.subTest(height=height):
+                actual, flag = self._send(320.0, height, 4.0 / 3.0, 59.94, 0, 0.0, 1, 0.0, 1.0, 0.0)
+                self.assertEqual(flag, 1.0)
+                self.assertEqual(actual[1][0], interlaced)
+                self.assertEqual(actual[3][2], active)
+        actual, flag = self._send(320.0, 320.0, 4.0 / 3.0, 59.94, 0, 0.0, 1, 0.0, 1.0, 0.0)
+        self.assertEqual(flag, 0.0)
+        self.assertTrue(all(value == 0.0 for texel in actual for value in texel), actual)
 
 
 def _content(height, interlace, monitor, timing_mode):
