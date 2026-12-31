@@ -1,6 +1,6 @@
 # Arcade General (JAMMA) timing plan
 
-Status: the design is final; implementation is in progress. Steps 1 to 4 are done. Steps 5 to 7
+Status: the design is final; implementation is in progress. Steps 1 to 4 are done, and step 5 is in progress. Steps 6 and 7
 are not started. The [timing refinement](jamma/timing-refinement-plan.md) is done. It came
 before the rest of step 5.
 Notes and deviations are in [doc/jamma/](jamma/README.md).
@@ -646,10 +646,10 @@ Exit criteria:
 
 - [x] Sampling tests cover all six ratios, including shifts and the field boundaries.
 - [x] Results at a ratio of 2 are unchanged.
-- [ ] Low and medium content fits the textures from 50 to 62 Hz, with a progressive line
+- [x] Low and medium content fits the textures from 50 to 62 Hz, with a progressive line
       scale of at least 2.
-- [ ] Both presets compile on RetroArch with Vulkan and D3D12.
-- [ ] The preset parameter test covers both presets.
+- [x] Both presets compile on RetroArch with Vulkan and D3D12.
+- [x] The preset parameter test covers both presets.
 - [ ] The medium captures meet the [visual baselines](#visual-baselines).
 
 ### Step 6: High presets

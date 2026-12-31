@@ -210,6 +210,7 @@ class ShaderCompilationPresetTests(unittest.TestCase):
             "crt-cv-sd": "send/disp/cv-sd.json",
             "crt-yc-sd": "send/disp/cv-sd.json",
             "crt-rgb-sd": "send/disp/rgb-sd.json",
+            "crt-rgb-med": "send/disp/rgb-sd.json",
             "crt-rgb-vga": "send/disp/rgb-vga.json",
         }
         input_root = ROOT / "presetdata" / "input"

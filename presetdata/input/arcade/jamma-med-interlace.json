@@ -1,0 +1,23 @@
+{
+  "filename" : "jamma-med-interlace",
+  "type" : "arcade",
+  "title" : "JAMMA medium monitor, interlace",
+  "description" : "Arcade General timing for a medium monitor, interlace capable",
+  "pipelines" : [
+    "send/sys/timing-arcade.json",
+    "send/sys/rgb.json",
+    "send/disp/rgb-sd.json",
+    "sys/rgb-jamma.json",
+    "disp/crt-rgb-med.json",
+    "misc/post.json"
+  ],
+  "parameter_sets" : [
+    "sys/arcade/base.json",
+    "arcade/jamma-med-interlace.json",
+    "disp/arcade-jamma-flat.json",
+    "disp/tvl-m-450.json",
+    "disp/arcade-medium.json"
+  ],
+  "parameter_overrides" : {
+  }
+}

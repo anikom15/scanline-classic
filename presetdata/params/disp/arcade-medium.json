@@ -1,0 +1,6 @@
+{
+    "parameters" : {
+        "DISPLAY_CUTOFF" : 9.75,
+        "DISPLAY_STOPBAND" : 12.0
+    }
+}

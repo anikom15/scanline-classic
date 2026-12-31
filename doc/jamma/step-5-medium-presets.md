@@ -1,7 +1,8 @@
 # Step 5: Medium presets
 
-Status: in progress. The sampling core and the filter wiring are done and checked; the medium
-presets and captures are not.
+Status: in progress. The sampling core and the filter wiring are done and checked. The medium
+presets are built and compile, and their captures are reviewed. The captures are not yet in
+`evidence/`.
 
 ## Filter wiring
 
@@ -94,17 +95,78 @@ Checked against the plan:
   with shifts and field boundaries.
 - Results at ratio 2 are unchanged: the 2:1 fixed sampler is untouched, and the full suite passes.
 
+## Presets
+
+- `presetdata/pipelines/disp/crt-rgb-med.json`: the SD display pipeline with the frame scale at 940
+  rows. The filter stays 2048 x 512, as the plan's table says.
+- `presetdata/params/disp/arcade-medium.json`: `DISPLAY_CUTOFF` 9.75 and `DISPLAY_STOPBAND` 12, the
+  plan's starting values.
+- `presetdata/params/arcade/jamma-med.json` and `jamma-med-interlace.json`: `ARCADE_MONITOR` 1, with
+  `ARCADE_INTERLACE` 0 and 1.
+- `presetdata/input/arcade/jamma-med.json` and `jamma-med-interlace.json`. Both share the system
+  and the display pipeline, and take the same parameter sets as `jamma-sd`, except for the cutoffs
+  and the tube: `disp/tvl-m-450.json` instead of `tvl-a-340.json`.
+
+The first draft used `disp/tvl-a-600.json`, the plan's starting point. In review, 600 TVL was too
+fine, and the user changed both presets to 450 TVL.
+
+Deviation: the plan says to start from `disp/arcade-flat`. Both presets use
+`disp/arcade-jamma-flat`, the 53% copy that `jamma-sd` uses, so the three JAMMA presets share their
+size and shape. The shared `arcade-flat` set is unchanged.
+
+## Checks
+
+- `tests/shader_tests/test_arcade_medium_fit.py` (pure Python, no GPU): for every accepted medium
+  source at 320, 512 and 640 wide, from 50 to 62 Hz in 0.5 Hz steps, the send accepts the frame,
+  the filter's 512 rows hold the lines, and the output fits 2048 columns. The `framev` scale is at
+  least 2 for progressive fields, and the full frame fits 940 rows for interlaced ones. It also
+  checks that a progressive 480-line source is rejected on the medium monitor.
+  The tightest case is 768 lines interlaced, 320 wide, at 50 Hz: 468.5 lines, a full frame of 937
+  rows of 940.
+- `tests/test_generators.py` checks that each built preset has the table's profile, monitor and
+  interlace values. `tests/test_shader_compilation_presets.py` maps `crt-rgb-med` to the SD RGB
+  send.
+- The full Python suite without the GPU gate: 504 tests OK, 281 skipped. The sampler tests with
+  `SCANLINE_VULKAN_TESTS=1`: 12 OK.
+- RetroArch compile with `tests/harness/compile-retroarch.py --system jamma`: both presets pass on
+  stable and nightly, with Vulkan and D3D12 (8 of 8).
+
+## Captures
+
+Rendered with the librashader CLI, as the step 4 captures were, into
+`var/librashader-test-runs/step5-medium-450/`. Settings: deflection, screen angles and magnetic
+correction 0, both sizes 35. `jamma-med` and `jamma-med-interlace` both give the table's result
+for all 14 cases.
+
+| Case | Expected | Result | Border aspect error |
+| --- | --- | --- | --- |
+| `jamma-med` 320x224, 320x240, 384x224 | low p | picture | +0.43%, +0.22%, +0.31% |
+| `jamma-med` 512x384 | medium p | picture | +0.34% |
+| `jamma-med` 640x480, 800x600, 1024x768 | diagnostic | whole frame magenta | n/a, no picture border |
+| `jamma-med-interlace` 320x224 to 512x384 | low p, low p, low p, medium p | picture | +0.22% to +0.43% |
+| `jamma-med-interlace` 640x480, 800x600 | low i | picture | +0.22%, +0.10% |
+| `jamma-med-interlace` 1024x768 | medium i | picture | +0.17% |
+
+The border is the bounding box of pixels with luminance above 0.3. All picture cases are within 1%.
+
+### Review
+
+The user reviewed the 600 TVL captures: the appearance is correct, and the scanlines are thinner
+at medium res, as they should be. The tuned value is the 450 TVL tube above.
+
+A 512x384 progressive capture at size 35 has about 1.9 px per source line, below the 2 px needed
+to resolve every line. The review accepts its appearance, so the plan's rule is unchanged.
+
+### Picture size
+
+The measurement captures use size 35 so that the whole border shows. They are much smaller than
+the screen on purpose, and they do not show the preset's size. At the default size of 53, low-res
+sources fill the screen on `jamma-sd` and both medium presets, and 512x384 slightly overscans on
+the medium presets (`var/librashader-test-runs/step5-medium-default/`, rendered with no
+overrides). The user reports that R-Type and Bonanza Bros. look correct in RetroArch.
+
 ## Not done
 
 - `display-ybr-filter.inc` is not wired (see Filter wiring).
-- `disp/crt-rgb-med`, its parameters, and `arcade/jamma-med` and `arcade/jamma-med-interlace`.
-- RetroArch compilation of the medium presets, the 50 to 62 Hz texture fit, and the captures for
-  review.
-
-## Notes
-
-- The shift must be exact in binary32 for the fraction to be exact. Dyadic shifts (multiples of a
-  quarter sample in the tests) divide exactly by 3, so the floor is exact. Other shifts round as
-  binary32 does.
-- The plan's "all six ratios" are six monitor and rate combinations that use four distinct ratios.
-  The tests cover all four.
+- The medium captures are not yet in `evidence/`. They are added only after acceptance, as the
+  step 4 captures were.
