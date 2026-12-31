@@ -12,6 +12,7 @@ the implementation departs from the plan's wording.
 | 2 | [Retire profile 0](step-2-retire-profile-0.md) | Done |
 | 3 | [Arcade Timing send](step-3-arcade-send.md) | Done |
 | 4 | [SD presets](step-4-sd-presets.md) | Done |
+| 5 | [Medium presets](step-5-medium-presets.md) | In progress: sampler done, presets not started |
 
 ## Deviation log
 

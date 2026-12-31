@@ -16,7 +16,7 @@ Update this table and the step's checkboxes in the commit that completes the wor
 | 2 | [Retire old profile 0](#step-2-retire-old-profile-0) | Done | `9bc9dd62` |
 | 3 | [Arcade Timing send](#step-3-arcade-timing-send) | Done | `48a11161` |
 | 4 | [System pipeline and SD presets](#step-4-system-pipeline-and-sd-presets) | Done | `42735a9d` |
-| 5 | [Medium presets](#step-5-medium-presets) | Not started | |
+| 5 | [Medium presets](#step-5-medium-presets) | In progress, see [notes](jamma/step-5-medium-presets.md) | |
 | 6 | [High presets](#step-6-high-presets) | Not started | |
 | 7 | [Documentation and final validation](#step-7-documentation-and-final-validation) | Not started | |
 
@@ -622,8 +622,8 @@ eye. The high presets start from the same.
 
 Exit criteria:
 
-- [ ] Sampling tests cover all six ratios, including shifts and the field boundaries.
-- [ ] Results at a ratio of 2 are unchanged.
+- [x] Sampling tests cover all six ratios, including shifts and the field boundaries.
+- [x] Results at a ratio of 2 are unchanged.
 - [ ] Low and medium content fits the textures from 50 to 62 Hz, with a progressive line
       scale of at least 2.
 - [ ] Both presets compile on RetroArch with Vulkan and D3D12.

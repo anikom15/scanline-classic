@@ -112,4 +112,54 @@ bool display_vga_sample_position(
     return true;
 }
 
+// Maps a display coordinate for a working-to-output ratio `ratio_num / ratio_den` from the
+// allowed set 1, 4/3, 3/2 and 2. The source position is `(output index + shift) * ratio`,
+// computed by `fp32x_sample_position` with the ratio's numerator and denominator as its widths.
+// Its floor and nearest indices are exact; its fraction is exact or within 2^-24.
+//
+// Limits:
+//   - `shift` is in [-1, 0], as for the VGA sampler. A larger offset needs its whole part moved
+//     into the index by the caller; this function rejects it.
+//   - The index is at most 2^21 - 1 and `output_length` at most 2^21, the working texture size.
+//     Source positions then stay below 2^22, the bound of `fp32x_sample_position`.
+//
+// Parameters:
+//   - `line_start`, `output_x`: nonnegative integer output coordinates
+//   - `shift`: binary32 output-domain offset in [-1, 0]
+//   - `output_length`: integral field length, at most 2^21
+//   - `ratio_num`, `ratio_den`: the ratio as integers, from the allowed set
+//   - `in_field`: receives whether the shifted coordinate lies in the field
+//   - `position`: receives the mapped position when the coordinate is in field
+//
+// Returns: true when the inputs are in the supported domain
+bool display_ratio_sample_position(
+    float line_start, float output_x, float shift, float output_length,
+    int ratio_num, int ratio_den, out bool in_field, out DisplaySamplePosition position)
+{
+    bool ratio_supported = (ratio_num == 1 && ratio_den == 1)
+        || (ratio_num == 4 && ratio_den == 3)
+        || (ratio_num == 3 && ratio_den == 2)
+        || (ratio_num == 2 && ratio_den == 1);
+    if (!(ratio_supported
+            && line_start >= 0.0 && line_start == floor(line_start)
+            && output_x >= 0.0 && output_x == floor(output_x)
+            && line_start <= 2097151.0 && output_x <= 2097151.0
+            && output_length >= 1.0 && output_length <= 2097152.0
+            && output_length == floor(output_length)
+            && shift >= -1.0 && shift <= 0.0))
+        return false;
+    int integer_index = int(line_start) + int(output_x);
+    if (integer_index > 2097151)
+        return false;
+    float index = float(integer_index);
+    in_field = shift >= -index && shift < output_length - index;
+    if (!in_field)
+        return true;
+    FP32X_SamplePosition mapped;
+    if (!fp32x_sample_position(index, shift, float(ratio_num), float(ratio_den), mapped))
+        return false;
+    position = DisplaySamplePosition(mapped.floor_index, mapped.fraction, mapped.nearest_index);
+    return true;
+}
+
 #endif  // DISPLAY_SAMPLING_INC
