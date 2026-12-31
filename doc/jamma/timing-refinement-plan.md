@@ -1,6 +1,6 @@
 # Arcade timing refinement plan
 
-Status: the design is final; implementation is not started. This work interrupts
+Status: the design is final; implementation has started. This work interrupts
 [step 5](step-5-medium-presets.md) of [the JAMMA plan](../JAMMA_TIMING.md) and is done before the
 rest of that step, so that the medium captures are taken once.
 
@@ -13,7 +13,7 @@ the refinement row in the progress table of [JAMMA_TIMING.md](../JAMMA_TIMING.md
 
 | Step | Work | Status | Commit |
 | --- | --- | --- | --- |
-| R1 | [Pure functions](#step-r1-pure-functions) | Not started | |
+| R1 | [Pure functions](#step-r1-pure-functions) | Done | |
 | R2 | [Arcade send](#step-r2-arcade-send) | Not started | |
 | R3 | [Validation and documentation](#step-r3-validation-and-documentation) | Not started | |
 
@@ -115,13 +115,13 @@ Work, in `shaders/include/arcade-timing.inc`:
 
 Exit criteria:
 
-- [ ] `tests/shader_tests/test_arcade_timing_pure_functions.py` and its shader case cover both
+- [x] `tests/shader_tests/test_arcade_timing_pure_functions.py` and its shader case cover both
       functions.
-- [ ] Tests cover: interlaced and progressive; even clocks with whole and half results; odd
+- [x] Tests cover: interlaced and progressive; even clocks with whole and half results; odd
       clocks with an estimate near a half line, both above and below it, above the minimum; and
       the minimum-height limit binding in both scans.
-- [ ] Every result gives a whole number of clocks per field.
-- [ ] Existing `arcade_lines_per_field()` expectations pass unchanged.
+- [x] Every result gives a whole number of clocks per field.
+- [x] Existing `arcade_lines_per_field()` expectations pass unchanged.
 
 ### Step R2: Arcade send
 
@@ -170,3 +170,12 @@ Exit criteria:
   even neighbor was considered and rejected: in simulation it never kept a half line, and it left
   the field rate farther from `OriginalFPS`.
 - Baselines need review only if the picture aspect changes by more than the existing 1%.
+
+## Notes
+
+- Step R1: `arcade_refine_timing()` returns the lines per field and writes the pixel clock and
+  horizontal frequency through `out` parameters, rather than returning all three. The field rate
+  is left to the caller, as Step R2 computes it from the final values.
+- Step R1: the odd-clock rule is applied inside `arcade_refine_timing()` from the parity of
+  `clocks`, and only to progressive fields. Interlaced callers pass an even `clocks`, as the clock
+  search guarantees.

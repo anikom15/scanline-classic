@@ -266,6 +266,28 @@ float arcade_output_rate(int monitor)
     return 0.0;
 }
 
+// Rounds a lines-per-field estimate to a count a field can hold, and applies the minimum.
+//
+// Interlaced fields take a whole number plus a half line. Progressive fields take a half line,
+// or a whole line when `whole_lines` is set. The minimum is 1.04 lines per active line, rounded
+// up to a whole line for progressive fields and to a whole line plus a half when interlaced.
+//
+// Parameters:
+//   - `estimate`: lines per field before rounding, above 0
+//   - `field_height`: field height in lines, above 0
+//   - `interlaced`: true for two fields per frame
+//   - `whole_lines`: true to round a progressive field to a whole line; ignored when interlaced
+//
+// Returns: lines per field, including vertical blanking, never below the minimum
+float arcade_snap_lines(float estimate, float field_height, bool interlaced, bool whole_lines)
+{
+    if (interlaced)
+        return max(floor(estimate) + 0.5, ceil(ARCADE_MIN_LINES_PER_ACTIVE * field_height - 0.5) + 0.5);
+    if (whole_lines)
+        return max(floor(estimate + 0.5), ceil(ARCADE_MIN_LINES_PER_ACTIVE * field_height));
+    return max(floor(2.0 * estimate + 0.5) / 2.0, ceil(ARCADE_MIN_LINES_PER_ACTIVE * field_height));
+}
+
 // Lines per field, which fps alone does not fix.
 //
 // Starts from the nominal line count for the class and corrects it so that the field rate
@@ -281,9 +303,7 @@ float arcade_output_rate(int monitor)
 float arcade_lines_per_field(float fps, int content_class, float field_height, bool interlaced)
 {
     float n = arcade_line_rate(content_class) / fps;
-    if (interlaced)
-        return max(floor(n) + 0.5, ceil(ARCADE_MIN_LINES_PER_ACTIVE * field_height - 0.5) + 0.5);
-    return max(floor(2.0 * n + 0.5) / 2.0, ceil(ARCADE_MIN_LINES_PER_ACTIVE * field_height));
+    return arcade_snap_lines(n, field_height, interlaced, false);
 }
 
 // Pixel aspect of the square-pixel model: the ratio of pixel height to width.
@@ -367,6 +387,39 @@ int arcade_clock_factor(float working_rate, float dot_clock, float dots, bool ha
         }
     }
     return best;
+}
+
+// Refined pixel clock, horizontal frequency and lines per field, from the chosen clock factor.
+//
+// The pixel clock is the factor times the dot clock, so it is exact and keeps the factor bounds
+// of arcade_clock_factor. The horizontal frequency is the pixel clock over the clocks per line,
+// and the line count snaps that frequency over fps. A progressive field with an odd clock count
+// rounds to a whole line; the other fields take a half line when the estimate calls for one.
+// The field rate, horizontal frequency over lines, is for the caller to compute.
+//
+// Parameters:
+//   - `dot_clock`: dot clock in hertz from arcade_dot_clock, above 0
+//   - `factor`: clock factor from arcade_clock_factor, at least 1
+//   - `clocks`: master clocks per line from arcade_clock_factor; even when interlaced
+//   - `fps`: field rate in hertz, above 0
+//   - `field_height`: field height in lines, above 0
+//   - `interlaced`: true for two fields per frame
+//   - `pixel_clock`: out, master pixel clock in hertz, factor times dot_clock; 0 on invalid input
+//   - `h_frequency`: out, horizontal frequency in hertz, pixel_clock over clocks; 0 on invalid input
+//
+// Returns: lines per field, including vertical blanking; 0 when clocks or fps is not above 0
+float arcade_refine_timing(float dot_clock, int factor, float clocks, float fps, float field_height,
+    bool interlaced, out float pixel_clock, out float h_frequency)
+{
+    if (!(clocks > 0.0) || !(fps > 0.0)) {
+        pixel_clock = 0.0;
+        h_frequency = 0.0;
+        return 0.0;
+    }
+    pixel_clock = float(factor) * dot_clock;
+    h_frequency = pixel_clock / clocks;
+    bool whole_lines = !interlaced && mod(clocks, 2.0) == 1.0;
+    return arcade_snap_lines(h_frequency / fps, field_height, interlaced, whole_lines);
 }
 
 // Working samples per line, which sets the bandlimit input width.

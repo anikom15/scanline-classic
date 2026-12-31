@@ -56,6 +56,8 @@ OP = {
     "field_samples": 24,
     "packed_width": 25,
     "field_fits": 26,
+    "snap_lines": 27,
+    "refine_timing": 28,
 }
 
 # Reference clock of low content, 135 MHz / 22, in hertz.
@@ -359,6 +361,106 @@ class VulkanArcadeTimingPureFunctionTests(unittest.TestCase):
         out = self._evaluate([(OP["clock_factor"], 32e6, 100e6, 1000.0, 0)])
         self.assertEqual(int(out[0][0]), 0)
         self.assertEqual(out[0][1], 0.0)
+
+    def test_snap_lines_rounding_and_minimum(self):
+        """Half-line and whole-line grids round an estimate; the minimum is 250 progressive, 250.5 interlaced."""
+        cases = (
+            # estimate, field height, interlaced, whole lines -> lines
+            # Progressive half grid: 2 * 333.2 + 0.5 = 666.9 floors to 666, so 333.0.
+            ((333.2, 240.0, 0, 0), 333.0),
+            # Progressive half grid: 2 * 333.4 + 0.5 = 667.3 floors to 667, so 333.5.
+            ((333.4, 240.0, 0, 0), 333.5),
+            # Minimum 1.04 * 240 = 249.6, rounded up to 250 for progressive fields.
+            ((200.0, 240.0, 0, 0), 250.0),
+            # Whole grid: 400.45 + 0.5 = 400.95 floors to 400; the half grid would give 400.5.
+            ((400.45, 240.0, 0, 1), 400.0),
+            # Whole grid: 400.55 + 0.5 = 401.05 floors to 401.
+            ((400.55, 240.0, 0, 1), 401.0),
+            # Whole grid minimum: 250.
+            ((200.0, 240.0, 0, 1), 250.0),
+            # Interlaced: floor(260.3) + 0.5 = 260.5, above the minimum ceil(249.1) + 0.5 = 250.5.
+            ((260.3, 240.0, 1, 0), 260.5),
+            # Interlaced ignores the whole-line flag.
+            ((260.3, 240.0, 1, 1), 260.5),
+            # Interlaced minimum: floor(200) + 0.5 = 200.5, raised to 250.5.
+            ((200.0, 240.0, 1, 0), 250.5),
+        )
+        out = self._evaluate([(OP["snap_lines"], *args) for args, _ in cases])
+        for (args, want), texel in zip(cases, out):
+            self._assert_close(texel[0], want, args)
+
+    def test_refine_timing_even_clocks_half_and_whole(self):
+        """Even clocks give half-line counts when the estimate needs one, and whole lines otherwise."""
+        cases = (
+            # dot, factor, clocks, fps, field height, interlaced; lines, pixel clock, h frequency.
+            # Pixel 8 MHz, h = 8e6 / 400 = 20000 Hz, estimate 20000 / 60 = 333.33; the
+            # half grid gives 333.5, above the minimum 250.
+            ((8e6, 1, 400.0, 60.0, 240.0, 0), (333.5, 8e6, 20000.0)),
+            # Factor 4 on dot 2 MHz gives the same pixel clock; estimate 400 is a whole line.
+            ((2e6, 4, 400.0, 50.0, 240.0, 0), (400.0, 8e6, 20000.0)),
+        )
+        out = self._evaluate([(OP["refine_timing"], *args) for args, _ in cases])
+        for (args, want), texel in zip(cases, out):
+            self._assert_close(texel[0], want[0], ("lines", args))
+            self._assert_rel(texel[1], want[1], ("pixel", args))
+            self._assert_rel(texel[2], want[2], ("h", args))
+            self._assert_whole_clocks(texel[0], args[2], args)
+
+    def test_refine_timing_odd_clocks_whole_line(self):
+        """Odd clocks snap a progressive estimate to a whole line, on either side of a half line."""
+        cases = (
+            # Pixel 8029022.5 Hz / 401 = 20022.5 Hz; estimate 20022.5 / 50 = 400.45 is below the half
+            # line, so 400. The half grid would give 400.5.
+            ((8029022.5, 1, 401.0, 50.0, 240.0, 0), (400.0, 8029022.5, 20022.5)),
+            # Pixel 8031027.5 Hz / 401 = 20027.5 Hz; estimate 400.55 is above the half line, so 401.
+            ((8031027.5, 1, 401.0, 50.0, 240.0, 0), (401.0, 8031027.5, 20027.5)),
+        )
+        out = self._evaluate([(OP["refine_timing"], *args) for args, _ in cases])
+        for (args, want), texel in zip(cases, out):
+            self._assert_close(texel[0], want[0], ("lines", args))
+            self._assert_rel(texel[1], want[1], ("pixel", args))
+            self._assert_rel(texel[2], want[2], ("h", args))
+            self._assert_whole_clocks(texel[0], args[2], args)
+
+    def test_refine_timing_minimum_binds_in_both_scans(self):
+        """The minimum height limit sets the count when the estimate is below it, in each scan."""
+        cases = (
+            # Progressive, odd clocks: 5614000 / 401 = 14000 Hz; estimate 14000 / 70 = 200, below 250.
+            ((5614000.0, 1, 401.0, 70.0, 240.0, 0), (250.0, 5614000.0, 14000.0)),
+            # Interlaced, even clocks: 5600000 / 400 = 14000 Hz; estimate 200, below 250.5.
+            ((5600000.0, 1, 400.0, 70.0, 240.0, 1), (250.5, 5600000.0, 14000.0)),
+            # Interlaced, above the minimum: 6247200 / 400 = 15618 Hz; estimate 260.3, so 260.5.
+            ((6247200.0, 1, 400.0, 60.0, 240.0, 1), (260.5, 6247200.0, 15618.0)),
+        )
+        out = self._evaluate([(OP["refine_timing"], *args) for args, _ in cases])
+        for (args, want), texel in zip(cases, out):
+            self._assert_close(texel[0], want[0], ("lines", args))
+            self._assert_rel(texel[1], want[1], ("pixel", args))
+            self._assert_rel(texel[2], want[2], ("h", args))
+            self._assert_whole_clocks(texel[0], args[2], args)
+
+    def test_refine_timing_rejects_zero_clocks_or_fps(self):
+        """Clocks or fps not above 0 give zero lines, pixel clock and horizontal frequency."""
+        out = self._evaluate([
+            (OP["refine_timing"], 8e6, 1, 0.0, 60.0, 240.0, 0),
+            (OP["refine_timing"], 8e6, 1, 400.0, 0.0, 240.0, 0),
+        ])
+        for texel in out:
+            self.assertEqual((texel[0], texel[1], texel[2]), (0.0, 0.0, 0.0))
+
+    def _assert_whole_clocks(self, lines, clocks, label):
+        """Check that a field holds a whole number of clocks: lines times clocks is an integer.
+
+        Parameters:
+          - `lines`: lines per field from the shader
+          - `clocks`: master clocks per line
+          - `label`: description included in failure messages
+
+        Returns: none; fails the test when the product is not a whole number
+        """
+        product = lines * clocks
+        self.assertTrue(math.isclose(product, round(product), rel_tol=0.0, abs_tol=TOLERANCE),
+                        (label, product))
 
     def test_sample_widths(self):
         """Working width is the working rate per line; output width is the output rate per line."""
