@@ -18,7 +18,7 @@ Update this table and the step's checkboxes in the commit that completes the wor
 | 3 | [Arcade Timing send](#step-3-arcade-timing-send) | Done | `48a11161` |
 | 4 | [System pipeline and SD presets](#step-4-system-pipeline-and-sd-presets) | Done | `42735a9d` |
 | R | [Timing refinement](jamma/timing-refinement-plan.md) | Done | `2b5bc649` |
-| 5 | [Medium presets](#step-5-medium-presets) | Done | |
+| 5 | [Medium presets](#step-5-medium-presets) | Done | `87983a21` |
 | 6 | [High presets](#step-6-high-presets) | Not started | |
 | 7 | [Documentation and final validation](#step-7-documentation-and-final-validation) | Not started | |
 
