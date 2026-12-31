@@ -2,6 +2,8 @@
 
 ## Implementation status
 
+All steps completed. This plan is now closed and deemed historical.
+
 Updated with each step. Decisions and deviations are recorded in the
 [implementation log](clamp/IMPLEMENTATION_LOG.md); commit hashes are in `git log`.
 
