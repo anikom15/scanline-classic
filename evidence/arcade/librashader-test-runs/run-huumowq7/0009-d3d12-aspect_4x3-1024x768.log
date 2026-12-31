@@ -1,0 +1,7 @@
+Command: ["C:\\Users\\Westley\\source\\repos\\scanline-classic\\external\\librashader\\target\\release\\librashader-cli.exe", "render", "--preset", "C:\\Users\\Westley\\source\\repos\\scanline-classic\\out\\presets\\arcade\\jamma-med-interlace.slangp", "--image", "C:\\Users\\Westley\\source\\repos\\scanline-classic\\tests\\share\\pixmaps\\arcade\\arcade-1024x768.png", "--out", "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\librashader-test-runs\\run-huumowq7\\0009-d3d12-aspect_4x3-1024x768.png", "--runtime", "d3d12", "--frame", "1", "--dimensions", "1920x1080", "--frames-per-second", "60.000000", "--aspect-ratio", "1.33333333"]
+Exit code: 0
+Center spot luminance: 0.0479191662047389
+STDOUT:
+
+STDERR:
+

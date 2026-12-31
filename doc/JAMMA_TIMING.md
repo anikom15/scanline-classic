@@ -1,6 +1,6 @@
 # Arcade General (JAMMA) timing plan
 
-Status: the design is final; implementation is in progress. Steps 1 to 4 are done, and step 5 is in progress. Steps 6 and 7
+Status: the design is final; implementation is in progress. Steps 1 to 5 are done. Steps 6 and 7
 are not started. The [timing refinement](jamma/timing-refinement-plan.md) is done. It came
 before the rest of step 5.
 Notes and deviations are in [doc/jamma/](jamma/README.md).
@@ -18,7 +18,7 @@ Update this table and the step's checkboxes in the commit that completes the wor
 | 3 | [Arcade Timing send](#step-3-arcade-timing-send) | Done | `48a11161` |
 | 4 | [System pipeline and SD presets](#step-4-system-pipeline-and-sd-presets) | Done | `42735a9d` |
 | R | [Timing refinement](jamma/timing-refinement-plan.md) | Done | `2b5bc649` |
-| 5 | [Medium presets](#step-5-medium-presets) | In progress, see [notes](jamma/step-5-medium-presets.md) | |
+| 5 | [Medium presets](#step-5-medium-presets) | Done | |
 | 6 | [High presets](#step-6-high-presets) | Not started | |
 | 7 | [Documentation and final validation](#step-7-documentation-and-final-validation) | Not started | |
 
@@ -538,14 +538,16 @@ also captured with `arcade/neogeo` for comparison.
 A capture is accepted when:
 
 - No pixel has the diagnostic color, or the whole picture does where the table says so.
-- With deflection and curvature set to zero, the width to height ratio of the drawn border is
-  within 1% of `OriginalAspectRotated`: the `--aspect-ratio` value, inverted for the rotated capture. `ASPECT` stays at 4:3,
-  and the horizontal and vertical sizes are equal and small enough to show the whole border.
-  The design makes this ratio exact: dot clock, rounding and blanking do not change it. The 1%
-  allows only for finding filtered edges in the capture, so a larger error is a bug.
+- The drawn aspect ratio is within 1% of `OriginalAspectRotated`: the `--aspect-ratio` value,
+  inverted for the rotated capture. It is measured with `tools/measure_capture_aspect.py` on a
+  second render that differs only in having deflection, screen angles and magnetic correction at
+  zero. The sizes stay at the preset's values, so the border may be off screen: the tool takes the
+  ratio from the grid pitch in the middle of the picture. The design makes the ratio exact: dot
+  clock, rounding and blanking do not change it, so a larger error is a bug.
 - A progressive capture with `H` up to 384 has one scanline per source line. Taller rasters
   cannot be resolved reliably in 1080 rows.
-- A reviewer has looked at it and recorded any tuned parameter values.
+- A reviewer has looked at the capture rendered with the preset's parameters unchanged, and
+  recorded any tuned parameter values.
 
 Accepted captures are kept as the baseline for later steps and archived as described in
 `evidence/README.md`. A later step must reproduce them or explain the difference.
@@ -650,7 +652,7 @@ Exit criteria:
       scale of at least 2.
 - [x] Both presets compile on RetroArch with Vulkan and D3D12.
 - [x] The preset parameter test covers both presets.
-- [ ] The medium captures meet the [visual baselines](#visual-baselines).
+- [x] The medium captures meet the [visual baselines](#visual-baselines).
 
 ### Step 6: High presets
 

@@ -1,7 +1,8 @@
 # Arcade General (JAMMA) evidence
 
-Paths are below `var/librashader-test-runs/`. Source:
-`doc/jamma/step-4-sd-presets.md`.
+Paths are below `var/librashader-test-runs/` unless they start with `librashader-test-runs/` in
+`sources.json`, which is the same place. Sources: `doc/jamma/step-4-sd-presets.md` and
+`doc/jamma/step-5-medium-presets.md`.
 
 These are the 4:3 captures of `arcade/jamma-sd` with its shipped parameters: librashader CLI
 0.12.1, Vulkan, `--frame 1`, 1920x1080. The fixtures are
@@ -39,3 +40,20 @@ and magnetic correction 0. Renders are in `var/librashader-test-runs/r3-border`.
 is the bounding box of pixels with luminance above 0.3, and its aspect is within 0.34% of 4:3 for
 every 4:3 fixture. The shipped-parameter renders are in `var/librashader-test-runs/r3-shipped`.
 Their deflection curves the border, so the box measure does not apply to them.
+
+## Step 5: medium presets
+
+Accepted. Copies are under `evidence/arcade/librashader-test-runs/`, one folder per run. The
+renders are the librashader CLI 0.12.1 harness runs, with the presets' shipped parameters, at
+`--frame 1` and 1920x1080.
+
+| Folder | Contents | Review |
+| --- | --- | --- |
+| `run-yb30aeo0` | `arcade/jamma-med`, 9 fixtures and aspects, Vulkan and D3D12 | Accepted |
+| `run-huumowq7` | `arcade/jamma-med-interlace`, the same cases | Accepted |
+| `step5-medium-flat` | Vulkan renders with deflection, screen angles and magnetic correction 0, for `tools/measure_capture_aspect.py` | Measurement only |
+| `step5-neogeo-compare` | `arcade/neogeo`, 320x224 at 4:3, the side-by-side reference | Comparison |
+
+The shipped-parameter sizes are 53%, so the captures are at the preset's own size. The 450 TVL
+tube is the tuned value, recorded in the step notes. The 1% aspect check uses the grid pitch
+measured by `tools/measure_capture_aspect.py`. Every picture case is within 0.08% of its ratio.

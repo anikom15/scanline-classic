@@ -1,8 +1,7 @@
 # Step 5: Medium presets
 
-Status: in progress. The sampling core and the filter wiring are done and checked. The medium
-presets are built and compile, and their captures are reviewed. The captures are not yet in
-`evidence/`.
+Status: done. The sampling core, the filter wiring, the presets and the captures are checked and
+accepted. The captures are archived in `evidence/arcade/librashader-test-runs/`.
 
 ## Filter wiring
 
@@ -133,40 +132,48 @@ size and shape. The shared `arcade-flat` set is unchanged.
 
 ## Captures
 
-Rendered with the librashader CLI, as the step 4 captures were, into
-`var/librashader-test-runs/step5-medium-450/`. Settings: deflection, screen angles and magnetic
-correction 0, both sizes 35. `jamma-med` and `jamma-med-interlace` both give the table's result
-for all 14 cases.
+The baselines for review are the librashader harness renders, with the presets' parameters
+unchanged: `compile-retroarch.py --system jamma --backend librashader --preset <preset>`. Each
+preset has nine cases, the seven 4:3 fixtures and 320x224 rotated at 3:4 and at 3:2, on Vulkan and
+D3D12 (18 of 18 pass for each). They are in `var/librashader-test-runs/run-yb30aeo0`
+(`jamma-med`) and `run-huumowq7` (`jamma-med-interlace`). Accepted, and archived under
+`evidence/arcade/librashader-test-runs/`.
 
-| Case | Expected | Result | Border aspect error |
-| --- | --- | --- | --- |
-| `jamma-med` 320x224, 320x240, 384x224 | low p | picture | +0.43%, +0.22%, +0.31% |
-| `jamma-med` 512x384 | medium p | picture | +0.34% |
-| `jamma-med` 640x480, 800x600, 1024x768 | diagnostic | whole frame magenta | n/a, no picture border |
-| `jamma-med-interlace` 320x224 to 512x384 | low p, low p, low p, medium p | picture | +0.22% to +0.43% |
-| `jamma-med-interlace` 640x480, 800x600 | low i | picture | +0.22%, +0.10% |
-| `jamma-med-interlace` 1024x768 | medium i | picture | +0.17% |
+All cases give the table's result: `jamma-med` shows the diagnostic for 640x480, 800x600 and
+1024x768, and every other case shows the picture.
 
-The border is the bounding box of pixels with luminance above 0.3. All picture cases are within 1%.
+### Aspect
+
+The first measurement set both sizes to 35 so that the border box could be measured. The review
+rejected those captures because the active area was too small. The plan now measures the grid
+pitch at the preset's sizes with `tools/measure_capture_aspect.py`, on renders that differ only in
+deflection, screen angles and magnetic correction 0 (`var/librashader-test-runs/step5-medium-flat`,
+Vulkan). All 15 picture cases are within 0.08% of the expected ratio.
+
+| Source | Pixels per source line |
+| --- | --- |
+| 320x224, 320x240, 384x224 | 4.3 to 4.4 |
+| 512x384, medium p | 2.86 |
+| 640x480, 800x600, 1024x768, interlaced | 2.20, 1.83, 1.43 |
+
+So the progressive cases, up to `H` = 384, have enough rows to resolve every line, and the plan's
+rule stands.
 
 ### Review
 
-The user reviewed the 600 TVL captures: the appearance is correct, and the scanlines are thinner
-at medium res, as they should be. The tuned value is the 450 TVL tube above.
+The user's first review found the appearance correct, with thinner scanlines at medium res, and
+600 TVL too fine. The presets now use 450 TVL. The user accepted the captures above for step 5.
 
-A 512x384 progressive capture at size 35 has about 1.9 px per source line, below the 2 px needed
-to resolve every line. The review accepts its appearance, so the plan's rule is unchanged.
+At the default size of 53, low-res sources fill the screen, and 320x240 and the 384-line and
+interlaced medium cases reach past its edges. The user reports that R-Type and Bonanza Bros. look
+correct in RetroArch.
 
-### Picture size
-
-The measurement captures use size 35 so that the whole border shows. They are much smaller than
-the screen on purpose, and they do not show the preset's size. At the default size of 53, low-res
-sources fill the screen on `jamma-sd` and both medium presets, and 512x384 slightly overscans on
-the medium presets (`var/librashader-test-runs/step5-medium-default/`, rendered with no
-overrides). The user reports that R-Type and Bonanza Bros. look correct in RetroArch.
+librashader matches RetroArch. `jamma-sd` 320x240 and `jamma-med` 320x240 and 512x384 were
+screenshotted through RetroArch stable's image viewer (Vulkan, an isolated config, 16:9), and
+rendered with librashader at the screenshot's size and 60 fps. The mean absolute difference is
+0.48 to 0.62 of 255, and no pixel differs by more than 32. The images are in
+`var/retroarch-compare/`.
 
 ## Not done
 
 - `display-ybr-filter.inc` is not wired (see Filter wiring).
-- The medium captures are not yet in `evidence/`. They are added only after acceptance, as the
-  step 4 captures were.
