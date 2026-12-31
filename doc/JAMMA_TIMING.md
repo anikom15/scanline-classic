@@ -1,7 +1,8 @@
 # Arcade General (JAMMA) timing plan
 
 Status: the design is final; implementation is in progress. Steps 1 to 4 are done. Steps 5 to 7
-are not started. Notes and deviations are in
+are not started. A [timing refinement](jamma/timing-refinement-plan.md) is specified, not yet
+implemented, and is done before the rest of step 5. Notes and deviations are in
 [doc/jamma/](jamma/README.md).
 
 ## Progress
@@ -16,6 +17,7 @@ Update this table and the step's checkboxes in the commit that completes the wor
 | 2 | [Retire old profile 0](#step-2-retire-old-profile-0) | Done | `9bc9dd62` |
 | 3 | [Arcade Timing send](#step-3-arcade-timing-send) | Done | `48a11161` |
 | 4 | [System pipeline and SD presets](#step-4-system-pipeline-and-sd-presets) | Done | `42735a9d` |
+| R | [Timing refinement](jamma/timing-refinement-plan.md) | Not started | |
 | 5 | [Medium presets](#step-5-medium-presets) | In progress, see [notes](jamma/step-5-medium-presets.md) | |
 | 6 | [High presets](#step-6-high-presets) | Not started | |
 | 7 | [Documentation and final validation](#step-7-documentation-and-final-validation) | Not started | |
@@ -28,7 +30,9 @@ diagnostic fix and reviewed. See the [step notes](jamma/step-4-sd-presets.md).
 Arcade General replaces timing profile 0 and the "unprofiled" behavior that went with it,
 which is obsolete. It is timing mode 0 and has no catalog entry: the
 send shader derives the timing at run time from the source size, `OriginalAspectRotated` and
-`OriginalFPS`. Those inputs are the source of truth. The profile does not try to reproduce a
+`OriginalFPS`. The size and aspect are accurate. `OriginalFPS` is accurate to about 2 to 4
+decimal places, so the modeled field rate stays close to it without being pinned to it. The
+profile does not try to reproduce a
 specific board; a board that needs exact timing gets a catalog profile, as Neo Geo has.
 
 The profile is RGB only and defines no subcarrier.
@@ -286,10 +290,10 @@ choose the smallest error, then the smallest factor
 The error is measured after the parity constraint, so a factor whose nearest whole count is
 odd competes with its nearest even count.
 
-Then `pixel_clock = clocks * h_frequency`, and the effective dots per line are
-`clocks / factor`. The field rate equals `OriginalFPS`, and the aspect is kept to within
-125 ppm for the 12 sources below. Rounding dots to an even integer could be off by about
-2,500 ppm.
+The pixel clock is then `factor * dot`, exactly, and is refined into the rest of the timing in
+[the next section](#5-refinement). The effective dots per line are `clocks / factor`. The aspect
+is kept to within 125 ppm for the 12 sources below. Rounding dots to an even integer could be off
+by about 2,500 ppm.
 
 - **The lower bound** keeps sharpness stable. The bandlimit cutoff is half the lower of the
   pixel clock and the working rate, so above this bound it no longer depends on the factor.
@@ -303,7 +307,25 @@ possible factors, the search found the true one every time when the dot estimate
 off by 2 to 13%. A 0.1% change in the reported aspect can select another factor, which is
 harmless because of the lower bound.
 
-### 5. Sample geometry
+### 5. Refinement
+
+The clock count was rounded, so the line rate is derived again from the exact pixel clock, and
+the line count and field rate from it. This runs once:
+
+```text
+pixel_clock = factor * dot
+h_frequency = pixel_clock / clocks
+lines       = snap(h_frequency / fps)      (the rounding and minimum of step 2)
+field_rate  = h_frequency / lines
+```
+
+A progressive field with an odd `clocks` snaps to a whole line count, which keeps whole clocks
+per field. Everything below uses these final values. The field rate differs from `OriginalFPS` by the
+rounding, up to about 125 ppm for the board sources below and more for tall rasters with few
+clocks per line. The exact rules and test cases are in the
+[refinement plan](jamma/timing-refinement-plan.md).
+
+### 6. Sample geometry
 
 ```text
 working_width = working_rate / h_frequency
@@ -313,7 +335,7 @@ output_width  = output_rate / h_frequency
 Records 8 and 9 publish the nominal rates exactly, because the display filter derives its
 ratio from them.
 
-### 6. Sync and blanking
+### 7. Sync and blanking
 
 These are estimates with no hardware source:
 
@@ -379,7 +401,7 @@ instead:
 
 - No subcarrier: phase 0, subcarrier rate 0, PAL off.
 - No line exceptions: a uniform raster pattern.
-- Field rate `fps`, subframe rate `fps * TotalSubFrames`.
+- Field rate `field_rate` from the refinement, subframe rate `field_rate * TotalSubFrames`.
 - The first field is even, reversed by `FIELD_ODD`.
 
 Two preset parameters configure it: `ARCADE_MONITOR` (0 SD, 1 medium, 2 high) and
@@ -420,8 +442,8 @@ are `ceil(L / packed_width)`. A field fits when both are within the texture. The
 the packed width with integer operations. The existing float `log2` form is not reliable just
 above 2^20 samples, which high res reaches near 61 Hz.
 
-Because `h_frequency = lines * fps`, the working count is `working_rate / fps` to within
-rounding, so high res needs about 30.5 Hz or more.
+Because `h_frequency = lines * field_rate`, the working count is `working_rate / field_rate` to
+within rounding, and `field_rate` is close to `fps`, so high res needs about 30.5 Hz or more.
 
 The display textures are sized per pipeline and checked by the passes, not by the send: the
 filter needs `ceil(output_width)` columns and `ceil(lines)` rows, and `framev` needs

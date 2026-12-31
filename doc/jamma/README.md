@@ -12,6 +12,7 @@ the implementation departs from the plan's wording.
 | 2 | [Retire profile 0](step-2-retire-profile-0.md) | Done |
 | 3 | [Arcade Timing send](step-3-arcade-send.md) | Done |
 | 4 | [SD presets](step-4-sd-presets.md) | Done |
+| R | [Timing refinement](timing-refinement-plan.md), done before the rest of step 5 | Not started |
 | 5 | [Medium presets](step-5-medium-presets.md) | In progress: sampler and filter wiring done, presets not started |
 
 ## Deviation log
