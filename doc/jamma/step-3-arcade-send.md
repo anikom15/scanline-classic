@@ -20,6 +20,14 @@ Plan section: [Step 3](../JAMMA_TIMING.md#step-3-arcade-timing-send).
 
 No pipeline uses the pass yet. The send is wired into presets in a later step.
 
+## Later change: the field rate is modeled
+
+The timing refinement ([plan](timing-refinement-plan.md)) changed what this pass publishes. The
+pixel clock is now exactly `factor * dot`, and the field rate in record 10 is
+`h_frequency / lines` from the refined values, not `OriginalFPS`. The field rate differs from
+`OriginalFPS` by the rounding of the line count. The checks above describe the Step 3 state; the
+refinement's tests replace the Step 3 reference.
+
 ## Choices and deviations
 
 - **The mode rule moved out of the shared verdict.** `timing_send_valid()` no longer checks

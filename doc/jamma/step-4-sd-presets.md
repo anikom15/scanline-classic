@@ -67,6 +67,17 @@ expects `timing-arcade`, and the consumer-precision preset walk skips profile 0.
   the bezel is expected: its unadjusted active area is in overscan on a display set up for 224
   visible lines.
 
+## Change: JAMMA default sizes are 53%
+
+`arcade/jamma-sd` now takes its defaults from `disp/arcade-jamma-flat.json`, a copy of
+`disp/arcade-flat.json`. The copy has `USER_H_SIZE` and `USER_V_SIZE` at 53 instead of 54, and
+the user has tuned `ZOOM`, `BEZEL_ZOOM` and `GLOW_WEIGHT` in it. The first draft of this change
+used 50; the user chose 53. The shared `arcade-flat` set still gives Neo Geo 54.
+
+The reason is R-Type, an Irem board. Its raster overscans on a real CRT, and it needs more size
+trim than the TV-tuned defaults give. The arcade defaults are a starting point, and each user
+tunes the size to taste.
+
 ## Rotation (vertical games)
 
 The plan missed that the send must read the raster's aspect. For a vertical game the source

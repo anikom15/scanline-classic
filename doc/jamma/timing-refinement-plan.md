@@ -1,7 +1,7 @@
 # Arcade timing refinement plan
 
-Status: the design is final; implementation has started. This work interrupts
-[step 5](step-5-medium-presets.md) of [the JAMMA plan](../JAMMA_TIMING.md) and is done before the
+Status: done. All three steps are complete. This work interrupted
+[step 5](step-5-medium-presets.md) of [the JAMMA plan](../JAMMA_TIMING.md) and was done before the
 rest of that step, so that the medium captures are taken once.
 
 ## Progress
@@ -13,9 +13,9 @@ the refinement row in the progress table of [JAMMA_TIMING.md](../JAMMA_TIMING.md
 
 | Step | Work | Status | Commit |
 | --- | --- | --- | --- |
-| R1 | [Pure functions](#step-r1-pure-functions) | Done | |
-| R2 | [Arcade send](#step-r2-arcade-send) | Done | |
-| R3 | [Validation and documentation](#step-r3-validation-and-documentation) | Not started | |
+| R1 | [Pure functions](#step-r1-pure-functions) | Done | `44c5c10e` |
+| R2 | [Arcade send](#step-r2-arcade-send) | Done | `ccd3b891` |
+| R3 | [Validation and documentation](#step-r3-validation-and-documentation) | Done | |
 
 ## Goal
 
@@ -152,14 +152,14 @@ Work: run the checks below, remove "not yet implemented" wording from
 
 Exit criteria:
 
-- [ ] The full test suite passes with `SCANLINE_VULKAN_TESTS=1`.
-- [ ] `python build.py` and `python build-trim.py` succeed.
-- [ ] `arcade/jamma-sd` compiles on RetroArch with Vulkan and D3D12, and with librashader.
-- [ ] The `jamma-sd` captures are re-rendered. The diagnostic cells are unchanged and each drawn
+- [x] The full test suite passes with `SCANLINE_VULKAN_TESTS=1`.
+- [x] `python build.py` and `python build-trim.py` succeed.
+- [x] `arcade/jamma-sd` compiles on RetroArch with Vulkan and D3D12, and with librashader.
+- [x] The `jamma-sd` captures are re-rendered. The diagnostic cells are unchanged and each drawn
       border is still within 1% of `OriginalAspectRotated`. A visual review is needed only if
       this fails.
-- [ ] A test or recorded search shows that catalog timing values are unchanged.
-- [ ] Both progress tables are updated.
+- [x] A test or recorded search shows that catalog timing values are unchanged.
+- [x] Both progress tables are updated.
 
 ## Decisions
 
@@ -191,5 +191,20 @@ Exit criteria:
   count from the published `h_frequency`, because the GPU's rounding of the pixel clock differs from
   the reference's by a few binary32 ulps. Counts and packed widths are compared exactly; the rate
   and geometry fields keep a relative tolerance.
+- Step R3: RetroArch compiles `arcade/jamma-sd` on stable and nightly, with Vulkan and D3D12: 4
+  of 4 cases pass. The `jamma` system in `.vscode/retroarch.local.json` uses the Neo Geo core and
+  content, as step 4 did. The file is git-ignored.
+- Step R3: the librashader CLI renders 18 of 18 cases with the shipped parameters, in
+  `var/librashader-test-runs/run-cdr6dj02`.
+- Step R3: the 1% border check uses the step 4 configuration: both sizes 35, and deflection,
+  screen angles and magnetic correction 0. The drawn border is the bounding box of pixels above
+  luminance 0.3. Every 4:3 fixture is within 0.34% of 4:3, in `var/librashader-test-runs/r3-border`.
+  Under the shipped deflection the border curves and the box reaches the bezel, so that measure
+  does not apply to the shipped renders in `var/librashader-test-runs/r3-shipped`. A visual check
+  of one shipped capture showed no faults.
+- Step R3, change: the JAMMA preset defaults are 53% for both sizes, from
+  `disp/arcade-jamma-flat.json`. The user tuned the values after the first draft, which used 50%.
+  The shared `arcade-flat` set stays at 54 for Neo Geo. R-Type overscans on a real CRT and needs
+  more size trim, so the tuned TV defaults are the wrong start.
 - Step R2: dots per line (`clocks / factor`) is not published. The send uses dots per line only for
   the clock-factor search, which runs before the refinement, so no output needs it.

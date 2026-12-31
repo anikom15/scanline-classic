@@ -14,7 +14,7 @@
   "parameter_sets" : [
     "sys/arcade/base.json",
     "arcade/jamma-sd.json",
-    "disp/arcade-flat.json",
+    "disp/arcade-jamma-flat.json",
     "disp/tvl-a-340.json"
   ],
   "parameter_overrides" : {

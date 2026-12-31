@@ -1,9 +1,9 @@
 # Arcade General (JAMMA) timing plan
 
 Status: the design is final; implementation is in progress. Steps 1 to 4 are done. Steps 5 to 7
-are not started. A [timing refinement](jamma/timing-refinement-plan.md) is specified, not yet
-implemented, and is done before the rest of step 5. Notes and deviations are in
-[doc/jamma/](jamma/README.md).
+are not started. The [timing refinement](jamma/timing-refinement-plan.md) is done. It came
+before the rest of step 5.
+Notes and deviations are in [doc/jamma/](jamma/README.md).
 
 ## Progress
 
@@ -17,7 +17,7 @@ Update this table and the step's checkboxes in the commit that completes the wor
 | 2 | [Retire old profile 0](#step-2-retire-old-profile-0) | Done | `9bc9dd62` |
 | 3 | [Arcade Timing send](#step-3-arcade-timing-send) | Done | `48a11161` |
 | 4 | [System pipeline and SD presets](#step-4-system-pipeline-and-sd-presets) | Done | `42735a9d` |
-| R | [Timing refinement](jamma/timing-refinement-plan.md) | Not started | |
+| R | [Timing refinement](jamma/timing-refinement-plan.md) | Done | |
 | 5 | [Medium presets](#step-5-medium-presets) | In progress, see [notes](jamma/step-5-medium-presets.md) | |
 | 6 | [High presets](#step-6-high-presets) | Not started | |
 | 7 | [Documentation and final validation](#step-7-documentation-and-final-validation) | Not started | |

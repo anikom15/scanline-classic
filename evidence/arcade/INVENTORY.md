@@ -25,3 +25,17 @@ so it is replaced and not kept.
 
 Not kept: the 3:4 rotated and 3:2 captures of the 320x224 fixture, and the `arcade/neogeo`
 comparison.
+
+## Re-render after the JAMMA size change
+
+`arcade/jamma-sd` now defaults to 53% for both sizes (see
+`doc/jamma/step-4-sd-presets.md`). The captures above used 54%. The 18 librashader renders of
+the nine fixtures, Vulkan and D3D12, with the shipped parameters are in
+`var/librashader-test-runs/run-cdr6dj02`, and all 18 pass. The 1024x768 case shows the diagnostic
+in magenta, as the plan requires.
+
+The 1% border check uses the step 4 configuration: both sizes 35, and deflection, screen angles
+and magnetic correction 0. Renders are in `var/librashader-test-runs/r3-border`. The drawn border
+is the bounding box of pixels with luminance above 0.3, and its aspect is within 0.34% of 4:3 for
+every 4:3 fixture. The shipped-parameter renders are in `var/librashader-test-runs/r3-shipped`.
+Their deflection curves the border, so the box measure does not apply to them.
