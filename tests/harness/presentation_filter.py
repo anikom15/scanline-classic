@@ -352,13 +352,13 @@ def compile_display_yc_amp():
     Parameters: none. Gains, biases, bypass and color lock are read from input words 44 to 51.
 
     Returns: compiled fragment shader for the amplifier wrapper; raises ValueError when the
-    production source does not contain exactly three Timing fetches
+    production source does not contain exactly two Timing fetches
     """
     vertex_body, fragment = _production_stages("display-yc-sharpen-amp.slang")
     fragment, timing_fetches = re.subn(
         r"texelFetch\(Timing, ivec2\(\d+, 0\), 0\)", "vec4(0.0)", fragment)
-    if timing_fetches != 3:
-        raise ValueError("display-yc-sharpen-amp: expected three Timing fetches")
+    if timing_fetches != 2:
+        raise ValueError("display-yc-sharpen-amp: expected two Timing fetches")
     return _compile_production_wrapper(
         "display-yc-amp-wrapper.frag.in", "display-yc-amp", vertex_body, fragment,
         [vulkan_compute.generate_timing_include(), vulkan_compute.ROOT / "shaders" / "include"])
