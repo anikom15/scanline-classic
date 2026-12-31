@@ -128,12 +128,7 @@ void main()
         return;
     }
     float sc_hz = cfetch_timing_yc_signal(Timing).z;
-    float carrier_present = header.y < 0.0 || isnan(sc_hz) || isinf(sc_hz) || sc_hz < 0.0
-        ? uintBitsToFloat(0x7fc00000u) : (sc_hz == 0.0 ? 0.0 : 1.0);
-    if (isnan(carrier_present) || isinf(carrier_present)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
-        return;
-    }
+    float carrier_present = sc_hz == 0.0 ? 0.0 : 1.0;
     vec2 v = texture(Source, vTexCoord).rg;
 
 #ifdef OPTION_DEBUG

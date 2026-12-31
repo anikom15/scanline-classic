@@ -107,12 +107,6 @@ void main()
     }
     vec4 working = cfetch_timing_working_geometry(Timing);
     float carrier_hz = cfetch_timing_yc_signal(Timing).z;
-    if (!(working.x >= 1.0) || !(working.y > 0.0)
-        || !(working.z > 0.0) || isinf(working.z)
-        || isnan(carrier_hz) || isinf(carrier_hz) || carrier_hz < 0.0) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
-        return;
-    }
     float data_length = working.x;
     float storage_width = working.y;
     if (!contract_pixel_texture_fits(config.SourceSize.xy, data_length, storage_width)

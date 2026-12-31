@@ -83,11 +83,6 @@ void main()
     }
     vec4 storage = cfetch_timing_frame_storage(Timing);
     float native_rate = cfetch_timing_yc_signal(Timing).y;
-    if (!(storage.x > 0.0) || !(storage.y > 0.0)
-        || !(native_rate > 0.0) || isinf(native_rate)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
-        return;
-    }
     float fits = contract_pixel_texture_fits(config.SourceSize.xy, storage.y, storage.x)
         && contract_pixel_texture_fits(config.OutputSize.xy, storage.y, storage.x) ? 1.0 : 0.0;
     vec4 filter_state = cfetch_system_setup_bandlimit_vga(SystemSetup);

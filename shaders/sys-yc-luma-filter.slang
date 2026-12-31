@@ -100,11 +100,6 @@ void main()
         return;
     }
     vec4 working = cfetch_timing_working_geometry(Timing);
-    if (!(working.x >= 1.0) || !(working.y > 0.0)
-        || !(working.z > 0.0) || isinf(working.z)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
-        return;
-    }
     float data_length = working.x;
     float storage_width = working.y;
     float filter_type = cfetch_system_yc_filter_type(SystemYCFilterSetup);

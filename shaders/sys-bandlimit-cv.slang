@@ -92,10 +92,6 @@ void main()
         storage, placement, pattern, exception_layout, cfetch_timing_raster_record(Timing));
     vec3 working_geometry = cfetch_timing_working_geometry(Timing).xyz;
     float output_width = cfetch_timing_working_width(Timing);
-    if (!(output_width > 0.0) || isinf(output_width)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
-        return;
-    }
     float input_length = max(timing.data_length, 1.0);
     float fits = timing.texture_fits
         * (contract_pixel_texture_fits(config.SourceSize.xy, input_length, timing.packed_width)
