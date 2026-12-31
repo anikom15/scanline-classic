@@ -27,7 +27,7 @@
         },
         "frame" : {
             "scale_type" : ["source", "absolute"],
-            "scale" : [1.0, 626.0]
+            "scale" : [1.0, 654.0]
         },
         "beam" : {
             "scale_type" : ["viewport"],
