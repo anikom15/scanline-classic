@@ -25,7 +25,9 @@
 // Payload version accepted by the display clamp fetch API.
 #define CFETCH_DISPLAY_CLAMP_SETUP_VERSION 2.0
 
-// Returns true for an exact 7 x 1 version-2 display clamp setup texture.
+// Returns true for an exact 7 x 1 version-2 display clamp setup texture. The setup send
+// writes the version only for values it accepted, and zeros otherwise, so this is the
+// only check its consumers make.
 //
 // Parameters:
 //   - `setup`: display clamp setup texture to validate

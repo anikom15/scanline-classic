@@ -35,7 +35,7 @@ const vec4 CLAMP_MASK_YBR = vec4(1.0, 1.0, 1.0, 0.0);
 
 // Clamp state: setup geometry and raster description for one clamp.
 //
-// A value of this type exists only when its setup was read and validated, so
+// A value of this type comes from a setup whose values the setup send accepted, so
 // it carries no validity flag.
 //
 // Fields:

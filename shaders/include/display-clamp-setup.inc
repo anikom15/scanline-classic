@@ -90,7 +90,8 @@ vec4 display_clamp_setup_record(ClampState state, int record)
 }
 
 // Procedure: the setup send's texel for one record, shared by both clamp setup sends.
-// Reads the Timing texture.
+// Reads the Timing texture. This is the boundary for the setup texture: consumers trust
+// any record whose payload carries the setup version.
 //
 // Parameters:
 //   - `timing_texture`, `timing_size`: Timing texture and its size

@@ -11,12 +11,13 @@ Updated with each step. Decisions and deviations are recorded in the
 | 2 | Remove the raster exception global from all shaders | Done |
 | 3 | Move each bypass to the top of `main` | Done |
 | 4 | Split `clamp-math.inc`; boundary functions; `mode` in state | Done (`b489fb42`) |
-| 5 | Split renderers by domain; shared pass and send procedures | Done (uncommitted, focused tests pass) |
-| 6 | Remaining unit tests, doc comments, redundant tests | Done (uncommitted, focused tests pass) |
+| 5 | Split renderers by domain; shared pass and send procedures | Done (`0b291951`) |
+| 6 | Remaining unit tests, doc comments, redundant tests | Done (`0b291951`) |
+| 6a | Trust the setup texture: validate in the send, unpack in the passes | Done (uncommitted, focused tests pass) |
 | 7 | Compilation testing and final validation | Not started |
 
-Progress: 4 of 7 steps committed; steps 5 and 6 are in the working tree, not yet
-committed, so they need one commit each as the plan's order of work says.
+Progress: steps 1 to 6 are committed and step 6a is in the working tree. Steps 5 and 6 share one commit, because their
+harness changes are in the same files.
 
 Metrics, from the live sources (`shaders/`, `tests/`, `scripts/`, `tools/`,
 `presetdata/`; experiment shaders are excluded):
@@ -29,8 +30,8 @@ Metrics, from the live sources (`shaders/`, `tests/`, `scripts/`, `tools/`,
 | Focused GPU tests passing (clamp pure, consumer deskew) | 26 | 33 (19 and 14) |
 | Focused GPU tests passing, all clamp-related files in steps 5 and 6 | not measured | 68 (the 33 above, plus render cases 7, limiter and amplifier pure 3, bypass stage 4, limiter stage 5, timing texture setup 16) |
 
-Status: steps 1 to 4 committed; steps 5 and 6 implemented and validated with focused
-tests, uncommitted; step 7 not started.
+Status: steps 1 to 6 committed; step 6a implemented and validated with focused tests,
+uncommitted; step 7 not started.
 
 The first stage, merging the clamp passes, is done; see the [simplification
 record](clamp/SIMPLIFICATION_RECORD.md). This plan covers the second stage:
@@ -83,6 +84,9 @@ Out of scope:
 4. Clearly different rendering procedures are separate functions. For the clamp,
    the working and native pixel domains each get a renderer.
 5. Values are validated on boundaries only; later functions trust them.
+   A send shader is the boundary for the texture it writes. Its consumers check
+   that the texture is the expected one (size and version) and do not validate
+   its values again.
 6. The duplicated limiter and amplifier tests are trimmed as part of this work.
 7. The raster exception global is removed everywhere, before the clamp is
    restructured. Exceptions are passed by value.
@@ -109,6 +113,7 @@ Out of scope:
 | Every tap revalidated; validity flags rechecked | Boundary functions and `fetch_input_sample_new` |
 | Three near-identical pass bodies, two near-identical send bodies | Shared procedures |
 | Setup validation only testable through a texture | `clamp_state_from_records` |
+| Every image pass texel validates the setup records again | The setup send validates; `clamp_state_from_records` only unpacks |
 | Unused profile code and dead parameters | Remove `clamp.inc` and `original_size` |
 
 ## Order of work
@@ -133,6 +138,18 @@ suite waits for step 7.
 5. Split the renderers by domain, switch to `fetch_input_sample_new` and add the
    shared pass and send procedures. Update the wrappers.
 6. Add the remaining unit tests and doc comments; trim redundant tests.
+
+   6a. Make the setup send the boundary for the setup texture (decision 5). Move
+   to `clamp_state_from_timing` every check that only the image passes made:
+   whole numbers for the Timing width, data length, packed width and clock
+   factor, a working width below 2^31, and finite raster pattern, guard clocks
+   and mode 0 frame height. A rejected send already writes zeros, which fail the
+   version check. `clamp_state_from_records` becomes a pure unpacker. Move its
+   rejection tests to `clamp_state_from_timing`. The size and version check, the
+   texture-fit check, the output index and the per-line window checks stay in
+   the image passes, because they depend on the pass or the texel. The setup
+   sends keep checking what they read from Timing. The payload and its version
+   do not change.
 7. Compilation testing and final validation, then remove the `TODO.md` entry.
 
 ## Validation

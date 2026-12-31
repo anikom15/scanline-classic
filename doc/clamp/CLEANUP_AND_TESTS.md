@@ -104,7 +104,7 @@ second wrapper, `clamp-state-functions.frag.in`.
 | `clamp_horizontal_count` | Below 1, rounding at .5, above 32 |
 | `clamp_state_from_timing` | One valid case per domain; one rejection per validated input group |
 | `clamp_storage` | Fits, source too small, output too small, integer conversion |
-| `clamp_state_from_records` | Round trip through `display_clamp_setup_record`; bad mode, non-finite value, non-positive width |
+| `clamp_state_from_records` | Round trip through `display_clamp_setup_record`; rejections belong to `clamp_state_from_timing` |
 | `clamp_active_left`, `clamp_in_vertical_sync`, `clamp_horizontal_window` | Existing cases with new arguments |
 
 Expected values are literals or are computed independently in Python, never read

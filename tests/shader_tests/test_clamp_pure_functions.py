@@ -50,8 +50,6 @@ LINE_TAPS = 11
 OUTPUT_INDEX = 12
 # State-harness operation code: clamp_horizontal_count.
 HORIZONTAL_COUNT = 13
-# State-harness operation code: clamp_state_from_records.
-STATE_RECORDS = 14
 # State-harness operation code: clamp_storage.
 STORAGE = 15
 # State-harness operation code: clamp_working_line_range.
@@ -450,67 +448,6 @@ class VulkanClampStateFunctionTests(unittest.TestCase):
         for index, (_, want) in enumerate(raw):
             self._check(out[index][:1], (want,), ("count", raw[index][0]))
 
-    def test_state_from_records_accepts_valid_and_rejects_each_invalid_value(self):
-        """Each rejection changes one value of the valid payload from the timing tests.
-
-        The payload is the one in test_timing_texture_setup: mode 1, base width 1364,
-        data length 357368, packed width 1024, clock factor 4, phase (4, 0).
-        """
-        valid = [
-            (2.0, 1.0, 1364.0, 1364.0), (357368.0, 1024.0, 4.0, 0.0),
-            (0.0, 18.0, 240.0, 100.0), (3.0, 1364.0, 128.86362, 8.0),
-            (0.0, 0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 0.0), (4.0, 0.0, 0.0, 0.0),
-        ]
-
-        def changed(record, index, value):
-            """Return the payload with one value replaced.
-
-            Parameters:
-              - `record`: record index 0 to 6
-              - `index`: channel 0 to 3
-              - `value`: replacement value
-
-            Returns: the seven records as a list of tuples
-            """
-            out = [list(entry) for entry in valid]
-            out[record][index] = value
-            return [tuple(entry) for entry in out]
-
-        nan = float("nan")
-        accepted = {
-            "valid": valid,
-            "exception (2, 5)": [(2.0, 5.0, 0.0, 0.0) if index == 5 else entry
-                                 for index, entry in enumerate(valid)],
-        }
-        rejected = {
-            "mode 1.5": changed(0, 1, 1.5),
-            "mode -1": changed(0, 1, -1.0),
-            "width 0": changed(0, 2, 0.0),
-            "base width 1364.5": changed(0, 3, 1364.5),
-            "data length 357368.5": changed(1, 0, 357368.5),
-            "packed width 1024.5": changed(1, 1, 1024.5),
-            "clock factor 4.5": changed(1, 2, 4.5),
-            "clock factor 0": changed(1, 2, 0.0),
-            "phase.x 0": changed(6, 0, 0.0),
-            "phase.x 4.5": changed(6, 0, 4.5),
-            "phase.y equal to phase.x": changed(6, 1, 4.0),
-            "phase.y 0.5": changed(6, 1, 0.5),
-            "exception x -2": changed(5, 0, -2.0),
-            "exception (0, 3)": changed(5, 1, 3.0),
-            "exception x 1.5": changed(5, 0, 1.5),
-            "exception y 0.5 with x 2": changed(5, 1, 0.5),
-            "NaN in limits": changed(3, 0, nan),
-        }
-        cases = []
-        for label, record_set in accepted.items():
-            cases.append((label, record_set, (1.0, 1.0, 1364.0, 357368.0)))
-        for label, record_set in rejected.items():
-            cases.append((label, record_set, (0.0, 0.0, 0.0, 0.0)))
-        out = self._evaluate([(STATE_RECORDS,) + tuple(v for entry in record_set for v in entry)
-                              for _, record_set, _ in cases])
-        for index, (label, _, want) in enumerate(cases):
-            self._check(out[index], want, label)
-
     def test_storage_fit_and_integer_rounding(self):
         """The layout rounds packed width and data length as fetch_input_sample does.
 
@@ -565,6 +502,14 @@ class VulkanClampStateFunctionTests(unittest.TestCase):
             "Timing factor 0.5": {"factor": 0.5},
             "exception x -2": {"exception": (-2.0, 0.0)},
             "exception (0, 3)": {"exception": (0.0, 3.0)},
+            "working width at 2^31": {"width": 2147483648.0},
+            "Timing width 1364.5": {"base": 1364.5},
+            "data length 357368.5": {"data": 357368.5},
+            "packed width 1024.5": {"packed": 1024.5},
+            "Timing factor 4.5": {"factor": 4.5},
+            "pattern NaN": {"pattern": (NAN, 4.0, 4.0, 2.0)},
+            "guard clocks infinite": {"guard": INF},
+            "mode 0 height NaN": {"height": NAN},
         }
         labels = list(cases)
         out = self._evaluate([(STATE_TIMING,) + _timing_arguments(**cases[label])
@@ -573,7 +518,7 @@ class VulkanClampStateFunctionTests(unittest.TestCase):
             self._check(texel, ZERO, label)
 
     def test_setup_record_round_trip(self):
-        """Packing a validated payload's records returns the payload, record by record.
+        """Unpacking a payload and packing it again returns the payload, record by record.
 
         Record 0 carries the setup version 2, so its first channel is 2. Records 5 and 6
         keep their first two channels and store zero in the rest. The payload with the

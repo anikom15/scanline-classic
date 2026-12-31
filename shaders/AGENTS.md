@@ -31,6 +31,9 @@ and efficient execution should reinforce each other.
   returns validated values or reports failure; functions that accept them do not
   validate again. Compare `fetch_input_sample` (checks on every call) with
   `get_input_index` and `fetch_input_sample_new` (checked index, trusted fetch).
+  A send shader is the boundary for the texture it writes: it validates the
+  values, and writes a payload that fails the version check when they are
+  invalid. Consumers check size and version only, not the values.
 - **Purity:** A pure function's result depends only on its arguments and
   constants. It reads no texture or push constant and writes no global. Anything
   that samples a texture is a procedure or subprocedure.

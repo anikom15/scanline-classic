@@ -53,14 +53,16 @@ carries it. Storage is described by the existing `DSPStorage` from `dsp.inc`.
 
 ## Boundaries (`clamp-timing.inc`)
 
-Each returns false, or validated values that are not checked again (R8).
+Each returns false, or validated values that are not checked again (R8). The setup
+send is the boundary for the setup texture, so the image passes do not validate the
+records.
 
 | Function | Kind | Work |
 | --- | --- | --- |
-| `clamp_state_from_timing(..., out state)` | Pure | Validates Timing values and builds the state |
-| `clamp_state_from_records(records[7], out state)` | Pure | Validates and unpacks the setup records (C4) |
+| `clamp_state_from_timing(..., out state)` | Pure | Validates everything the setup texture will hold and builds the state |
+| `clamp_state_from_records(records[7])` | Pure | Unpacks the setup records (C4); no checks |
 | `clamp_storage(state, source_size, output_size, out storage)` | Pure | Texture fit; replaces `clamp_state_set_texture_fit` |
-| `clamp_read_setup(setup, setup_size, source_size, output_size, out state, out storage)` | Dependency resolution | Contract check, seven fetches, unpack, storage check |
+| `clamp_read_setup(setup, setup_size, source_size, output_size, out state, out storage)` | Dependency resolution | Size and version check, seven fetches, unpack, storage check |
 
 `clamp_storage` converts `data_length` and `packed_width` to integers once, with
 the rounding `fetch_input_sample` uses now, so indices do not change. The record

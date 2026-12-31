@@ -417,8 +417,8 @@ Checks: `test_clamp_pure_functions.py` 18 passed; `test_timing_texture_setup.py`
 ## Work orders 5 and 6: renderers, procedures, tests and comments
 
 Batched: all edits were made first, then the focused tests were run once, as the
-run instructions asked. Steps 5 and 6 are not committed; the plan asks for one commit
-each, which needs the user's go-ahead.
+run instructions asked. Steps 5 and 6 were committed together as `0b291951`, because
+their harness changes are in the same files. The notes below were written before that.
 
 ### Work order 5: renderers by domain; pass and send procedures
 
@@ -560,3 +560,46 @@ Not run: the RetroArch and D3D12 compilation suite (step 7); the full test suite
 `test_generators.py` and `test_contract_fetch_api.py`, which cover generated timing and the
 contract, not the clamp shaders changed here; the stage check used glslangValidator only,
 without spirv-val. Visual comparison in RetroArch or librashader is not planned.
+
+## Work order 6a: the setup send is the boundary for the setup texture
+
+Added after work order 6, on the decision that send textures are trusted. Until now every
+image pass texel validated all seven setup records again.
+
+### Changes
+
+- `clamp-timing.inc`: `clamp_state_from_timing` gains the checks only the consumer had:
+  whole numbers for the Timing width, data length, packed width and clock factor, a
+  working width below 2^31, and finite raster pattern, guard clocks and mode 0 frame
+  height. `clamp_state_from_records` is now a pure unpacker that returns the state.
+- `shaders/AGENTS.md`, `cfetch-display-clamp-setup.inc` and `display-clamp-setup.inc`
+  state the convention.
+- Tests: the record rejection test and its harness operation are removed. Eight cases are
+  added to the `clamp_state_from_timing` rejection test. The round-trip test covers
+  unpacking.
+
+### Decisions
+
+1. **What stays in the image passes.** The setup size and version check carries the send's
+   verdict. The texture fit, output index and per-line window checks depend on the pass or
+   the texel.
+2. **The setup sends still check Timing.** The change covers trusting the texture a send
+   writes, in the code this plan touches. The Timing send was not examined, and these
+   checks run for seven texels a frame.
+3. **Same version and payload.** A rejected setup already wrote zeros, so version 2 did not
+   need to change.
+
+### Consequence
+
+A 7 x 1 texture with version 2 is now accepted whatever its other values are. Only the
+setup send writes that texture.
+
+### Validation
+
+Lint on 228 shader files and 94 Python files; 40 of 40 stage compiles as in work orders 5
+and 6. GPU: `test_clamp_pure_functions.py` 18, `test_clamp_render_cases.py` 7,
+`test_clamp_bypass_stage.py` 4, `test_consumer_deskew_clamp.py` 14,
+`test_timing_texture_setup.py` 16 passed. CPU: `test_shader_compilation_presets.py` 11,
+`test_shader_harness_stages.py` 2 passed. Not run: the full suite, the step 7 compilation
+suite, `test_contract_fetch_api.py` (the accessors did not change), and GPU timing, so the
+speed gain is not measured.

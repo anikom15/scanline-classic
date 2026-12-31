@@ -94,17 +94,6 @@ void main()
     } else if (operation == 13u) {
         // clamp_horizontal_count: raw count 23. Output: count.
         result = vec4(clamp_horizontal_count(a(23u)), 0.0, 0.0, 0.0);
-    } else if (operation == 14u) {
-        // clamp_state_from_records: arguments 1 to 28 are records 0 to 6, four values each.
-        // Output: ok, mode, width, data_length.
-        vec4 records[7];
-        for (int i = 0; i < 7; ++i) {
-            uint first = uint(4 * i) + 1u;
-            records[i] = vec4(a(first), a(first + 1u), a(first + 2u), a(first + 3u));
-        }
-        ClampState state;
-        bool ok = clamp_state_from_records(records, state);
-        result = ok ? vec4(1.0, float(state.mode), state.width, state.data_length) : vec4(0.0);
     } else if (operation == 15u) {
         // clamp_storage: state arguments 1 to 22, source size 23 and 24, output size 25 and 26.
         // Output: ok, packed width, data length.
@@ -132,15 +121,13 @@ void main()
         result = ok ? vec4(1.0, state.horizontal_sync, state.vertical_sync,
             state.maximum_porch_clocks) : vec4(0.0);
     } else if (operation == 18u) {
-        // Setup round trip: records 0 to 6 from arguments 1 to 28, then the packed record
-        // at index 29. Output: the packed record, or zero when the records are rejected.
+        // Setup round trip: records 0 to 6 from arguments 1 to 28, unpacked and packed
+        // again at the record index in argument 29. Output: the packed record.
         vec4 records[7];
         for (int i = 0; i < 7; ++i) {
             uint first = uint(4 * i) + 1u;
             records[i] = vec4(a(first), a(first + 1u), a(first + 2u), a(first + 3u));
         }
-        ClampState state;
-        result = clamp_state_from_records(records, state)
-            ? display_clamp_setup_record(state, int(a(29u))) : vec4(0.0);
+        result = display_clamp_setup_record(clamp_state_from_records(records), int(a(29u)));
     }
 }
