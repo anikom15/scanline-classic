@@ -35,14 +35,16 @@ The union of the consumer checks. Step 1 confirms it by reading each consumer in
 | Value | Requirement |
 | --- | --- |
 | mode | Whole, 0 or more |
-| width, height, full height | Positive, below 2^31 for width and height |
+| width | Whole, 1 to below 2^31 |
+| height, full height | Positive, height below 2^31 |
 | interlaced, field | 0 or 1 |
 | clocks | Finite and positive |
 | clock factor | Whole, 1 or more |
 | data lengths, packed widths (record 2 and record 9) | Whole, 1 or more, below 2^31 |
 | placement, raster pattern, sync dimensions, porch end, active top | Finite |
 | exception | Not in the verdict. Published as data; see the correction below |
-| working width, output width, output rate, working rate, horizontal frequency | Positive |
+| working width | Positive, below 2^31; may be fractional |
+| output width, output rate, working rate, horizontal frequency | Positive |
 | pixel rate | Finite and positive |
 | subcarrier rate | Finite, 0 or more |
 | phase fraction, PAL flag | Finite |
@@ -115,6 +117,13 @@ derives itself.
 - **Clamp trimmed.** `clamp_state_from_timing` now checks only the raster exception. Its
   whole-number, finite and mode checks moved to the verdict, and the mode check in
   `display-clamp-setup.inc` is gone. `clamp_whole_at_least` has no other use and is removed.
+- **Third pass.** The verdict requires the base width to be a whole number from 1 to
+  below 2^31, as the old clamp check did, and the working width to be below 2^31. The
+  working width may be fractional: the clamp comment says so, and the test checks it. The
+  verdict test now lives in `tests/shader_tests/`, not in the `timing_texture` package,
+  because the runner's ID inventory covers that package and this test is not in it. The
+  amplifier harness expects two Timing fetches, not three, since the mode check was
+  removed from `display-yc-sharpen-amp.slang`.
 - **Verdict test.** `test_timing_send_verdict.py` feeds `timing_send_valid` a valid payload
   and one bad value for each rule, through `timing-send-verdict.frag`. The rejection
   cases that used to test `clamp_state_from_timing` are now in this test.

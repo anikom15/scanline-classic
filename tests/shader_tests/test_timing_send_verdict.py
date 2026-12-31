@@ -74,6 +74,7 @@ REJECTIONS = (
     ("mode -1", "mode", 0, -1.0),
     ("width 0", "width", 0, 0.0),
     ("width at 2^31", "width", 0, TWO_TO_31),
+    ("width 1364.5", "width", 0, 1364.5),
     ("height 0", "height", 0, 0.0),
     ("height at 2^31", "height", 0, TWO_TO_31),
     ("height NaN", "height", 0, NAN),
@@ -104,6 +105,7 @@ REJECTIONS = (
     ("pixel rate 0", "yc", 1, 0.0),
     ("subcarrier rate -1", "yc", 2, -1.0),
     ("output width 0", "output", 0, 0.0),
+    ("working width at 2^31", "output", 0, TWO_TO_31),
     ("output frame width 0", "output", 1, 0.0),
     ("output rate 0", "output", 2, 0.0),
     ("output reserved 1", "output", 3, 1.0),
@@ -151,8 +153,8 @@ class VulkanTimingVerdictTests(unittest.TestCase):
         return [texel[0] == 1.0 for texel in texels]
 
     def test_valid_payload_is_published(self):
-        """The valid mode 1 frame passes every rule."""
-        self.assertEqual(self._verdicts([VALID]), [True])
+        """The valid mode 1 frame passes every rule, and a fractional working width is allowed."""
+        self.assertEqual(self._verdicts([VALID, _changed("output", 0, 1364.5)]), [True, True])
 
     def test_each_rule_rejects_its_bad_value(self):
         """Each change to one value makes the verdict false, for every rule."""

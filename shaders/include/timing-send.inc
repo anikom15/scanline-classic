@@ -118,7 +118,7 @@ bool timing_send_valid(FrameHState state, float working_length, vec4 yc, vec4 sa
     vec4 working, vec2 porch_top, vec2 sync)
 {
     return state.mode >= 0
-        && timing_send_positive(state.width) && state.width < 2147483648.0
+        && timing_send_count(state.width)
         && timing_send_positive(state.height) && state.height < 2147483648.0
         && timing_send_positive(state.full_height)
         && (state.interlaced == 0.0 || state.interlaced == 1.0)
@@ -130,7 +130,8 @@ bool timing_send_valid(FrameHState state, float working_length, vec4 yc, vec4 sa
         && timing_send_finite(state.placement) && timing_send_finite(state.pattern)
         && timing_send_finite(porch_top) && timing_send_finite(sync)
         && timing_send_finite(yc) && yc.y > 0.0 && yc.z >= 0.0
-        && timing_send_positive(sample_geometry.x) && timing_send_positive(sample_geometry.y)
+        && timing_send_positive(sample_geometry.x) && sample_geometry.x < 2147483648.0
+        && timing_send_positive(sample_geometry.y)
         && timing_send_positive(sample_geometry.z) && sample_geometry.w == 0.0
         && timing_send_count(working.y) && timing_send_positive(working.z)
         && timing_send_positive(working.w);
