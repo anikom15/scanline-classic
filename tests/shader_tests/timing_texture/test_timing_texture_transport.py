@@ -198,16 +198,17 @@ class VulkanTimingTextureTests(_TimingTextureSupport, unittest.TestCase):
                 self.assertEqual(actual[3], 1.0)
 
     def test_profile_zero_does_not_crash_producer(self):
-        """Unused profile zero must remain safe for automatic and explicit modes."""
+        """Profile zero is invalid: the send writes no timing for automatic or explicit modes."""
         for override in (0, 1):
             with self.subTest(override=override):
                 words = [0, raster.float_bits(240.0), 0, raster.float_bits(0.0)]
                 words.extend([0] * (44 - len(words)))
                 words[25] = 1
                 words[27] = raster.float_bits(override)
-                vulkan_compute.execute_fragments(
+                output, _ = vulkan_compute.execute_fragments(
                     self.shaders[0], self.shaders[1], self.validation_reader,
                     struct.pack("<44I", *words))
+                self.assertEqual(struct.unpack("<4f", output[:16])[0], 0.0)
 
     def test_vga_geometry_from_transported_clock(self):
         """Use the uniform VGA rate with transported native and SD geometry."""

@@ -1,6 +1,6 @@
 # Arcade General (JAMMA) timing plan
 
-Status: final. Steps 1 and 2 are done; notes and deviations are in [doc/jamma/](jamma/README.md).
+Status: final. Steps 1 to 3 are done; notes and deviations are in [doc/jamma/](jamma/README.md).
 
 ## Progress
 
@@ -12,7 +12,7 @@ Update this table and the step's checkboxes in the commit that completes the wor
 | --- | --- | --- | --- |
 | 1 | [Derivation model](#step-1-derivation-model) | Done | |
 | 2 | [Retire old profile 0](#step-2-retire-old-profile-0) | Done | |
-| 3 | [Arcade Timing send](#step-3-arcade-timing-send) | Not started | |
+| 3 | [Arcade Timing send](#step-3-arcade-timing-send) | Done | |
 | 4 | [System pipeline and SD presets](#step-4-system-pipeline-and-sd-presets) | Not started | |
 | 5 | [Medium presets](#step-5-medium-presets) | Not started | |
 | 6 | [High presets](#step-6-high-presets) | Not started | |
@@ -579,11 +579,11 @@ exception for `OriginalFPS` to `shaders/AGENTS.md`.
 
 Exit criteria:
 
-- [ ] `tests/shader_tests/test_arcade_timing_send.py` checks records 0 to 10 for each monitor
+- [x] `tests/shader_tests/test_arcade_timing_send.py` checks records 0 to 10 for each monitor
       and class, both scan types and both field parities.
-- [ ] Every rejection in [Send contract](#send-contract) writes an all-zero texture.
-- [ ] `cfetch_timing_valid()` accepts every accepted payload.
-- [ ] The single-shader harness compiles the send.
+- [x] Every rejection in [Send contract](#send-contract) writes an all-zero texture.
+- [x] `cfetch_timing_valid()` accepts every accepted payload.
+- [x] The single-shader harness compiles the send.
 
 ### Step 4: System pipeline and SD presets
 

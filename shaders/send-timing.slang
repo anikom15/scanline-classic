@@ -112,7 +112,8 @@ void main()
         source_field_height, timing_profile_top_blank_lines(vFrameH.mode, 0.0)) : 0.0;
 
     // The one verdict. A false verdict writes zero to every texel, so the version check fails.
-    if (!timing_send_valid(vFrameH, working_length, yc, sample_geometry, working_geometry,
+    // Mode 0 is not a catalog mode, so it has no catalog timing to send.
+    if (vFrameH.mode <= 0 || !timing_send_valid(vFrameH, working_length, yc, sample_geometry, working_geometry,
             vec2(porch_end, active_top), vRasterSync.xy)) {
         FragColor = vec4(0.0);
         return;

@@ -55,6 +55,9 @@ const float ARCADE_VBACK_MAX_LINES = 15.0;
 const float ARCADE_VBACK_LINE_FRACTION = 0.6;
 // Largest clock factor that the search tries.
 const int ARCADE_MAX_CLOCK_FACTOR = 256;
+// Clock-factor errors closer than this are a tie, and the smaller factor wins. Exact ties, such as
+// the factors of a dot count that is an exact multiple of a line, differ only by float rounding.
+const float ARCADE_CLOCK_TIE = 1.0e-6;
 // Reference square-pixel clock of low content, in hertz: 135 MHz / 22.
 const float ARCADE_REF_HZ_LOW = 135000000.0 / 22.0;
 // Ratio of the medium reference clock to the low reference clock.
@@ -357,7 +360,7 @@ int arcade_clock_factor(float working_rate, float dot_clock, float dots, bool ha
         // The deviation is taken before the division, so an exact count has zero error in any
         // arithmetic. A GPU divide is not correctly rounded and could otherwise rank exact ties.
         float error = abs(whole - exact) / exact;
-        if (best == 0 || error < best_error) {
+        if (best == 0 || error < best_error - ARCADE_CLOCK_TIE) {
             best = factor;
             best_error = error;
             clocks = whole;

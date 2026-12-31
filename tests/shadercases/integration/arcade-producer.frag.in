@@ -1,0 +1,28 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+@PREFIX@
+struct Push
+@PUSH@
+};
+
+layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
+layout(location = 0) out vec4 FragColor;
+
+void main()
+{
+    Push config;
+    config.OriginalSize = vec4(uintBitsToFloat(input_data.words[0]),
+        uintBitsToFloat(input_data.words[1]), 0.0, 0.0);
+    config.OutputSize = vec4(64.0, 1.0, 0.0, 0.0);
+    config.OriginalAspect = uintBitsToFloat(input_data.words[2]);
+    config.OriginalFPS = uintBitsToFloat(input_data.words[3]);
+    config.FrameCount = input_data.words[4];
+    config.TotalSubFrames = input_data.words[5];
+    config.FIELD_ODD = uintBitsToFloat(input_data.words[6]);
+    config.TIMING_PROFILE = uintBitsToFloat(input_data.words[7]);
+    config.TIMING_MODE = uintBitsToFloat(input_data.words[8]);
+    config.ARCADE_MONITOR = uintBitsToFloat(input_data.words[9]);
+    config.ARCADE_INTERLACE = uintBitsToFloat(input_data.words[10]);
+    vec2 vTexCoord = vec2(gl_FragCoord.x / 64.0, 0.0);
+@BODY@
+}

@@ -59,6 +59,8 @@ and efficient execution should reinforce each other.
   representations, pipeline domains, and timing conventions.
 - Use the timing/profile contract API and send textures for shared timing and
   raster data. Do not derive timing from `OriginalFPS` or frame-delta uniforms.
+  The one exception is the Arcade General send, `send-arcade-timing.slang`, whose field rate
+  is `OriginalFPS` by design (doc/JAMMA_TIMING.md).
 - Preserve the established precision and exact-arithmetic requirements of
   timing code. Read `doc/TIMING_PROFILES_PLAN.md` only when modifying timing/profile
   code.
