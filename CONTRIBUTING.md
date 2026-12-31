@@ -170,6 +170,30 @@ Python lint; strict structure is enabled for pushes and pull requests targeting
 `master`. A push to `master` also builds the trimmed distribution. CI's
 broader checks do not imply that every local change needs the full suite.
 
+### Dev prereleases
+
+Push a version tag matching `v*` on a commit already reachable from remote
+`dev`, after this workflow has been committed to that commit:
+
+```bash
+git switch dev
+git pull --ff-only origin dev
+git tag v11.0a3
+git push origin v11.0a3
+```
+
+The tag push runs the Python lint, full unittest discovery, and the normal
+shader/Python lint build gate, then builds the trimmed distribution. If all
+checks pass, GitHub publishes a prerelease with generated notes and
+`scanline-classic-out.zip` and `scanline-classic-out-trim.zip`. Both ZIPs
+contain the distribution contents at their root. A tag whose commit is not
+reachable from `origin/dev` fails without publishing.
+
+The workflow must exist in the tagged commit; tagging an older commit without
+it will not start this workflow. A rerun cannot replace an existing release:
+resolve any existing release or tag deliberately before retrying. Repository
+Actions settings must allow the workflow to write repository contents.
+
 ## Submitting changes
 
 Keep each change coherent, update affected documentation, and include exact
