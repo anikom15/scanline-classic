@@ -184,7 +184,9 @@ class VulkanClampBypassStageTests(unittest.TestCase):
         """The same invalid setup makes the normal path magenta, so the bypass is what differs."""
         words = self.words(1014.0)
         actual = self.run_pass("display-clamp-rgb.slang", words, OUTPUT_WIDTH, OUTPUT_WIDTH, bypass=0.0)
-        self.assertEqual(actual, [(1.0, 0.0, 1.0, 1.0)] * OUTPUT_WIDTH)
+        # Magenta replaces the colour only; each column keeps its input alpha.
+        self.assertEqual(actual, [(1.0, 0.0, 1.0, source_texel(column, words)[3])
+                                  for column in range(OUTPUT_WIDTH)])
 
 
 if __name__ == "__main__":

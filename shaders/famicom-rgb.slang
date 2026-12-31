@@ -28,6 +28,7 @@
 #include "menus/parameters/maa-sys-timing.inc"
 
 #include "include/mvp-ubo.inc"
+#include "include/diagnostic.inc"
 
 layout(push_constant) uniform Push
 {
@@ -105,7 +106,7 @@ void main()
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
         ? cfetch_timing_exception_layout(Timing) : vec4(0.0);
     if (!cfetch_timing_valid(config.TimingSize.xy, header.x, exception_layout)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_rgb(1.0);
         return;
     }
     vec4 geometry = cfetch_timing_frame_geometry(Timing);
@@ -115,7 +116,7 @@ void main()
     FrameHState frameh = cfetch_timing_frameh_state(header.x, header, geometry, storage,
         placement, pattern, exception_layout, cfetch_timing_raster_record(Timing));
     if (frameh.exception.x < -1) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_rgb(1.0);
         return;
     }
     ivec2 exception = frameh.exception;
@@ -123,7 +124,7 @@ void main()
         config.OriginalSize.xy, config.SourceSize.xy, config.OutputSize.xy,
         geometry, storage, placement, pattern, exception);
     if (famicom.texture_fits < 0.5) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_rgb(1.0);
         return;
     }
     float FrameWidth = famicom.frame_width;

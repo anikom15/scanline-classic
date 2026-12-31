@@ -58,7 +58,7 @@ void main()
     ClampState state = state_from_arguments();
     DSPStorage storage;
     if (!clamp_storage(state, vec2(textureSize(Source, 0)), vec2(textureSize(Source, 0)), storage)) {
-        result = CLAMP_DIAGNOSTIC;
+        result = clamp_diagnostic(1.0);
         return;
     }
     int index;

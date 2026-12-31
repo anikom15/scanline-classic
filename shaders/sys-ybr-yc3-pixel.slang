@@ -44,6 +44,7 @@
 
 
 #include "include/mvp-ubo.inc"
+#include "include/diagnostic.inc"
 
 layout(push_constant) uniform Push
 {
@@ -87,14 +88,14 @@ void main()
 {
     if (config.TimingSize.x < CFETCH_TIMING_MIN_WIDTH
         || config.TimingSize.y != CFETCH_TIMING_HEIGHT) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(texture(Source, vTexCoord).a);
         return;
     }
     vec4 header = cfetch_timing_header(Timing);
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
         ? cfetch_timing_exception_layout(Timing) : vec4(0.0);
     if (!cfetch_timing_valid(config.TimingSize.xy, header.x, exception_layout)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(texture(Source, vTexCoord).a);
         return;
     }
     vec4 geometry = cfetch_timing_frame_geometry(Timing);
@@ -104,7 +105,7 @@ void main()
     FrameHState timing = cfetch_timing_frameh_state(header.x, header, geometry,
         storage, placement, pattern, exception_layout, cfetch_timing_raster_record(Timing));
     if (timing.texture_fits < 0.5 || timing.exception.x < -1) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(texture(Source, vTexCoord).a);
         return;
     }
     ivec2 exception = timing.exception;

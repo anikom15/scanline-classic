@@ -42,9 +42,11 @@ and efficient execution should reinforce each other.
   the signature.
 - **Push constants:** Only stage entry points read the push block; pass values on
   as arguments.
-- **Diagnostics:** An invalid contract renders the family's named diagnostic
-  colour; samples outside the stored data render zero. A full bypass shows
-  neither.
+- **Diagnostics:** An invalid contract renders the diagnostic colour through the
+  `include/diagnostic.inc` helper for the stage's output signal; samples outside
+  the stored data render zero. A full bypass shows neither. Alpha is metadata
+  (sync level or make-up gain): a diagnostic keeps the value the normal output
+  would carry, unless the failed stage is the one that produces it.
 - **Placement:** Use send shaders for shared precomputations or values
   dependent on other send textures; use vertex stages for computations needing
   neither texture reads nor per-fragment data; use fragment stages for

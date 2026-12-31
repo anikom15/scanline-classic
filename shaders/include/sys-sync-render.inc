@@ -17,6 +17,8 @@
 
 #include "raster-mapping.inc"
 
+#include "diagnostic.inc"
+
 #ifndef SYS_SYNC_RENDER_INC
 #define SYS_SYNC_RENDER_INC
 
@@ -61,7 +63,7 @@ vec4 sys_sync_render(sampler2D source, vec2 tex_coord, SyncRenderParameters p)
     vec4 sample_in = fetch_source_texel(source, p.source_size, output_x_i, output_y_i);
 
     if (p.texture_fits < 0.5)
-        return vec4(1.0, 0.0, 1.0, 1.0);
+        return diagnostic_rgb(0.0);
     float sample_index = output_y * p.packed_width + output_x;
     if (output_x >= p.packed_width || sample_index >= p.data_length)
         return vec4(0.0);

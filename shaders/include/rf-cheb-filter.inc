@@ -17,6 +17,8 @@
 #include "rf-filter.inc"
 #include "rf-cheb-taps.inc"
 
+#include "diagnostic.inc"
+
 #ifndef RF_CHEB_FILTER_INC
 #define RF_CHEB_FILTER_INC
 
@@ -121,7 +123,7 @@ vec4 rf_cheb_consumer_sample(
 {
     float index = pixel.y * iq_width + pixel.x;
     if (texture_fits < 0.5)
-        return vec4(1.0, 0.0, 1.0, 1.0);
+        return diagnostic_rf(1.0);
     if (pixel.x >= iq_width || index >= iq_length)
         return vec4(0.0);
 

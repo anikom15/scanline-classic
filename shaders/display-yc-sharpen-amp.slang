@@ -45,6 +45,7 @@
 #include "include/cfetch-timing.inc"
 #include "include/cfetch-display-setup-yc.inc"
 #include "include/contract-storage-api.inc"
+#include "include/diagnostic.inc"
 
 // Debug section header in the parameter menu.
 #pragma parameter DEBUG_SHARPEN_HEADER " —— Debug Sharpen —— " 0.0 0.0 0.0 0.0
@@ -148,14 +149,14 @@ void main()
     if (timing_size.x < CFETCH_TIMING_MIN_WIDTH
         || timing_size.y != CFETCH_TIMING_HEIGHT
         || !cfetch_display_setup_yc_valid(DisplaySetupYC, setup_size)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_ybr(texture(Source, vTexCoord).a);
         return;
     }
     vec4 timing_header = texelFetch(Timing, ivec2(0, 0), 0);
     vec4 timing_layout = timing_header.x == CFETCH_TIMING_VERSION_1016
         ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
     if (!cfetch_timing_valid(timing_size, timing_header.x, timing_layout)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_ybr(texture(Source, vTexCoord).a);
         return;
     }
     vec3 geometry = cfetch_timing_working_geometry(Timing).xyz;
@@ -167,7 +168,7 @@ void main()
         || isnan(color_lock) || isinf(color_lock)
         || !contract_pixel_texture_fits(config.SourceSize.xy, data_length, storage_width)
         || !contract_pixel_texture_fits(config.OutputSize.xy, data_length, storage_width)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_ybr(texture(Source, vTexCoord).a);
         return;
     }
     vec2 pixel = floor(vTexCoord * config.OutputSize.xy);
@@ -197,7 +198,7 @@ void main()
         || floor(sharpness_params.x) != sharpness_params.x
         || floor(sharpness_params.z) != sharpness_params.z
         || !(sharpness_params.y > 0.0 && sharpness_params.w > 0.0)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_ybr(texture(Source, vTexCoord).a);
         return;
     }
     float luma = center_sample.r;

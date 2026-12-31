@@ -23,6 +23,8 @@
 #include "dsp.inc"
 #include "fp32x-sampling.inc"
 
+#include "diagnostic.inc"
+
 #ifndef SYS_BANDLIMIT_FILTER_INC
 #define SYS_BANDLIMIT_FILTER_INC
 
@@ -102,13 +104,19 @@ bool sys_bandlimit_sample_position(float field_output_index, float input_frame_w
     return true;
 }
 
+// A failed band-limit stage; `cv` selects the composite signal.
+vec4 sys_bandlimit_diagnostic(float alpha, bool cv)
+{
+    return cv ? diagnostic_luma(alpha) : diagnostic_rgb(alpha);
+}
+
 vec4 sys_bandlimit_sample(sampler2D source, vec2 source_size, vec2 pixel,
     float input_width, float output_width, float input_length, float output_length,
     float input_frame_width, float output_frame_width, float texture_fits,
     GaussianFilter gfilt, float filter_type, bool cv, bool bypass)
 {
     if (texture_fits < 0.5)
-        return vec4(1.0, 0.0, 1.0, 1.0);
+        return sys_bandlimit_diagnostic(diagnostic_input_alpha(source, pixel), cv);
     float output_x = floor(pixel.x);
     float output_y = floor(pixel.y);
     if (output_x >= output_width)
@@ -124,7 +132,7 @@ vec4 sys_bandlimit_sample(sampler2D source, vec2 source_size, vec2 pixel,
     float nearest_sample_index;
     if (!sys_bandlimit_sample_position(field_output_index, input_frame_width, output_frame_width,
             input_index_int, frac_offset, nearest_sample_index))
-        return vec4(1.0, 0.0, 1.0, 1.0);
+        return sys_bandlimit_diagnostic(diagnostic_input_alpha(source, pixel), cv);
     float input_data_limit = max(ceil(input_length) - 1.0, 0.0);
 
     if (bypass) {

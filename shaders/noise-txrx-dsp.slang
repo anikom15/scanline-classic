@@ -47,6 +47,7 @@
 #include "include/noise-render-debug.inc"
 #include "include/contract-storage-api.inc"
 #include "include/timing-raster.inc"
+#include "include/diagnostic.inc"
 
 #ifndef OPTION_XTALK_SAMPLE_COUNT
 #define OPTION_XTALK_SAMPLE_COUNT 11
@@ -117,14 +118,14 @@ void main()
     if (config.TimingSize.x < CFETCH_TIMING_MIN_WIDTH
         || config.TimingSize.y != CFETCH_TIMING_HEIGHT
         || !cfetch_system_setup_noise_valid(SystemSetup, config.SystemSetupSize.xy)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_rgb(texture(Source, vTexCoord).a);
         return;
     }
     vec4 header = cfetch_timing_header(Timing);
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
         ? cfetch_timing_exception_layout(Timing) : vec4(0.0);
     if (!cfetch_timing_valid(config.TimingSize.xy, header.x, exception_layout)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_rgb(texture(Source, vTexCoord).a);
         return;
     }
     vec4 frame_geometry = cfetch_timing_frame_geometry(Timing);
@@ -139,7 +140,7 @@ void main()
     float max_lod = cfetch_system_setup_noise_max_lod(SystemSetup);
     if (timing.exception.x < -1
         || !(max_lod >= 0.0) || max_lod > float(OPTION_XTALK_SAMPLE_COUNT - 1) || floor(max_lod) != max_lod) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_rgb(texture(Source, vTexCoord).a);
         return;
     }
     ivec2 exception = timing.exception;

@@ -74,6 +74,8 @@ void main()
 }
 
 #pragma stage fragment
+// The clamp diagnostic is written as (Y, B-Y, R-Y).
+#define CLAMP_COMPONENT_SIGNAL
 // Texture coordinate from the vertex stage.
 layout(location = 0) in vec2 vTexCoord;
 // Output: the clamped YBR sample; alpha unchanged.

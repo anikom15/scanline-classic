@@ -85,7 +85,7 @@ def compile_filter(ycc, candidate, fixed_delta=False, reference_vga_raster=False
             r"line_range\s*=\s*raster_uniform_split_line_range\(OutputFrameWidth,\s*output_y\);"
             r"\s*else\s+if\s*\(!raster_working_line_range\("
             r"\s*OutputFrameWidth,\s*vRasterPattern,\s*vRasterException,\s*output_y,\s*line_range\)\)"
-            r"\s*return\s+vec4\(1\.0,\s*0\.0,\s*1\.0,\s*1\.0\);",
+            r"\s*return\s+diagnostic_rgb\(1\.0\);",
             _read_shadercase("presentation-filter-p64-range.inc").strip())
     if fixed_delta:
         frame = _replace_pattern_once(

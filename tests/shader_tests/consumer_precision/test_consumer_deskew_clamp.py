@@ -694,7 +694,8 @@ class VulkanDeskewClampPrecisionTests(unittest.TestCase):
             return list(struct.iter_unpack("<4I", actual))
 
         pixels = run(4)
-        self.assertEqual(pixels[0], (raster.float_bits(1.0), 0, raster.float_bits(1.0), raster.float_bits(1.0)))
+        # Magenta, with the input alpha (0.5) left in place.
+        self.assertEqual(pixels[0], (raster.float_bits(1.0), 0, raster.float_bits(1.0), raster.float_bits(0.5)))
         self.assertEqual(pixels[1], (0, 0, 0, 0))
         # Mask 4 is no longer a bypass: it must match the normal path (mask 0), not the source texel.
         self.assertEqual(pixels[2], run(0)[2])

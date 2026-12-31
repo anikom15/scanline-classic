@@ -23,8 +23,8 @@ RECORD_WORDS = 32
 TEXEL_WORDS = 44
 # Absolute tolerance for comparing shader output with expected values.
 TOLERANCE = 1e-5
-# Output for a rejected line: the diagnostic colour in all four channels.
-DIAGNOSTIC = (1.0, 0.0, 1.0, 1.0)
+# Colour of a rejected line. Its alpha is the input texel's: diagnostics do not change metadata.
+DIAGNOSTIC_COLOR = (1.0, 0.0, 1.0)
 # Output for a texel outside the stored data.
 ZERO = (0.0, 0.0, 0.0, 0.0)
 # Mask that corrects all four channels (RGB clamp).
@@ -107,6 +107,17 @@ def _line_window(line, vsync):
     return (float(UNIFORM_LINE * line), float(UNIFORM_LINE * (line + 1)))
 
 
+def _diagnostic(x):
+    """Return the rejected-line output for output pixel x.
+
+    Parameters:
+      - `x`: output pixel index inside the stored data
+
+    Returns: (x, y, z, w) tuple
+    """
+    return DIAGNOSTIC_COLOR + (_source_texels()[int(x)][3],)
+
+
 def _expected(params):
     """Return the renderer output for one case, from the documented rules.
 
@@ -121,14 +132,14 @@ def _expected(params):
     # A zero working width maps no clocks to samples. The working domain fails at the
     # position, and the pixel domain fails at the sample window, which scales by that width.
     if params.get("width", BASE_STATE["width"]) <= 0.0:
-        return DIAGNOSTIC
+        return _diagnostic(x)
     line = int(x) // UNIFORM_LINE
     previous = line - 1 if line > 0 else 1
     vsync = params.get("vsync", BASE_STATE["vsync"])
     window = _line_window(line, vsync)
     previous_window = _line_window(previous, vsync)
     if window is None or previous_window is None:
-        return DIAGNOSTIC
+        return _diagnostic(x)
     means = []
     for current, span in ((line, window), (previous, previous_window)):
         start, length = reference_math.expected_taps(span, params["frame"],
@@ -219,7 +230,7 @@ class VulkanClampRenderCaseTests(unittest.TestCase):
         """Line 0 is in vertical sync with an empty window; line 1 is a porch line.
 
         Pixel 1 is on line 0, so the current line alone is rejected. The output is the
-        diagnostic colour in all four channels, in both domains.
+        diagnostic colour with the input alpha, in both domains.
         """
         base = dict(x=1, frame=5, count=2, mask=RGBA, vsync=1)
         self._assert_cases([
@@ -228,21 +239,24 @@ class VulkanClampRenderCaseTests(unittest.TestCase):
         ])
         for domain in (WORKING, PIXEL):
             with self.subTest(domain=domain):
-                self.assertEqual(self._run([("c", dict(base, domain=domain))])[0], DIAGNOSTIC)
+                self.assertEqual(self._run([("c", dict(base, domain=domain))])[0],
+                                 _diagnostic(base["x"]))
 
     def test_previous_line_alone_rejected_is_diagnostic(self):
         """Pixel 5 is on line 1, a porch line, whose previous line 0 is in vertical sync."""
         base = dict(x=5, frame=5, count=2, mask=RGBA, vsync=1)
         for domain in (WORKING, PIXEL):
             with self.subTest(domain=domain):
-                self.assertEqual(self._run([("p", dict(base, domain=domain))])[0], DIAGNOSTIC)
+                self.assertEqual(self._run([("p", dict(base, domain=domain))])[0],
+                                 _diagnostic(base["x"]))
 
     def test_both_lines_rejected_is_diagnostic(self):
         """With two lines in vertical sync, pixel 5 has both its lines rejected."""
         base = dict(x=5, frame=5, count=2, mask=RGBA, vsync=2)
         for domain in (WORKING, PIXEL):
             with self.subTest(domain=domain):
-                self.assertEqual(self._run([("b", dict(base, domain=domain))])[0], DIAGNOSTIC)
+                self.assertEqual(self._run([("b", dict(base, domain=domain))])[0],
+                                 _diagnostic(base["x"]))
 
     def test_texel_outside_stored_data_is_zero(self):
         """Pixels past the packed width or the data length return zero, not a diagnostic."""
@@ -261,7 +275,8 @@ class VulkanClampRenderCaseTests(unittest.TestCase):
         base = dict(x=5, frame=5, count=2, mask=RGBA, vsync=0, width=0.0)
         for domain in (WORKING, PIXEL):
             with self.subTest(domain=domain):
-                self.assertEqual(self._run([("w", dict(base, domain=domain))])[0], DIAGNOSTIC)
+                self.assertEqual(self._run([("w", dict(base, domain=domain))])[0],
+                                 _diagnostic(base["x"]))
 
 
 if __name__ == "__main__":

@@ -41,7 +41,7 @@ vec4 noise_render_debug(sampler2D source, vec2 tex_coord, NoiseRenderParameters 
         return sample_signal;
     int line_start;
     if (!noise_render_line_start(sample_index_i, p, line_start))
-        return vec4(1.0, 0.0, 1.0, 1.0);
+        return noise_render_diagnostic(p, sample_signal.a);
     if (noise_debug.view_delta > 0.5) {
         int debug_lod = int(floor(clamp(noise_debug.debug_lod, 0.0, p.frame.max_lod)));
         return noise_render_delta(source, sample_index_i, debug_lod, line_start, p, noise_debug.sampling);

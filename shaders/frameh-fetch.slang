@@ -44,6 +44,7 @@
 #include "include/raster-mapping.inc"
 #include "include/cfetch-timing.inc"
 #include "include/contract-storage-api.inc"
+#include "include/diagnostic.inc"
 
 #pragma parameter DEBUG_FRAME_HEADER " —— Debug Frame —— " 0.0 0.0 0.0 0.0
 #pragma parameter DEBUG_FRAME_ACTIVE "Show active content" 1.0 0.0 1.0 1.0
@@ -223,7 +224,7 @@ void main()
     float output_y = floor(vTexCoord.y * config.OutputSize.y);
 
     if (TextureFits < 0.5) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_rgb(1.0);
         return;
     }
     float sample_index = output_y * PackedWidth + output_x;

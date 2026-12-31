@@ -23,11 +23,22 @@
 #include "random.inc"
 #include "fp32x-scaling.inc"
 
+#include "diagnostic.inc"
+
 #ifndef CLAMP_MATH_INC
 #define CLAMP_MATH_INC
 
 // Output for a texel whose clamp state or reference is rejected.
-const vec4 CLAMP_DIAGNOSTIC = vec4(1.0, 0.0, 1.0, 1.0);
+// Diagnostic of a rejected clamp stage, carrying the input alpha. A stage that carries a
+// component signal defines CLAMP_COMPONENT_SIGNAL.
+vec4 clamp_diagnostic(float alpha)
+{
+#ifdef CLAMP_COMPONENT_SIGNAL
+    return diagnostic_ybr(alpha);
+#else
+    return diagnostic_rgb(alpha);
+#endif
+}
 // Channels corrected by the RGB clamp.
 const vec4 CLAMP_MASK_RGBA = vec4(1.0);
 // Channels corrected by the YBR clamp; alpha passes through.

@@ -41,6 +41,7 @@
 #include "include/comb.inc"
 #include "include/contract-storage-api.inc"
 #include "include/timing-raster.inc"
+#include "include/diagnostic.inc"
 
 #pragma parameter DEBUG_DISPLAY_COMPOSITE_PREFILTER_HEADER " —— Debug Display Composite Prefilter —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_COMPOSITE_PREFILTER_BYPASS "Bypass display composite prefilter" 0.0 0.0 1.0 1.0
@@ -128,14 +129,14 @@ void main()
     if (!cfetch_display_setup_yc_valid(DisplaySetupYC, setup_size)
         || timing_size.x < CFETCH_TIMING_MIN_WIDTH
         || timing_size.y != CFETCH_TIMING_HEIGHT) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(1.0);
         return;
     }
     vec4 timing_header = texelFetch(Timing, ivec2(0, 0), 0);
     vec4 timing_layout = timing_header.x == CFETCH_TIMING_VERSION_1016
         ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
     if (!cfetch_timing_valid(timing_size, timing_header.x, timing_layout)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(1.0);
         return;
     }
     vec4 filter_design = cfetch_display_setup_yc_cv_filter(DisplaySetupYC);
@@ -150,7 +151,7 @@ void main()
         || !(filter_design.z > 0.0 && filter_design.w > 0.0)
         || any(isnan(filter_design)) || any(isinf(filter_design))
         || any(isnan(signal)) || any(isinf(signal)) || !(signal.y > 0.0)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(1.0);
         return;
     }
     vec4 frame_geometry = cfetch_timing_frame_geometry(Timing);
@@ -161,7 +162,7 @@ void main()
         frame_geometry, frame_storage, placement, raster_pattern, timing_layout,
         cfetch_timing_raster_record(Timing));
     if (timing.exception.x < -1) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(1.0);
         return;
     }
     ivec2 exception = timing.exception;
@@ -170,7 +171,7 @@ void main()
         && contract_pixel_texture_fits(config.OutputSize.xy, data_length, storage_width) ? 1.0 : 0.0;
     vec2 pixel = floor(vTexCoord * config.OutputSize.xy);
     if (texture_fits < 0.5) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(1.0);
         return;
     }
     float index = pixel.y * storage_width + pixel.x;
@@ -190,13 +191,13 @@ void main()
     if (use_comb && signal.z > 0.5 && signal.x > 0.0 && signal.y > 0.0) {
         vec2 raster;
         if (!raster_working_position(frame_width, timing.pattern, exception, index, raster)) {
-            FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+            FragColor = diagnostic_luma(1.0);
             return;
         }
         float previous_y = max(raster.y - 1.0, 0.0);
         vec2 previous_range;
         if (!raster_working_line_range(frame_width, timing.pattern, exception, previous_y, previous_range)) {
-            FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+            FragColor = diagnostic_luma(1.0);
             return;
         }
         float subcarrier_frequency = signal.x / (2.0 * PI);

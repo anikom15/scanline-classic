@@ -33,7 +33,7 @@
 //   - `count`: maximum taps per line
 //   - `mask`: per-channel mask; 1 subtracts the reference
 //
-// Returns: `CLAMP_DIAGNOSTIC` when the setup or the textures are invalid; zero outside the
+// Returns: `clamp_diagnostic` when the setup or the textures are invalid; zero outside the
 // stored data; otherwise the corrected sample
 vec4 display_clamp_working(sampler2D source, vec2 source_size, sampler2D setup, vec2 setup_size,
     vec2 output_size, vec2 pixel, uint frame, float count, vec4 mask)
@@ -41,7 +41,7 @@ vec4 display_clamp_working(sampler2D source, vec2 source_size, sampler2D setup, 
     ClampState state;
     DSPStorage storage;
     if (!clamp_read_setup(setup, setup_size, source_size, output_size, state, storage))
-        return CLAMP_DIAGNOSTIC;
+        return clamp_diagnostic(diagnostic_input_alpha(source, pixel));
     int index;
     if (!clamp_output_index(storage, pixel, index))
         return vec4(0.0);
@@ -60,7 +60,7 @@ vec4 display_clamp_pixel(sampler2D source, vec2 source_size, sampler2D setup, ve
     ClampState state;
     DSPStorage storage;
     if (!clamp_read_setup(setup, setup_size, source_size, output_size, state, storage))
-        return CLAMP_DIAGNOSTIC;
+        return clamp_diagnostic(diagnostic_input_alpha(source, pixel));
     int index;
     if (!clamp_output_index(storage, pixel, index))
         return vec4(0.0);

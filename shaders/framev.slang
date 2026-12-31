@@ -29,6 +29,7 @@
 
 #include "include/framev-render.inc"
 #include "include/cfetch-timing.inc"
+#include "include/diagnostic.inc"
 
 #pragma parameter DEBUG_FRAMEV_HEADER " —— Debug FrameV —— " 0.0 0.0 0.0 0.0
 #pragma parameter DEBUG_ZERO_SCANLINE_BLANK_WEIGHT "Bypass scanlines" 0.0 0.0 1.0 1.0
@@ -83,21 +84,21 @@ void main()
     vec2 timing_size = config.TimingSize.xy;
     if (timing_size.x < CFETCH_TIMING_MIN_WIDTH
         || timing_size.y != CFETCH_TIMING_HEIGHT) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_rgb(1.0);
         return;
     }
     vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
         ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
     if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_rgb(1.0);
         return;
     }
     vec4 geometry = cfetch_timing_frame_geometry(Timing);
     vec4 storage = cfetch_timing_frame_storage(Timing);
     vec4 rates = cfetch_timing_field_rates(Timing);
     if (rates.z != 1.0) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_rgb(1.0);
         return;
     }
     FrameVState state = framev_state(header.w, storage.w, geometry.x, geometry.y, rates.x,

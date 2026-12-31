@@ -46,6 +46,7 @@
 #include "include/sys-sync-render.inc"
 #include "include/contract-storage-api.inc"
 #include "include/timing-raster.inc"
+#include "include/diagnostic.inc"
 
 layout(push_constant) uniform Push
 {
@@ -147,7 +148,7 @@ void main()
 {
     sync_read_timing();
     if (vSyncState.texture_fits < 0.5) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_rgb(0.0);
         return;
     }
     SyncRenderParameters p;
