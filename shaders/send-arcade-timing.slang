@@ -19,7 +19,10 @@
 
 // Arcade General timing send. It derives the timing from the source size, OriginalAspectRotated and
 // OriginalFPS, and writes the same 1016 Timing layout as send-timing.slang. It is the one pass
-// that reads OriginalFPS; the plan is doc/JAMMA_TIMING.md.
+// that reads OriginalFPS; the plan is doc/JAMMA_TIMING.md. OriginalFPS sets the estimated line count
+// and the refinement target. The published field rate and pixel clock are modeled from the exact
+// pixel clock, so the field rate can differ from OriginalFPS in the last decimal places; see
+// doc/jamma/timing-refinement-plan.md.
 
 #pragma name Timing
 #pragma format R32G32B32A32_SFLOAT

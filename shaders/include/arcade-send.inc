@@ -32,7 +32,7 @@
 //   - `yc`: record 7, phase, pixel rate, subcarrier rate and PAL selection
 //   - `sample_geometry`: record 8, working width, output width, output rate and zero
 //   - `working_geometry`: record 9, working length, packed width, working rate and horizontal frequency
-//   - `field_rate`: record 10, field rate and subframe rate
+//   - `field_rate`: record 10, modeled field rate and modeled field rate times the subframe count
 struct ArcadeSend {
     FrameHState frame;
     float working_length;
@@ -46,14 +46,16 @@ struct ArcadeSend {
 
 // Derive Arcade General timing for one frame and apply the shared verdict.
 //
-// The order follows doc/JAMMA_TIMING.md: the scan, the field height, the content class, the
-// line count, the dot clock, the clock factor, the sample geometry and the field fit. Any rule in
+// The order follows doc/JAMMA_TIMING.md and doc/jamma/timing-refinement-plan.md: the scan, the
+// field height, the content class, the estimated line count, the dot clock, the clock factor, the
+// refinement of the pixel clock, the horizontal frequency and the line count, the modeled field
+// rate, the sample geometry and the field fit. The geometry uses the refined values. Any rule in
 // the Send contract that fails returns false, and the caller writes zero to every texel.
 //
 // Parameters:
 //   - `source`: source width and height, OriginalSize.xy
 //   - `aspect`: OriginalAspect, the displayed width to height ratio
-//   - `fps`: OriginalFPS, the field rate
+//   - `fps`: OriginalFPS, the frame rate that sets the estimated line count and the refinement target
 //   - `frame_count`: FrameCount
 //   - `field_odd`: FIELD_ODD; above 0.5 makes the first field odd
 //   - `total_subframes`: TotalSubFrames, at least 1
@@ -88,25 +90,42 @@ bool arcade_send_derive(vec2 source, float aspect, float fps, uint frame_count, 
     if (content < 0 || !arcade_monitor_accepts(content, h, monitor_index))
         return false;
 
-    float lines = arcade_lines_per_field(fps, content, h, interlaced);
-    if (!(lines > 0.0))
+    float lines_estimate = arcade_lines_per_field(fps, content, h, interlaced);
+    if (!(lines_estimate > 0.0))
         return false;
-    float h_frequency = lines * fps;
+    float estimate_h_frequency = lines_estimate * fps;
     float pixel_aspect = arcade_pixel_aspect(aspect, source.x, h);
     float working_rate = arcade_working_rate(content);
-    float dot = arcade_dot_clock(pixel_aspect, arcade_ref_hz(content), source.x, h_frequency);
-    float dots = arcade_dots_per_line(dot, h_frequency);
-    bool half_lines = mod(2.0 * lines, 2.0) == 1.0;
+    float dot = arcade_dot_clock(pixel_aspect, arcade_ref_hz(content), source.x,
+        estimate_h_frequency);
+    float dots = arcade_dots_per_line(dot, estimate_h_frequency);
+    bool half_lines = mod(2.0 * lines_estimate, 2.0) == 1.0;
     float clocks;
     int factor = arcade_clock_factor(working_rate, dot, dots, half_lines, clocks);
     if (factor == 0)
+        return false;
+
+    // The refinement makes the pixel clock exact, then derives the line rate and the line count.
+    float pixel_clock;
+    float h_frequency;
+    float lines = arcade_refine_timing(dot, factor, clocks, fps, h, interlaced, pixel_clock,
+        h_frequency);
+    if (!(lines > 0.0))
+        return false;
+    float field_rate = h_frequency / lines;
+    if (!timing_send_positive(field_rate)
+        || !timing_send_positive(field_rate * float(total_subframes)))
         return false;
 
     float output_rate = arcade_output_rate(monitor_index);
     float working_width = arcade_working_width(working_rate, h_frequency);
     float output_width = arcade_output_width(output_rate, h_frequency);
     float native_samples = arcade_field_samples(clocks, lines);
-    float working_samples = arcade_field_samples(working_width, lines);
+    // The working field is ceil(working_rate * lines / h_frequency), computed exactly; a rounded
+    // width times lines can land just below a whole sample and drop the last one.
+    float working_samples;
+    if (!arcade_ceil_ratio(working_rate, lines, h_frequency, working_samples))
+        return false;
     if (native_samples > float(ARCADE_NATIVE_TEXTURE_WIDTH * ARCADE_NATIVE_TEXTURE_HEIGHT)
         || working_samples > float(ARCADE_WORKING_TEXTURE_WIDTH * ARCADE_WORKING_TEXTURE_HEIGHT))
         return false;
@@ -145,10 +164,10 @@ bool arcade_send_derive(vec2 source, float aspect, float fps, uint frame_count, 
     send.working_length = working_samples;
     send.porch_top = vec2(hsync + hback, top);
     send.sync = vec2(hsync, ARCADE_VSYNC_LINES);
-    send.yc = vec4(0.0, clocks * h_frequency, 0.0, 0.0);
+    send.yc = vec4(0.0, pixel_clock, 0.0, 0.0);
     send.sample_geometry = vec4(working_width, output_width, output_rate, 0.0);
     send.working_geometry = vec4(working_samples, float(working_packed), working_rate, h_frequency);
-    send.field_rate = vec2(fps, fps * float(total_subframes));
+    send.field_rate = vec2(field_rate, field_rate * float(total_subframes));
 
     return timing_send_valid(send.frame, send.working_length, send.yc, send.sample_geometry,
         send.working_geometry, send.porch_top, send.sync);

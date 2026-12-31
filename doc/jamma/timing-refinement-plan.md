@@ -14,7 +14,7 @@ the refinement row in the progress table of [JAMMA_TIMING.md](../JAMMA_TIMING.md
 | Step | Work | Status | Commit |
 | --- | --- | --- | --- |
 | R1 | [Pure functions](#step-r1-pure-functions) | Done | |
-| R2 | [Arcade send](#step-r2-arcade-send) | Not started | |
+| R2 | [Arcade send](#step-r2-arcade-send) | Done | |
 | R3 | [Validation and documentation](#step-r3-validation-and-documentation) | Not started | |
 
 ## Goal
@@ -133,16 +133,16 @@ comment of `shaders/send-arcade-timing.slang`, which describe the field rate as 
 
 Exit criteria:
 
-- [ ] The reference in `tests/shader_tests/test_arcade_timing_send.py` implements the refinement
+- [x] The reference in `tests/shader_tests/test_arcade_timing_send.py` implements the refinement
       independently, and every [test case](#test-cases) is an accepted case there.
-- [ ] Records 7, 8, 9 and 10 are consistent with each other and with the final clocks and lines:
+- [x] Records 7, 8, 9 and 10 are consistent with each other and with the final clocks and lines:
       line rate times clocks equals the pixel clock, and field rate times lines equals the line
       rate, within binary32 rounding.
-- [ ] Progressive, interlaced, both field parities and subframes above 1 are covered.
-- [ ] A field-fit case at each texture limit still accepts or rejects as the reference does.
-- [ ] Every rejection still writes an all-zero texture, and `cfetch_timing_valid()` accepts
+- [x] Progressive, interlaced, both field parities and subframes above 1 are covered.
+- [x] A field-fit case at each texture limit still accepts or rejects as the reference does.
+- [x] Every rejection still writes an all-zero texture, and `cfetch_timing_valid()` accepts
       every accepted payload.
-- [ ] No pass other than the arcade send changes.
+- [x] No pass other than the arcade send changes.
 
 ### Step R3: Validation and documentation
 
@@ -179,3 +179,17 @@ Exit criteria:
 - Step R1: the odd-clock rule is applied inside `arcade_refine_timing()` from the parity of
   `clocks`, and only to progressive fields. Interlaced callers pass an even `clocks`, as the clock
   search guarantees.
+- Step R2: the native texture limit is not isolated. For the arcade clock bounds the pixel clock is
+  at most twice the working rate, so a native field above 2^22 samples also exceeds the working
+  texture's 2^21 samples. The native-limit cases therefore also overflow the working texture; the
+  reference and the send agree on both. Each limit is still tested at its boundary.
+- Step R2: the reference compares every record at subframe count 1. Subframe counts above 1 are
+  checked by the record consistency test, which compares field rate times subframes.
+- Step R2, review fix: the working field is `ceil(working_rate * lines / h_frequency)`, computed
+  exactly by `arcade_ceil_ratio()`. A rounded width times lines dropped the last sample near a
+  whole count. The send's count is exact for the published `h_frequency`. The reference takes the
+  count from the published `h_frequency`, because the GPU's rounding of the pixel clock differs from
+  the reference's by a few binary32 ulps. Counts and packed widths are compared exactly; the rate
+  and geometry fields keep a relative tolerance.
+- Step R2: dots per line (`clocks / factor`) is not published. The send uses dots per line only for
+  the clock-factor search, which runs before the refinement, so no output needs it.

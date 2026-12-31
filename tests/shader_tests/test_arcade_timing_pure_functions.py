@@ -9,6 +9,7 @@ import math
 import os
 import struct
 import unittest
+from fractions import Fraction
 from pathlib import Path
 
 from harness import presentation_filter
@@ -58,6 +59,8 @@ OP = {
     "field_fits": 26,
     "snap_lines": 27,
     "refine_timing": 28,
+    "ceil_ratio": 29,
+    "product_sign": 30,
 }
 
 # Reference clock of low content, 135 MHz / 22, in hertz.
@@ -111,6 +114,28 @@ BOARD = (
     ("VGA 640x480", 640, 480, 59.940476, 521.5, 785.200, 5, 3926),
     ("SVGA 800x600", 800, 600, 60.316541, 624.0, 952.333, 3, 2857),
 )
+
+
+def _binary32(value):
+    """Round a value to binary32, as the shader receives it.
+
+    Parameters:
+      - `value`: a Python float
+
+    Returns: the nearest binary32 value, as a Python float
+    """
+    return struct.unpack("<f", struct.pack("<f", value))[0]
+
+
+def _exact_sign(value):
+    """Return the sign of an exact rational number.
+
+    Parameters:
+      - `value`: a `fractions.Fraction`
+
+    Returns: 1, -1 or 0
+    """
+    return (value > 0) - (value < 0)
 
 
 @unittest.skipUnless(os.environ.get("SCANLINE_VULKAN_TESTS") == "1", "GPU test not requested")
@@ -461,6 +486,55 @@ class VulkanArcadeTimingPureFunctionTests(unittest.TestCase):
         product = lines * clocks
         self.assertTrue(math.isclose(product, round(product), rel_tol=0.0, abs_tol=TOLERANCE),
                         (label, product))
+
+    def test_product_sign_is_exact(self):
+        """The sign of a * b - c * n is exact, including products that round to the same float."""
+        cases = (
+            (2.0, 3.0, 6.0, 1.0),
+            (2.0, 3.0, 6.0, 0.99999994),
+            (1.0000001, 3.0, 3.0, 1.0),
+            (1.0000001, 3.0, 3.0000001, 1.0),
+            (32e6, 960.5, 1e6, 30736.0),
+            (32e6, 960.5, 1e6 + 0.0625, 30736.0),
+            (32e6, 960.5, 1e6 - 0.0625, 30736.0),
+        )
+        out = self._evaluate([(OP["product_sign"], *case) for case in cases])
+        for case, texel in zip(cases, out):
+            a, b, c, n = (_binary32(v) for v in case)
+            want = _exact_sign(Fraction(a) * Fraction(b) - Fraction(c) * Fraction(n))
+            self.assertEqual(int(texel[0]), want, case)
+
+    def test_ceil_ratio_is_exact_at_whole_and_near_whole_quotients(self):
+        """ceil(a * b / c) matches exact rational arithmetic, including quotients on a whole number."""
+        cases = (
+            # Exact quotient 2097152: no extra sample.
+            (64e6, 1024.0, 31250.0),
+            # Quotient just above 2097152: one more sample.
+            (64e6, 1024.0, 31249.99),
+            # Exact quotient 30736, then just above and just below it.
+            (32e6, 960.5, 1e6),
+            (32e6, 960.5, 1e6 - 0.0625),
+            (32e6, 960.5, 1e6 + 0.0625),
+            (48e6, 224.5, 9.0e6 / 7.0),
+            (48e6, 960.5, 1.0e4 / 3.0),
+            (1.0, 1.0, 1.0),
+        )
+        out = self._evaluate([(OP["ceil_ratio"], *case) for case in cases])
+        for case, texel in zip(cases, out):
+            a, b, c = (_binary32(v) for v in case)
+            want = math.ceil(Fraction(a) * Fraction(b) / Fraction(c))
+            self.assertEqual(int(texel[0]), 1, case)
+            self.assertEqual(int(texel[1]), want, case)
+
+    def test_ceil_ratio_rejects_outside_its_domain(self):
+        """A zero or fractional a, or a zero denominator, gives false and a result of 0."""
+        out = self._evaluate([
+            (OP["ceil_ratio"], 0.0, 1.0, 1.0),
+            (OP["ceil_ratio"], 1.0, 1.0, 0.0),
+            (OP["ceil_ratio"], 1.5, 1.0, 1.0),
+        ])
+        for texel in out:
+            self.assertEqual((texel[0], texel[1]), (0.0, 0.0))
 
     def test_sample_widths(self):
         """Working width is the working rate per line; output width is the output rate per line."""

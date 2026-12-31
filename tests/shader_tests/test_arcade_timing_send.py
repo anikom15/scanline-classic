@@ -1,7 +1,7 @@
 """GPU checks for the Arcade General Timing send, `send-arcade-timing.slang`.
 
 The expected records come from `reference()`, an independent Python implementation of the
-derivation in doc/JAMMA_TIMING.md. The GPU result is compared record by record, and every
+derivation in doc/JAMMA_TIMING.md and the refinement in doc/jamma/timing-refinement-plan.md. The GPU result is compared record by record, and every
 accepted payload must also pass the cfetch validity check.
 """
 
@@ -9,6 +9,7 @@ import math
 import os
 import struct
 import unittest
+from fractions import Fraction
 from pathlib import Path
 
 from harness import timing_texture
@@ -29,8 +30,13 @@ WORKING_TEXELS = (2048, 1024)
 
 
 def reference(source_width, source_height, aspect, fps, frame, field_odd, subframes,
-              monitor, interlace, timing_mode, profile=0.0):
+              monitor, interlace, timing_mode, profile=0.0, published_h=None):
     """Return the expected records 0 to 10, or None when the send must reject the frame.
+
+    The working field count is the exact ceiling of working rate times lines over the horizontal
+    frequency. A consumer computes it from the published horizontal frequency, so when
+    `published_h` is given the count uses that value; every other field uses the reference's own
+    value.
 
     Parameters:
       - `source_width`, `source_height`: OriginalSize.xy
@@ -40,6 +46,8 @@ def reference(source_width, source_height, aspect, fps, frame, field_odd, subfra
       - `field_odd`: FIELD_ODD
       - `subframes`: TotalSubFrames, at least 1
       - `monitor`, `interlace`, `timing_mode`, `profile`: the preset parameters
+      - `published_h`: the horizontal frequency published in record 9, or None to use the
+        reference's own value
 
     Returns: list of 11 tuples of four floats, or None
     """
@@ -67,18 +75,19 @@ def reference(source_width, source_height, aspect, fps, frame, field_odd, subfra
     if content > monitor or (monitor == 0 and height > 300.0):
         return None
 
-    rate = LINE_RATE[content]
-    n = rate / fps
+    # Estimate: the line count from the nominal line rate, before the clock factor.
+    estimate = _round(LINE_RATE[content] / fps)
     if interlaced:
-        lines = max(math.floor(n) + 0.5, math.ceil(1.04 * height - 0.5) + 0.5)
+        lines0 = max(math.floor(estimate) + 0.5, math.ceil(1.04 * height - 0.5) + 0.5)
     else:
-        lines = max(math.floor(2.0 * n + 0.5) / 2.0, math.ceil(1.04 * height))
-    h_frequency = lines * fps
-    pixel_aspect = aspect * height / source_width
-    dot = max(REF_HZ[content] / pixel_aspect, source_width * h_frequency / 0.84)
-    dots = dot / h_frequency
+        lines0 = max(math.floor(2.0 * estimate + 0.5) / 2.0, math.ceil(1.04 * height))
+    h0 = _round(lines0 * fps)
+    pixel_aspect = _round(aspect * height / source_width)
+    dot = _round(max(_round(REF_HZ[content] / pixel_aspect),
+                     _round(source_width * h0 / 0.84)))
+    dots = _round(dot / h0)
     working_rate = WORKING_RATE[content]
-    half_lines = (2.0 * lines) % 2.0 == 1.0
+    half_lines = (2.0 * lines0) % 2.0 == 1.0
     best = None
     for factor in range(1, 257):
         if factor * dot > 2.0 * working_rate:
@@ -94,11 +103,25 @@ def reference(source_width, source_height, aspect, fps, frame, field_odd, subfra
         return None
     factor, _, clocks = best
 
+    # Refinement: the pixel clock is exact; the line rate and line count follow from it.
+    pixel_clock = _round(factor * dot)
+    h_frequency = _round(pixel_clock / clocks)
+    refined = _round(h_frequency / fps)
+    if interlaced:
+        lines = max(math.floor(refined) + 0.5, math.ceil(1.04 * height - 0.5) + 0.5)
+    elif clocks % 2.0 == 1.0:
+        lines = max(math.floor(refined + 0.5), math.ceil(1.04 * height))
+    else:
+        lines = max(math.floor(2.0 * refined + 0.5) / 2.0, math.ceil(1.04 * height))
+    field_rate = _round(h_frequency / lines)
+
     output_rate = OUTPUT_RATE[monitor]
-    working_width = working_rate / h_frequency
-    output_width = output_rate / h_frequency
+    working_width = _round(working_rate / h_frequency)
+    output_width = _round(output_rate / h_frequency)
     native = math.ceil(clocks * lines)
-    working = math.ceil(working_width * lines)
+    # The working field is an exact rational count of samples; the shader must agree exactly.
+    counted_h = h_frequency if published_h is None else published_h
+    working = math.ceil(Fraction(working_rate) * Fraction(lines) / Fraction(counted_h))
     native_packed, native_rows = _fit(native, NATIVE_TEXELS)
     working_packed, working_rows = _fit(working, WORKING_TEXELS)
     if not native_packed or not working_packed:
@@ -119,10 +142,10 @@ def reference(source_width, source_height, aspect, fps, frame, field_odd, subfra
         (clocks, clocks, clocks, lines),
         (0.0, 11.0, hsync, 3.0),
         (0.0, 0.0, hsync + hback, top),
-        (0.0, clocks * h_frequency, 0.0, 0.0),
+        (0.0, pixel_clock, 0.0, 0.0),
         (working_width, output_width, output_rate, 0.0),
         (float(working), float(working_packed), working_rate, h_frequency),
-        (fps, fps * subframes, 1.0, 1.0),
+        (field_rate, _round(field_rate * subframes), 1.0, 1.0),
     ]
 
 
@@ -149,6 +172,12 @@ def _bits(value):
     return struct.unpack("<I", struct.pack("<f", value))[0]
 
 
+# Record components that are counts, indices or flags, compared exactly as (record, lane). Their
+# reference values are whole numbers or half lines, which binary32 holds exactly. The rest are
+# rates and geometry widths, compared with a relative tolerance.
+EXACT_LANES = {(index, lane) for index in range(7) for lane in range(4)} | {
+    (9, 0), (9, 1), (9, 2), (10, 2), (10, 3)}
+
 # Accepted sources: name, width, height, aspect, fps, monitor, interlace, timing mode.
 ACCEPTED = (
     ("SD progressive", 384.0, 224.0, 4.0 / 3.0, 59.637, 0.0, 0.0, 0.0),
@@ -160,6 +189,18 @@ ACCEPTED = (
     ("high monitor, medium progressive", 320.0, 400.0, 4.0 / 3.0, 59.186, 2.0, 0.0, 0.0),
     ("high monitor, high progressive", 320.0, 500.0, 4.0 / 3.0, 59.186, 2.0, 0.0, 0.0),
     ("high monitor, high interlaced", 320.0, 900.0, 4.0 / 3.0, 59.186, 2.0, 1.0, 0.0),
+    # Refinement table cases from doc/jamma/timing-refinement-plan.md.
+    ("refine 384x224", 384.0, 224.0, 4.0 / 3.0, 59.637405, 2.0, 0.0, 0.0),
+    ("refine 984x876", 984.0, 876.0, 4.0 / 3.0, 60.0, 2.0, 0.0, 0.0),
+    ("refine 1168x923, lines move", 1168.0, 923.0, 4.0 / 3.0, 56.955, 2.0, 0.0, 0.0),
+    ("refine 1163x923, minimum holds", 1163.0, 923.0, 4.0 / 3.0, 56.955, 2.0, 0.0, 0.0),
+    # Texture limits: working field 7 samples under 2^21, native field 1024 samples under 2^22.
+    # The working field is 568891.03 samples, so the last sample must be counted: 568892.
+    ("working count just above a whole sample", 320.0, 224.0, 4.0 / 3.0, 56.25, 2.0, 0.0, 0.0),
+    # Interlaced; a rounded width times lines gives 1081096 samples, and the exact count is 1081097.
+    ("interlaced count just above a whole sample", 411.0, 936.0, 4.0 / 3.0, 59.186, 2.0, 1.0, 0.0),
+    ("working field at the limit", 320.0, 500.0, 4.0 / 3.0, 30.5215, 2.0, 0.0, 0.0),
+    ("native field at the limit", 1720.0, 500.0, 4.0 / 3.0, 30.516, 2.0, 0.0, 0.0),
 )
 
 # Rejected sources, each breaking one rule of the Send contract.
@@ -180,6 +221,10 @@ REJECTED = (
     ("ARCADE_MONITOR 3", 384.0, 224.0, 4.0 / 3.0, 59.637, 3.0, 0.0, 0.0, 0.0),
     ("no clock factor", 240.0, 240.0, 0.001, 59.186, 2.0, 0.0, 1.0, 0.0),
     ("field overflows the texture", 320.0, 900.0, 4.0 / 3.0, 20.0, 2.0, 0.0, 0.0, 0.0),
+    # Texture limits: working field 6 samples over 2^21. The native field 2048 samples over 2^22
+    # also overflows the working texture, so it does not isolate the native limit.
+    ("working field over the limit", 384.0, 500.0, 4.0 / 3.0, 30.5175, 2.0, 0.0, 0.0, 0.0),
+    ("native field over the limit", 1720.0, 500.0, 4.0 / 3.0, 30.4954, 2.0, 0.0, 0.0, 0.0),
 )
 
 
@@ -223,17 +268,24 @@ class VulkanArcadeTimingSendTests(unittest.TestCase):
             for frame in (0, 1):
                 for field_odd in (0.0, 1.0):
                     with self.subTest(source=name, frame=frame, field_odd=field_odd):
-                        expected = reference(width, height, aspect, fps, frame, field_odd, 1,
-                                             monitor, interlace, timing_mode)
-                        self.assertIsNotNone(expected, "reference rejected an accepted source")
                         actual, flag = self._send(width, height, aspect, fps, frame, field_odd,
                                                   1, monitor, interlace, timing_mode)
                         self.assertEqual(flag, 1.0, "cfetch_timing_valid rejected the payload")
+                        expected = reference(width, height, aspect, fps, frame, field_odd, 1,
+                                             monitor, interlace, timing_mode,
+                                             published_h=actual[9][3])
+                        self.assertIsNotNone(expected, "reference rejected an accepted source")
                         for index, (record, want) in enumerate(zip(actual, expected)):
-                            for got, value in zip(record, want):
-                                self.assertTrue(
-                                    math.isclose(got, value, rel_tol=1e-5, abs_tol=1e-4),
-                                    f"record {index}: GPU {record} != reference {want}")
+                            for lane, (got, value) in enumerate(zip(record, want)):
+                                if (index, lane) in EXACT_LANES:
+                                    self.assertEqual(
+                                        got, value, f"record {index} lane {lane}: GPU {record} "
+                                        f"!= reference {want}")
+                                else:
+                                    self.assertTrue(
+                                        math.isclose(got, value, rel_tol=1e-5, abs_tol=1e-4),
+                                        f"record {index} lane {lane}: GPU {record} "
+                                        f"!= reference {want}")
                         covered.add((int(monitor), _content(height, interlace, monitor, timing_mode)))
                         scans.add(bool(expected[1][0]))
         self.assertEqual(covered, {(0, 0), (1, 0), (1, 1), (2, 0), (2, 1), (2, 2)})
@@ -262,6 +314,44 @@ class VulkanArcadeTimingSendTests(unittest.TestCase):
         actual, flag = self._send(320.0, 320.0, 4.0 / 3.0, 59.94, 0, 0.0, 1, 0.0, 1.0, 0.0)
         self.assertEqual(flag, 0.0)
         self.assertTrue(all(value == 0.0 for texel in actual for value in texel), actual)
+
+    def test_refinement_table_cases_match_the_plan(self):
+        """The four table cases give the plan's lines, pixel clock and field rate."""
+        # Lines, pixel clock in hertz, field rate in hertz, from the plan's test cases table. The
+        # pixel clock tolerance is relative, since binary32 spacing is 4 to 8 hertz here.
+        cases = (
+            ("384x224", 384.0, 224.0, 59.637405, 262.0, 63116883.0, 59.6445),
+            ("984x876", 984.0, 876.0, 60.0, 912.0, 64100571.0, 60.0220),
+            ("1168x923", 1168.0, 923.0, 56.955, 960.5, 76026789.0, 56.9449),
+            ("1163x923", 1163.0, 923.0, 56.955, 960.0, 75701331.0, 56.9354),
+        )
+        for name, width, height, fps, lines, pixel, field in cases:
+            with self.subTest(case=name):
+                actual, flag = self._send(width, height, 4.0 / 3.0, fps, 0, 0.0, 1, 2.0, 0.0, 0.0)
+                self.assertEqual(flag, 1.0)
+                self.assertEqual(actual[4][3], lines)
+                self.assertTrue(math.isclose(actual[7][1], pixel, rel_tol=1e-6, abs_tol=0.0),
+                                actual[7])
+                self.assertTrue(math.isclose(actual[10][0], field, rel_tol=0.0, abs_tol=5.0e-5),
+                                actual[10])
+
+    def test_records_are_consistent_with_each_other(self):
+        """Line rate times clocks is the pixel clock, and field rate times lines is the line rate."""
+        for name, width, height, aspect, fps, monitor, interlace, timing_mode in ACCEPTED:
+            for subframes in (1, 3):
+                with self.subTest(source=name, subframes=subframes):
+                    actual, flag = self._send(width, height, aspect, fps, 0, 0.0, subframes,
+                                              monitor, interlace, timing_mode)
+                    self.assertEqual(flag, 1.0)
+                    clocks, lines = actual[4][0], actual[4][3]
+                    line_rate = actual[9][3]
+                    field_rate, subframe_rate = actual[10][0], actual[10][1]
+                    self.assertTrue(math.isclose(line_rate * clocks, actual[7][1], rel_tol=1e-5),
+                                    (actual[7], line_rate, clocks))
+                    self.assertTrue(math.isclose(field_rate * lines, line_rate, rel_tol=1e-5),
+                                    (field_rate, lines, line_rate))
+                    self.assertTrue(math.isclose(subframe_rate, field_rate * subframes,
+                                                 rel_tol=1e-6), (subframe_rate, field_rate))
 
 
 def _content(height, interlace, monitor, timing_mode):

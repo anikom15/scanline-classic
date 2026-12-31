@@ -422,6 +422,65 @@ float arcade_refine_timing(float dot_clock, int factor, float clocks, float fps,
     return arcade_snap_lines(h_frequency / fps, field_height, interlaced, whole_lines);
 }
 
+// Sign of `a * b - c * n` in exact arithmetic, from the residuals of two binary32 products.
+//
+// Parameters:
+//   - `a`, `b`: finite binary32 factors whose product does not overflow
+//   - `c`, `n`: finite binary32 factors whose product does not overflow
+//
+// Returns: 1 when a * b is above c * n, -1 when it is below and 0 when the two are equal
+int arcade_product_sign(float a, float b, float c, float n)
+{
+    precise float p = a * b;
+    precise float p_error = fma(a, b, -p);
+    precise float m = c * n;
+    precise float m_error = fma(c, n, -m);
+    precise float difference = (p - m) + (p_error - m_error);
+    if (difference > 0.0)
+        return 1;
+    if (difference < 0.0)
+        return -1;
+    return 0;
+}
+
+// Ceiling of `a * b / c`, computed exactly from binary32 operands.
+//
+// The float quotient is only a starting point. The candidate is corrected until
+// `c * (candidate - 1) < a * b <= c * candidate`, which is decided exactly by arcade_product_sign.
+// This matters because the Arcade working count is near a whole number of samples, where a
+// rounded product can fall on the wrong side of it.
+//
+// Parameters:
+//   - `a`: a whole number from 1 to 2^27 - 1, such as a working rate in hertz
+//   - `b`: finite factor from 1 to 2^24, not necessarily whole, such as lines per field
+//   - `c`: finite denominator above 0
+//   - `result`: out, ceil(a * b / c) when the result is true; 0 otherwise
+//
+// Returns: true when the ceiling is a whole number from 1 to 2^24 - 1; false outside the domain
+bool arcade_ceil_ratio(float a, float b, float c, out float result)
+{
+    result = 0.0;
+    if (!(a >= 1.0 && a < 134217728.0 && a == floor(a) && b >= 1.0 && b <= 16777216.0
+            && c > 0.0 && !isinf(c)))
+        return false;
+    float candidate = ceil(a * b / c);
+    for (int i = 0; i < 4; ++i) {
+        if (!(candidate >= 1.0 && candidate < 16777216.0))
+            return false;
+        if (arcade_product_sign(a, b, c, candidate) > 0) {
+            candidate += 1.0;
+            continue;
+        }
+        if (arcade_product_sign(a, b, c, candidate - 1.0) <= 0) {
+            candidate -= 1.0;
+            continue;
+        }
+        result = candidate;
+        return true;
+    }
+    return false;
+}
+
 // Working samples per line, which sets the bandlimit input width.
 //
 // Parameters:
