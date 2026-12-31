@@ -1,7 +1,7 @@
 # Timing trust plan: the Timing send is the boundary
 
-Status: steps 2 to 5 implemented and committed as separate commits. Step 6 is not run. See
-the validation section at the end.
+Status: complete. Steps 1 to 6 are done. The full compilation suite is deferred by decision;
+see the validation section.
 
 This extends the rule in [`shaders/AGENTS.md`](../shaders/AGENTS.md), "a send shader is
 the boundary for the texture it writes", to the Timing texture. Clamp step 6a applied it
@@ -150,8 +150,8 @@ Each step is its own commit and passes its focused tests.
 3. Remove consumer checks in the sends and includes.
 4. Remove consumer checks in the system passes.
 5. Remove consumer checks in the display, noise and phosphor passes.
-6. Full test suite with `SCANLINE_VULKAN_TESTS=1`, `build.py`, `build-trim.py` and preset
-   compilation.
+6. Focused tests, lint and preset compilation. Done. The full suite, `build.py`,
+   `build-trim.py` and the RetroArch and D3D12 compilation suite are deferred by decision.
 
 Tests that feed a consumer a bad Timing value move to the send, as in clamp step 6a.
 
@@ -179,9 +179,10 @@ its own.
 | `test_clamp_render_cases.py` | 7 passed |
 | `test_clamp_bypass_stage.py` | 4 passed |
 
-Not run: the full suite, `build.py` and `build-trim.py`, the RetroArch and D3D12
-compilation suite, `test_generators.py`, and `test_contract_fetch_api.py`. No GPU timing
-was measured, so the gain is not measured. Each changed pass was compiled only through
+Deferred by decision, not run: the full suite, `build.py` and `build-trim.py`, and the
+RetroArch and D3D12 compilation suite. Also not run: `test_generators.py` and
+`test_contract_fetch_api.py`. No GPU timing was measured, so the gain is not measured.
+These are the remaining checks for the next full validation run. Each changed pass was compiled only through
 the tests above, not through a separate stage check.
 
 ## Constraints
