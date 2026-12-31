@@ -137,10 +137,7 @@ void main()
     vec3 geometry = cfetch_timing_working_geometry(Timing).xyz;
     float width = cfetch_timing_working_width(Timing);
     float max_lod = cfetch_system_setup_noise_max_lod(SystemSetup);
-    if (timing.mode < 0 || timing.exception.x < -1
-        || !(width > 0.0) || isinf(width)
-        || !(geometry.x >= 1.0) || geometry.x >= 2147483648.0 || isnan(geometry.x)
-        || !(geometry.y > 0.0) || isinf(geometry.y)
+    if (timing.exception.x < -1
         || !(max_lod >= 0.0) || max_lod > float(OPTION_XTALK_SAMPLE_COUNT - 1) || floor(max_lod) != max_lod) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;

@@ -113,9 +113,7 @@ void main()
     float DataLength = geometry.x;
     float StorageWidth = geometry.y;
     float Fs = geometry.z;
-    if (!(DataLength >= 1.0 && DataLength < 2147483648.0)
-        || !(StorageWidth > 0.0) || isinf(StorageWidth)
-        || !contract_pixel_texture_fits(config.OutputSize.xy, DataLength, StorageWidth)) {
+    if (!contract_pixel_texture_fits(config.OutputSize.xy, DataLength, StorageWidth)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
@@ -134,8 +132,7 @@ void main()
     vec4 receiver = cfetch_display_setup_yc_cv_receiver(DisplaySetupYC);
     float FrameWidth = cfetch_timing_working_width(Timing);
     if (any(isnan(decoder)) || any(isinf(decoder))
-        || isnan(receiver.y) || isinf(receiver.y) || isnan(receiver.z) || isinf(receiver.z)
-        || !(FrameWidth > 0.0) || isinf(FrameWidth) || !(Fs > 0.0) || isinf(Fs)) {
+        || isnan(receiver.y) || isinf(receiver.y) || isnan(receiver.z) || isinf(receiver.z)) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }

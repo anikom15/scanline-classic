@@ -145,10 +145,7 @@ void main()
     float data_length = geometry.x;
     float storage_width = geometry.y;
     float taps = signal.w;
-    if (!(frame_width > 0.0) || isinf(frame_width) || !(data_length >= 1.0)
-        || data_length >= 2147483648.0 || isnan(data_length)
-        || !(storage_width > 0.0) || isinf(storage_width)
-        || !(taps >= 1.0 && taps <= float(DISPLAY_COMPOSITE_MAX_TAPS)) || floor(taps) != taps
+    if (!(taps >= 1.0 && taps <= float(DISPLAY_COMPOSITE_MAX_TAPS)) || floor(taps) != taps
         || taps > float(CFETCH_DISPLAY_SETUP_YC_YBR_TAP_START - CFETCH_DISPLAY_SETUP_YC_TAP_START)
         || !(filter_design.z > 0.0 && filter_design.w > 0.0)
         || any(isnan(filter_design)) || any(isinf(filter_design))
@@ -163,7 +160,7 @@ void main()
     FrameHState timing = cfetch_timing_frameh_state(timing_header.x, timing_header,
         frame_geometry, frame_storage, placement, raster_pattern, timing_layout,
         cfetch_timing_raster_record(Timing));
-    if (timing.mode < 0 || timing.exception.x < -1) {
+    if (timing.exception.x < -1) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }

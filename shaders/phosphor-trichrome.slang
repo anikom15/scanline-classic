@@ -184,7 +184,7 @@ void main()
         return;
     }
     vec4 rates = cfetch_timing_field_rates(Timing);
-    if (rates.w != 1.0 || !(rates.y > 0.0) || isinf(rates.y)) {
+    if (rates.w != 1.0) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }

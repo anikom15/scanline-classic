@@ -163,10 +163,7 @@ void main()
     float data_length = geometry.x;
     float storage_width = geometry.y;
     float fs = geometry.z;
-    if (texelFetch(Timing, ivec2(0, 0), 0).y < 0.0
-        || !(data_length >= 1.0 && data_length < 2147483648.0)
-        || !(storage_width > 0.0) || isinf(storage_width)
-        || !(fs > EPS) || isinf(fs)
+    if (!(fs > EPS) || isinf(fs)
         || isnan(color_lock) || isinf(color_lock)
         || !contract_pixel_texture_fits(config.SourceSize.xy, data_length, storage_width)
         || !contract_pixel_texture_fits(config.OutputSize.xy, data_length, storage_width)) {

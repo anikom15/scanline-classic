@@ -97,12 +97,7 @@ void main()
     vec4 geometry = cfetch_timing_frame_geometry(Timing);
     vec4 storage = cfetch_timing_frame_storage(Timing);
     vec4 rates = cfetch_timing_field_rates(Timing);
-    if (!(header.y >= 0.0 && header.y < 2147483648.0 && header.y == floor(header.y))
-        || !(header.w > 0.0) || isinf(header.w)
-        || !(storage.w > 0.0) || isinf(storage.w)
-        || !(geometry.x == 0.0 || geometry.x == 1.0)
-        || (header.y > 0.0 && !(geometry.y == 0.0 || geometry.y == 1.0))
-        || rates.z != 1.0 || !(rates.x > 0.0) || isinf(rates.x)) {
+    if (rates.z != 1.0) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }

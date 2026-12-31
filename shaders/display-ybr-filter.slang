@@ -97,10 +97,6 @@ void main()
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
-    if (!(header.y >= 0.0 && header.y < 2147483648.0)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
-        return;
-    }
     vec4 frame_geometry = cfetch_timing_frame_geometry(Timing);
     vec4 frame_storage = cfetch_timing_frame_storage(Timing);
     vec4 placement = cfetch_timing_active_placement(Timing);
@@ -112,18 +108,9 @@ void main()
     float output_width_f32 = cfetch_timing_output_width(Timing);
     vec3 geometry = cfetch_timing_working_geometry(Timing).xyz;
     float pixel_rate = cfetch_timing_yc_signal(Timing).y;
-    if (!(input_width > 0.0) || isinf(input_width)
-        || !(timing.width > 0.0) || isinf(timing.width)
-        || !(timing.height > 0.0 && timing.height < 2147483648.0)
-        || !(geometry.x >= 1.0 && geometry.x < 2147483648.0)
-        || !(geometry.y > 0.0) || isinf(geometry.y)
-        || !(geometry.z > 0.0) || isinf(geometry.z)
-        || !(output_width_f32 >= 1.0) || isinf(output_width_f32)
+    if (!(output_width_f32 >= 1.0) || isinf(output_width_f32)
         || output_width_f32 != input_width * 0.5
-        || !(cfetch_timing_output_sample_rate(Timing) > 0.0) || isinf(cfetch_timing_output_sample_rate(Timing))
-        || !(pixel_rate > 0.0) || isinf(pixel_rate)
-        || timing.exception.x < -1
-        || any(isnan(timing.pattern)) || any(isinf(timing.pattern))) {
+        || timing.exception.x < -1) {
         FragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
