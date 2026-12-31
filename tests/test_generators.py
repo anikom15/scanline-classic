@@ -163,6 +163,28 @@ class TimingGeneratorTests(unittest.TestCase):
         """Load the catalog used by the build."""
         cls.data = json.loads((ROOT / "presetdata" / "timing-profiles.json").read_text(encoding="utf-8"))
 
+    def test_famicom_profile_is_reachable_by_preset_parameters(self):
+        """The Famicom preset selects catalog profile 7 and all of its modes."""
+        preset = json.loads(
+            (ROOT / "presetdata" / "input" / "professional" / "famicom-rgb.json").read_text(
+                encoding="utf-8"))
+        parameters = {}
+        for relative_path in preset["parameter_sets"]:
+            parameter_set = json.loads(
+                (ROOT / "presetdata" / "params" / relative_path).read_text(encoding="utf-8"))
+            parameters.update(parameter_set["parameters"])
+        parameters.update(preset["parameter_overrides"])
+
+        profile = next(profile for profile in self.data["profiles"]
+                       if profile["id"] == parameters["TIMING_PROFILE"])
+        self.assertEqual(profile["name"], "famicom")
+        self.assertEqual(
+            [mode["name"] for mode in profile["modes"]],
+            ["ntsc", "palm", "pal"],
+        )
+        source, _ = timing.generate_source_parts(self.data)
+        self.assertIn("if (profile_id == 7.0)", source)
+
     def test_catalog_generates_all_expected_runtime_includes(self):
         """Validated timing catalog generation is deterministic and does not mutate input."""
         before = copy.deepcopy(self.data)

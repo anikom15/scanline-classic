@@ -16,8 +16,8 @@ This document explains the Famicom-specific shader path in Scanline Classic, pri
 
 The Famicom waveform and RGB shaders operate after `frameh`, in its packed
 pixel-clock raster. Older waveform composite/RF pipelines are archived in
-`presetdata_legacy/`. The SFC timing profile (ID 1) can be selected as an
-estimate for Famicom timing; it is not a dedicated Famicom measurement.
+`presetdata_legacy/`. The dedicated Famicom timing profile (ID 7) provides
+NTSC, PAL-M and PAL timing for the waveform and RGB paths.
 
 Unlike generic RGB pipelines, these shaders model behavior closer to the console’s internal color code generation and analog output characteristics. The intent is to start from encoded palette/state information and reconstruct either:
 

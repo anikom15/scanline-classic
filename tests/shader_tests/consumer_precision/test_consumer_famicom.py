@@ -24,6 +24,51 @@ from harness import vulkan_compute
 class VulkanFamicomPrecisionTests(unittest.TestCase):
     """Check Famicom carrier phase and gate decisions."""
 
+    def test_profile7_selection_and_carrier_properties(self):
+        """Check profile-7 selection and carrier values on the Vulkan device."""
+        profile = next(
+            item for item in json.loads(
+                (raster.ROOT / "presetdata" / "timing-profiles.json").read_text(
+                    encoding="utf-8"))["profiles"]
+            if item["name"] == "famicom")
+        modes = profile["modes"]
+        shader = vulkan_compute.compile_shader(
+            Path("integration") / "profile7-timing-properties.comp",
+            [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"])
+        raster.require_no_fp64(shader)
+
+        cases = (
+            (60.09847, 0.0, 0.0, 0.0, modes[0]),
+            (60.03243, 3.0, 0.0, 2.0, modes[1]),
+            (50.00697891, 0.0, 4.0, 3.0, modes[2]),
+        )
+        words = []
+        for fps, region_525, region_625, timing_mode, mode in cases:
+            words.extend((
+                raster.float_bits(7.0),
+                raster.float_bits(fps),
+                raster.float_bits(256.0),
+                raster.float_bits(240.0),
+                raster.float_bits(region_525),
+                raster.float_bits(region_625),
+                raster.float_bits(timing_mode),
+                0,
+            ))
+        observed, device = raster.dispatch_words(shader, words, 8)
+
+        for index, (fps, region_525, region_625, timing_mode, mode) in enumerate(cases):
+            base = index * 8
+            subcarrier = raster.float_from_bits(observed[base + 1])
+            pixel_clock = raster.float_from_bits(observed[base + 2])
+            expected_subcarrier = raster.float_from_bits(raster.float_bits(mode["subcarrier_hz"]))
+            self.assertAlmostEqual(subcarrier, expected_subcarrier, delta=0.01)
+            pixel_numerator, pixel_denominator = mode["pixel_clock_multiplier"]
+            expected_pixel_clock = mode["subcarrier_hz"] * pixel_numerator / pixel_denominator
+            expected_pixel_clock = raster.float_from_bits(raster.float_bits(expected_pixel_clock))
+            self.assertAlmostEqual(pixel_clock, expected_pixel_clock, delta=0.01)
+            self.assertEqual(tuple(observed[base + 3:base + 6]), (0, 6, 1))
+            self.assertGreater(observed[base], 0)
+
     def test_profile_famicom_gate_candidate(self):
         """Compare exact profile-1 NTSC carrier gates with the FP64 reference."""
         cases = []

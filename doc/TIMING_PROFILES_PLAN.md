@@ -16,8 +16,9 @@ same original-source inputs.
 - SFC NTSC, PAL, PAL-M and PAL-N use profile 1; PSX NTSC and PAL use profile 2.
   Generic SD systems use canonical 525/60 and 625/50 timing in profile 3,
   including PAL-M/PAL-N carrier remaps. Mega Drive uses profile 4 and Neo Geo
-  uses profile 5, and PC Engine uses profile 6. Profile 0 means no timing
-  profile is implemented; legacy timing controls have been removed.
+  uses profile 5, PC Engine uses profile 6, and Famicom uses profile 7.
+  Profile 0 means no timing profile is implemented; legacy timing controls
+  have been removed.
 - Build-time generation validates the catalog and writes focused timing modules
   under `out/shaders/include/`; generated shaders are not source files. The
   build also generates the filter tap includes in the output tree.
@@ -32,8 +33,7 @@ same original-source inputs.
 - Timing selection and field geometry remain runtime-dependent. Profile
   selection and raster descriptors are resolved per vertex; fragment raster
   mapping still uses double-precision arithmetic.
-- Famicom waveform timing uses the contract; SFC profile 1 can provide an
-  estimate until a dedicated Famicom profile is available.
+- Famicom waveform and RGB timing use dedicated profile 7.
   Additional system profiles remain open. Direct validation of `filter.slang` and
   `noise-svideo.slang` is also blocked by their existing missing includes.
 

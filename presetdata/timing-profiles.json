@@ -935,6 +935,121 @@
         {"size": [564, 242], "timing_modes": ["line262", "line263"]}
       ],
       "remaps": []
+    },
+    {
+      "id": 7,
+      "name": "famicom",
+      "primary": "ntsc",
+      "default": "ntsc",
+      "reference": "https://www.scanlineclassic.com/theory/timings.html",
+      "modes": [
+        {
+          "name": "ntsc",
+          "line_standard": 525,
+          "standard": "ntsc",
+          "subcarrier_hz": 3579545,
+          "pixel_clock_multiplier": [6, 1],
+          "clocks_per_line": 1364,
+          "raster": {
+            "vertical_sync_lines": 3,
+            "vertical_back_porch_lines": 14,
+            "horizontal_sync_cycles": 100,
+            "horizontal_back_porch_cycles": 96,
+            "active_field_lines": 240,
+            "horizontal_modes": [
+              {"width": 256, "clock_factor": 4}
+            ]
+          },
+          "field_lines": {
+            "progressive": {"even": 262, "odd": 262}
+          },
+          "field_clocks": {
+            "progressive": {"even": 357368, "odd": 357364}
+          },
+          "field_rates_hz": {
+            "progressive": {"even": 60.09847, "odd": 60.09914}
+          },
+          "line_overrides": [
+            {"scan": "progressive", "field": "odd", "line": 17, "clocks": 1360}
+          ],
+          "first_field": "even",
+          "field_adjustment": false,
+          "initial_phase_degrees": 0
+        },
+        {
+          "name": "palm",
+          "line_standard": 525,
+          "standard": "palm",
+          "subcarrier_hz": 3575611,
+          "pixel_clock_multiplier": [6, 1],
+          "clocks_per_line": 1364,
+          "raster": {
+            "vertical_sync_lines": 3,
+            "vertical_back_porch_lines": 14,
+            "horizontal_sync_cycles": 100,
+            "horizontal_back_porch_cycles": 96,
+            "active_field_lines": 240,
+            "horizontal_modes": [
+              {"width": 256, "clock_factor": 4}
+            ]
+          },
+          "field_lines": {
+            "progressive": {"even": 262, "odd": 262}
+          },
+          "field_clocks": {
+            "progressive": {"even": 357368, "odd": 357364}
+          },
+          "field_rates_hz": {
+            "progressive": {"even": 60.03243, "odd": 60.03310}
+          },
+          "line_overrides": [
+            {"scan": "progressive", "field": "odd", "line": 17, "clocks": 1360}
+          ],
+          "first_field": "even",
+          "field_adjustment": false,
+          "initial_phase_degrees": 0
+        },
+        {
+          "name": "pal",
+          "line_standard": 625,
+          "standard": "pal",
+          "subcarrier_hz": 4433618.75,
+          "pixel_clock_multiplier": [6, 1],
+          "clocks_per_line": 1705,
+          "raster": {
+            "vertical_sync_lines": 3,
+            "vertical_back_porch_lines": 39,
+            "horizontal_sync_cycles": 125,
+            "horizontal_back_porch_cycles": 155,
+            "active_field_lines": 240,
+            "horizontal_modes": [
+              {"width": 256, "clock_factor": 5}
+            ]
+          },
+          "field_lines": {
+            "progressive": {"even": 312, "odd": 312}
+          },
+          "field_clocks": {
+            "progressive": {"even": 531960, "odd": 531960}
+          },
+          "field_rates_hz": {
+            "progressive": {"even": 50.00697891, "odd": 50.00697891}
+          },
+          "line_overrides": [],
+          "first_field": "odd",
+          "field_adjustment": false,
+          "initial_phase_degrees": 0
+        }
+      ],
+      "rules": [
+        {"priority": 1, "mode": "pal", "max_fps": 55}
+      ],
+      "output_modes": [
+        {"size": [256, 240], "interlaced": false, "timing_modes": ["ntsc", "palm", "pal"]}
+      ],
+      "remaps": [
+        {"region_select": "525", "value": 2, "from": "ntsc", "to": "palm"}
+      ]
     }
   ]
 }
