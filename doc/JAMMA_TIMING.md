@@ -1,6 +1,6 @@
 # Arcade General (JAMMA) timing plan
 
-Status: final. Implementation has not started.
+Status: final. Step 1 is done; notes and deviations are in [doc/jamma/](jamma/README.md).
 
 ## Progress
 
@@ -10,7 +10,7 @@ Update this table and the step's checkboxes in the commit that completes the wor
 
 | Step | Work | Status | Commit |
 | --- | --- | --- | --- |
-| 1 | [Derivation model](#step-1-derivation-model) | Not started | |
+| 1 | [Derivation model](#step-1-derivation-model) | Done | |
 | 2 | [Retire old profile 0](#step-2-retire-old-profile-0) | Not started | |
 | 3 | [Arcade Timing send](#step-3-arcade-timing-send) | Not started | |
 | 4 | [System pipeline and SD presets](#step-4-system-pipeline-and-sd-presets) | Not started | |
@@ -535,20 +535,20 @@ reads no texture or push constant.
 
 Exit criteria:
 
-- [ ] `tests/shader_tests/test_arcade_timing_pure_functions.py` covers every function.
-- [ ] All 12 sources in the board table give the listed lines, factor and clocks per line.
-- [ ] A half-line case where a factor's nearest whole clock count is odd gives an even count.
-- [ ] Odd interlaced source heights give the field heights and active lines of both parities.
-- [ ] The field fit function is tested directly, asserting packed width, rows and result:
+- [x] `tests/shader_tests/test_arcade_timing_pure_functions.py` covers every function.
+- [x] All 12 sources in the board table give the listed lines, factor and clocks per line.
+- [x] A half-line case where a factor's nearest whole clock count is odd gives an even count.
+- [x] Odd interlaced source heights give the field heights and active lines of both parities.
+- [x] The field fit function is tested directly, asserting packed width, rows and result:
       working counts 2^20 (1024 x 1024), 2^20 + 1 (2048 x 513), 2^21 (2048 x 1024) and
       2^21 + 1 (rejected); native counts 2^22 (2048 x 2048) and 2^22 + 1 (rejected).
-- [ ] A row boundary is tested: `packed_width * k` gives `k` rows and one more sample gives
+- [x] A row boundary is tested: `packed_width * k` gives `k` rows and one more sample gives
       `k + 1`.
-- [ ] Every cell of the [boundary table](#progressive-or-interlaced) is a test case.
-- [ ] Both sides of 300, 328, 432, 600, 656, 864 and 1056 lines give the listed class, scan or
+- [x] Every cell of the [boundary table](#progressive-or-interlaced) is a test case.
+- [x] Both sides of 300, 328, 432, 600, 656, 864 and 1056 lines give the listed class, scan or
       rejection.
-- [ ] Half-line fields give a whole number of clocks per field.
-- [ ] Each rejection in [Send contract](#send-contract) that the math can detect has a test.
+- [x] Half-line fields give a whole number of clocks per field.
+- [x] Each rejection in [Send contract](#send-contract) that the math can detect has a test.
 
 ### Step 2: Retire old profile 0
 

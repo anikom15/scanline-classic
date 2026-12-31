@@ -1,0 +1,20 @@
+# Arcade General (JAMMA) notes
+
+Working notes for the plan in [JAMMA_TIMING.md](../JAMMA_TIMING.md). The plan stays the
+source of truth for the design; these notes record what was built, what was checked, and where
+the implementation departs from the plan's wording.
+
+## Notes by step
+
+| Step | Notes | Status |
+| --- | --- | --- |
+| 1 | [Derivation model](step-1-derivation-model.md) | Done |
+
+## Deviation log
+
+Every departure from the plan's text, with its reason, is listed in the step's notes. Summary:
+
+- Step 1: the clock-factor error is computed as `|clocks - exact| / exact`, which equals the
+  plan's `|clocks / exact - 1|` in exact arithmetic. See the step notes for why.
+- Step 1: the Python tests run the GLSL on the GPU through the Vulkan harness, as the other
+  pure-function tests do, rather than a separate Python reference.

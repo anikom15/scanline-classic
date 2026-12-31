@@ -408,6 +408,17 @@ def compile_limiter_amp_pure_functions():
                                  PURE_FUNCTIONS=functions)
 
 
+def compile_arcade_timing_pure_functions():
+    """Compile the record-driven harness for the pure Arcade General timing functions.
+
+    Parameters: none.
+
+    Returns: compiled fragment shader; each output texel evaluates one input record from
+    shaders/include/arcade-timing.inc
+    """
+    return _compile_pure_harness("arcade-timing-pure-functions.frag.in", "arcade-timing-pure")
+
+
 def compile_display_rgb_vga_clamp_setup():
     """Compile the production native VGA RGB clamp setup fragment with Timing input."""
     root = vulkan_compute.ROOT
