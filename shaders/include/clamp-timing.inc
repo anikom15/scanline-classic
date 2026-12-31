@@ -26,26 +26,9 @@
 #ifndef CLAMP_TIMING_INC
 #define CLAMP_TIMING_INC
 
-// Whole number in [lower, 2^31), as the integer conversions in the clamp require.
-//
-// Parameters:
-//   - `value`: value to test
-//   - `lower`: smallest accepted value
-//
-// Returns: true when `value` is a whole number from `lower` up to 2^31
-bool clamp_whole_at_least(float value, float lower)
-{
-    return value >= lower && value < 2147483648.0 && value == floor(value);
-}
-
-// Boundary: builds a clamp state from Timing values, checking each input once. This is
-// the only value check before the setup texture: the setup send packs the state, and the
-// image passes unpack it without checking again.
-//
-// Integral values are required where the clamp converts them to integers: Timing width,
-// data length, packed width and clock factor. The raster exception follows the Timing
-// rule: a pair with x <= 0 needs y == 0. The working width may be fractional. Every
-// value that reaches the state is finite.
+// Boundary: builds a clamp state from Timing values. The Timing send has already checked
+// every value except the raster exception (`timing_send_valid`), so only the exception is
+// checked here, under the Timing rule: a pair with x <= 0 needs y == 0.
 //
 // Parameters:
 //   - `timing`: frame timing state; `timing.mode` selects the clamp mode
@@ -57,27 +40,15 @@ bool clamp_whole_at_least(float value, float lower)
 //   - `guard_clocks`: margin kept clear at each window edge
 //   - `state`: receives the clamp state when the inputs are valid
 //
-// Returns: false when an input is out of range; `state` is then unset
+// Returns: false when the raster exception is out of range; `state` is then unset
 bool clamp_state_from_timing(FrameHState timing, float width, vec3 geometry,
     vec2 sync, float porch_end, float pixel_rate, float guard_clocks,
     out ClampState state)
 {
-    float base_width = timing.width;
-    if (timing.mode < 0 || !(width > 0.0 && width < 2147483648.0)
-        || !clamp_whole_at_least(base_width, 1.0)
-        || !clamp_whole_at_least(geometry.x, 1.0)
-        || !clamp_whole_at_least(geometry.y, 1.0)
-        || !(geometry.z > 0.0) || isinf(geometry.z)
-        || !(pixel_rate > 0.0) || isinf(pixel_rate)
-        || any(isnan(timing.placement)) || any(isinf(timing.placement))
-        || any(isnan(timing.pattern)) || any(isinf(timing.pattern))
-        || (timing.mode == 0 && (isnan(timing.height) || isinf(timing.height)))
-        || any(isnan(sync)) || any(isinf(sync)) || isnan(porch_end) || isinf(porch_end)
-        || isnan(guard_clocks) || isinf(guard_clocks)
-        || !clamp_whole_at_least(timing.factor, 1.0)
-        || timing.exception.x < -1 || (timing.exception.x <= 0 && timing.exception.y != 0))
+    if (timing.exception.x < -1 || (timing.exception.x <= 0 && timing.exception.y != 0))
         return false;
 
+    float base_width = timing.width;
     state.width = width;
     state.base_width = base_width;
     state.data_length = geometry.x;

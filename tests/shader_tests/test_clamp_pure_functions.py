@@ -485,31 +485,12 @@ class VulkanClampStateFunctionTests(unittest.TestCase):
         self._check(out[0], (1.0, 95.48, 19.0, 60.0), "mode 0")
         self._check(out[1], (1.0, 5.0, 3.0, 60.0), "mode 2")
 
-    def test_state_from_timing_rejects_each_invalid_input_group(self):
-        """Each rejection changes one input from the valid Timing state; the output is zero."""
+    def test_state_from_timing_rejects_each_invalid_raster_exception(self):
+        """The Timing send checks every other value (timing_send_valid), so only the raster
+        exception is rejected here. Each rejection changes the valid state; the output is zero."""
         cases = {
-            "mode -1": {"mode": -1.0},
-            "working width 0": {"width": 0.0},
-            "Timing width 0": {"base": 0.0},
-            "Timing width at 2^31": {"base": 2147483648.0},
-            "data length 0.5": {"data": 0.5},
-            "packed width 0": {"packed": 0.0},
-            "clock factor 0": {"clock": 0.0},
-            "pixel rate 0": {"pixel_rate": 0.0},
-            "placement NaN": {"placement": (NAN, 18.0, 240.0, 1.0)},
-            "sync NaN": {"sync": (NAN, 3.0)},
-            "porch end infinite": {"porch_end": INF},
-            "Timing factor 0.5": {"factor": 0.5},
             "exception x -2": {"exception": (-2.0, 0.0)},
             "exception (0, 3)": {"exception": (0.0, 3.0)},
-            "working width at 2^31": {"width": 2147483648.0},
-            "Timing width 1364.5": {"base": 1364.5},
-            "data length 357368.5": {"data": 357368.5},
-            "packed width 1024.5": {"packed": 1024.5},
-            "Timing factor 4.5": {"factor": 4.5},
-            "pattern NaN": {"pattern": (NAN, 4.0, 4.0, 2.0)},
-            "guard clocks infinite": {"guard": INF},
-            "mode 0 height NaN": {"height": NAN},
         }
         labels = list(cases)
         out = self._evaluate([(STATE_TIMING,) + _timing_arguments(**cases[label])

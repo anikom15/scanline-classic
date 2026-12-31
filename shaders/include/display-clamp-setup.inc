@@ -37,8 +37,7 @@ bool display_clamp_setup_from_timing(sampler2D timing_texture, vec2 timing_size,
     vec4 header = texelFetch(timing_texture, ivec2(0, 0), 0);
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
         ? texelFetch(timing_texture, ivec2(5, 0), 0) : vec4(0.0);
-    if (!cfetch_timing_valid(timing_size, header.x, exception_layout)
-        || !(header.y >= 0.0 && header.y < 2147483648.0 && header.y == floor(header.y)))
+    if (!cfetch_timing_valid(timing_size, header.x, exception_layout))
         return false;
 
     vec4 geometry = cfetch_timing_frame_geometry(timing_texture);
