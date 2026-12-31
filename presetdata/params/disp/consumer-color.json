@@ -1,0 +1,7 @@
+{
+    "rootpath" : "../../../share",
+    "parameters" : {
+        "DISPLAY_CONVERSION" : 1.0,
+        "LIMITER_COMPRESSION_POINT" : 85.0
+    }
+}

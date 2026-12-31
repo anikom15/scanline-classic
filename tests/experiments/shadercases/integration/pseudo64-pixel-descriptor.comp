@@ -1,0 +1,41 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-pixel-raster.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 18u;
+    float sample_index = uintBitsToFloat(results.words[base + 4u]);
+    float width = uintBitsToFloat(results.words[base + 5u]);
+    vec4 pattern = uintBitsToFloat(uvec4(results.words[base + 6u], results.words[base + 7u],
+        results.words[base + 8u], results.words[base + 9u]));
+    ivec2 span = ivec2(results.words[base + 10u], results.words[base + 11u]);
+    ivec2 exception = ivec2(results.words[base + 12u], results.words[base + 13u]);
+    ExperimentGeometry geometry;
+    if (!experiment_pixel_descriptor(width, pattern, span, exception, geometry)
+        || !(sample_index >= 0.0 && sample_index < 16777216.0)
+        || sample_index != floor(sample_index)) {
+        for (uint i = 14u; i < 18u; ++i)
+            results.words[base + i] = 0xffffffffu;
+        return;
+    }
+    if (span.x >= 0) {
+        float field_end = experiment_pixel_clock_start(geometry.lines, geometry);
+        if (!(field_end > 0.0 && field_end < 16777216.0 && sample_index < ceil(field_end))) {
+            for (uint i = 14u; i < 18u; ++i)
+                results.words[base + i] = 0xffffffffu;
+            return;
+        }
+    }
+    vec2 position = experiment_pixel_position(sample_index, geometry);
+    vec2 range = experiment_pixel_line_range(position.y, geometry);
+    results.words[base + 14u] = floatBitsToUint(position.x);
+    results.words[base + 15u] = floatBitsToUint(position.y);
+    results.words[base + 16u] = floatBitsToUint(range.x);
+    results.words[base + 17u] = floatBitsToUint(range.y);
+}

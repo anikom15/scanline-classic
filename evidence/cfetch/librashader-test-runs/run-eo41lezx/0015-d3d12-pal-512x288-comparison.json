@@ -1,0 +1,16 @@
+{
+  "reference": "legacy/presets/professional/aaa-generic-rgb.slangp",
+  "candidate": "candidate/presets/professional/aaa-generic-rgb.slangp",
+  "reference_rgb": [
+    0.24449077856451223,
+    0.2444546568627451,
+    0.45764985778261924
+  ],
+  "candidate_rgb": [
+    0.24449058944565483,
+    0.2444546568627451,
+    0.45764966866376183
+  ],
+  "delta_e_2000": 1.5021847745958485e-05,
+  "threshold": 1.0
+}

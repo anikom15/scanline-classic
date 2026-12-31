@@ -11,7 +11,27 @@ without any warranty.
 
 Vestigial Sideband (VSB) modulation is the transmission method used by analog television systems to fit high-quality video into limited RF channel bandwidth. Instead of transmitting both AM sidebands in full, the upper sideband is preserved while the lower sideband is partially suppressed. This asymmetry substantially reduces occupied spectrum while retaining demodulation compatibility with envelope/synchronous receiver architectures.
 
-In Scanline Classic, VSB behavior is modeled explicitly in the analytic I/Q path used by the composite encoder/decoder stages, allowing control over vestige ratio, reconstruction strategy, and associated artifact tradeoffs.
+Scanline Classic's legacy RF path approximates VSB in an analytic I/Q path.
+
+The new DSP RF path uses a complex RF envelope rather than the legacy
+analytic-IQ approximation described below. `sys-cv-rf-iq` anti-aliases and
+downsamples composite and encodes negative modulation with envelope amplitude
+$A(CV) = 1 - 0.9CV$; `display-cv-rf-iq` applies the inverse mapping after
+coherent demodulation. `sys-iq-filter` applies a causal
+Chebyshev-II consumer asymmetric bandpass (default), a complementary broadcast
+VSB response, or the legacy centered Hamming consumer bandpass;
+`noise-txrx-iq` adds channel noise; `display-iq-filter` applies the consumer
+bandpass; and `display-cv-rf-iq` coherently demodulates and interpolates back to
+composite. The legacy `iq-noise` and weighted demodulator are not used in
+this path. The consumer and legacy TX filters add an upper-sideband shelf 0.15 MHz above the
+vestigial edge to preserve chroma gain without changing DC; it is still
+distinct from VSB in the vestigial transition. Tracking adjusts the shelf
+strength from zero through the default 50% to extra boost at 100%; it does
+not affect VSB or the RX filter. The default upper and
+vestigial half-gain edges are 4.2 and 0.75 MHz, with 0.55 and 0.50 MHz
+transition widths respectively.
+
+## Legacy analytic-IQ model
 
 ## Historical and System Context
 

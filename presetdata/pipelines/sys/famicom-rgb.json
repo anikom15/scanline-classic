@@ -1,17 +1,22 @@
 {
-    "root_path" : "../../../shaders",
     "shaders" : {
-        "menu" : "menus/menu-sdr",
-        "frame" : "frameh",
+        "frame" : "frameh-fetch",
         "special" : "famicom-rgb",
+        "sync" : "sys-sync",
+        "noise-dac" : "noise-dac",
+        "noise-trace" : "noise-trace",
+        "bandlimit" : "sys-bandlimit",
         "amp" : "sys-rgb-amp",
-        "bandlimit" : "sys-display-rgb-bandlimit",
-        "limiter" : "limiter"
+        "noise-txrx" : "noise-txrx-dsp"
     },
     "options" : {
         "frame" : {
-            "scale_type" : ["absolute", "source"],
-            "scale" : [858.0, 1.0]
+            "scale_type" : ["absolute", "absolute"],
+            "scale" : [2048.0, 2048.0]
+        },
+        "bandlimit" : {
+            "scale_type" : ["absolute", "absolute"],
+            "scale" : [1024.0, 1024.0]
         }
     }
 }

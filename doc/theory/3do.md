@@ -11,7 +11,9 @@ without any warranty.
 
 This document describes the theory and practical intent behind the 3DO-specific shader path in Scanline Classic, centered on `3do-interpolation.slang`. The goal is not to emulate a full 3DO video DAC or display chain by itself, but to recover plausible subpixel structure from low-resolution source content before later composite/S-Video/RF and CRT stages are applied.
 
-In the preset pipeline, this interpolation stage sits early and is followed by signal-domain processing. For example, typical 3DO composite presets route through:
+The 3DO preset pipelines are archived under `presetdata_legacy/`; the
+interpolation shader remains available. In those legacy pipelines, this
+interpolation stage sits early and is followed by signal-domain processing:
 
 1. `sys/3do-special*.json` (`3do-interpolation`)
 2. digital-composite conversion stages
@@ -109,6 +111,6 @@ Because of these limits, the 3DO interpolation stage should be tuned together wi
 3. The 3DO Company development documentation (system programmer and hardware manuals, development-era architecture context).
 4. Scanline Classic source:
    - `shaders/3do-interpolation.slang`
-   - `presetdata/pipelines/sys/3do-special.json`
-   - `presetdata/pipelines/sys/3do-special-pal.json`
-   - `presetdata/pipelines/sys/3do-special-240p.json`
+   - `presetdata_legacy/pipelines/sys/3do-special.json`
+   - `presetdata_legacy/pipelines/sys/3do-special-pal.json`
+   - `presetdata_legacy/pipelines/sys/3do-special-240p.json`

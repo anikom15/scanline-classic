@@ -1,0 +1,517 @@
+[INFO] RetroArch 1.22.2 (Git fdfc695)
+[INFO] === Build =================================================
+[INFO] CPU Model Name: Intel(R) Core(TM) i5-14600KF
+[INFO] Capabilities: MMX MMXEXT SSE SSE2 SSE3 SSSE3 SSE4 SSE42 AES PCLMUL AVX AVX2 FMA3 LZCNT SHA1 SHA256 
+[INFO] Version: 1.22.2
+[INFO] Git: fdfc695
+[INFO] Built: Dec 24 2026
+[INFO] Started: 2026-12-24 15:22:11
+[INFO] OpenXR support: enabled
+[INFO] ===========================================================
+[INFO] [Input] Found input driver: "dinput".
+[INFO] [Core] Loading dynamic libretro core from: "C:\bin\emu\RetroArch\cores\genesis_plus_gx_libretro.dll".
+[INFO] [Override] Redirecting save file to "C:\bin\emu\RetroArch.nightly\saves\Genesis Plus GX\240pSuite-1.32_emu.srm".
+[INFO] [Override] Redirecting save state to "C:\bin\emu\RetroArch.nightly\states\Genesis Plus GX\240pSuite-1.32_emu.state".
+[INFO] [Environ] GET_CORE_OPTIONS_VERSION.
+[INFO] [Environ] GET_LANGUAGE: "0".
+[INFO] [Environ] SET_CORE_OPTIONS_V2_INTL.
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: genesis_plus_gx_show_advanced_audio_settings = hidden
+[INFO] [Environ] SET_CONTROLLER_INFO.
+[DEBUG] Port 1:
+[DEBUG]    "Joypad Auto" (1)
+[DEBUG]    "Joypad Port Empty" (0)
+[DEBUG]    "MD Joypad 3 Button" (257)
+[DEBUG]    "MD Joypad 6 Button" (513)
+[DEBUG]    "MS Joypad 2 Button" (769)
+[DEBUG]    "MD Joypad 3 Button + 4-WayPlay" (1025)
+[DEBUG]    "MD Joypad 6 Button + 4-WayPlay" (1281)
+[DEBUG]    "MD Joypad 3 Button + Teamplayer" (1537)
+[DEBUG]    "MD Joypad 6 Button + Teamplayer" (1793)
+[DEBUG]    "MS Joypad 2 Button + Master Tap" (2049)
+[DEBUG]    "MS Light Phaser" (260)
+[DEBUG]    "MS Paddle Control" (261)
+[DEBUG]    "MS Sports Pad" (517)
+[DEBUG]    "MS Graphic Board" (262)
+[DEBUG]    "MD XE-1AP" (773)
+[DEBUG]    "MD Mouse" (2)
+[DEBUG] Port 2:
+[DEBUG]    "Joypad Auto" (1)
+[DEBUG]    "Joypad Port Empty" (0)
+[DEBUG]    "MD Joypad 3 Button" (257)
+[DEBUG]    "MD Joypad 6 Button" (513)
+[DEBUG]    "MS Joypad 2 Button" (769)
+[DEBUG]    "MD Joypad 3 Button + 4-WayPlay" (1025)
+[DEBUG]    "MD Joypad 6 Button + 4-WayPlay" (1281)
+[DEBUG]    "MD Joypad 3 Button + Teamplayer" (1537)
+[DEBUG]    "MD Joypad 6 Button + Teamplayer" (1793)
+[DEBUG]    "MS Joypad 2 Button + Master Tap" (2049)
+[DEBUG]    "MD Menacer" (516)
+[DEBUG]    "MD Justifiers" (772)
+[DEBUG]    "MS Light Phaser" (260)
+[DEBUG]    "MS Paddle Control" (261)
+[DEBUG]    "MS Sports Pad" (517)
+[DEBUG]    "MS Graphic Board" (262)
+[DEBUG]    "MD XE-1AP" (773)
+[DEBUG]    "MD Mouse" (2)
+[INFO] [Environ] SET_INPUT_DESCRIPTORS.
+[DEBUG] Port 1:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "C"
+[DEBUG]    "Y Button (Left)" => "A"
+[DEBUG]    "X Button (Top)" => "Y"
+[DEBUG]    "Select Button" => "Mode"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "X"
+[DEBUG]    "R Button (Shoulder)" => "Z"
+[DEBUG] Port 2:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "C"
+[DEBUG]    "Y Button (Left)" => "A"
+[DEBUG]    "X Button (Top)" => "Y"
+[DEBUG]    "Select Button" => "Mode"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "X"
+[DEBUG]    "R Button (Shoulder)" => "Z"
+[DEBUG] Port 3:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "C"
+[DEBUG]    "Y Button (Left)" => "A"
+[DEBUG]    "X Button (Top)" => "Y"
+[DEBUG]    "Select Button" => "Mode"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "X"
+[DEBUG]    "R Button (Shoulder)" => "Z"
+[DEBUG] Port 4:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "C"
+[DEBUG]    "Y Button (Left)" => "A"
+[DEBUG]    "X Button (Top)" => "Y"
+[DEBUG]    "Select Button" => "Mode"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "X"
+[DEBUG]    "R Button (Shoulder)" => "Z"
+[DEBUG] Port 5:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "C"
+[DEBUG]    "Y Button (Left)" => "A"
+[DEBUG]    "X Button (Top)" => "Y"
+[DEBUG]    "Select Button" => "Mode"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "X"
+[DEBUG]    "R Button (Shoulder)" => "Z"
+[DEBUG] Port 6:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "C"
+[DEBUG]    "Y Button (Left)" => "A"
+[DEBUG]    "X Button (Top)" => "Y"
+[DEBUG]    "Select Button" => "Mode"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "X"
+[DEBUG]    "R Button (Shoulder)" => "Z"
+[DEBUG] Port 7:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "C"
+[DEBUG]    "Y Button (Left)" => "A"
+[DEBUG]    "X Button (Top)" => "Y"
+[DEBUG]    "Select Button" => "Mode"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "X"
+[DEBUG]    "R Button (Shoulder)" => "Z"
+[DEBUG] Port 8:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "C"
+[DEBUG]    "Y Button (Left)" => "A"
+[DEBUG]    "X Button (Top)" => "Y"
+[DEBUG]    "Select Button" => "Mode"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "X"
+[DEBUG]    "R Button (Shoulder)" => "Z"
+[INFO] [Environ] SET_CONTENT_INFO_OVERRIDE.
+[INFO] [Content Override] File Extension: 'mdx' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: ' md' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: 'bin' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: 'smd' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: 'gen' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: 'bms' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: 'sms' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: ' gg' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: ' sg' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: '68k' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: 'sgd' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Environ] GET_VFS_INTERFACE. Core requested version >= V2, providing V7.
+[INFO] [Environ] GET_LED_INTERFACE.
+[DEBUG] [Environ] SET_PERFORMANCE_LEVEL: 1 (Deprecated).
+[INFO] [Environ] GET_LOG_INTERFACE.
+[DEBUG] [Environ] SET_PERFORMANCE_LEVEL: 7 (Deprecated).
+[INFO] [Environ] SET_SERIALIZATION_QUIRKS.
+[INFO] [Environ] SET_DISK_CONTROL_INTERFACE.
+[INFO] [Content] Loading content file: "E:\ROM\Util\240pTestSuite-MD_Genesis-1.32\240pSuite-1.32_emu.bin".
+[INFO] [Environ] GET_GAME_INFO_EXT.
+[INFO] [Environ] SET_PIXEL_FORMAT: RGB565.
+[libretro INFO] Frontend supports RGB565 - will use that instead of XRGB1555.
+[INFO] [Environ] GET_SYSTEM_DIRECTORY: "C:\bin\emu\RetroArch.nightly\system".
+[INFO] [Environ] GET_SAVE_DIRECTORY: "C:\bin\emu\RetroArch.nightly\saves\Genesis Plus GX".
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_system_bram = "per bios"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_cart_size = "4meg"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_cart_bram = "per cart"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_system_hw = "auto"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_bios = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_region_detect = "auto"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_vdp_mode = "auto"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_force_dtack = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_addr_error = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_cd_latency = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_cd_precache = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_add_on = "auto"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_lock_on = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_ym2413 = "auto"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_ym2413_core = "mame"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sound_output = "stereo"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_psg_preamp = "150"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_fm_preamp = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_cdda_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_pcm_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_audio_filter = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_lowpass_range = "60"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_audio_eq_low = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_audio_eq_mid = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_audio_eq_high = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_ym2612 = "mame (ym2612)"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_frameskip = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_frameskip_threshold = "33"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_blargg_ntsc_filter = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_lcd_filter = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_overscan = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_gg_extra = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_aspect_ratio = "auto"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_render = "single field"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_gun_cursor = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_gun_input = "lightgun"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_invert_mouse = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_left_border = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_overclock = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_no_sprite_limit = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_enhanced_vscroll = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_enhanced_vscroll_limit = "8"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_psg_channel_0_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_psg_channel_1_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_psg_channel_2_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_psg_channel_3_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_md_channel_0_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_md_channel_1_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_md_channel_2_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_md_channel_3_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_md_channel_4_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_md_channel_5_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_0_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_1_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_2_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_3_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_4_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_5_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_6_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_7_volume = "100"
+[DEBUG] [Environ] GET_VARIABLE: genesis_plus_gx_sms_fm_channel_8_volume = "100"
+[libretro DEBUG] Game Genie ROM should be located at: "C:\bin\emu\RetroArch.nightly\system\ggenie.bin".
+[libretro DEBUG] Action Replay (Pro) ROM should be located at: "C:\bin\emu\RetroArch.nightly\system\areplay.bin".
+[libretro DEBUG] Sonic & Knuckles (2 MB) ROM should be located at: "C:\bin\emu\RetroArch.nightly\system\sk.bin".
+[libretro DEBUG] Sonic & Knuckles UPMEM (256 KB) ROM should be located at: "C:\bin\emu\RetroArch.nightly\system\sk2chip.bin".
+[libretro DEBUG] Mega Drive TMSS BOOTROM should be located at: "C:\bin\emu\RetroArch.nightly\system\bios_MD.bin".
+[libretro DEBUG] Game Gear TMSS BOOTROM should be located at: "C:\bin\emu\RetroArch.nightly\system\bios.gg".
+[libretro DEBUG] Master System (PAL) BOOTROM should be located at: "C:\bin\emu\RetroArch.nightly\system\bios_E.sms".
+[libretro DEBUG] Master System (NTSC-U) BOOTROM should be located at: "C:\bin\emu\RetroArch.nightly\system\bios_U.sms".
+[libretro DEBUG] Master System (NTSC-J) BOOTROM should be located at: "C:\bin\emu\RetroArch.nightly\system\bios_J.sms".
+[libretro DEBUG] Mega CD (PAL) BIOS should be located at: "C:\bin\emu\RetroArch.nightly\system\bios_CD_E.bin".
+[libretro DEBUG] Sega CD (NTSC-U) BIOS should be located at: "C:\bin\emu\RetroArch.nightly\system\bios_CD_U.bin".
+[libretro DEBUG] Mega CD (NTSC-J) BIOS should be located at: "C:\bin\emu\RetroArch.nightly\system\bios_CD_J.bin".
+[libretro DEBUG] Mega CD (PAL) BRAM is located at: "C:\bin\emu\RetroArch.nightly\saves\Genesis Plus GX\scd_E.brm".
+[libretro DEBUG] Sega CD (NTSC-U) BRAM is located at: "C:\bin\emu\RetroArch.nightly\saves\Genesis Plus GX\scd_U.brm".
+[libretro DEBUG] Mega CD (NTSC-J) BRAM is located at: "C:\bin\emu\RetroArch.nightly\saves\Genesis Plus GX\scd_J.brm".
+[libretro DEBUG] Sega/Mega CD RAM CART is located at: "C:\bin\emu\RetroArch.nightly\saves\Genesis Plus GX\4Mbit_cart.brm".
+[libretro ERROR] Unable to open CD BIOS: "C:\bin\emu\RetroArch.nightly\system\bios_CD_U.bin".
+[INFO] [Environ] SET_DISK_CONTROL_INTERFACE.
+[INFO] [Environ] SET_AUDIO_BUFFER_STATUS_CALLBACK.
+[DEBUG] [State] Save state scanning finished, used slots (in range): 0 (0), max:0, load index 0, gap index 0, delete index 4294967295.
+[INFO] [SRAM] Skipping SRAM load.
+[INFO] [Core] Version of libretro API: 1, Compiled against API: 1
+[INFO] [Core] Geometry: 256x192, Aspect: 1.5238, FPS: 59.9227, Sample rate: 44100 Hz.
+[INFO] [Video] Set video size to: fullscreen.
+[INFO] [Video] Fullscreen set to 3840x2160 @ 120Hz on device \\.\DISPLAY1.
+[INFO] [D3D12] Found GPU #0: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [D3D12] Found GPU #1: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [D3D12] Found GPU #2: "Microsoft Basic Render Driver".
+[INFO] [D3D12] Using GPU #0: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [DXGI] Display peak luminance: 3490 nits (from Windows).
+[INFO] [D3D12] Video previews decode on the GPU where it can.
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Shaders] Load parameter value: "USER_H_SIZE" = 56.000000.
+[DEBUG] [Shaders] Load parameter value: "USER_V_SIZE" = 56.000000.
+[DEBUG] [Shaders] Load parameter value: "MAGNETIC_CORRECTION" = 40.000000.
+[DEBUG] [Shaders] Load parameter value: "SCANLINE_BLANK_WEIGHT" = 75.000000.
+[DEBUG] [Shaders] Load parameter value: "DISPLAY_CONVERSION" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "DEFLECTION_ANGLE" = 110.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_H" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_V" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "TVL" = 340.000000.
+[DEBUG] [Shaders] Load parameter value: "MASK_TYPE" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "TRACE_LAYOUT" = 2.000000.
+[DEBUG] [Shaders] Load parameter value: "TIMING_PROFILE" = 4.000000.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\menus\menu-nss-7fa0cad0928efab4.slang".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\menus\menu-nss-7fa0cad0928efab4.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 232e75ac9ebbf44c...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\frameh.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\frameh.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: c66d43648e15ed8d...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-sys-sync.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-sys-sync.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: b88bcde56ba23efb...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-noise-dac.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-noise-dac.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 758b67358d28f678...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\noise-trace.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\noise-trace.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 6bc4b7dcc0ca8a01...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-bandlimit.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-bandlimit.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: f501ff533c3bfeda...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-rgb-amp.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-rgb-amp.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: d3bfc37d6b9b9226...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-noise-txrx-dsp.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-noise-txrx-dsp.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: fc1523ea4f4902a1...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-input-rgb.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-input-rgb.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: e1551c7adb6d8825...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-clamp-rgb.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-clamp-rgb.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: c0f2759bb06e2827...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-rgb-filter.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-rgb-filter.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: d5282cd0d8cb067d...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-rgb-amp.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-rgb-amp.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: cb3fd180b856958c...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\limiter-rgb.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\limiter-rgb.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 9a1ca998f9e124db...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\crt-linear.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\crt-linear.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 991f5b738d800af3...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-framev.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-framev.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 21525d16178a580b...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-phosphor-trichrome.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-phosphor-trichrome.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: a3493f2b0f394c21...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-beam.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-beam.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 04f9edf3ab6a7b3a...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\mask.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\mask.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 997f960ada2adb4e...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\crt-curve.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\crt-curve.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 1ad079538370198b...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\color.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\color.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: f3409e9e226d7b6e...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\bezel.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\bezel.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: c51e49d92330cdb2...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [XInput] Found XInput v1.4.
+[INFO] [Input] Found joypad driver: "dinput".
+[WARN] [Input] Configured joypad driver "xinput" failed to initialise; falling back to "dinput".
+[INFO] [Video] Found display server: "win32".
+[DEBUG] [Input] Grab mouse state => ON (reasons 0x18)
+[INFO] [Audio] Set audio input rate to: 44100.00 Hz.
+[INFO] [Audio] Starting threaded audio driver...
+[INFO] [Audio] Audio thread priority raised.
+[DEBUG] [XAudio2] Requesting 32-bit 2-channel client with WAVE_FORMAT_IEEE_FLOAT samples at 48000Hz 32ms.
+[INFO] [XAudio2] Requesting 32 ms latency, using 32 ms latency.
+[INFO] [Audio] Threaded pipeline: Ring holds 4096 frames of 2-channel int16 core audio.
+[INFO] [Audio] Driver "xaudio" reports a 12288-byte buffer: 32.0 ms of 2-channel float at 48000 Hz against a 32 ms latency setting; rate control holds it near 16.0 ms.
+[DEBUG] [Audio] Started audio driver: "xaudio".
+[INFO] [Display] Found display driver: "d3d12".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Shaders] Load parameter value: "USER_H_SIZE" = 56.000000.
+[DEBUG] [Shaders] Load parameter value: "USER_V_SIZE" = 56.000000.
+[DEBUG] [Shaders] Load parameter value: "MAGNETIC_CORRECTION" = 40.000000.
+[DEBUG] [Shaders] Load parameter value: "SCANLINE_BLANK_WEIGHT" = 75.000000.
+[DEBUG] [Shaders] Load parameter value: "DISPLAY_CONVERSION" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "DEFLECTION_ANGLE" = 110.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_H" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_V" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "TVL" = 340.000000.
+[DEBUG] [Shaders] Load parameter value: "MASK_TYPE" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "TRACE_LAYOUT" = 2.000000.
+[DEBUG] [Shaders] Load parameter value: "TIMING_PROFILE" = 4.000000.
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Shaders] Load parameter value: "USER_H_SIZE" = 56.000000.
+[DEBUG] [Shaders] Load parameter value: "USER_V_SIZE" = 56.000000.
+[DEBUG] [Shaders] Load parameter value: "MAGNETIC_CORRECTION" = 40.000000.
+[DEBUG] [Shaders] Load parameter value: "SCANLINE_BLANK_WEIGHT" = 75.000000.
+[DEBUG] [Shaders] Load parameter value: "DISPLAY_CONVERSION" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "DEFLECTION_ANGLE" = 110.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_H" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_V" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "TVL" = 340.000000.
+[DEBUG] [Shaders] Load parameter value: "MASK_TYPE" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "TRACE_LAYOUT" = 2.000000.
+[DEBUG] [Shaders] Load parameter value: "TIMING_PROFILE" = 4.000000.
+[INFO] [Playlist] Loading favorites file: "C:\bin\emu\RetroArch.nightly\playlists\builtin\content_favorites.lpl".
+[INFO] [Playlist] Loading history file: "C:\bin\emu\RetroArch.nightly\playlists\builtin\content_history.lpl".
+[INFO] [Playlist] Loading history file: "C:\bin\emu\RetroArch.nightly\playlists\builtin\content_image_history.lpl".
+[INFO] [Playlist] Loading history file: "C:\bin\emu\RetroArch.nightly\playlists\builtin\content_music_history.lpl".
+[INFO] [Playlist] Loading history file: "C:\bin\emu\RetroArch.nightly\playlists\builtin\content_video_history.lpl".
+[INFO] [Playlist] Written to file: "C:\bin\emu\RetroArch.nightly\playlists\builtin\content_history.lpl".
+[INFO] [Input] Controllers of the "dinput" driver are read through a snapshot taken once a poll.
+[INFO] [Video] Main window display: "HDMI-1".
+[INFO] [Environ] SET_MINIMUM_AUDIO_LATENCY.
+[INFO] [HID] Xbox pads are paired with Windows.Gaming.Input.
+[DEBUG] [D3D12] Updating framebuffer size 256x192.
+[DEBUG] [D3D12] Updating framebuffer size 2048x2048.
+[DEBUG] [D3D12] Updating framebuffer size 2048x2048.
+[DEBUG] [D3D12] Updating framebuffer size 2048x2048.
+[DEBUG] [D3D12] Updating framebuffer size 2048x2048.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 1024x1024.
+[DEBUG] [D3D12] Updating framebuffer size 2048x512.
+[DEBUG] [D3D12] Updating framebuffer size 2048x512.
+[DEBUG] [D3D12] Updating framebuffer size 2048x512.
+[DEBUG] [D3D12] Updating framebuffer size 2048x512.
+[DEBUG] [D3D12] Updating framebuffer size 2048x626.
+[DEBUG] [D3D12] Updating framebuffer size 2048x626.

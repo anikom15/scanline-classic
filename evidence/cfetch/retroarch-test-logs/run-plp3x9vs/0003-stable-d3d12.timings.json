@@ -1,0 +1,191 @@
+{
+  "result": "PASS",
+  "elapsed_seconds": 18.188795799855143,
+  "process_exit_code": null,
+  "observations": [
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\menus\\menu-md2-d7ed1585dcd3db4f.slang",
+      "seconds": 1.866139099933207
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\send-timing.slang",
+      "seconds": 1.866139099933207
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\send-system-setup.slang",
+      "seconds": 9.443865299923345
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\send-system-yc-filter-setup.slang",
+      "seconds": 9.443865299923345
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\send-display-setup-yc.slang",
+      "seconds": 9.654402300016955
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\send-display-clamp-setup.slang",
+      "seconds": 9.761710399994627
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\send-display-beam-setup.slang",
+      "seconds": 9.866934399819002
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\frameh-fetch.slang",
+      "seconds": 9.972183499950916
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\sys-sync.slang",
+      "seconds": 10.177974399877712
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\noise-dac.slang",
+      "seconds": 10.28311809990555
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\noise-trace.slang",
+      "seconds": 10.489501099800691
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\sys-bandlimit.slang",
+      "seconds": 10.796029699966311
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\sys-yc.slang",
+      "seconds": 11.002467799931765
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\sys-yc-chroma-filter.slang",
+      "seconds": 11.309298499953002
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\sys-yc-luma-filter.slang",
+      "seconds": 11.414248900022358
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\sys-cv-amp.slang",
+      "seconds": 11.51881069992669
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\noise-txrx-dsp.slang",
+      "seconds": 11.51881069992669
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\display-cv.slang",
+      "seconds": 11.927656600018963
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\display-input-yc.slang",
+      "seconds": 12.43584209983237
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\display-clamp-yc.slang",
+      "seconds": 12.541417900007218
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\display-yc-sharpen-amp.slang",
+      "seconds": 13.151157999876887
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\limiter-yc.slang",
+      "seconds": 13.258060999913141
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\display-yc-demod.slang",
+      "seconds": 13.362896899925545
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\display-clamp-ybr.slang",
+      "seconds": 13.672503399895504
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\display-ybr-filter.slang",
+      "seconds": 14.383220199961215
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\display-rgb-amp.slang",
+      "seconds": 15.296263399999589
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\limiter-rgb.slang",
+      "seconds": 15.296263399999589
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\crt-linear.slang",
+      "seconds": 15.296263399999589
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\framev.slang",
+      "seconds": 15.400947999907658
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\phosphor-trichrome.slang",
+      "seconds": 15.400947999907658
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\beam.slang",
+      "seconds": 15.506520999828354
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\mask.slang",
+      "seconds": 15.610845899907872
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\crt-curve.slang",
+      "seconds": 16.625463699921966
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\color.slang",
+      "seconds": 16.7298567998223
+    },
+    {
+      "event": "shader_start",
+      "shader": "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\stage3-final-9d6d0d6\\matched-packages\\candidate\\shaders\\bezel.slang",
+      "seconds": 16.835335899842903
+    },
+    {
+      "event": "display_server_found",
+      "server": "win32",
+      "seconds": 17.142695699818432
+    },
+    {
+      "event": "audio_start",
+      "seconds": 18.188371299998835
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-test-profile-data.inc"
+#include "timing-test-profiles.inc"
+#include "contract-sampling.inc"
+
+#include "clamp-render.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+// Sample range of a line in the domain the test selects; a rate of zero is the pixel domain.
+//
+// Parameters:
+//   - `state`: clamp state
+//   - `line`: zero-based raster line
+//   - `pixel`: true for the pixel domain
+//   - `range`: receives vec2(first sample, count)
+//
+// Returns: false when the working-domain range cannot be computed
+bool reference_sample_range(ClampState state, float line, bool pixel, out vec2 range)
+{
+    if (pixel) {
+        range = clamp_pixel_line_range(state, line);
+        return true;
+    }
+    return clamp_working_line_range(state, line, range);
+}
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 12u;
+    int mode = int(results.words[base]);
+    float rate = uintBitsToFloat(results.words[base + 1u]);
+    float height = uintBitsToFloat(results.words[base + 2u]);
+    uint frame = results.words[base + 3u];
+    float field = uintBitsToFloat(results.words[base + 4u]);
+    float line = float(results.words[base + 5u]);
+    float first = uintBitsToFloat(results.words[base + 6u]);
+    float end = uintBitsToFloat(results.words[base + 7u]);
+    results.words[base + 11u] = floatBitsToUint(contract_working_frame_width_f32(mode, rate));
+    vec4 pattern;
+    ivec2 span;
+    timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
+    ClampState state;
+    state.width = contract_working_frame_width_f32(mode, rate);
+    state.base_width = timing_profile_clocks_per_line(mode);
+    state.pattern = pattern;
+    state.exception = span;
+    // No stored-data cut here: the limit is larger than any line. A rejected range leaves NaN.
+    vec2 window = vec2(uintBitsToFloat(0x7fc00000u));
+    vec2 sample_range;
+    if (reference_sample_range(state, line, rate == 0.0, sample_range))
+        clamp_sample_window(pattern, span, line, state.width, state.base_width, first, end,
+            sample_range, 2147483648.0, window);
+    results.words[base + 8u] = floatBitsToUint(window.x);
+    results.words[base + 9u] = floatBitsToUint(window.y);
+    results.words[base + 10u] = uint(window.y > window.x);
+}

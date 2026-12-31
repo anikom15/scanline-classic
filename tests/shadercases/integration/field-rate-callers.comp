@@ -1,0 +1,40 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "framev-render.inc"
+#include "phosphor-trichrome.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void evaluate(uint base, uint output_base, float field_rate, float subframe_rate)
+{
+    float frame_height = uintBitsToFloat(results.words[base + 4u]);
+    float full_height = uintBitsToFloat(results.words[base + 5u]);
+    float interlaced = uintBitsToFloat(results.words[base + 6u]);
+    float field = uintBitsToFloat(results.words[base + 7u]);
+    float refresh = uintBitsToFloat(results.words[base + 8u]);
+    uint total = results.words[base + 9u];
+    uint current = results.words[base + 10u];
+    FrameVState state = framev_state(frame_height, full_height, interlaced, field,
+        field_rate, 1080.0, refresh, current, total);
+    vec3 tau = vec3(0.25, 0.5, 1.0) * subframe_rate;
+    vec3 decay = phosphor_persistence(vec3(0.25, 0.5, 0.75), tau, vec3(1.5, 2.0, 3.0));
+    results.words[base + output_base] = floatBitsToUint(state.effective_double_refresh);
+    results.words[base + output_base + 1u] = floatBitsToUint(state.subframe_field_offset);
+    results.words[base + output_base + 2u] = floatBitsToUint(framev_average_gain(state, total > 1u, 50.0));
+    results.words[base + output_base + 3u] = floatBitsToUint(tau.x);
+    results.words[base + output_base + 4u] = floatBitsToUint(tau.y);
+    results.words[base + output_base + 5u] = floatBitsToUint(tau.z);
+    results.words[base + output_base + 6u] = floatBitsToUint(decay.x);
+    results.words[base + output_base + 7u] = floatBitsToUint(decay.y);
+    results.words[base + output_base + 8u] = floatBitsToUint(decay.z);
+}
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 29u;
+    evaluate(base, 11u, uintBitsToFloat(results.words[base]), uintBitsToFloat(results.words[base + 1u]));
+    evaluate(base, 20u, uintBitsToFloat(results.words[base + 2u]), uintBitsToFloat(results.words[base + 3u]));
+}

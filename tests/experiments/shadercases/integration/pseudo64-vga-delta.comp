@@ -1,0 +1,15 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-profile-raster.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results { uint words[]; } results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 4u;
+    uvec2 width = uvec2(results.words[base], results.words[base + 1u]);
+    uint nominal = results.words[base + 2u];
+    uvec2 ratio = experiment_geometry_scaled_width_impl(width, 1u, nominal, true);
+    results.words[base + 3u] = floatBitsToUint(experiment_width_pack(ratio).x);
+}

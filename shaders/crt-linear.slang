@@ -19,7 +19,7 @@
 //
 // CRT Linear
 // -----------
-// Input: Normalized RGB signal [0.0, 1.0]
+// Input: Normalized RGB signal [0.0, 1.0+)
 // Output: Linear RGB luminance (YrYgYb) signal [0.0, 10 000.0]
 //
 // Linearizes CRT display output using BT.1886 transfer function
@@ -28,50 +28,34 @@
 #pragma name CRTLinear
 #pragma format R16G16B16A16_SFLOAT
 
-#include "common.inc"
-#include "color.inc"
-
-#include "menus/parameters/user-common.inc"
-#include "menus/parameters/colorimetry.inc"
-
 #pragma include_optional "../config/options.cfg"
+
+#include "menus/parameters/aaa-user-common.inc"
+#include "menus/parameters/daa-factory-region.inc"
+
+#include "include/common.inc"
+#include "include/gamma.inc"
+#include "include/color.inc"
+
+#include "include/mvp-ubo.inc"
 
 layout(push_constant) uniform Push
 {
     vec4 OriginalSize;
     vec4 OutputSize;
     uint FrameCount;
-    float OriginalFPS;
 
     // User settings
     float USER_PICTURE;
     float USER_BRIGHTNESS;
-    float R_X;
-    float R_Y;
-    float G_X;
-    float G_Y;
-    float B_X;
-    float B_Y;
-    float W_X;
-    float W_Y;
-    float COLORIMETRY_PRESET;
+#ifdef OPTION_UBO_NONCOMPATIBLE
+    mat4 MVP;
+#endif
 } config;
 
 #define USER_PICTURE config.USER_PICTURE
 #define USER_BRIGHTNESS config.USER_BRIGHTNESS
-#define COLORIMETRY_PRESET config.COLORIMETRY_PRESET
-#define R_X config.R_X
-#define R_Y config.R_Y
-#define G_X config.G_X
-#define G_Y config.G_Y
-#define B_X config.B_X
-#define B_Y config.B_Y
-#define W_X config.W_X
-#define W_Y config.W_Y
 
-layout(std140, set = 0, binding = 0) uniform UBO {
-    mat4 MVP;
-} global;
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
@@ -83,7 +67,11 @@ layout(location = 3) out vec3 luma_weights;
 
 void main()
 {
+#ifdef OPTION_UBO_NONCOMPATIBLE
+    gl_Position = config.MVP * Position;
+#else
     gl_Position = global.MVP * Position;
+#endif
     vTexCoord = TexCoord;
 
     // Precompute BT.1886 parameters for linearization
@@ -93,31 +81,6 @@ void main()
     float white_level = 2.0 * USER_PICTURE / 100.0 + black_level;
     bt1886_a = pow(white_level - black_level, gamma);
     bt1886_b = black_level / (white_level - black_level);
-
-    mat3 RGB_to_XYZ;
-
-#ifdef OPTION_NOCOLOR
-    RGB_to_XYZ = sRGB_TO_XYZ;
-#else
-    if (COLORIMETRY_PRESET < 0.5) {
-        vec3 ref_XYZ = xyY_to_XYZ(vec3(W_X, W_Y, 1.0));
-        vec3 red_XYZ = xyY_to_XYZ(vec3(R_X, R_Y, 1.0));
-        vec3 green_XYZ = xyY_to_XYZ(vec3(G_X, G_Y, 1.0));
-        vec3 blue_XYZ = xyY_to_XYZ(vec3(B_X, B_Y, 1.0));
-
-        RGB_to_XYZ = get_RGB_to_XYZ(red_XYZ, green_XYZ, blue_XYZ, ref_XYZ);
-    } else if (COLORIMETRY_PRESET < 1.5) {
-        RGB_to_XYZ = SMPTE_C_TO_XYZ;
-    } else if (COLORIMETRY_PRESET < 2.5) {
-        RGB_to_XYZ = NTSC_J_TO_XYZ;
-    } else if (COLORIMETRY_PRESET < 3.5) {
-        RGB_to_XYZ = EBU_TO_XYZ;
-    } else {
-        RGB_to_XYZ = sRGB_TO_XYZ;
-    }
-#endif  // OPTION_NOCOLOR
-
-    luma_weights = vec3(RGB_to_XYZ[0][1], RGB_to_XYZ[1][1], RGB_to_XYZ[2][1]);
 }
 
 #pragma stage fragment
@@ -130,13 +93,8 @@ layout(set = 0, binding = 2) uniform sampler2D Source;
 
 void main()
 {
-    const float TARGET_NITS = 100.0;
-
     // Linearize input using BT.1886 transfer function
     vec3 color = bt1886_linear(texture(Source, vTexCoord).rgb, bt1886_a, bt1886_b);
-
-    // Multiply each component by the luminance weight to get absolute luminance
-    color *= TARGET_NITS * luma_weights;
 
     FragColor = vec4(color, 1.0);
 }

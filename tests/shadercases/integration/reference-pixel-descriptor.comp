@@ -1,0 +1,44 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-test-profiles.inc"
+#include "contract-timing.inc"
+
+#include "raster-mapping.inc"
+#include "reference-raster-position.inc"
+#include "reference-raster-line-range.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 18u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame = results.words[base + 2u];
+    float field = uintBitsToFloat(results.words[base + 3u]);
+    float sample_index = uintBitsToFloat(results.words[base + 4u]);
+    float width = contract_frame_width(mode);
+    vec4 pattern;
+    ivec2 exception;
+    timing_profile_raster_descriptor(mode, height, frame, field, pattern, exception);
+    vec2 position = reference_raster_position(pattern, exception, sample_index, double(width));
+    vec2 range = reference_raster_line_range(pattern, exception, position.y, double(width));
+    // The candidate reads the earlier span-and-pair layout: one exception is span (0, 1)
+    // with its pair, and anything else is passed through as the span.
+    ivec2 span = exception.x >= 1 ? ivec2(0, 1) : exception;
+    ivec2 selected = exception.x >= 1 ? exception : ivec2(0);
+    results.words[base + 5u] = floatBitsToUint(width);
+    for (uint i = 0u; i < 4u; ++i)
+        results.words[base + 6u + i] = floatBitsToUint(pattern[i]);
+    results.words[base + 10u] = uint(span.x);
+    results.words[base + 11u] = uint(span.y);
+    results.words[base + 12u] = uint(selected.x);
+    results.words[base + 13u] = uint(selected.y);
+    results.words[base + 14u] = floatBitsToUint(position.x);
+    results.words[base + 15u] = floatBitsToUint(position.y);
+    results.words[base + 16u] = floatBitsToUint(range.x);
+    results.words[base + 17u] = floatBitsToUint(range.y);
+}

@@ -17,18 +17,16 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+#pragma include_optional "../config/options.cfg"
+
+#include "include/mvp-ubo.inc"
+
+#ifdef OPTION_UBO_NONCOMPATIBLE
 layout(push_constant) uniform Push
 {
-    vec4 SourceSize;
-    vec4 OriginalSize;
-    vec4 OutputSize;
-    uint FrameCount;
-} params;
-
-layout(std140, set = 0, binding = 0) uniform UBO
-{
     mat4 MVP;
-} global;
+} config;
+#endif
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
@@ -37,7 +35,11 @@ layout(location = 0) out vec2 vTexCoord;
 
 void main()
 {
+#ifdef OPTION_UBO_NONCOMPATIBLE
+   gl_Position = config.MVP * Position;
+#else
    gl_Position = global.MVP * Position;
+#endif
    vTexCoord = TexCoord;
 }
 

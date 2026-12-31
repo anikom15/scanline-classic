@@ -1,0 +1,166 @@
+[INFO] RetroArch 1.22.2 (Git 9561845)
+[INFO] === Build =================================================
+[INFO] CPU Model Name: Intel(R) Core(TM) i5-14600KF
+[INFO] Capabilities: MMX MMXEXT SSE SSE2 SSE3 SSSE3 SSE4 SSE42 AES PCLMUL AVX AVX2 FMA3 LZCNT SHA1 SHA256 
+[INFO] Version: 1.22.2
+[INFO] Git: 9561845
+[INFO] Built: Dec 21 2026
+[INFO] Started: 2026-12-21 00:46:42
+[INFO] ===========================================================
+[INFO] [Input] Found input driver: "dinput".
+[INFO] [Core] Loading dynamic libretro core from: "C:\bin\emu\RetroArch\cores\bsnes-jg_libretro.dll".
+[INFO] [Override] Redirecting save file to "C:\bin\emu\RetroArch.nightly\saves\bsnes-jg\240pSuite.srm".
+[INFO] [Override] Redirecting save state to "C:\bin\emu\RetroArch.nightly\states\bsnes-jg\240pSuite.state".
+[INFO] [Environ] GET_CORE_OPTIONS_VERSION.
+[INFO] [Environ] GET_LANGUAGE: "0".
+[INFO] [Environ] SET_CORE_OPTIONS_INTL.
+[INFO] [Environ] SET_CONTROLLER_INFO.
+[DEBUG] Port 1:
+[DEBUG]    "Gamepad" (1)
+[DEBUG]    "Mouse" (2)
+[DEBUG] Port 2:
+[DEBUG]    "Gamepad" (1)
+[DEBUG]    "Mouse" (2)
+[DEBUG]    "Multitap" (257)
+[DEBUG]    "SuperScope" (260)
+[DEBUG]    "Justifier" (516)
+[INFO] [Environ] GET_LOG_INTERFACE.
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_coproc_delaysync = "off"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_coproc_preferhle = "off"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_hotfixes = "off"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_rsqual = "best"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_competition_timer = "6"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_low_latency_audio = "on"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_spc_interp = "gaussian"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_aspect = "Auto"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_overscan_t = "0"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_overscan_b = "0"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_overscan_l = "0"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_overscan_r = "0"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_luminance = "100"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_saturation = "100"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_gamma = "100"
+[DEBUG] [Environ] GET_VARIABLE: bsnes_jg_ntsc_filter = "off"
+[DEBUG] [Environ] SET_GEOMETRY: 256x240, Aspect: 1.219.
+[INFO] [Content] Loading content file: "E:\ROM\Util\240pTestSuite-SNES-1.10\240pSuite.sfc".
+[INFO] [Environ] SET_PIXEL_FORMAT: XRGB8888.
+[INFO] [Environ] GET_SYSTEM_DIRECTORY: "C:\bin\emu\RetroArch.nightly\system".
+[INFO] [Environ] GET_SAVE_DIRECTORY: "C:\bin\emu\RetroArch.nightly\saves\bsnes-jg".
+[INFO] [Environ] SET_SUPPORT_ACHIEVEMENTS: yes.
+[libretro DEBUG] Loaded SuperFamicom.bml
+[INFO] [Environ] SET_INPUT_DESCRIPTORS.
+[DEBUG] Port 1:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "A"
+[DEBUG]    "Y Button (Left)" => "Y"
+[DEBUG]    "X Button (Top)" => "X"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L"
+[DEBUG]    "R Button (Shoulder)" => "R"
+[DEBUG] Port 2:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "A"
+[DEBUG]    "Y Button (Left)" => "Y"
+[DEBUG]    "X Button (Top)" => "X"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L"
+[DEBUG]    "R Button (Shoulder)" => "R"
+[DEBUG] Port 3:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "A"
+[DEBUG]    "Y Button (Left)" => "Y"
+[DEBUG]    "X Button (Top)" => "X"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L"
+[DEBUG]    "R Button (Shoulder)" => "R"
+[DEBUG] Port 4:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "A"
+[DEBUG]    "Y Button (Left)" => "Y"
+[DEBUG]    "X Button (Top)" => "X"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L"
+[DEBUG]    "R Button (Shoulder)" => "R"
+[DEBUG] Port 5:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "B"
+[DEBUG]    "A Button (Right)" => "A"
+[DEBUG]    "Y Button (Left)" => "Y"
+[DEBUG]    "X Button (Top)" => "X"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L"
+[DEBUG]    "R Button (Shoulder)" => "R"
+[DEBUG] Port 6:
+[DEBUG] Port 7:
+[DEBUG] Port 8:
+[DEBUG] [State] Save state scanning finished, used slots (in range): 0 (0), max:0, load index 0, gap index 0, delete index 4294967295.
+[INFO] [SRAM] Skipping SRAM load.
+[INFO] [Core] Version of libretro API: 1, Compiled against API: 1
+[INFO] [Core] Geometry: 256x240, Aspect: 1.2190, FPS: 60.0988, Sample rate: 48000 Hz.
+[INFO] [Video] Set video size to: fullscreen.
+[INFO] [Video] Fullscreen set to 3840x2160 @ 120Hz on device \\.\DISPLAY1.
+[INFO] [D3D12] Found GPU #0: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [D3D12] Found GPU #1: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [D3D12] Found GPU #2: "Microsoft Basic Render Driver".
+[INFO] [D3D12] Using GPU #0: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [DXGI] Display peak luminance: 3490 nits (from Windows).
+[INFO] [D3D12] Video previews decode on the GPU where it can.
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\shader-compilation\config\options.cfg".
+[ERROR] [Slang] Failed to find format "R16G16_SFLOAT".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\var\shader-compilation\shaders\menus\menu-aaa-generic-display-cv-cf6c4026bf0a0ef6.slang".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\var\shader-compilation\shaders\menus\menu-aaa-generic-display-cv-cf6c4026bf0a0ef6.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 7932f4e6db3d11c8...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\var\shader-compilation\shaders\stock.slang".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\var\shader-compilation\shaders\stock.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 8ab5ac10d5a9f3cb...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\var\shader-compilation\shaders\stock.slang".
+[INFO] [Slang Cache] Loaded shader cache for hash: 8ab5ac10d5a9f3cb...
+[INFO] [Slang] Loaded shader from cache: "C:\Users\Westley\source\repos\scanline-classic\var\shader-compilation\shaders\stock.slang".
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\var\shader-compilation\shaders\stock.slang".
+[INFO] [Slang Cache] Loaded shader cache for hash: 8ab5ac10d5a9f3cb...
+[INFO] [Slang] Loaded shader from cache: "C:\Users\Westley\source\repos\scanline-classic\var\shader-compilation\shaders\stock.slang".
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\var\shader-compilation\shaders\display-cv.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\var\shader-compilation\config\options.cfg".
+[ERROR] [Slang] Failed to find format "R16G16_SFLOAT".
+[INFO] [XInput] Found XInput v1.4.
+[INFO] [Input] Found joypad driver: "dinput".
+[WARN] [Input] Configured joypad driver "xinput" failed to initialise; falling back to "dinput".
+[INFO] [Video] Found display server: "win32".
+[DEBUG] [Input] Grab mouse state => ON (reasons 0x18)
+[INFO] [Audio] Set audio input rate to: 48000.00 Hz.
+[INFO] [Audio] Starting threaded audio driver...
+[INFO] [Audio] Audio thread priority raised.
+[DEBUG] [XAudio2] Requesting 32-bit 2-channel client with WAVE_FORMAT_IEEE_FLOAT samples at 48000Hz 32ms.
+[INFO] [XAudio2] Requesting 32 ms latency, using 32 ms latency.
+[INFO] [Audio] Threaded pipeline: Ring holds 4096 frames of 2-channel int16 core audio.
+[INFO] [Audio] Driver "xaudio" reports a 12288-byte buffer: 32.0 ms of 2-channel float at 48000 Hz against a 32 ms latency setting; rate control holds it near 16.0 ms.
+[DEBUG] [Audio] Started audio driver: "xaudio".
+[INFO] [Display] Found display driver: "d3d12".

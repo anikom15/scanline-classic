@@ -1,0 +1,44 @@
+#version 450
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+uint famicom_gate_high(int color_phase, int phase_index)
+{
+    return uint(mod(float(color_phase + phase_index), 12.0)) < 6u ? 1u : 0u;
+}
+
+uint famicom_phase_gate(uint sample_index, uint color, uint emphasis)
+{
+    const uint carrier_numerator = 3579545u;
+    const uint clock_denominator = 21477270u;
+    uint ticks = 0u;
+    uint factor = carrier_numerator;
+    uint multiplier = min(sample_index, 16777216u);
+    for (uint bit = 0u; bit < 24u; ++bit) {
+        if ((multiplier & 1u) != 0u)
+            ticks = ticks >= clock_denominator - factor ? ticks - (clock_denominator - factor) : ticks + factor;
+        multiplier >>= 1u;
+        if (multiplier != 0u)
+            factor = factor >= clock_denominator - factor ? factor - (clock_denominator - factor) : factor + factor;
+    }
+    uint phase_index = ((ticks * 12u) / clock_denominator) % 12u;
+    uint wave_phase = (uint(mod(float(color + int(phase_index)), 12.0))) % 12u;
+    bool emph_active = color < 14u &&
+        (((emphasis & 1u) != 0u && famicom_gate_high(12, int(phase_index)) != 0u) ||
+         ((emphasis & 2u) != 0u && famicom_gate_high(4, int(phase_index)) != 0u) ||
+         ((emphasis & 4u) != 0u && famicom_gate_high(8, int(phase_index)) != 0u));
+    return emph_active ? 2u : (wave_phase < 6u ? 1u : 0u);
+}
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 5u;
+    uint sample_index = results.words[base];
+    uint color = results.words[base + 1u];
+    uint emphasis = results.words[base + 2u];
+    results.words[base + 3u] = famicom_phase_gate(sample_index, color, emphasis);
+    results.words[base + 4u] = 0xdeadbeef;
+}

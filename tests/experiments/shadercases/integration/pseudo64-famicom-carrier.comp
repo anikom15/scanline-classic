@@ -1,0 +1,14 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-famicom-phase.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results { uint words[]; } results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 4u;
+    uvec2 carrier = experiment_famicom_carrier(int(results.words[base]));
+    results.words[base + 1u] = carrier.x;
+    results.words[base + 2u] = carrier.y;
+}

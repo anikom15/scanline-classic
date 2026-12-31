@@ -1,0 +1,17 @@
+{
+    "shaders": {
+        "system-setup": "send-system-setup",
+        "component-setup": "send-system-component-setup"
+    },
+    "options": {
+        "system-setup": {
+            "scale_type": ["absolute", "absolute"],
+            "scale": [3.0, 1.0]
+        },
+        "component-setup": {
+            "alias": "SystemComponentSetup",
+            "scale_type": ["absolute", "absolute"],
+            "scale": [64.0, 1.0]
+        }
+    }
+}

@@ -1,0 +1,18 @@
+{
+    "shaders" : {
+        "frame" : "frameh-fetch",
+        "sync" : "sys-sync",
+        "noise-dac" : "noise-dac",
+        "noise-trace" : "noise-trace",
+        "bandlimit" : "sys-bandlimit-vga",
+        "amp" : "sys-rgb-amp",
+        "noise-txrx" : "noise-txrx-pixel"
+
+    },
+    "options" : {
+        "frame" : {
+            "scale_type" : ["absolute", "absolute"],
+            "scale" : [2048.0, 2048.0]
+        }
+    }
+}

@@ -1,0 +1,40 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-profile-raster.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 11u;
+    int mode = int(results.words[base]);
+    float working = uintBitsToFloat(results.words[base + 1u]);
+    float output_rate = uintBitsToFloat(results.words[base + 2u]);
+    float height = uintBitsToFloat(results.words[base + 3u]);
+    uint frame_count = results.words[base + 4u];
+    float field_odd = uintBitsToFloat(results.words[base + 5u]);
+    uint nominal = results.words[base + 7u];
+    uint field_clocks = results.words[base + 8u];
+
+    uvec2 clock;
+    vec3 parts;
+    uvec2 input_width = experiment_profile_width(mode, working, 0.0, false, clock, parts);
+    uvec2 output_width = experiment_profile_width(mode, 0.0, output_rate, true, clock, parts);
+
+    if (mode < 0 || isnan(height) || isinf(height) || height <= 0.0
+        || nominal == 0u || field_clocks == 0u
+        || input_width.y >= 0x7ff00000u || output_width.y >= 0x7ff00000u) {
+        results.words[base + 9u] = 0xffffffffu;
+        results.words[base + 10u] = 0xffffffffu;
+    } else {
+        uint input_length = experiment_geometry_boundary(input_width, field_clocks, nominal);
+        uint output_length = experiment_geometry_boundary(output_width, field_clocks, nominal);
+        results.words[base + 9u] = input_length == 0xffffffffu
+            ? 0xffffffffu : floatBitsToUint(max(float(input_length), 1.0));
+        results.words[base + 10u] = output_length == 0xffffffffu
+            ? 0xffffffffu : floatBitsToUint(max(float(output_length), 1.0));
+    }
+}

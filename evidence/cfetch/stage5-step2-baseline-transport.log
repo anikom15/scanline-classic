@@ -1,0 +1,39 @@
+PASS: shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_cfetch_multi_exception_tail, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_cfetch_raster_exception_tail, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_famicom_gate_decisions_from_transported_state, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_famicom_gate_state_through_texture, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_field_and_subframe_rates_through_texture, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_frameh_reads_timing_exceptions, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_header_and_size_validation, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_invalid_profile_invalidates_scalar_send, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_iq_geometry_from_timing_texture, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_production_exception_tail_boundaries, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_profile_send_matches_legacy_and_phase_reference, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_profile_zero_does_not_crash_producer, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_selected_mode_changes_through_texture, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_timing_validation_at_consumer_boundaries, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_valid_catalog_mode_scan_payloads, shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_vga_geometry_from_transported_clock
+test_cfetch_multi_exception_tail (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_cfetch_multi_exception_tail)
+Verify production constructs multiple exception records. ... ok
+test_cfetch_raster_exception_tail (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_cfetch_raster_exception_tail)
+Expose only catalog-backed exception tails through the public fetch API. ... ok
+test_famicom_gate_decisions_from_transported_state (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_famicom_gate_decisions_from_transported_state)
+Check exact phase and gate decisions using the transported operands. ... ok
+test_famicom_gate_state_through_texture (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_famicom_gate_state_through_texture)
+Transport exact carrier ratios and selected field clocks after the tail. ... ok
+test_field_and_subframe_rates_through_texture (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_field_and_subframe_rates_through_texture)
+Check parity and subframe rate transport against catalog clocks. ... ok
+test_frameh_reads_timing_exceptions (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_frameh_reads_timing_exceptions)
+Run production FrameH state loading against both timing formats. ... ok
+test_header_and_size_validation (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_header_and_size_validation)
+Reject an invalid version and invalid supplied texture dimensions. ... ok
+test_invalid_profile_invalidates_scalar_send (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_invalid_profile_invalidates_scalar_send)
+An invalid profile must not produce an accepted timing texture. ... ok
+test_iq_geometry_from_timing_texture (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_iq_geometry_from_timing_texture)
+Derive RF geometry and fit from transported CV state. ... ok
+test_production_exception_tail_boundaries (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_production_exception_tail_boundaries)
+Exercise actual first-exception reads and retained FrameH rejection. ... ok
+test_profile_send_matches_legacy_and_phase_reference (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_profile_send_matches_legacy_and_phase_reference)
+Compare descriptor and signal transport with legacy and JSON phase oracle. ... ok
+test_profile_zero_does_not_crash_producer (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_profile_zero_does_not_crash_producer)
+Unused profile zero must remain safe for automatic and explicit modes. ... ok
+test_selected_mode_changes_through_texture (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_selected_mode_changes_through_texture)
+Check profile selection changes are reflected in produced timing. ... ok
+test_timing_validation_at_consumer_boundaries (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_timing_validation_at_consumer_boundaries)
+Reject short and malformed textures before any setup is published. ... ok
+test_valid_catalog_mode_scan_payloads (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_valid_catalog_mode_scan_payloads)
+Check every catalog-valid profile/mode/scan descriptor through the texture. ... ok
+test_vga_geometry_from_transported_clock (shader_tests.timing_texture.test_timing_texture_transport.VulkanTimingTextureTests.test_vga_geometry_from_transported_clock)
+Use the uniform VGA rate with transported native and SD geometry. ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 63.661s
+
+OK
+Ran 16 tests in 63.78s (1/1 units, 0 failed, 0 worker errors)

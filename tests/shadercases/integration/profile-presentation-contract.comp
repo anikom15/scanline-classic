@@ -1,0 +1,28 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-presentation.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 13u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame = results.words[base + 2u];
+    float field = uintBitsToFloat(results.words[base + 3u]);
+    float line = uintBitsToFloat(results.words[base + 4u]);
+    float width = uintBitsToFloat(results.words[base + 5u]);
+    float base_width = uintBitsToFloat(results.words[base + 6u]);
+    float field_height = uintBitsToFloat(results.words[base + 7u]);
+    vec2 texture_size = vec2(uintBitsToFloat(results.words[base + 8u]),
+                             uintBitsToFloat(results.words[base + 9u]));
+    vec2 range = timing_profile_line_range(mode, height, frame, field, line, base_width);
+    results.words[base + 10u] = floatBitsToUint(range.x);
+    results.words[base + 11u] = floatBitsToUint(range.y);
+    results.words[base + 12u] = timing_profile_presentation_fits(
+        mode, height, frame, field, width, base_width, field_height, texture_size) ? 1u : 0u;
+}

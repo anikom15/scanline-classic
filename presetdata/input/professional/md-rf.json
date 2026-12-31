@@ -1,24 +1,22 @@
 {
   "filename" : "md-rf",
   "type" : "professional",
-  "title" : "Mega Drive RF shader set (NTSC-J)",
-  "description" : "",
-  "pipeline_root" : "../../pipelines",
+  "title" : "Mega Drive RF shader set",
+  "description" : "A/V was included for all NTSC consoles.",
   "pipelines" : [
-    "misc/menu-rf-yc.json",
-    "misc/frame-tv525.json",
-    "sys/yc-rf.json",
-    "disp/crt.json",
+    "send/sys/timing.json",
+    "send/sys/rgb-yc.json",
+    "send/sys/rf-transmit.json",
+    "send/disp/cv-sd.json",
+    "sys/rgb-yc-cv-iq.json",
+    "disp/crt-cv-sd.json",
     "misc/post.json"
   ],
-  "parameter_root" : "../../params",
   "parameter_sets" : [
     "sys/md/base.json",
-    "sys/md/ntsc.json",
-    "misc/rf-ntsc.json",
-    "disp/ntscj.json",
+    "sys/cxa1145.json",
     "disp/trinitron.json",
-    "disp/tvl-600.json"
+    "disp/tvl-m-450.json"
   ],
   "parameter_overrides" : {
   }

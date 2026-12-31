@@ -1,0 +1,15 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "beam-render.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 3u;
+    ivec2 size = ivec2(results.words[base], results.words[base + 1u]);
+    results.words[base + 2u] = uint(beam_full_mip_count(size));
+}

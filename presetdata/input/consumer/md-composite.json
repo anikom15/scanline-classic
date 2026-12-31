@@ -1,0 +1,23 @@
+{
+  "filename" : "md",
+  "type" : "consumer",
+  "title" : "Mega Drive composite shader set",
+  "description" : "A/V was included for all NTSC consoles.",
+  "pipelines" : [
+    "send/sys/timing.json",
+    "send/sys/rgb-yc.json",
+    "send/disp/cv-sd.json",
+    "sys/rgb-yc-cv.json",
+    "disp/crt-cv-sd.json",
+    "misc/post.json"
+  ],
+  "parameter_sets" : [
+    "sys/md/base.json",
+    "sys/cxa1145.json",
+    "disp/tv.json",
+    "disp/consumer-color.json",
+    "disp/tvl-a-340.json"
+  ],
+  "parameter_overrides" : {
+  }
+}

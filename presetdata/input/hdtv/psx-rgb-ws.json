@@ -1,0 +1,23 @@
+{
+  "filename" : "psx-rgb-ws",
+  "type" : "hdtv",
+  "title" : "PlayStation RGB shader set (widescreen stretch)",
+  "description" : "Simulates PlayStation connected via SCART to a widescreen set and stretched to 16:9 for native 16:9 content.  For widescreen hack, see psx-eu.",
+  "pipelines" : [
+    "send/sys/timing.json",
+    "send/sys/rgb.json",
+    "send/disp/rgb-sd.json",
+    "sys/rgb.json",
+    "disp/crt-rgb-sd.json",
+    "misc/post.json"
+  ],
+  "parameter_sets" : [
+    "sys/psx/base.json",
+    "disp/consumer-color.json",
+    "disp/deflicker-pal.json",
+    "disp/tv-palplus-stretch.json",
+    "disp/tvl-a-600.json"
+  ],
+  "parameter_overrides" : {
+  }
+}

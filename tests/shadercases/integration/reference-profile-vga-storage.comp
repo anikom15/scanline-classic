@@ -1,0 +1,32 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-test-profile-data.inc"
+#include "timing-test-profiles.inc"
+#include "contract-sampling.inc"
+
+#include "reference-profile-storage.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 11u;
+    int mode = int(results.words[base]);
+    float working = uintBitsToFloat(results.words[base + 1u]);
+    float output_rate = uintBitsToFloat(results.words[base + 2u]);
+    float height = uintBitsToFloat(results.words[base + 3u]);
+    uint frame_count = results.words[base + 4u];
+    float field_odd = uintBitsToFloat(results.words[base + 5u]);
+
+    float input_width = contract_working_frame_width_f32(mode, working);
+    float output_width = contract_working_frame_width_f32(mode, output_rate);
+    float input_length = max(reference_profile_storage_length(
+        mode, height, frame_count, field_odd, double(input_width)), 1.0);
+    float output_length = max(reference_profile_storage_length(
+        mode, height, frame_count, field_odd, double(output_width)), 1.0);
+    results.words[base + 9u] = floatBitsToUint(input_length);
+    results.words[base + 10u] = floatBitsToUint(output_length);
+}

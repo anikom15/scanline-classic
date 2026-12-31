@@ -1,0 +1,24 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "cfetch-timing.inc"
+#include "cfetch-display-clamp-setup.inc"
+#include "clamp-timing.inc"
+#include "display-clamp-setup.inc"
+
+layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
+layout(set = 0, binding = 1) uniform sampler2D Timing;
+layout(location = 0) out vec4 FragColor;
+
+struct TestConfig {
+    vec4 TimingSize;
+    vec4 OutputSize;
+};
+
+void main()
+{
+    TestConfig config = TestConfig(vec4(
+        uintBitsToFloat(input_data.words[41]), uintBitsToFloat(input_data.words[42]), 0.0, 0.0),
+        vec4(7.0, 1.0, 0.0, 0.0));
+    vec2 vTexCoord = vec2(gl_FragCoord.x / config.OutputSize.x, 0.5);
+@PRODUCTION_FRAGMENT_BODY@
+}

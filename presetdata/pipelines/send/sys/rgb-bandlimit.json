@@ -1,0 +1,11 @@
+{
+    "shaders": {
+        "system-setup": "send-system-bandlimit-setup"
+    },
+    "options": {
+        "system-setup": {
+            "scale_type": ["absolute", "absolute"],
+            "scale": [3.0, 1.0]
+        }
+    }
+}

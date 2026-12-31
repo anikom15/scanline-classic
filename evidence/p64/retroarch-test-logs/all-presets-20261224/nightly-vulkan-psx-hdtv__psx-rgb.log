@@ -1,0 +1,962 @@
+[INFO] RetroArch 1.22.2 (Git fdfc695)
+[INFO] === Build =================================================
+[INFO] CPU Model Name: Intel(R) Core(TM) i5-14600KF
+[INFO] Capabilities: MMX MMXEXT SSE SSE2 SSE3 SSSE3 SSE4 SSE42 AES PCLMUL AVX AVX2 FMA3 LZCNT SHA1 SHA256 
+[INFO] Version: 1.22.2
+[INFO] Git: fdfc695
+[INFO] Built: Dec 24 2026
+[INFO] Started: 2026-12-24 15:11:40
+[INFO] OpenXR support: enabled
+[INFO] ===========================================================
+[INFO] [Input] Found input driver: "dinput".
+[INFO] [Core] Loading dynamic libretro core from: "C:\bin\emu\RetroArch\cores\mednafen_psx_libretro.dll".
+[INFO] [Override] Redirecting save file to "C:\bin\emu\RetroArch.nightly\saves\Beetle PSX\240pTestSuitePS1-EMU.srm".
+[INFO] [Override] Redirecting save state to "C:\bin\emu\RetroArch.nightly\states\Beetle PSX\240pTestSuitePS1-EMU.state".
+[INFO] [Environ] GET_CORE_OPTIONS_VERSION.
+[INFO] [Environ] GET_LANGUAGE: "0".
+[INFO] [Environ] SET_CORE_OPTIONS_V2_INTL.
+[INFO] [Environ] GET_VFS_INTERFACE. Core requested version >= V7, providing V7.
+[INFO] [Environ] GET_LED_INTERFACE.
+[INFO] [Environ] SET_CONTROLLER_INFO.
+[DEBUG] Port 1:
+[DEBUG]    "PlayStation Controller" (1)
+[DEBUG]    "DualShock" (517)
+[DEBUG]    "Analog Controller" (261)
+[DEBUG]    "Analog Joystick" (773)
+[DEBUG]    "Guncon / G-Con 45" (260)
+[DEBUG]    "Justifier" (516)
+[DEBUG]    "Mouse" (258)
+[DEBUG]    "neGcon" (1029)
+[DEBUG]    "neGcon Rumble" (1285)
+[DEBUG] Port 2:
+[DEBUG]    "PlayStation Controller" (1)
+[DEBUG]    "DualShock" (517)
+[DEBUG]    "Analog Controller" (261)
+[DEBUG]    "Analog Joystick" (773)
+[DEBUG]    "Guncon / G-Con 45" (260)
+[DEBUG]    "Justifier" (516)
+[DEBUG]    "Mouse" (258)
+[DEBUG]    "neGcon" (1029)
+[DEBUG]    "neGcon Rumble" (1285)
+[INFO] [Environ] GET_LOG_INTERFACE.
+[INFO] [Environ] GET_SYSTEM_DIRECTORY: "C:\bin\emu\RetroArch.nightly\system".
+[INFO] [Environ] GET_SAVE_DIRECTORY: "C:\bin\emu\RetroArch.nightly\saves\Beetle PSX".
+[INFO] [Environ] GET_DISK_CONTROL_INTERFACE_VERSION.
+[INFO] [Environ] SET_DISK_CONTROL_EXT_INTERFACE.
+[INFO] [Environ] GET_PERF_INTERFACE.
+[INFO] [Environ] SET_SERIALIZATION_QUIRKS.
+[DEBUG] [Environ] GET_MESSAGE_INTERFACE_VERSION.
+[DEBUG] [Environ] SET_PERFORMANCE_LEVEL: 15 (Deprecated).
+[INFO] [Content] Content loading skipped. Implementation will load it on its own.
+[INFO] [Environ] SET_INPUT_DESCRIPTORS.
+[DEBUG] Port 1:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "Cross"
+[DEBUG]    "A Button (Right)" => "Circle"
+[DEBUG]    "Y Button (Left)" => "Square"
+[DEBUG]    "X Button (Top)" => "Triangle"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L1"
+[DEBUG]    "R Button (Shoulder)" => "R1"
+[DEBUG]    "L2 Button (Trigger)" => "L2"
+[DEBUG]    "R2 Button (Trigger)" => "R2"
+[DEBUG]    "L3 Button (Thumb)" => "L3"
+[DEBUG]    "R3 Button (Thumb)" => "R3"
+[DEBUG]    "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]    "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]    "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]    "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]    "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]    "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]    "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]    "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG] Port 2:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "Cross"
+[DEBUG]    "A Button (Right)" => "Circle"
+[DEBUG]    "Y Button (Left)" => "Square"
+[DEBUG]    "X Button (Top)" => "Triangle"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L1"
+[DEBUG]    "R Button (Shoulder)" => "R1"
+[DEBUG]    "L2 Button (Trigger)" => "L2"
+[DEBUG]    "R2 Button (Trigger)" => "R2"
+[DEBUG]    "L3 Button (Thumb)" => "L3"
+[DEBUG]    "R3 Button (Thumb)" => "R3"
+[DEBUG]    "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]    "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]    "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]    "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]    "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]    "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]    "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]    "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG] Port 3:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "Cross"
+[DEBUG]    "A Button (Right)" => "Circle"
+[DEBUG]    "Y Button (Left)" => "Square"
+[DEBUG]    "X Button (Top)" => "Triangle"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L1"
+[DEBUG]    "R Button (Shoulder)" => "R1"
+[DEBUG]    "L2 Button (Trigger)" => "L2"
+[DEBUG]    "R2 Button (Trigger)" => "R2"
+[DEBUG]    "L3 Button (Thumb)" => "L3"
+[DEBUG]    "R3 Button (Thumb)" => "R3"
+[DEBUG]    "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]    "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]    "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]    "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]    "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]    "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]    "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]    "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG] Port 4:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "Cross"
+[DEBUG]    "A Button (Right)" => "Circle"
+[DEBUG]    "Y Button (Left)" => "Square"
+[DEBUG]    "X Button (Top)" => "Triangle"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L1"
+[DEBUG]    "R Button (Shoulder)" => "R1"
+[DEBUG]    "L2 Button (Trigger)" => "L2"
+[DEBUG]    "R2 Button (Trigger)" => "R2"
+[DEBUG]    "L3 Button (Thumb)" => "L3"
+[DEBUG]    "R3 Button (Thumb)" => "R3"
+[DEBUG]    "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]    "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]    "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]    "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]    "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]    "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]    "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]    "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG] Port 5:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "Cross"
+[DEBUG]    "A Button (Right)" => "Circle"
+[DEBUG]    "Y Button (Left)" => "Square"
+[DEBUG]    "X Button (Top)" => "Triangle"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L1"
+[DEBUG]    "R Button (Shoulder)" => "R1"
+[DEBUG]    "L2 Button (Trigger)" => "L2"
+[DEBUG]    "R2 Button (Trigger)" => "R2"
+[DEBUG]    "L3 Button (Thumb)" => "L3"
+[DEBUG]    "R3 Button (Thumb)" => "R3"
+[DEBUG]    "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]    "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]    "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]    "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]    "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]    "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]    "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]    "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG] Port 6:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "Cross"
+[DEBUG]    "A Button (Right)" => "Circle"
+[DEBUG]    "Y Button (Left)" => "Square"
+[DEBUG]    "X Button (Top)" => "Triangle"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L1"
+[DEBUG]    "R Button (Shoulder)" => "R1"
+[DEBUG]    "L2 Button (Trigger)" => "L2"
+[DEBUG]    "R2 Button (Trigger)" => "R2"
+[DEBUG]    "L3 Button (Thumb)" => "L3"
+[DEBUG]    "R3 Button (Thumb)" => "R3"
+[DEBUG]    "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]    "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]    "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]    "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]    "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]    "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]    "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]    "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG] Port 7:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "Cross"
+[DEBUG]    "A Button (Right)" => "Circle"
+[DEBUG]    "Y Button (Left)" => "Square"
+[DEBUG]    "X Button (Top)" => "Triangle"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L1"
+[DEBUG]    "R Button (Shoulder)" => "R1"
+[DEBUG]    "L2 Button (Trigger)" => "L2"
+[DEBUG]    "R2 Button (Trigger)" => "R2"
+[DEBUG]    "L3 Button (Thumb)" => "L3"
+[DEBUG]    "R3 Button (Thumb)" => "R3"
+[DEBUG]    "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]    "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]    "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]    "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]    "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]    "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]    "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]    "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG] Port 8:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "Cross"
+[DEBUG]    "A Button (Right)" => "Circle"
+[DEBUG]    "Y Button (Left)" => "Square"
+[DEBUG]    "X Button (Top)" => "Triangle"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L1"
+[DEBUG]    "R Button (Shoulder)" => "R1"
+[DEBUG]    "L2 Button (Trigger)" => "L2"
+[DEBUG]    "R2 Button (Trigger)" => "R2"
+[DEBUG]    "L3 Button (Thumb)" => "L3"
+[DEBUG]    "R3 Button (Thumb)" => "R3"
+[DEBUG]    "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]    "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]    "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]    "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]    "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]    "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]    "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]    "Right Analog X+ (Right)" => "Right Analog X"
+[INFO] [Environ] GET_RUMBLE_INTERFACE.
+[libretro INFO] Rumble interface supported!
+[INFO] [Environ] SET_PIXEL_FORMAT: XRGB8888.
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_widescreen_hint = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_widescreen_mode_type = "auto"
+[ERROR] [Environ] GET_VARIABLE: beetle_psx_gpu_thread - Invalid value.
+[ERROR] [Environ] GET_VARIABLE: beetle_psx_depth - Invalid value.
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_compatibility_settings = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_region = "auto"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_cd_access_method = "sync"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_cpu_dynarec = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_dynarec_invalidate = "full"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_dynarec_op_cycles = "2"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_dynarec_spgp_opt = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_dynarec_eventcycles = "128"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_dynarec_spu_samples = "1"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_spu_silent_voice = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_cpu_freq_scale = "100%"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_gte_overclock = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_gpu_overclock = "1x(native)"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_skip_bios = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_override_bios = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_pal_video_timing_override = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_analog_calibration = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_core_timing_fps = "auto_toggle"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_aspect_ratio = "corrected"
+[ERROR] [Environ] GET_VARIABLE: beetle_psx_src_primaries - Invalid value.
+[ERROR] [Environ] GET_VARIABLE: beetle_psx_black_setup - Invalid value.
+[ERROR] [Environ] GET_VARIABLE: beetle_psx_phase_error - Invalid value.
+[ERROR] [Environ] GET_VARIABLE: beetle_psx_video_cable - Invalid value.
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_internal_resolution = "1x(native)"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_dither_mode = "1x(native)"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_pgxp_mode = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_pgxp_2d_tol = "disabled"
+[ERROR] [Environ] GET_VARIABLE: beetle_psx_pgxp_vertex - Invalid value.
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_pgxp_texture = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_pgxp_depth_buffer = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_pgxp_nclip = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_line_render = "default"
+[ERROR] [Environ] GET_VARIABLE: beetle_psx_filter - Invalid value.
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_analog_toggle = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_analog_toggle_combo = "l1+r1+select"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_analog_toggle_hold = "1"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_crosshair_color_p1 = "red"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_crosshair_color_p2 = "blue"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_enable_multitap_port1 = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_enable_multitap_port2 = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_mouse_sensitivity = "100%"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_gun_cursor = "cross"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_gun_input_mode = "lightgun"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_negcon_deadzone = "0%"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_negcon_response = "linear"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_initial_scanline = "0"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_last_scanline = "239"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_initial_scanline_pal = "0"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_last_scanline_pal = "287"
+[INFO] [Environ] SET_CONTROLLER_INFO.
+[DEBUG] Port 1:
+[DEBUG]    "PlayStation Controller" (1)
+[DEBUG]    "DualShock" (517)
+[DEBUG]    "Analog Controller" (261)
+[DEBUG]    "Analog Joystick" (773)
+[DEBUG]    "Guncon / G-Con 45" (260)
+[DEBUG]    "Justifier" (516)
+[DEBUG]    "Mouse" (258)
+[DEBUG]    "neGcon" (1029)
+[DEBUG]    "neGcon Rumble" (1285)
+[DEBUG] Port 2:
+[DEBUG]    "PlayStation Controller" (1)
+[DEBUG]    "DualShock" (517)
+[DEBUG]    "Analog Controller" (261)
+[DEBUG]    "Analog Joystick" (773)
+[DEBUG]    "Guncon / G-Con 45" (260)
+[DEBUG]    "Justifier" (516)
+[DEBUG]    "Mouse" (258)
+[DEBUG]    "neGcon" (1029)
+[DEBUG]    "neGcon Rumble" (1285)
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_use_mednafen_memcard0_method = "libretro"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_enable_memcard1 = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_shared_memory_cards = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_frame_duping = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_display_internal_fps = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_display_osd = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_crop_overscan = "smart"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_image_offset = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_image_crop = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_cd_fastload = "2x(native)"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_memcard_left_index = "0"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_memcard_right_index = "1"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_deinterlacer = "weave"
+[libretro INFO] Loading "E:\ROM\Util\240pTestSuitePS1-EMU\240pTestSuitePS1-EMU.cue"
+[DEBUG] [Environ] GET_VARIABLE: beetle_psx_enable_8mb_ram = "disabled"
+[libretro INFO] Checking if required firmware is present...
+[libretro INFO] Searching for firmware checksum: 0555C6FAE8906F3F09BAF5988F00E55F88E9F30B
+[libretro INFO] Firmware is missing: scph5501.bin
+[libretro INFO] Controller 1: PlayStation Controller
+[libretro INFO] Controller 2: PlayStation Controller
+[libretro INFO] Controller 3: PlayStation Controller
+[libretro INFO] Controller 4: PlayStation Controller
+[libretro INFO] Controller 5: PlayStation Controller
+[libretro INFO] Controller 6: PlayStation Controller
+[libretro INFO] Controller 7: PlayStation Controller
+[libretro INFO] Controller 8: PlayStation Controller
+[INFO] [Environ] SET_INPUT_DESCRIPTORS.
+[DEBUG] Port 1:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "Cross"
+[DEBUG]    "A Button (Right)" => "Circle"
+[DEBUG]    "Y Button (Left)" => "Square"
+[DEBUG]    "X Button (Top)" => "Triangle"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L1"
+[DEBUG]    "R Button (Shoulder)" => "R1"
+[DEBUG]    "L2 Button (Trigger)" => "L2"
+[DEBUG]    "R2 Button (Trigger)" => "R2"
+[DEBUG]    "L3 Button (Thumb)" => "L3"
+[DEBUG]    "R3 Button (Thumb)" => "R3"
+[DEBUG]    "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]    "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]    "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]    "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]    "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]    "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]    "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]    "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG] Port 2:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "Cross"
+[DEBUG]    "A Button (Right)" => "Circle"
+[DEBUG]    "Y Button (Left)" => "Square"
+[DEBUG]    "X Button (Top)" => "Triangle"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L1"
+[DEBUG]    "R Button (Shoulder)" => "R1"
+[DEBUG]    "L2 Button (Trigger)" => "L2"
+[DEBUG]    "R2 Button (Trigger)" => "R2"
+[DEBUG]    "L3 Button (Thumb)" => "L3"
+[DEBUG]    "R3 Button (Thumb)" => "R3"
+[DEBUG]    "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]    "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]    "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]    "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]    "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]    "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]    "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]    "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG] Port 3:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "Cross"
+[DEBUG]    "A Button (Right)" => "Circle"
+[DEBUG]    "Y Button (Left)" => "Square"
+[DEBUG]    "X Button (Top)" => "Triangle"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L1"
+[DEBUG]    "R Button (Shoulder)" => "R1"
+[DEBUG]    "L2 Button (Trigger)" => "L2"
+[DEBUG]    "R2 Button (Trigger)" => "R2"
+[DEBUG]    "L3 Button (Thumb)" => "L3"
+[DEBUG]    "R3 Button (Thumb)" => "R3"
+[DEBUG]    "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]    "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]    "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]    "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]    "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]    "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]    "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]    "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG] Port 4:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "Cross"
+[DEBUG]    "A Button (Right)" => "Circle"
+[DEBUG]    "Y Button (Left)" => "Square"
+[DEBUG]    "X Button (Top)" => "Triangle"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L1"
+[DEBUG]    "R Button (Shoulder)" => "R1"
+[DEBUG]    "L2 Button (Trigger)" => "L2"
+[DEBUG]    "R2 Button (Trigger)" => "R2"
+[DEBUG]    "L3 Button (Thumb)" => "L3"
+[DEBUG]    "R3 Button (Thumb)" => "R3"
+[DEBUG]    "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]    "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]    "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]    "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]    "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]    "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]    "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]    "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG] Port 5:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "Cross"
+[DEBUG]    "A Button (Right)" => "Circle"
+[DEBUG]    "Y Button (Left)" => "Square"
+[DEBUG]    "X Button (Top)" => "Triangle"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L1"
+[DEBUG]    "R Button (Shoulder)" => "R1"
+[DEBUG]    "L2 Button (Trigger)" => "L2"
+[DEBUG]    "R2 Button (Trigger)" => "R2"
+[DEBUG]    "L3 Button (Thumb)" => "L3"
+[DEBUG]    "R3 Button (Thumb)" => "R3"
+[DEBUG]    "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]    "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]    "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]    "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]    "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]    "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]    "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]    "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG] Port 6:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "Cross"
+[DEBUG]    "A Button (Right)" => "Circle"
+[DEBUG]    "Y Button (Left)" => "Square"
+[DEBUG]    "X Button (Top)" => "Triangle"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L1"
+[DEBUG]    "R Button (Shoulder)" => "R1"
+[DEBUG]    "L2 Button (Trigger)" => "L2"
+[DEBUG]    "R2 Button (Trigger)" => "R2"
+[DEBUG]    "L3 Button (Thumb)" => "L3"
+[DEBUG]    "R3 Button (Thumb)" => "R3"
+[DEBUG]    "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]    "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]    "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]    "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]    "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]    "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]    "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]    "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG] Port 7:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "Cross"
+[DEBUG]    "A Button (Right)" => "Circle"
+[DEBUG]    "Y Button (Left)" => "Square"
+[DEBUG]    "X Button (Top)" => "Triangle"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L1"
+[DEBUG]    "R Button (Shoulder)" => "R1"
+[DEBUG]    "L2 Button (Trigger)" => "L2"
+[DEBUG]    "R2 Button (Trigger)" => "R2"
+[DEBUG]    "L3 Button (Thumb)" => "L3"
+[DEBUG]    "R3 Button (Thumb)" => "R3"
+[DEBUG]    "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]    "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]    "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]    "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]    "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]    "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]    "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]    "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG] Port 8:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "Cross"
+[DEBUG]    "A Button (Right)" => "Circle"
+[DEBUG]    "Y Button (Left)" => "Square"
+[DEBUG]    "X Button (Top)" => "Triangle"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Start"
+[DEBUG]    "L Button (Shoulder)" => "L1"
+[DEBUG]    "R Button (Shoulder)" => "R1"
+[DEBUG]    "L2 Button (Trigger)" => "L2"
+[DEBUG]    "R2 Button (Trigger)" => "R2"
+[DEBUG]    "L3 Button (Thumb)" => "L3"
+[DEBUG]    "R3 Button (Thumb)" => "R3"
+[DEBUG]    "Left Analog Y- (Up)" => "Left Analog Y"
+[DEBUG]    "Left Analog Y+ (Down)" => "Left Analog Y"
+[DEBUG]    "Left Analog X- (Left)" => "Left Analog X"
+[DEBUG]    "Left Analog X+ (Right)" => "Left Analog X"
+[DEBUG]    "Right Analog Y- (Up)" => "Right Analog Y"
+[DEBUG]    "Right Analog Y+ (Down)" => "Right Analog Y"
+[DEBUG]    "Right Analog X- (Left)" => "Right Analog X"
+[DEBUG]    "Right Analog X+ (Right)" => "Right Analog X"
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_internal_resolution = visible
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_renderer_software_fb = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_scaled_uv_offset = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_filter_exclude_sprite = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_filter_exclude_2d_polygon = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_adaptive_smoothing = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_super_sampling = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_msaa = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_mdec_yuv = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_track_textures = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_dump_textures = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_replace_textures = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_depth = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_display_vram = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_filter = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_pgxp_vertex = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_image_offset_cycles = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_initial_scanline_pal = hidden
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: beetle_psx_last_scanline_pal = hidden
+[INFO] [Environ] SET_MEMORY_MAPS.
+[DEBUG] ndx flags  ptr              offset   start    select   disconn  len      addrspace
+[DEBUG] 001 M1A1bc 0000000010000000 00000000 00000000 1FE00000 00000000 00200000 
+[DEBUG] 002 M1A1bc 000000002f800000 00000000 1F800000 1FFFFC00 00000000 00000400 
+[INFO] [Environ] UNSUPPORTED (#65645).
+[DEBUG] [State] Save state scanning finished, used slots (in range): 0 (0), max:0, load index 0, gap index 0, delete index 4294967295.
+[INFO] [SRAM] Skipping SRAM load.
+[INFO] [Core] Version of libretro API: 1, Compiled against API: 1
+[INFO] [Core] Geometry: 320x240, Aspect: 1.2190, FPS: 59.9400, Sample rate: 44100 Hz.
+[INFO] [Video] Set video size to: fullscreen.
+[INFO] [Vulkan] Vulkan dynamic library loaded.
+[DEBUG] [Vulkan] Instance extension supported: VK_KHR_surface.
+[DEBUG] [Vulkan] Instance extension supported: VK_KHR_win32_surface.
+[DEBUG] [Vulkan] Found vulkan context: "vk_w".
+[DEBUG] [Vulkan] Detecting screen resolution: 3840x2160.
+[INFO] [Video] Fullscreen set to 3840x2160 @ 120Hz on device \\.\DISPLAY1.
+[INFO] [Vulkan] Found GPU #0: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [Vulkan] Using GPU #0: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [Vulkan] CPU-written buffers in device-local host-visible memory (type 4, 16107 MB heap).
+[INFO] [Vulkan] Using fences for WSI acquire, mailbox emulation available.
+[INFO] [Vulkan] Queue family 0 supports 16 sub-queues.
+[DEBUG] [Vulkan] Device extension supported: VK_KHR_swapchain.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_sampler_mirror_clamp_to_edge.
+[DEBUG] [Vulkan] Optional device extension supported: VK_EXT_full_screen_exclusive.
+[DEBUG] [Vulkan] Optional device extension NOT supported: VK_KHR_portability_subset.
+[DEBUG] [Vulkan] Optional device extension NOT supported: VK_GOOGLE_display_timing.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_timeline_semaphore.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_unified_image_layouts.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_present_id.
+[DEBUG] [Vulkan] Optional device extension supported: VK_NV_low_latency2.
+[DEBUG] [Vulkan] Optional device extension NOT supported: VK_AMD_anti_lag.
+[DEBUG] [Vulkan] Optional device extension supported: VK_EXT_hdr_metadata.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_external_memory.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_external_memory_win32.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_external_semaphore.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_external_semaphore_win32.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_dedicated_allocation.
+[DEBUG] [Vulkan] Optional device extension supported: VK_KHR_get_memory_requirements2.
+[INFO] [Vulkan] Video decode: family 3, copies on family 1 from queue 0, 1 at once.
+[INFO] [Vulkan] Low-latency release available (VK_NV_low_latency2 revision 3).
+[DEBUG] [Vulkan] Swapchain supports present mode: FIFO.
+[DEBUG] [Vulkan] Swapchain supports present mode: FIFO_RELAXED.
+[DEBUG] [Vulkan] Swapchain supports present mode: MAILBOX.
+[DEBUG] [Vulkan] Swapchain supports present mode: IMMEDIATE.
+[INFO] [Vulkan] Got 2 swapchain images.
+[DEBUG] [Vulkan] Creating swapchain with present mode: IMMEDIATE.
+[INFO] [Vulkan] Using resolution 3840x2160.
+[INFO] [Vulkan] Source is SDR (32-bit), swapchain SDR.
+[INFO] [Vulkan] Using BGRA8888 format.
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Shaders] Load parameter value: "USER_H_SIZE" = 45.500000.
+[DEBUG] [Shaders] Load parameter value: "USER_V_SIZE" = 45.500000.
+[DEBUG] [Shaders] Load parameter value: "ZOOM" = 100.000000.
+[DEBUG] [Shaders] Load parameter value: "BEZEL_GAIN" = -12.000000.
+[DEBUG] [Shaders] Load parameter value: "GLOW_WEIGHT" = 0.950000.
+[DEBUG] [Shaders] Load parameter value: "S_CORRECTION_V" = 7.000000.
+[DEBUG] [Shaders] Load parameter value: "TRAPEZOIDAL_CORRECTION" = 7.000000.
+[DEBUG] [Shaders] Load parameter value: "MAGNETIC_CORRECTION" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "SCANLINE_BLANK_WEIGHT" = 75.000000.
+[DEBUG] [Shaders] Load parameter value: "DISPLAY_CONVERSION" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "DOUBLE_REFRESH" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "ASPECT" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "DEFLECTION_ANGLE" = 110.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_H" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_V" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "TVL" = 600.000000.
+[DEBUG] [Shaders] Load parameter value: "MASK_TYPE" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "TXRX_NOISE_FEEDBACK_DB" = -50.000000.
+[DEBUG] [Shaders] Load parameter value: "TXRX_NOISE_XTALK_DB" = -62.000000.
+[DEBUG] [Shaders] Load parameter value: "SYS_FILTER_ATTEN" = 50.000000.
+[DEBUG] [Shaders] Load parameter value: "TRACE_NOISE_FEEDBACK_DB" = -50.000000.
+[DEBUG] [Shaders] Load parameter value: "TRACE_NOISE_XTALK_DB" = -38.000000.
+[DEBUG] [Shaders] Load parameter value: "DAC_NOISE_AWGN_DB" = -50.000000.
+[DEBUG] [Shaders] Load parameter value: "SYS_SYNC_TYPE" = 2.000000.
+[DEBUG] [Shaders] Load parameter value: "TIMING_PROFILE" = 2.000000.
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\menus\menu-nss-7fa0cad0928efab4.slang".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\menus\menu-nss-7fa0cad0928efab4.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 232e75ac9ebbf44c...
+[INFO] [Vulkan] Using render target format R8G8B8A8_UNORM for pass output #0.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\frameh.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\frameh.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: c66d43648e15ed8d...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #1.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-sys-sync.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-sys-sync.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: b88bcde56ba23efb...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #2.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-noise-dac.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-noise-dac.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 758b67358d28f678...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #3.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\noise-trace.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\noise-trace.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 6bc4b7dcc0ca8a01...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #4.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-bandlimit.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-bandlimit.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: f501ff533c3bfeda...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #5.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-rgb-amp.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-rgb-amp.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: d3bfc37d6b9b9226...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #6.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-noise-txrx-dsp.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-noise-txrx-dsp.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: fc1523ea4f4902a1...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #7.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-input-rgb.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-input-rgb.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: e1551c7adb6d8825...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #8.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-clamp-rgb.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-clamp-rgb.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: c0f2759bb06e2827...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #9.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-rgb-filter.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-rgb-filter.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: d5282cd0d8cb067d...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #10.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-rgb-amp.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-rgb-amp.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: cb3fd180b856958c...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #11.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\limiter-rgb.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\limiter-rgb.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 9a1ca998f9e124db...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #12.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\crt-linear.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\crt-linear.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 991f5b738d800af3...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #13.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-framev.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-framev.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 21525d16178a580b...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #14.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-phosphor-trichrome.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-phosphor-trichrome.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: a3493f2b0f394c21...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #15.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-beam.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-beam.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 04f9edf3ab6a7b3a...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #16.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\mask.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\mask.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 997f960ada2adb4e...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #17.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\crt-curve.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\crt-curve.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 1ad079538370198b...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #18.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\color.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\color.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: f3409e9e226d7b6e...
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #19.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\bezel.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\bezel.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: c51e49d92330cdb2...
+[WARN] [Vulkan] Using explicit format for last pass in chain, but it is not rendered to framebuffer, using swapchain format instead.
+[DEBUG] [Vulkan] Building pass #0 (Menu).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 0 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #1 (FrameH).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 1 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #2 (SysSync).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 2 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #3 (NoiseDAC).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 3 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #4 (NoiseTrace).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 4 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #5 (SysRGBBandlimit).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 5 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #6 (RGBAmplifier).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 6 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #7 (NoiseTxRx).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 7 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #8 (DisplayInputRGB).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 8 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #9 (DisplayClampRGB).
+[INFO] [Vulkan] Creating framebuffer 1024x1024 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 9 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #10 (DisplayRGBBandlimitFIR).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 10 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #11 (DisplayRGBAmp).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 11 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #12 (LimiterRGB).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 12 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #13 (CRTLinear).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 13 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #14 (FrameV).
+[INFO] [Vulkan] Creating framebuffer 2048x626 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 14 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #15 (Phosphor3).
+[INFO] [Vulkan] Creating framebuffer 2048x626 (max 4294967295 level(s)).
+[INFO] [Slang] Reflected pass 15 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #16 (CRTBeam).
+[INFO] [Vulkan] Creating framebuffer 2880x2160 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 16 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #17 (CRTMask).
+[INFO] [Vulkan] Creating framebuffer 2880x2160 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 17 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #18 (Curve).
+[INFO] [Vulkan] Creating framebuffer 2880x2160 (max 1 level(s)).
+[INFO] [Slang] Reflected pass 18 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #19 (Color).
+[INFO] [Vulkan] Creating framebuffer 2880x2160 (max 4294967295 level(s)).
+[INFO] [Slang] Reflected pass 19 from the compiler's tables.
+[DEBUG] [Vulkan] Building pass #20 (Bezel).
+[INFO] [Slang] Reflected pass 20 from the compiler's tables.
+[DEBUG] [Vulkan] Chain UBO ready.
+[DEBUG] [Vulkan] Chain history ready.
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Vulkan] Using framebuffer feedback for pass #13.
+[INFO] [Vulkan] Creating framebuffer 2048x626 (max 4294967295 level(s)).
+[INFO] [Vulkan] Using framebuffer feedback for pass #15.
+[DEBUG] [Vulkan] Chain feedback ready.
+[DEBUG] [Vulkan] Filter chain ready.
+[DEBUG] [Vulkan] Context input driver ready.
+[INFO] [XInput] Found XInput v1.4.
+[INFO] [Input] Found joypad driver: "dinput".
+[WARN] [Input] Configured joypad driver "xinput" failed to initialise; falling back to "dinput".
+[INFO] [Video] Found display server: "win32".
+[DEBUG] [Input] Grab mouse state => ON (reasons 0x18)
+[INFO] [Audio] Set audio input rate to: 44100.00 Hz.
+[INFO] [Audio] Starting threaded audio driver...
+[INFO] [Audio] Audio thread priority raised.
+[DEBUG] [XAudio2] Requesting 32-bit 2-channel client with WAVE_FORMAT_IEEE_FLOAT samples at 48000Hz 32ms.
+[INFO] [XAudio2] Requesting 32 ms latency, using 32 ms latency.
+[INFO] [Audio] Threaded pipeline: Ring holds 4096 frames of 2-channel int16 core audio.
+[INFO] [Audio] Driver "xaudio" reports a 12288-byte buffer: 32.0 ms of 2-channel float at 48000 Hz against a 32 ms latency setting; rate control holds it near 16.0 ms.
+[DEBUG] [Audio] Started audio driver: "xaudio".
+[INFO] [Display] Found display driver: "vulkan".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Shaders] Load parameter value: "USER_H_SIZE" = 45.500000.
+[DEBUG] [Shaders] Load parameter value: "USER_V_SIZE" = 45.500000.
+[DEBUG] [Shaders] Load parameter value: "ZOOM" = 100.000000.
+[DEBUG] [Shaders] Load parameter value: "BEZEL_GAIN" = -12.000000.
+[DEBUG] [Shaders] Load parameter value: "GLOW_WEIGHT" = 0.950000.
+[DEBUG] [Shaders] Load parameter value: "S_CORRECTION_V" = 7.000000.
+[DEBUG] [Shaders] Load parameter value: "TRAPEZOIDAL_CORRECTION" = 7.000000.
+[DEBUG] [Shaders] Load parameter value: "MAGNETIC_CORRECTION" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "SCANLINE_BLANK_WEIGHT" = 75.000000.
+[DEBUG] [Shaders] Load parameter value: "DISPLAY_CONVERSION" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "DOUBLE_REFRESH" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "ASPECT" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "DEFLECTION_ANGLE" = 110.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_H" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_V" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "TVL" = 600.000000.
+[DEBUG] [Shaders] Load parameter value: "MASK_TYPE" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "TXRX_NOISE_FEEDBACK_DB" = -50.000000.
+[DEBUG] [Shaders] Load parameter value: "TXRX_NOISE_XTALK_DB" = -62.000000.
+[DEBUG] [Shaders] Load parameter value: "SYS_FILTER_ATTEN" = 50.000000.
+[DEBUG] [Shaders] Load parameter value: "TRACE_NOISE_FEEDBACK_DB" = -50.000000.
+[DEBUG] [Shaders] Load parameter value: "TRACE_NOISE_XTALK_DB" = -38.000000.
+[DEBUG] [Shaders] Load parameter value: "DAC_NOISE_AWGN_DB" = -50.000000.
+[DEBUG] [Shaders] Load parameter value: "SYS_SYNC_TYPE" = 2.000000.
+[DEBUG] [Shaders] Load parameter value: "TIMING_PROFILE" = 2.000000.
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Shaders] Load parameter value: "USER_H_SIZE" = 45.500000.
+[DEBUG] [Shaders] Load parameter value: "USER_V_SIZE" = 45.500000.
+[DEBUG] [Shaders] Load parameter value: "ZOOM" = 100.000000.
+[DEBUG] [Shaders] Load parameter value: "BEZEL_GAIN" = -12.000000.
+[DEBUG] [Shaders] Load parameter value: "GLOW_WEIGHT" = 0.950000.
+[DEBUG] [Shaders] Load parameter value: "S_CORRECTION_V" = 7.000000.
+[DEBUG] [Shaders] Load parameter value: "TRAPEZOIDAL_CORRECTION" = 7.000000.
+[DEBUG] [Shaders] Load parameter value: "MAGNETIC_CORRECTION" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "SCANLINE_BLANK_WEIGHT" = 75.000000.
+[DEBUG] [Shaders] Load parameter value: "DISPLAY_CONVERSION" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "DOUBLE_REFRESH" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "ASPECT" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "DEFLECTION_ANGLE" = 110.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_H" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_V" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "TVL" = 600.000000.
+[DEBUG] [Shaders] Load parameter value: "MASK_TYPE" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "TXRX_NOISE_FEEDBACK_DB" = -50.000000.
+[DEBUG] [Shaders] Load parameter value: "TXRX_NOISE_XTALK_DB" = -62.000000.
+[DEBUG] [Shaders] Load parameter value: "SYS_FILTER_ATTEN" = 50.000000.
+[DEBUG] [Shaders] Load parameter value: "TRACE_NOISE_FEEDBACK_DB" = -50.000000.
+[DEBUG] [Shaders] Load parameter value: "TRACE_NOISE_XTALK_DB" = -38.000000.
+[DEBUG] [Shaders] Load parameter value: "DAC_NOISE_AWGN_DB" = -50.000000.
+[DEBUG] [Shaders] Load parameter value: "SYS_SYNC_TYPE" = 2.000000.
+[DEBUG] [Shaders] Load parameter value: "TIMING_PROFILE" = 2.000000.
+[INFO] [Playlist] Loading favorites file: "C:\bin\emu\RetroArch.nightly\playlists\builtin\content_favorites.lpl".
+[INFO] [Playlist] Loading history file: "C:\bin\emu\RetroArch.nightly\playlists\builtin\content_history.lpl".
+[INFO] [Playlist] Loading history file: "C:\bin\emu\RetroArch.nightly\playlists\builtin\content_image_history.lpl".
+[INFO] [Playlist] Loading history file: "C:\bin\emu\RetroArch.nightly\playlists\builtin\content_music_history.lpl".
+[INFO] [Playlist] Loading history file: "C:\bin\emu\RetroArch.nightly\playlists\builtin\content_video_history.lpl".
+[INFO] [Playlist] Written to file: "C:\bin\emu\RetroArch.nightly\playlists\builtin\content_history.lpl".
+[INFO] [Input] Controllers of the "dinput" driver are read through a snapshot taken once a poll.
+[INFO] [Video] Main window display: "HDMI-1".
+[INFO] [HID] Xbox pads are paired with Windows.Gaming.Input.
+[INFO] [Vulkan] Updating fb->framebuffer size 256x240 (format: 37).
+[INFO] [Vulkan] Updating fb->framebuffer size 3840x2160 (format: 97).
+[INFO] [Vulkan] Updating fb->framebuffer size 3840x2160 (format: 97).
+[INFO] [Vulkan] Updating fb->framebuffer size 3840x2160 (format: 97).
+[INFO] [Audio] Resampler "sinc" path: "float".

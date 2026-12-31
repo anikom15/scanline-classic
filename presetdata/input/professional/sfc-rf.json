@@ -1,24 +1,22 @@
 {
-  "filename" : "sfc-rf_sfcjr-rf",
+  "filename" : "sfc_snes-rf",
   "type" : "professional",
-  "title" : "Super Famicom RF shader set",
+  "title" : "Super Famicom RF",
   "description" : "NTSC-J variant",
-  "pipeline_root" : "../../pipelines",
   "pipelines" : [
-    "misc/menu-rf.json",
-    "misc/frame-tv525.json",
-    "sys/component-rf.json",
-    "disp/crt.json",
+    "send/sys/timing.json",
+    "send/sys/rgb-ybr.json",
+    "send/sys/rf-transmit.json",
+    "send/disp/cv-sd.json",
+    "sys/rgb-ybr-cv-iq.json",
+    "disp/crt-cv-sd.json",
     "misc/post.json"
   ],
-  "parameter_root" : "../../params",
   "parameter_sets" : [
     "sys/sfc/base.json",
-    "sys/sfc/ntsc.json",
-    "misc/rf-ntsc.json",
-    "disp/ntscj.json",
+    "sys/ba6592.json",
     "disp/trinitron.json",
-    "disp/tvl-600.json"
+    "disp/tvl-m-450.json"
   ],
   "parameter_overrides" : {
   }

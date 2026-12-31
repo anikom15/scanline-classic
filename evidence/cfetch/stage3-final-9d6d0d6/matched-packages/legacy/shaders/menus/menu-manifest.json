@@ -1,0 +1,16 @@
+{
+  "entries": {
+    "137a4202cebcc126735d7117734d1c3ec3422a1c80f58ada1ec9118dc68096e3": "menus/menu-teradrive-137a4202cebcc126.slang",
+    "27a63d68035458f753508be640c90c04701cfc08d2978cb5d6d2abfc4681f9e4": "menus/menu-wmega-27a63d68035458f7.slang",
+    "27cb5929a83fe9832f7eecc3371f60afd81527d0c43762355145d3fcf40b9b32": "menus/menu-pckd863g-27cb5929a83fe983.slang",
+    "42e1ea82c341af4deaa0953093cdf8f3591b02c8694d9d8dad515b77a1cf3ad7": "menus/menu-pceav-send-42e1ea82c341af4d.slang",
+    "7fa0cad0928efab4fd17629a45bd6e70c088cfe5277d93eabb296988b6299e88": "menus/menu-m6-7fa0cad0928efab4.slang",
+    "9b03d9688be2c36106ae5d21934902e66c0775e525eb8b9cfa1aa12637d93c1a": "menus/menu-aaa-generic-composite-9b03d9688be2c361.slang",
+    "c03d2de00f1da7fdef3b9d760b56f7e14161c9deca80e5e4cbf4343ce5ad55c3": "menus/menu-psx-ws-c03d2de00f1da7fd.slang",
+    "d20585860ee42b087cf037b54ebf683b731a9066ab731a6abebdfe7c1c1cc65b": "menus/menu-md-rf-d20585860ee42b08.slang",
+    "d364d1d181f370b20599701ca56747be3caa11554517a6abe1f76656d6b7e335": "menus/menu-aaa-generic-rf-d364d1d181f370b2.slang",
+    "d7ed1585dcd3db4fe6f9bc31ae5f362a4575c0e9d7b680166999f1653064db49": "menus/menu-md-d7ed1585dcd3db4f.slang",
+    "d8050c6149f6f41c3afe1cb2f5beb2c231b1ffe6954f90b3e36ed00a00d555f0": "menus/menu-pce-d8050c6149f6f41c.slang"
+  },
+  "version": 1
+}

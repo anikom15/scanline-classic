@@ -1,0 +1,2 @@
+# Frozen evidence is hashed; never convert its line endings.
+/evidence/** -text

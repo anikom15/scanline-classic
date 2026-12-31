@@ -1,22 +1,21 @@
 {
   "filename" : "neogeo-composite",
   "type" : "professional",
-  "title" : "Neo Geo AES composite shader set",
-  "description" : "A/V was included for all NTSC consoles.",
-  "pipeline_root" : "../../pipelines",
+  "title" : "Neo Geo AES Composite shader set",
+  "description" : "A/V was included in all consoles.",
   "pipelines" : [
-    "misc/menu-composite-yc.json",
-    "misc/frame-tv525.json",
-    "sys/yc-composite.json",
-    "disp/crt.json",
+    "send/sys/timing.json",
+    "send/sys/rgb-yc.json",
+    "send/disp/cv-sd.json",
+    "sys/rgb-yc-cv.json",
+    "disp/crt-cv-sd.json",
     "misc/post.json"
   ],
-  "parameter_root" : "../../params",
   "parameter_sets" : [
-    "sys/neogeo.json",
-    "disp/ntscj.json",
+    "sys/neogeo/base.json",
+    "sys/cxa1145.json",
     "disp/trinitron.json",
-    "disp/tvl-600.json"
+    "disp/tvl-m-450.json"
   ],
   "parameter_overrides" : {
   }

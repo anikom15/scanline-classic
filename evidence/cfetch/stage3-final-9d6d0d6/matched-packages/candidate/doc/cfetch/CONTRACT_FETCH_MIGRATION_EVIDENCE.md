@@ -1,0 +1,709 @@
+# Contract Fetch Stage 3 Evidence
+
+Each entry records the scope and revision of its results. The
+[plan](CONTRACT_FETCH_MIGRATION_PLAN.md) owns progress and gates. The
+[baseline](CONTRACT_FETCH_BASELINE.md) records earlier evidence.
+
+## Texel-static computation audit
+
+The audit traced active fetch consumers through their filter, noise, raster and
+presentation helpers. The following work can be computed independently of
+output position and source signal values.
+
+| Consumer | Precomputed work | Placement |
+| --- | --- | --- |
+| `sys-ybr` | Gaussian and Butterworth tap weights and convolution normalization | `SystemComponentSetup` |
+| `sys-yc-luma-filter`, `sys-yc-chroma-filter` | Luma, chroma and trap tap weights plus trap normalization sums | `SystemYCFilterSetup` |
+| `display-cv` | Composite carrier and DC tap weights plus notch normalization sums | `DisplaySetupYC` |
+| `display-yc-sharpen-amp` | Symmetric sharpening tap weights and uniform-only dB gain conversions | `DisplaySetupYC` and the consumer vertex stage, respectively |
+
+The setup send aliases stay before FrameH. Their versioned allocations are
+64 x 1, 128 x 1 and 256 x 1 RGBA32F, respectively. The image passes still own
+sampling, accumulation order, boundary checks and actual source/output fits.
+RGB and YBR resampling weights and bandlimit interpolation depend on fractional
+sample positions. Comb processing depends on the raster line and its input.
+RF uses generated tap tables with existing vertex/send designs. Noise, sync,
+clamp, FrameH, FrameV, phosphor and beam retain their raster, sample, history
+and consumer allocation work. Their existing setup paths already supply the
+larger texture-independent designs where applicable.
+
+Generated-preset inspection found the modified setup passes in comparison
+rows 6, 8?13, 16?19, 21?22, 24?25, 27?29, 31?33 and 36?39. The four PCE
+send variants outside that matrix also select the changed display setup.
+Rows 10 and 21 were refreshed as representatives of the component and system
+Y/C designs. They both exercise the CV/YC display chain. Other rows' historical
+results retain their original package provenance. Full compilation, full
+comparison and standalone catalog suites belong to the separate Stage 3 gate.
+
+The tested package was built from `35e85da7549c3fb898f74c5e872f7fc67b36aaed`
+with the shader and preset input patch at
+`var/cfetch-static-work/shader-source.patch` (SHA-256
+`ccb8a3fb16ead377e0bf20256a83e0045c581cde122f1dc9118d2e4d15863ecd`).
+The candidate snapshot is under `var/cfetch-static-work/candidate`, with
+SHA-256 `ce463d479f89bbc2de3bc450ae85852a9a7e69c57ce6b0bd36c1970e1660c5fa`
+over sorted relative paths, each followed by a NUL and the binary SHA-256 of
+the file. The comparison used a copy of the historical `legacy` package from
+`var/cfetch-display-inplace-merged`.
+
+- PresetGen passed pipeline schema validation for `send/disp/cv-sd.json`,
+  `send/sys/rgb-ybr.json` and `send/sys/rgb-yc.json` using
+  `external/presetgen/validate_preset.py pipeline`. The strict build and lint
+  passed with `build.py --lint-shaders --strict-structure`.
+- `scripts/run_unittests.py -j 2 -p test_shader_compilation_presets.py` passed
+  all 11 preset tests. With `SCANLINE_VULKAN_TESTS=1` and a fresh
+  `SCANLINE_VULKAN_CACHE=var/cfetch-static-work/vulkan-cache`,
+  `scripts/run_unittests.py -j 2 -p test_timing_texture_setup.py` passed 15
+  of 16 tests. The remaining test reported three old size/version fixtures.
+  After updating those fixtures and adding tap fetch assertions, the focused
+  rerun passed with
+  `scripts/run_unittests.py -j 1 shader_tests.timing_texture.test_timing_texture_setup.VulkanTimingSetupTests.test_setup_fetch_contracts`.
+- RetroArch passed all eight selected full-preset compilations, covering
+  stable and nightly on D3D12 and Vulkan. The initial sandboxed run could
+  not open its local control sockets. The retry with local socket access
+  passed.
+
+The validation commands below use the repository's virtual environment.
+
+```powershell
+.\.venv\Scripts\python.exe tests/harness/compile-retroarch.py --backend retroarch --release stable --release nightly --driver d3d12 --driver vulkan --parallel-releases --system md --preset professional/md-rf.slangp --system neogeo --preset consumer/neogeo.slangp
+.\.venv\Scripts\python.exe tests/harness/compile-retroarch.py --backend librashader --portable-config var/cfetch-static-work/comparison-config.json --system md --preset candidate/presets/professional/md-rf.slangp --compare-preset legacy/presets/professional/md-rf.slangp --driver d3d12 --driver vulkan
+.\.venv\Scripts\python.exe tests/harness/compile-retroarch.py --backend librashader --portable-config var/cfetch-static-work/comparison-config.json --system neogeo --preset candidate/presets/consumer/neogeo.slangp --compare-preset legacy/presets/consumer/neogeo.slangp --driver d3d12 --driver vulkan
+```
+
+The matched static-fixture gate is central-10% mean-sRGB CIEDE2000 ? 1.
+The case counts below are compared PNG pairs, excluding individual render
+and compile checks counted by the harness. Measurements and PNGs are under
+`var/librashader-test-runs`.
+
+| Route | D3D12 pairs and maximum | Vulkan pairs and maximum | Run |
+| --- | --- | --- | --- |
+| Professional MD RF | 24/24, 0.014547 | 24/24, 0.000000 | `run-x_q15ije` |
+| Consumer Neo Geo | 3/3, 0.001049 | 3/3, 0.000000 | `run-7077fasl` |
+
+## Display migration in place and verified
+
+The existing CV, YC, RGB SD and VGA production inputs and display graphs now
+select fetch consumers. CV system graphs alias the final image `InputSignal`;
+YC binds `ClampInput`, RGB retains `RGBFilterInput`, and the RGB SD display
+send supplies beam setup. PCE production inputs use their established fetch
+system routes and setup sends. FrameV and filter allocations, beam options,
+and the presentation consumers' `CRTLinearFeedback` and `Phosphor3Feedback`
+bindings remain in place.
+
+This change affects the display and presentation passes on all 39 existing
+production routes. The prior 39-pair package and VGA comparisons below do not
+test these modified graphs; their results remain attached to their original
+packages.
+
+The strict package build passed on commit `59ad678342e05090ed18a90ffdddcde874333bba`
+plus the source patch preserved at `var/cfetch-display-inplace-merged/source.patch`
+(SHA-256 `64f24152265680f57256dbd9ab0a41b9f4754a49dc1dd71cb6fcf56812c68696`).
+The candidate package there has 401 files and SHA-256
+`5b74e12d63a718156d34b00474a2cd3b2780cf458f558ee3df83bb572930c2b9`;
+the historical reference has 345 files and SHA-256
+`1543b1638e879b638b9bf6161fc8359a597cc12a147d385997d697a2e3d462fe`.
+Subsequent edits update test inventories, the RetroArch test harness and
+documentation, not package inputs.
+Build command: `.\.venv\Scripts\python.exe build.py --lint-shaders --strict-structure`.
+
+An initial parallel discovery against the existing Vulkan cache failed on
+cache permissions and local socket restrictions. With a fresh cache and the
+required environment, discovery ran 355 tests with one failure: the DSP noise
+route inventory lacked the migrated shader name. The inventory was corrected,
+and that GPU test passed on rerun. Full discovery then passed 355 tests in 262.43 seconds with one MSYS/Cygwin
+platform skip and no failed units. It used
+`SCANLINE_VULKAN_TESTS=1`, the Vulkan SDK, the documented Windows PATH, a fresh
+`SCANLINE_VULKAN_CACHE=var/cfetch-parallel-fresh-cache`, and
+`.\.venv\Scripts\python.exe scripts/run_unittests.py`. The matched matrix and
+RetroArch results are recorded below. Logs and the matrix runner are under `var/cfetch-display-inplace-merged/` and
+`var/cfetch-display-parallel-tests-*.log`.
+The first RetroArch run returned 208 passes and 44 errors, all on PSX: the
+parallel harness copied the CUE sheet without its referenced BIN track. The
+harness was subsequently changed to copy CUE tracks into the isolated case
+directory. Its focused suite passed 83 tests with one platform skip; the 44
+PSX cases were rerun. The earlier 355-test result predates that harness
+change and is not full-suite evidence for the revised harness. The PSX rerun
+passed 43/44 cases; the remaining stable Vulkan case errored during temporary
+BIN cleanup with `WinError 32` and passed when retried alone. Logs are in
+`var/retroarch-test-logs/run-f0v6pbg6`, `run-thy0ed81`, and `run-ctxaltpx`.
+The 208 original non-PSX passes and the corrected 44 PSX results cover the
+selected 252 RetroArch cases across stable/nightly and D3D12/Vulkan, with the
+cleanup error retained above. The complete Vulkan-enabled suite passed again
+after the harness edit: 356 tests in 154.90
+seconds, zero failed units, and one MSYS/Cygwin platform skip. Its log is
+`var/cfetch-display-parallel-tests-after-cue.log`. The validation source patch
+is `var/cfetch-display-inplace-merged/validation-source.patch` (SHA-256
+`f769a75cc76425d45ebdc6ef31c8bfe5bee672ed7f688b6f1da7bb27fa2c8b3b`).
+The identified candidate was compared with the preserved independent legacy
+package using the original 39-route manifest, with the PCE entries adjusted to
+select the migrated production names. All 1,610 static-fixture comparisons
+passed: 805 on each backend. The largest central-10% mean-sRGB CIEDE2000 was
+0.018646 on D3D12 and 0.010396 on Vulkan; the threshold is 1.0. The harness
+used frame 1 at 1920 x 1080, automatic timing selection and fixture-specific FPS
+and region remaps. The per-route command, comparison counts and reference can
+be reconstructed from `var/stage3-system-verified/comparison-manifest.json` and
+`var/cfetch-display-inplace-merged/run-matrix.py`; the completed run was:
+
+```powershell
+$env:PATH = 'C:\msys64\clang64\bin;C:\msys64\mingw64\bin;' + $env:PATH
+.\.venv\Scripts\python.exe -u var/cfetch-display-inplace-merged/run-matrix.py
+```
+
+`comparison-results.json` in that directory records each candidate, reference,
+backend counts, maxima and run directory. The per-pair logs are `pair-NN.log`;
+paired PNGs and measurement sidecars are under `var/librashader-test-runs/`.
+The rows below report cases / maximum CIEDE2000 for each backend.
+
+| Candidate preset | D3D12 | Vulkan | Run |
+| --- | ---: | ---: | --- |
+| `arcade/m6.slangp` | 24 / 0.002637 | 24 / 0.000000 | `run-soth_2nt` |
+| `arcade/neogeo.slangp` | 3 / 0.000552 | 3 / 0.000000 | `run-aklsger5` |
+| `arcade/nss.slangp` | 32 / 0.002714 | 32 / 0.000000 | `run-t573fm41` |
+| `computer/pckd863g.slangp` | 6 / 0.000481 | 6 / 0.000000 | `run-s0h_bet2` |
+| `computer/teradrive.slangp` | 24 / 0.011045 | 24 / 0.010396 | `run-jneyvbbg` |
+| `consumer/aaa-generic-composite.slangp` | 20 / 0.002090 | 20 / 0.000000 | `run-wns1sdvk` |
+| `consumer/md-rgb.slangp` | 24 / 0.001885 | 24 / 0.000000 | `run-o48_m11z` |
+| `consumer/md.slangp` | 24 / 0.016815 | 24 / 0.000000 | `run-kuq1ec_9` |
+| `consumer/md2.slangp` | 24 / 0.016477 | 24 / 0.000000 | `run-ypzdva4k` |
+| `consumer/neogeo.slangp` | 3 / 0.001049 | 3 / 0.000000 | `run-3k03ock8` |
+| `consumer/pce.slangp` | 6 / 0.007751 | 6 / 0.000000 | `run-ygtl_xpf` |
+| `consumer/pceav.slangp` | 6 / 0.003549 | 6 / 0.000000 | `run-wy3xq1pj` |
+| `consumer/sfc_snes.slangp` | 32 / 0.018646 | 32 / 0.000000 | `run-03_a_4nf` |
+| `hdtv/psx-rgb-ws.slangp` | 30 / 0.001501 | 30 / 0.000000 | `run-k7lk_4xa` |
+| `hdtv/psx-rgb.slangp` | 30 / 0.001345 | 30 / 0.000000 | `run-su9oaiey` |
+| `hdtv/psx-ws.slangp` | 30 / 0.002762 | 30 / 0.000000 | `run-tpbdz_8v` |
+| `hdtv/psx.slangp` | 30 / 0.002641 | 30 / 0.000000 | `run-j5c_tbd4` |
+| `professional/aaa-generic-composite.slangp` | 20 / 0.001701 | 20 / 0.000000 | `run-w4a8i65q` |
+| `professional/aaa-generic-rf.slangp` | 20 / 0.003655 | 20 / 0.000000 | `run-ksoi_9ox` |
+| `professional/aaa-generic-rgb.slangp` | 20 / 0.001661 | 20 / 0.000000 | `run-65qkiyab` |
+| `professional/aaa-generic-svideo.slangp` | 20 / 0.000923 | 20 / 0.000000 | `run-wrdzp8uh` |
+| `professional/md-rf.slangp` | 24 / 0.014547 | 24 / 0.000000 | `run-yees0fvx` |
+| `professional/md-rgb.slangp` | 24 / 0.001800 | 24 / 0.000000 | `run-_343to7u` |
+| `professional/md.slangp` | 24 / 0.015647 | 24 / 0.000000 | `run-zqlzwnnl` |
+| `professional/md2-rf.slangp` | 24 / 0.014216 | 24 / 0.000000 | `run-alfk_l0a` |
+| `professional/md2-rgb.slangp` | 24 / 0.002530 | 24 / 0.000000 | `run-d9gzika2` |
+| `professional/md2.slangp` | 24 / 0.015158 | 24 / 0.000000 | `run-lyw2w5yz` |
+| `professional/neogeo-composite.slangp` | 3 / 0.000841 | 3 / 0.000000 | `run-us6yutdx` |
+| `professional/neogeo-rf.slangp` | 3 / 0.003662 | 3 / 0.000000 | `run-nulkizzs` |
+| `professional/neogeo.slangp` | 3 / 0.000359 | 3 / 0.000000 | `run-s2m33fgv` |
+| `professional/pce.slangp` | 6 / 0.007005 | 6 / 0.000000 | `run-lkjob56h` |
+| `professional/pceav.slangp` | 6 / 0.002232 | 6 / 0.000000 | `run-yyg7ajgq` |
+| `professional/psx-svideo.slangp` | 30 / 0.001064 | 30 / 0.000000 | `run-oqs_b8h5` |
+| `professional/psx.slangp` | 30 / 0.001614 | 30 / 0.000000 | `run-hsixgyas` |
+| `professional/sfc.slangp` | 32 / 0.002196 | 32 / 0.000000 | `run-rx_feuzn` |
+| `professional/sfc_snes-composite.slangp` | 32 / 0.017280 | 32 / 0.000000 | `run-84cutu68` |
+| `professional/sfc_snes-rf.slangp` | 32 / 0.017516 | 32 / 0.000000 | `run-56fn5oib` |
+| `professional/sfc_snes-svideo.slangp` | 32 / 0.017160 | 32 / 0.000000 | `run-5omj67ww` |
+| `professional/wmega.slangp` | 24 / 0.015295 | 24 / 0.000000 | `run-r95ojbwp` |
+
+## Snapshot identification
+
+The following SHA-256 values identify the preserved generated candidate
+packages, not their source commits. For each package, sort its files by
+relative POSIX path and hash the concatenation of each UTF-8 path, a NUL byte,
+and the binary SHA-256 digest of that file. The original source revisions and
+any uncommitted changes for these historical packages were not recorded; do
+not infer a source commit from the package hash.
+
+| Candidate package under `var/` | Files | SHA-256 |
+| --- | ---: | --- |
+| `stage3-system-comparison/candidate` | 379 | `cc37833a67aeb10a170cdec117eb05d33b8d2d849560b5fa4a169811bf0a5213` |
+| `stage3-system-final/candidate` | 379 | `fa170d38ef0f6ed83a8ab4e0a0297e3d009e4150d0bca30a28f0113c678c0556` |
+| `stage3-system-verified/candidate` | 379 | `52cdd799f0306b7135c06d23f3e95a5f38d7c0efc71f3a9c4b384d6abe7427c4` |
+
+Other historical results below do not have a retained, identified candidate
+snapshot. Their source revision is unknown; rerun them on an identified
+revision before using them to close a gate.
+
+On source commit `0cbfdd4026d7ff993eb59d15ac244bdf3015f47b` with a clean
+tracked working tree, the five `test_contract_fetch_api` tests passed with
+Vulkan enabled using `var/stage3-system-verified/vulkan_discover.py
+test_contract_fetch_api`. That runner uses the preserved rename-based cache
+publication workaround. `build.py --lint-shaders --strict-structure --jobs 1`
+also passed. Discovery of `test_generated_preset_sampler_bindings.py` ran
+zero tests: the required generated-preset sampler graph test is not yet
+implemented, and this is not a passing gate.
+
+## System and signal route audit
+
+The system candidates for SFC, PSX, MD, Neo Geo, PCE, generic SD, VGA and TTL
+select `frameh-fetch` and their Timing-backed image passes. The separate PCE
+legacy inputs remain available for comparisons. The route audit matched native
+storage to sync, DAC noise, trace noise and VGA bandlimit, DSP storage to SD
+bandlimit and Y/C modulation and filters, and half-rate IQ raster geometry
+plus packed IQ storage to the RF chain. The CV prefilter follows the converted
+signal; system bandlimit reads the immediately preceding trace or Sum image.
+Famicom remains source-only.
+
+The RF routes select the new 4 x 1 RGBA32F `SystemRFTransmitSetup` before
+`FrameH`. The send precomputes the transmitter design and, when selected,
+Chebyshev alignment at half the Timing working rate. The IQ transmit pass
+retains its actual source/output allocation checks. Y/C modulator imbalance
+and leakage calculations are vertex work. Native and IQ noise compute the same
+dyadic LOD with an integer bit operation instead of a fragment loop.
+
+The stable Vulkan full-preset failure was isolated to `frameh-fetch` by
+compiling consecutive prefixes of the MD RF graph. The pass now declares its
+blanking-color parameters through the shared timing menu and uses an invalid
+fit flag for rejected Timing data. Stable Vulkan then compiled the standalone
+FrameH harness and five full presets (MD RF, Neo Geo RF, PCE RF send, PSX
+S-Video and SFC RF). Logs are in `run-pfj5oph2`, `run-qe7t1uhi` and
+`run-xs0w2aru` under `var/retroarch-test-logs`. The retry used the existing
+stable system directory in the local test driver configs, which also supplies
+the GeoLith BIOS missing from the nightly system directory.
+
+The independent legacy package was generated from `9a0eeb2` with the same
+pinned PresetGen. The comparison manifest under
+`var/stage3-system-verified/comparison-manifest.json` assigns 39
+candidate/reference pairs to 1,610 static-fixture cases across D3D12 and
+Vulkan. Canonical presets use the `generic` fixture directory. Famicom is
+outside the paired matrix. The following completed comparisons used the
+system migration snapshot under `var/stage3-system-final`, before the final
+FrameH and unused-uniform cleanup. PNGs and measurement sidecars are under
+`var/librashader-test-runs`.
+
+| Route | D3D12 cases and max | Vulkan cases and max | Run |
+| --- | --- | --- | --- |
+| Professional PCE RF | 6/6, 0.007005 | 6/6, 0.000000 | `run-xp82x8aa` |
+| Professional Neo Geo RF | 3/3, 0.003778 | 3/3, 0.000000 | `run-my2ru8jb` |
+| Professional MD RF | Pending for this snapshot | 24/24, 0.000000 | `run-e09dheb1` |
+| Professional PSX S-Video | Pending | 30/30, 0.000000 | `run-228ejqty` |
+| Professional SFC RF | Pending | 32/32, 0.000000 | `run-psaitfaa` |
+| Professional generic RF | Pending | 20/20, 0.000000 | `run-7j2xd258` |
+
+The earlier MD RF snapshot at `var/stage3-system-comparison/candidate` also
+passed 24/24 D3D12 cases (max 0.004544) and 24/24 Vulkan cases (max
+0.000000) in `run-exdmrk6c`.
+
+The final system snapshot at `var/stage3-system-verified/candidate` passed these
+matched comparisons against the same pre-fetch reference:
+
+| Route | D3D12 cases and max | Vulkan cases and max | Run |
+| --- | --- | --- | --- |
+| Consumer PCE RF | 6/6, 0.007751 | 6/6, 0.000000 | `run-l6a_xq_b` |
+| Professional PCE RF | 6/6, 0.007005 | 6/6, 0.000000 | `run-fkuj1z_p` |
+| Professional Neo Geo RF | 3/3, 0.003778 | 3/3, 0.000000 | `run-vya3aar_` |
+
+## System/signal verification closure
+
+The system/signal-specific runtime and matched comparison set is complete for the identified
+candidate snapshot `stage3-system-verified/candidate` (379 files, SHA-256
+`52cdd799f0306b7135c06d23f3e95a5f38d7c0efc71f3a9c4b384d6abe7427c4`). The
+snapshot was built from source commit `0cbfdd4026d7ff993eb59d15ac244bdf3015f47b`
+plus the tracked patch identified above, with PresetGen
+`c6e69606f4f3eded603e4626a11d82868b3b6f59`. RetroArch full-preset compilation
+passed all 20 selected cases across stable/nightly and D3D12/Vulkan (logs in
+`var/retroarch-test-logs/run-sm7dyf6k`). The librashader matched runs below use
+static fixtures, automatic timing selection and frame 1 at 1920 x 1080; the
+acceptance threshold is central-10% mean-sRGB CIEDE2000 <= 1.
+
+| Route | D3D12 cases / max | Vulkan cases / max | D3D12 run | Vulkan run |
+| --- | ---: | ---: | --- | --- |
+| Professional MD RF | 24/24, 0.004544 | 24/24, 0.000000 | `run-vki8ytia` | `run-vki8ytia` |
+| Professional PSX S-Video | 30/30, 0.001171 | 30/30, 0.000000 | `run-5iu42gou` | `run-nmlhbv0r` |
+| Professional SFC RF | 32/32, 0.006379 | 32/32, 0.000000 | `run-7yuv8fek` | `run-65ouev7r` |
+| Professional generic RF | 20/20, 0.003843 | 20/20, 0.000000 | `run-w1xqxupj` | `run-uqx4fusb` |
+
+Together with the consumer/professional PCE RF and professional Neo Geo RF
+rows above, all seven targeted system/signal route comparisons passed on both
+backends. Candidate and reference PNGs, logs and measurement sidecars are
+retained under `var/librashader-test-runs/<run-id>/`.
+
+Exact commands for the completed reruns (the librashader DLL directories were
+prepended to `PATH`) were:
+
+```powershell
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var/stage3-system-verified/config.json --system md --preset candidate/presets/professional/md-rf.slangp --compare-preset legacy/presets/professional/md-rf.slangp --driver d3d12 --driver vulkan
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var/stage3-system-verified/config.json --system psx --preset candidate/presets/professional/psx-svideo.slangp --compare-preset legacy/presets/professional/psx-svideo.slangp --driver d3d12
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var/stage3-system-verified/config.json --system sfc --preset candidate/presets/professional/sfc_snes-rf.slangp --compare-preset legacy/presets/professional/sfc_snes-rf.slangp --driver d3d12
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var/stage3-system-verified/config.json --system generic --preset candidate/presets/professional/aaa-generic-rf.slangp --compare-preset legacy/presets/professional/aaa-generic-rf.slangp --driver d3d12
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var/stage3-system-verified/config.json --system psx --preset candidate/presets/professional/psx-svideo.slangp --compare-preset legacy/presets/professional/psx-svideo.slangp --driver vulkan
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var/stage3-system-verified/config.json --system sfc --preset candidate/presets/professional/sfc_snes-rf.slangp --compare-preset legacy/presets/professional/sfc_snes-rf.slangp --driver vulkan
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var/stage3-system-verified/config.json --system generic --preset candidate/presets/professional/aaa-generic-rf.slangp --compare-preset legacy/presets/professional/aaa-generic-rf.slangp --driver vulkan
+```
+
+The system/signal family gate is closed for this snapshot. An earlier probe of
+the broader 39-pair manifest also rendered candidate/legacy `m6` graphs. Its first
+eight D3D12 comparison cases failed (maximum CIEDE2000 34.012887), while both
+candidate and reference renders completed. That candidate graph also selects
+the open RGB SD clamp/filter route, so the result is recorded for the next
+display-family checkpoint: isolate that route's output, correct the mismatch
+and rerun its applicable comparisons. It does not close the broader 39-pair
+Stage 3 matrix. Complete API unit coverage, the generated-preset sampler-
+binding test and remaining family matrices also remain tracked separately.
+
+The conclusion above that the broader matrix remained open describes that
+earlier probe only and is superseded by this completed rerun:
+
+## Broader 39-pair matched comparison matrix rerun
+
+The candidate package was built from source commit `99d0b34` with PresetGen
+`c6e69606f4f3eded603e4626a11d82868b3b6f59`. The strict package build and
+shader lint command `build.py --lint-shaders --strict-structure --jobs 1`
+passed, linting 248 shader files. The staged candidate contains 383 files
+and has SHA-256
+`522b85029b8eb056cfe4d4d59855a5f6a0c3462e28077e273ce50d2116580e49`; it
+matches `out/`. The independent legacy package contains 345 files and has
+SHA-256 `1543b1638e879b638b9bf6161fc8359a597cc12a147d385997d697a2e3d462fe`.
+Both packages are preserved under `var/stage3-system-matrix-99d0b34/`.
+
+The manifest at `var/stage3-system-verified/comparison-manifest.json` covers
+39 candidate/reference pairs and 1,610 static-fixture comparisons: 805 on
+D3D12 and 805 on Vulkan. All comparisons passed the central-10% mean-sRGB
+CIEDE2000 threshold of 1.0. The largest differences were 0.011045 on D3D12
+and 0.010396 on Vulkan, both from Teradrive.
+
+Pair 14 initially had one candidate D3D12 process exit (`4294967295`) on the
+PSX PAL 256x240 fixture; its reference render succeeded. The targeted replay
+rendered the candidate and matched the preserved reference at CIEDE2000
+0.000864. Pair 14 now has all 60 expected comparisons, with a maximum of
+0.001501 on D3D12 and 0.000000 on Vulkan. Retry evidence is in
+`var/stage3-system-matrix-99d0b34/pair-14-case-retry/`, including
+`0002-d3d12-pal-256x240-comparison.json`.
+
+The matrix used frame 1 at 1920 x 1080, automatic timing selection and each
+fixture FPS and region remap. Prepend the librashader runtime DLL directories
+to `PATH` before rerunning. Set it with:
+
+`$env:PATH = 'C:\msys64\clang64\bin;C:\msys64\mingw64\bin;' + $env:PATH`
+
+The per-pair logs are `var/stage3-system-matrix-99d0b34/pair-NN-rerun.log`;
+the aggregate is `var/stage3-system-matrix-99d0b34/matrix-results-rerun.log`.
+Candidate/reference PNGs, logs and measurement sidecars are under
+`var/librashader-test-runs/<run-id>/`. The m6 comparison is `run-_3gcm4kw`;
+the Teradrive comparison with the matrix maxima is `run-ad_2c80e`.
+
+This closes the 39-pair matched static-fixture matrix for this candidate
+package. Stage 3 remains in progress: API unit coverage, the generated-preset
+sampler-binding test and remaining applicable runtime, established-test and
+family implementation gates are still open.
+
+The comparison harness rendered frame 1 at 1920 x 1080, with automatic timing
+selection and the fixture-specific FPS and region remap. The manifest records
+the command for each pair. For example:
+
+```powershell
+$env:PATH = 'C:\msys64\clang64\bin;C:\msys64\mingw64\bin;' + $env:PATH
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var/stage3-system-final/config.json --system neogeo --preset candidate/presets/professional/neogeo-rf.slangp --compare-preset legacy/presets/professional/neogeo-rf.slangp --driver d3d12 --driver vulkan
+```
+
+The same snapshot's Vulkan VGA comparisons failed on PC-KD863G (6 cases,
+max 33.330739) and Teradrive (24 cases, max 33.306482). The PC-KD863G
+prefix renders in `var/stage3-system-final/vga-probe` first show the
+magenta diagnostic in `display-rgb-vga-filter`, before presentation.
+The historical comparison runs are `run-1ff6hz3w` and `run-zxmpf8mr`,
+respectively.
+
+The PC-KD863G instrumented copy showed that the fetch filter was mixing native
+pixel and SD working domains: setup and frame state used the SD sample width,
+while native RGB storage and the VGA clamp use native Timing records. The fix
+uses the native header clock width and pixel rate for VGA input geometry,
+native `FrameHState` storage and packed width, and only uses
+`sample_geometry_from_values()` for the requested output geometry/rate.
+`fp32x_sample_position` remains integer-width validation; it is not widened.
+The production `display_rgb_vga_filter_setup_uses_native_pixel_geometry`
+Vulkan regression passed for the mode 1 and mode 4 native-width cases.
+
+Matched comparisons against the legacy package built from commit
+`18100783ef462b5da2a716e812abd852deba2b71` passed on both drivers. The
+candidate package was built from source commit
+`0cbfdd4026d7ff993eb59d15ac244bdf3015f47b` plus the tracked working-tree
+patch whose SHA-256 is
+`1c20cfd0398072a9ef1d0a74a9d46a802211ce08b70a1e9250eb39f9540cb5cb`.
+Both builds used PresetGen commit `c6e69606f4f3eded603e4626a11d82868b3b6f59`.
+The generated packages are preserved under
+`var/cfetch-vga-181-comparison/compare/`; their file counts and tree hashes
+use the package-hash procedure in [Snapshot identification](#snapshot-identification).
+
+| Package | Files | SHA-256 |
+| --- | ---: | --- |
+| `compare/candidate` | 382 | `e50af6a21973d7eab537c3d3de348e83c4cc642d5a9bd8b3451383c702dfac9f` |
+| `compare/legacy` | 352 | `296a9b58967edcf0f11c01fc14297e368351052840f6454df386fe47612d2a70` |
+
+| Route | D3D12 cases and max CIEDE2000 | Vulkan cases and max CIEDE2000 | Run |
+| --- | --- | --- | --- |
+| PC-KD863G | 6/6, 0.000481 | 6/6, 0.000000 | `run-j5vizf8p` |
+| Teradrive | 24/24, 0.011045 | 24/24, 0.010396 | `run-onq3cd1n` |
+
+All results are below the required threshold of 1.0. The exact commands were:
+
+```powershell
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var\cfetch-vga-181-comparison\compare\config.json --system pce --preset candidate/presets/computer/pckd863g.slangp --compare-preset legacy/presets/computer/pckd863g.slangp --driver d3d12 --driver vulkan
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config var\cfetch-vga-181-comparison\compare\config.json --system md --preset candidate/presets/computer/teradrive.slangp --compare-preset legacy/presets/computer/teradrive.slangp --driver d3d12 --driver vulkan
+```
+
+The result sidecars, logs and paired PNGs are preserved in
+`var/librashader-test-runs/run-j5vizf8p` and
+`var/librashader-test-runs/run-onq3cd1n`. These matched comparisons close the
+previous PC-KD863G/Teradrive display-filter failure for this candidate build;
+remaining applicable RGB/VGA family compilation and comparison gates stay
+open.
+
+Standalone RetroArch checks passed 36/36 cases for FrameH, trace/pixel/IQ
+noise, CV/IQ conversion in both directions, the IQ receiver, the Y/C amp
+and Famicom RGB. Each stable/nightly and D3D12/Vulkan combination passed
+9/9. Aggregate logs are `var/stage3-system-verified-standalone-*.log`.
+The RF setup, IQ transmit and both modulators also passed the four
+combinations in the earlier standalone run.
+
+The final system snapshot passed all 20 selected full-preset RetroArch
+compilations. Each of the five presets passed D3D12 and Vulkan on stable
+`69a4f0e` and nightly `54b6dcd`. Logs are in `run-sm7dyf6k` under
+`var/retroarch-test-logs`. The strict package build and 11 shader-preset
+tests passed. Eleven focused Vulkan tests also passed on the final shader
+sources, covering the fetch API tests and the FrameH, malformed-transport, IQ
+geometry, bandlimit, component and Y/C filter cases. The Vulkan retry used a
+fresh workspace cache with rename-based publication because the existing
+hard-link cache returned permission errors in this environment. Commands and
+results are in `var/stage3-system-verified/vulkan_discover.py` and
+`var/stage3-system-verified-consumer-vulkan.log`. Full discovery was still
+running at this checkpoint (`var/stage3-system-unittest-final.log`).
+
+```powershell
+.\.venv\Scripts\python.exe build.py --lint-shaders --strict-structure --jobs 1
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_shader_compilation_presets.py -v
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend retroarch --config var/stage3-system-stable-vulkan/retroarch-bios-config.json --preset professional/md-rf.slangp --preset professional/sfc_snes-rf.slangp --preset professional/neogeo-rf.slangp --preset professional/pce-rf-send.slangp --preset professional/psx-svideo.slangp
+```
+
+For the final Famicom RGB source, librashader passed 32/32 on D3D12 in
+`run-qmsdzoij` and 32/32 on Vulkan in `run-k4n3h3ez`. The initial Vulkan run
+`run-g5oqxa9q` recorded one CLI access violation in its first NTSC case;
+the complete Vulkan retry returned zero failures.
+
+## Pre-FrameH send migration and RGB SD
+
+The pre-FrameH layout moved setup sends into granular system/display pipelines
+and updated 37 input presets. Migrated routes use `frameh-fetch.slang` and
+named Timing data; legacy routes keep `frameh.slang`. System bandlimit image
+consumers use adjacent `Source`/`SourceSize`, without the old `SystemInput` or
+`Sum` sampler dependency. RGB SD/VGA filter design moved into compact setup
+sends; RGB and YBR share `display-raster-timing.inc`. RGB filters still use
+the clamped image through `RGBFilterInput`.
+
+The MD RGB preset passed 48/48 librashader D3D12/Vulkan render cases, not a
+matched legacy comparison. Logs and PNGs are in
+`var/librashader-test-runs/run-5qzsa189/`:
+
+```powershell
+$env:PATH = "C:\msys64\clang64\bin;C:\msys64\mingw64\bin;$env:PATH"
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system md --preset consumer/md-rgb.slangp --driver d3d12 --driver vulkan --timings
+```
+
+Previous targeted runs passed 11 preset graph tests, four Vulkan contract API
+tests, two send-output-length tests, one RGB/YBR presentation-filter comparison
+and one YBR send-filter comparison. Strict shader lint/build passed and Python
+lint passed. A prior full discovery run with global Python failed to import
+`jsonschema` and `matplotlib` and skipped GPU tests; that run is not passing
+full-suite evidence. Use the project environment and GPU opt-in for reruns.
+
+## Incremental RF render evidence
+
+`display-cv-rf-iq` and `display-iq-filter` fetch CV working length from Timing
+in fragment and derive packed geometry with `rf_frame_from_cv_length`;
+`rf_filter_design` remains vertex-precomputed. The GPU
+`test_iq_geometry_from_timing_texture` covers shared IQ geometry and fit
+boundaries, and the migrated IQ noise consumer reuses that helper. Standalone
+SFC presets for both display shaders compiled 2/2 on each of stable/nightly
+Vulkan and stable/nightly D3D12 through `tests/harness/compile-retroarch.py`.
+Full GPU-enabled unittest discovery previously passed (303 tests).
+
+The dark RF outputs were caused by two independent migration mismatches:
+
+1. `sys/rgb-yc-cv-iq.json` and `sys/rgb-ybr-cv-iq.json` contain DSP noise in
+   `noise-cv` before CV-to-IQ and IQ noise in the later `noise-txrx` slot.
+   Setup selection checked only `noise-txrx`, so it chose the bandlimit-only
+   setup and `noise-txrx-dsp` rejected its missing noise precomputation. Both
+   pipelines now select the combined system setup; the selector regression
+   checks both noise slots.
+2. After that fix, only PAL remained magenta at `noise-txrx-iq`. The consumer
+   used half-rate timing width `S.x * 0.5` as its packed texture row width.
+   That is the raster line width, not the IQ storage width. The IQ producer
+   packs from IQ data length; the consumer now uses
+   `rf_frame_from_cv_length(W.x, SourceSize, OutputSize, true, true)` for IQ
+   length, packed width and allocation fit, and uses half-rate `S.x` only for
+   raster positioning.
+
+After rebuilding, both commands below passed the complete profile-specific
+static-fixture matrices (automatic timing selection, 1920x1080 output):
+MD `48/48`, SFC `64/64`, with no failed, skipped, timed-out or error cases.
+Each command covered both D3D12 and Vulkan. Run logs and PNGs are retained in
+`var/librashader-test-runs/run-fjbsitp3/` (MD) and
+`var/librashader-test-runs/run-myn7dwuq/` (SFC).
+Both production presets select `disp/crt-cv-sd.json`, which retains legacy
+display and presentation nodes; the passing runs therefore do not establish
+an end-to-end migrated CV display graph or a legacy comparison.
+
+```powershell
+$env:PATH = "C:\msys64\clang64\bin;C:\msys64\mingw64\bin;$env:PATH"
+.\.venv\Scripts\python.exe build.py --lint-shaders --strict-structure
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_shader_compilation_presets.py" -v
+$env:SCANLINE_VULKAN_TESTS = "1"
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_timing_texture_*.py" -k test_iq_geometry_from_timing_texture -v
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --system md --preset professional\md-rf.slangp --driver d3d12 --driver vulkan
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --system sfc --preset professional\sfc_snes-rf.slangp --driver d3d12 --driver vulkan
+```
+
+The preset tests passed 10/10, the focused Vulkan IQ geometry/fit test passed,
+and strict shader lint/build passed. These are production-route render checks,
+not matched legacy comparisons or evidence for the other system, display and
+presentation routes; Stage 3 and Stage 4 family gates remain open.
+
+## PCE composite check and reflection regression
+
+The send presets initially failed all six cases on both librashader backends
+with `InvalidInputCount(1)`. Librashader validates exactly two vertex inputs;
+the new display clamp and beam setup shaders declared only `Position`.
+`send-display-clamp-setup` (pass 15) and `send-display-beam-setup` (pass 27)
+were the failing PCE passes. The RGB clamp and VGA beam setup shaders had the
+same incomplete interface. Each now forwards `TexCoord` to the fragment stage
+and uses it to select the setup record.
+
+Intermediate renders then exposed a separate graph-lifetime issue: placing
+the 7x1 clamp setup after `input` made `clamp-y` inherit that setup allocation.
+The clamp rejected the undersized output and rendered its magenta invalid-state
+marker. The setup now precedes the image-producing prefilter; the prefilter and
+input restore the image allocation before the clamp. A focused pipeline test
+guards this ordering.
+
+With the documented MSYS2 runtime DLL directories on `PATH`, the updated
+source was rebuilt and both consumer/professional send presets were exercised
+over the six PCE mode/size cases on D3D12 and Vulkan:
+
+```powershell
+$env:PATH = "C:\msys64\clang64\bin;C:\msys64\mingw64\bin;$env:PATH"
+.\.venv\Scripts\python.exe build.py
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --system pce --preset consumer\pceav-send.slangp --compare-preset consumer\pceav.slangp --driver d3d12
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --system pce --preset consumer\pceav-send.slangp --driver vulkan
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --system pce --preset professional\pceav-send.slangp --compare-preset professional\pceav.slangp --driver d3d12
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --system pce --preset professional\pceav-send.slangp --driver vulkan
+```
+
+All rendering cases passed. Both D3D12 comparison runs passed all six matched
+center-spot checks (threshold <= 1):
+
+| Preset | 282x242 line262/line263 | 376x242 line262/line263 | 564x242 line262/line263 | Max |
+| --- | ---: | ---: | ---: | ---: |
+| Consumer | 0.035947 / 0.033142 | 0.034157 / 0.033091 | 0.034299 / 0.032868 | 0.035947 |
+| Professional | 0.089052 / 0.088361 | 0.089286 / 0.082315 | 0.088456 / 0.081852 | 0.089286 |
+
+Consumer comparison/render logs are in
+`var/librashader-test-runs/run-8ujpes02/` and
+`var/librashader-test-runs/run-qvcdijtj/`; professional logs are in
+`var/librashader-test-runs/run-2u666smr/` and
+`var/librashader-test-runs/run-w5g5njwf/`. This pilot does not close the
+remaining applicable tests or broader Stage 4 gates.
+
+## Beam input-size causality and current PCE routes
+
+A recheck of the generated 33-pass consumer PCE graph disproved the assumption
+that a send can query the source size of a later image pass. Librashader failed
+all 12 D3D12/Vulkan cases at send pass 5 with
+`filter chain is non causal: tried to access target 27`. The size-dependent
+output-height fit is now performed by the beam consumer using its actual
+`SourceSize.y`; pre-`FrameH` `DisplayBeamSetup` v2 carries only
+size-independent frame geometry. The producer does not substitute a neighboring
+send's `SourceSize` or hardcode the later image dimensions.
+
+The retained PCE RF input was also missing `Timing` even though its existing IQ
+consumers require `TimingSize`. Both consumer and professional `pce-rf.json`
+inputs now include `send/sys/timing.json` before the legacy system pipeline.
+This keeps legacy `FrameH` and image stages as the reference while making that
+reference renderable.
+
+Focused validation and the serial package build:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_shader_compilation_presets.py -v
+$env:SCANLINE_VULKAN_TESTS = "1"
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p 'test_timing_texture_*.py' -k display_beam_setup -v
+.\.venv\Scripts\python.exe build.py --lint-shaders --strict-structure --jobs 1
+```
+
+The graph suite passed 11/11, the focused Vulkan beam setup tests passed 2/2,
+and strict lint/build passed (245 shaders). Matched librashader comparisons
+then passed all six cases for each tier/backend; each harness command reported
+18/18 (candidate render, reference render, comparison). The maximum
+center-spot CIEDE2000 values were:
+
+| Route | Tier | D3D12 max | Vulkan max | Logs |
+| --- | --- | ---: | ---: | --- |
+| PCE composite | Consumer | 0.035947 | 0.035196 | `run-q6dh39g_`, `run-8579khz9` |
+| PCE composite | Professional | 0.089286 | 0.089394 | `run-fru37ave`, `run-v9nif1av` |
+| PCE RF | Consumer | 0.035664 | 0.034966 | `run-r1ejlc2q`, `run-ejdbzvj_` |
+| PCE RF | Professional | 0.087976 | 0.086017 | `run-ja5b_kwk`, `run-agm0ifi8` |
+
+Exact comparison commands:
+
+```powershell
+$env:PATH = "C:\msys64\clang64\bin;C:\msys64\mingw64\bin;$env:PATH"
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system pce --preset consumer\pceav-send.slangp --compare-preset consumer\pceav.slangp --driver d3d12
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system pce --preset consumer\pceav-send.slangp --compare-preset consumer\pceav.slangp --driver vulkan
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system pce --preset professional\pceav-send.slangp --compare-preset professional\pceav.slangp --driver d3d12
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system pce --preset professional\pceav-send.slangp --compare-preset professional\pceav.slangp --driver vulkan
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system pce --preset consumer\pce-rf-send.slangp --compare-preset consumer\pce.slangp --driver d3d12
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system pce --preset consumer\pce-rf-send.slangp --compare-preset consumer\pce.slangp --driver vulkan
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system pce --preset professional\pce-rf-send.slangp --compare-preset professional\pce.slangp --driver d3d12
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system pce --preset professional\pce-rf-send.slangp --compare-preset professional\pce.slangp --driver vulkan
+```
+
+These are bounded route checks, not full catalog coverage, RetroArch stable/
+nightly compilation, performance evidence, or Stage 4 family closure.
+
+## Beam `Source` binding and VGA feedback verification
+
+The beam stages now read their adjacent phosphor image through RetroArch's
+`Source`/`SourceSize` bindings. The explicit `BeamInput` alias was removed from
+the phosphor pass, so its `Phosphor3` name remains available to the feedback
+lookup. This resolves the earlier `Phosphor3Feedback` missing-input failure on
+the tested VGA preset graphs; it does not establish matched visual equivalence.
+
+With the MSYS2 runtime DLL directories on `PATH`, the full Teradrive and
+PC-KD863G presets passed their VGA render matrices. Teradrive passed 24/24 cases
+on each backend. PC-KD863G passed 6/6 cases on each backend, covering both PCE
+line modes at 282, 376 and 564 pixels wide. There were no failed, skipped,
+timed-out or error cases. Logs and rendered PNGs are in
+`var/librashader-test-runs/run-txa8o1qs/` (Teradrive) and
+`var/librashader-test-runs/run-lnokx0mu/` (PC-KD863G).
+
+```powershell
+$env:PATH = 'C:\msys64\clang64\bin;C:\msys64\mingw64\bin;' + $env:PATH
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system md --preset computer/teradrive.slangp --driver d3d12 --driver vulkan --timings
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --librashader-cli .\external\librashader\target\release\librashader-cli.exe --system pce --preset computer/pckd863g.slangp --driver d3d12 --driver vulkan --timings
+```
+
+These are full-preset render/compile checks, not matched legacy comparisons or
+RetroArch stable/nightly compilation. The RGB SD/VGA family remains in progress.
+
+## Famicom line-tracked active-left correction
+
+The `famicom-rgb` Timing-backed consumer now applies the dependency-map rule
+`A.x + (line_width - H.z)` when the transported placement enables line
+tracking. It no longer reselects profile properties in the fragment. The
+separate `famicom-special` legacy consumer keeps its original helper. The GPU
+test covers both tracked and fixed-left placement, including positive and
+negative line-width deltas.
+
+```powershell
+$env:SCANLINE_VULKAN_TESTS = "1"
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p 'test_timing_texture_*.py' -v
+.\.venv\Scripts\python.exe build.py --lint-shaders --strict-structure --jobs 1
+.\.venv\Scripts\python.exe scripts\lint_py.py
+```
+
+The timing/setup suite passed 39/39, strict shader lint/build passed (245
+shaders), and Python lint passed (60 files). No production input selects a
+Famicom graph, so this is not a render-comparison or family-exit claim.
+
+The standalone `famicom-rgb.slang` harness also rendered all 32 fixture cases
+on each stable librashader backend (D3D12 and Vulkan), with no failures,
+timeouts or errors. This verifies the actual shader source in the established
+single-shader harness, not an end-to-end Famicom production graph. Run logs are
+in `var/librashader-test-runs/run-6d6jr3uz/` (D3D12) and
+`var/librashader-test-runs/run-3xmudnri/` (Vulkan).
+
+```powershell
+.\.venv\Scripts\python.exe tests\harness\build-shader-presets.py --shader famicom-rgb.slang
+$env:PATH = "C:\msys64\clang64\bin;C:\msys64\mingw64\bin;$env:PATH"
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config .vscode\retroarch.shaders-stable-d3d12.json --system sfc --release stable --driver d3d12 --preset shaders/aaa-generic-famicom-rgb.slangp
+.\.venv\Scripts\python.exe tests\harness\compile-retroarch.py --backend librashader --portable-config .vscode\retroarch.shaders-stable-vulkan.json --system sfc --release stable --driver vulkan --preset shaders/aaa-generic-famicom-rgb.slangp
+```

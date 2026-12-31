@@ -1,0 +1,27 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-width-data.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 14u;
+    int mode = int(results.words[base]);
+    float working = uintBitsToFloat(results.words[base + 1u]);
+    float output_rate = uintBitsToFloat(results.words[base + 2u]);
+    bool output_path = results.words[base + 3u] != 0u;
+    float requested = output_path && output_rate > 0.0 ? output_rate : working;
+    uint width;
+    uvec2 clock;
+    if (!experiment_width_profile(mode, width, clock)) {
+        results.words[base + 5u] = 0x7fc00000u;
+    } else if (requested > 0.0) {
+        results.words[base + 5u] = 0xffffffffu;
+    } else {
+        results.words[base + 5u] = width;
+    }
+}

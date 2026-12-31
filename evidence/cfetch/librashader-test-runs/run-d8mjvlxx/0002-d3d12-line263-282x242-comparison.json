@@ -1,0 +1,16 @@
+{
+  "reference": "legacy/presets/computer/pckd863g.slangp",
+  "candidate": "candidate/presets/computer/pckd863g.slangp",
+  "reference_rgb": [
+    0.2562764766400387,
+    0.2515004690147664,
+    0.4693322969619947
+  ],
+  "candidate_rgb": [
+    0.2562768548777536,
+    0.2515012254901961,
+    0.46933834876543207
+  ],
+  "delta_e_2000": 0.0003315361695908277,
+  "threshold": 1.0
+}

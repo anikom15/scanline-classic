@@ -1,0 +1,395 @@
+[INFO] RetroArch 1.22.2 (Git fdfc695)
+[INFO] === Build =================================================
+[INFO] CPU Model Name: Intel(R) Core(TM) i5-14600KF
+[INFO] Capabilities: MMX MMXEXT SSE SSE2 SSE3 SSSE3 SSE4 SSE42 AES PCLMUL AVX AVX2 FMA3 LZCNT SHA1 SHA256 
+[INFO] Version: 1.22.2
+[INFO] Git: fdfc695
+[INFO] Built: Dec 24 2026
+[INFO] Started: 2026-12-24 15:26:17
+[INFO] OpenXR support: enabled
+[INFO] ===========================================================
+[INFO] [Input] Found input driver: "dinput".
+[INFO] [Core] Loading dynamic libretro core from: "C:\bin\emu\RetroArch\cores\mednafen_pce_libretro.dll".
+[INFO] [Override] Redirecting save file to "C:\bin\emu\RetroArch.nightly\saves\Beetle PCE\240pSuite.srm".
+[INFO] [Override] Redirecting save state to "C:\bin\emu\RetroArch.nightly\states\Beetle PCE\240pSuite.state".
+[INFO] [Environ] GET_CORE_OPTIONS_VERSION.
+[INFO] [Environ] GET_LANGUAGE: "0".
+[INFO] [Environ] SET_CORE_OPTIONS_V2_INTL.
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: pce_show_advanced_input_settings = hidden
+[INFO] [Environ] SET_CONTROLLER_INFO.
+[DEBUG] Port 1:
+[DEBUG]    "PCE Joypad" (1)
+[DEBUG]    "PCE Mouse" (2)
+[DEBUG] Port 2:
+[DEBUG]    "PCE Joypad" (1)
+[DEBUG]    "PCE Mouse" (2)
+[DEBUG] Port 3:
+[DEBUG]    "PCE Joypad" (1)
+[DEBUG]    "PCE Mouse" (2)
+[DEBUG] Port 4:
+[DEBUG]    "PCE Joypad" (1)
+[DEBUG]    "PCE Mouse" (2)
+[DEBUG] Port 5:
+[DEBUG]    "PCE Joypad" (1)
+[DEBUG]    "PCE Mouse" (2)
+[INFO] [Environ] SET_CONTENT_INFO_OVERRIDE.
+[INFO] [Content Override] File Extension: 'pce' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: 'sgx' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Environ] GET_VFS_INTERFACE. Core requested version >= V2, providing V7.
+[INFO] [Environ] GET_LED_INTERFACE.
+[INFO] [Environ] GET_LOG_INTERFACE.
+[INFO] [Environ] GET_SYSTEM_DIRECTORY: "C:\bin\emu\RetroArch.nightly\system".
+[INFO] [Environ] SET_PIXEL_FORMAT: RGB565.
+[libretro DEBUG] Frontend supports RGB565 - will use that instead of XRGB1555.
+[INFO] [Environ] GET_PERF_INTERFACE.
+[INFO] [Environ] SET_SUPPORT_ACHIEVEMENTS: yes.
+[DEBUG] [Environ] SET_PERFORMANCE_LEVEL: 5 (Deprecated).
+[INFO] [Content] Loading content file: "E:\ROM\Util\240pTestSuite-PCE_TG16-HuCard-1.15\240pSuite.pce".
+[INFO] [Environ] GET_GAME_INFO_EXT.
+[INFO] [Environ] SET_INPUT_DESCRIPTORS.
+[DEBUG] Port 1:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "II"
+[DEBUG]    "A Button (Right)" => "I"
+[DEBUG]    "Y Button (Left)" => "III"
+[DEBUG]    "X Button (Top)" => "IV"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Run"
+[DEBUG]    "L Button (Shoulder)" => "V"
+[DEBUG]    "R Button (Shoulder)" => "VI"
+[DEBUG]    "L2 Button (Trigger)" => "Mode Switch"
+[DEBUG] Port 2:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "II"
+[DEBUG]    "A Button (Right)" => "I"
+[DEBUG]    "Y Button (Left)" => "III"
+[DEBUG]    "X Button (Top)" => "IV"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Run"
+[DEBUG]    "L Button (Shoulder)" => "V"
+[DEBUG]    "R Button (Shoulder)" => "VI"
+[DEBUG]    "L2 Button (Trigger)" => "Mode Switch"
+[DEBUG] Port 3:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "II"
+[DEBUG]    "A Button (Right)" => "I"
+[DEBUG]    "Y Button (Left)" => "III"
+[DEBUG]    "X Button (Top)" => "IV"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Run"
+[DEBUG]    "L Button (Shoulder)" => "V"
+[DEBUG]    "R Button (Shoulder)" => "VI"
+[DEBUG]    "L2 Button (Trigger)" => "Mode Switch"
+[DEBUG] Port 4:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "II"
+[DEBUG]    "A Button (Right)" => "I"
+[DEBUG]    "Y Button (Left)" => "III"
+[DEBUG]    "X Button (Top)" => "IV"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Run"
+[DEBUG]    "L Button (Shoulder)" => "V"
+[DEBUG]    "R Button (Shoulder)" => "VI"
+[DEBUG]    "L2 Button (Trigger)" => "Mode Switch"
+[DEBUG] Port 5:
+[DEBUG]    "D-Pad Up" => "D-Pad Up"
+[DEBUG]    "D-Pad Down" => "D-Pad Down"
+[DEBUG]    "D-Pad Left" => "D-Pad Left"
+[DEBUG]    "D-Pad Right" => "D-Pad Right"
+[DEBUG]    "B Button (Down)" => "II"
+[DEBUG]    "A Button (Right)" => "I"
+[DEBUG]    "Y Button (Left)" => "III"
+[DEBUG]    "X Button (Top)" => "IV"
+[DEBUG]    "Select Button" => "Select"
+[DEBUG]    "Start Button" => "Run"
+[DEBUG]    "L Button (Shoulder)" => "V"
+[DEBUG]    "R Button (Shoulder)" => "VI"
+[DEBUG]    "L2 Button (Trigger)" => "Mode Switch"
+[DEBUG] Port 6:
+[DEBUG] Port 7:
+[DEBUG] Port 8:
+[DEBUG] [Environ] GET_VARIABLE: pce_cdimagecache = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_cdbios = "System Card 3"
+[DEBUG] [Environ] GET_VARIABLE: pce_arcadecard = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_psgrevision = "HuC6280A"
+[DEBUG] [Environ] GET_VARIABLE: pce_default_joypad_type_p1 = "2 Buttons"
+[DEBUG] [Environ] GET_VARIABLE: pce_default_joypad_type_p2 = "2 Buttons"
+[DEBUG] [Environ] GET_VARIABLE: pce_default_joypad_type_p3 = "2 Buttons"
+[DEBUG] [Environ] GET_VARIABLE: pce_default_joypad_type_p4 = "2 Buttons"
+[DEBUG] [Environ] GET_VARIABLE: pce_default_joypad_type_p5 = "2 Buttons"
+[DEBUG] [Environ] GET_VARIABLE: pce_nospritelimit = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_ocmultiplier = "1"
+[DEBUG] [Environ] GET_VARIABLE: pce_palette = "RGB"
+[DEBUG] [Environ] GET_VARIABLE: pce_aspect_ratio = "auto"
+[DEBUG] [Environ] GET_VARIABLE: pce_h_overscan = "auto"
+[DEBUG] [Environ] GET_VARIABLE: pce_hires_blend = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_initial_scanline = "3"
+[DEBUG] [Environ] GET_VARIABLE: pce_last_scanline = "242"
+[DEBUG] [Environ] GET_VARIABLE: pce_cddavolume = "100"
+[DEBUG] [Environ] GET_VARIABLE: pce_adpcmvolume = "100"
+[DEBUG] [Environ] GET_VARIABLE: pce_cdpsgvolume = "100"
+[DEBUG] [Environ] GET_VARIABLE: pce_cdspeed = "1"
+[DEBUG] [Environ] GET_VARIABLE: pce_adpcmextraprec = "10-bit"
+[DEBUG] [Environ] GET_VARIABLE: pce_resamp_quality = "0"
+[DEBUG] [Environ] GET_VARIABLE: pce_multitap = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_scaling = "auto"
+[DEBUG] [Environ] GET_VARIABLE: pce_Turbo_Toggling = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_Turbo_Delay = "Fast"
+[DEBUG] [Environ] GET_VARIABLE: pce_turbo_toggle_hotkey = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_p0_turbo_I_enable = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_p0_turbo_II_enable = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_p1_turbo_I_enable = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_p1_turbo_II_enable = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_p2_turbo_I_enable = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_p2_turbo_II_enable = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_p3_turbo_I_enable = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_p3_turbo_II_enable = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_p4_turbo_I_enable = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_p4_turbo_II_enable = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_mouse_sensitivity = "1.25"
+[DEBUG] [Environ] GET_VARIABLE: pce_disable_softreset = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_up_down_allowed = "disabled"
+[DEBUG] [State] Save state scanning finished, used slots (in range): 0 (0), max:0, load index 0, gap index 0, delete index 4294967295.
+[INFO] [SRAM] Skipping SRAM load.
+[INFO] [Core] Version of libretro API: 1, Compiled against API: 1
+[INFO] [Core] Geometry: 256x224, Aspect: 1.2000, FPS: 59.8261, Sample rate: 44100 Hz.
+[INFO] [Video] Set video size to: fullscreen.
+[INFO] [Video] Fullscreen set to 3840x2160 @ 120Hz on device \\.\DISPLAY1.
+[INFO] [D3D12] Found GPU #0: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [D3D12] Found GPU #1: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [D3D12] Found GPU #2: "Microsoft Basic Render Driver".
+[INFO] [D3D12] Using GPU #0: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [DXGI] Display peak luminance: 3490 nits (from Windows).
+[INFO] [D3D12] Video previews decode on the GPU where it can.
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[DEBUG] [Shaders] Load parameter value: "USER_H_SIZE" = 56.000000.
+[DEBUG] [Shaders] Load parameter value: "USER_V_SIZE" = 56.000000.
+[DEBUG] [Shaders] Load parameter value: "MAGNETIC_CORRECTION" = 40.000000.
+[DEBUG] [Shaders] Load parameter value: "SCANLINE_BLANK_WEIGHT" = 75.000000.
+[DEBUG] [Shaders] Load parameter value: "DISPLAY_CONVERSION" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "COLOR_FILTER_MODE" = 0.000000.
+[DEBUG] [Shaders] Load parameter value: "DEFLECTION_ANGLE" = 110.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_H" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_V" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "TVL" = 340.000000.
+[DEBUG] [Shaders] Load parameter value: "MASK_TYPE" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "ENCODER_SETUP" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "CARRIER_SHAPE" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "SUM_GW" = 0.580000.
+[DEBUG] [Shaders] Load parameter value: "SUM_BW" = 0.760000.
+[DEBUG] [Shaders] Load parameter value: "TIMING_PROFILE" = 6.000000.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\menus\menu-pce-d8050c6149f6f41c.slang".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\menus\menu-pce-d8050c6149f6f41c.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 3d1f70e3f51cbf7e...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\frameh.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\frameh.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: c66d43648e15ed8d...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\special-pce.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\special-pce.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 9e46e6a4c66748f2...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-sys-sync.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-sys-sync.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: b88bcde56ba23efb...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-noise-dac.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-noise-dac.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 758b67358d28f678...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-sys-ybr-yc3-pixel.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-sys-ybr-yc3-pixel.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 4b5899bcc7a71e12...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sum-pce.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sum-pce.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: afb1338818c2cffc...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-sys-bandlimit-cv.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-sys-bandlimit-cv.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: f6eeb7da6bd13861...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-cv-amp.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-cv-amp.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 1569d40414bc8a92...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-cv-rf-iq.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-cv-rf-iq.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 59441585023e88f1...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-iq-filter.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\sys-iq-filter.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 22cda1e10e6e3d68...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\noise-txrx-iq.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\noise-txrx-iq.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 3b89f7edc4116acd...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-iq-filter.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-iq-filter.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 46e3a487e08b1a46...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-cv-rf-iq.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-cv-rf-iq.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 579572becd42eedb...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-cv.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-cv.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 1b87fda30a49720f...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-input-yc.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-input-yc.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 2f9fa3ac486a7c74...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-clamp-yc.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-clamp-yc.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 5a96e13ba7322f7c...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-yc-sharpen-amp.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-yc-sharpen-amp.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 080e8a756f027c6a...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\limiter-yc.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\limiter-yc.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 3ca07c490d8a1d09...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-yc-demod.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-yc-demod.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: ed02667a007164a4...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-clamp-ybr.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-clamp-ybr.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: da7f80f1d1d57df5...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-ybr-filter.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-display-ybr-filter.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 484f4291482ff385...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-rgb-amp.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\display-rgb-amp.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: cb3fd180b856958c...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\limiter-rgb.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\limiter-rgb.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 9a1ca998f9e124db...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\crt-linear.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\crt-linear.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 991f5b738d800af3...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-framev.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-framev.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 21525d16178a580b...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-phosphor-trichrome.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-phosphor-trichrome.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: a3493f2b0f394c21...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-beam.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\legacy-beam.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 04f9edf3ab6a7b3a...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\mask.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\mask.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 997f960ada2adb4e...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\crt-curve.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\crt-curve.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: 1ad079538370198b...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\color.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\color.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: f3409e9e226d7b6e...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\source\repos\scanline-classic\out\shaders\bezel.slang".
+[DEBUG] [Slang] Optional include not found "C:\Users\Westley\source\repos\scanline-classic\out\config\options.cfg".
+[INFO] [Slang] Compiled "C:\Users\Westley\source\repos\scanline-classic\out\shaders\bezel.slang" with rslc.
+[INFO] [Slang Cache] Saved shader cache for hash: c51e49d92330cdb2...
+[INFO] [Slang] Using the compiler's HLSL and its tables directly.
+[INFO] [XInput] Found XInput v1.4.
+[INFO] [Input] Found joypad driver: "dinput".
+[WARN] [Input] Configured joypad driver "xinput" failed to initialise; falling back to "dinput".
+[INFO] [Video] Found display server: "win32".
+[DEBUG] [Input] Grab mouse state => ON (reasons 0x18)
+[INFO] [Audio] Set audio input rate to: 44100.00 Hz.
+[INFO] [Audio] Starting threaded audio driver...
+[INFO] [Audio] Audio thread priority raised.
+[DEBUG] [XAudio2] Requesting 32-bit 2-channel client with WAVE_FORMAT_IEEE_FLOAT samples at 48000Hz 32ms.
+[INFO] [XAudio2] Requesting 32 ms latency, using 32 ms latency.
+[INFO] [Audio] Threaded pipeline: Ring holds 4096 frames of 2-channel int16 core audio.
+[INFO] [Audio] Driver "xaudio" reports a 12288-byte buffer: 32.0 ms of 2-channel float at 48000 Hz against a 32 ms latency setting; rate control holds it near 16.0 ms.
+[DEBUG] [Audio] Started audio driver: "xaudio".
+[INFO] [Display] Found display driver: "d3d12".

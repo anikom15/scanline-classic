@@ -1,0 +1,12 @@
+{
+    "shaders" : {
+        "frame" : "frameh-fetch",
+        "sync" : "sys-sync"
+    },
+    "options" : {
+        "frame" : {
+            "scale_type" : ["absolute", "absolute"],
+            "scale" : [2048.0, 2048.0]
+        }
+    }
+}

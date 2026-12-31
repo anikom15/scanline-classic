@@ -1,9 +1,0 @@
-{
-    "parameters" : {
-        "PAL" : 1.0,
-        "PIXEL_CLOCK" : 6.0,
-        "SC_FREQ_MODE" : 3.0,
-        "V_FREQ_MODE" : 3.0,
-        "V_FREQ" : 262.0
-    }
-}

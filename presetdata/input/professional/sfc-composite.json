@@ -1,23 +1,21 @@
 {
-  "filename" : "sfc-composite_sfcjr",
+  "filename" : "sfc_snes-composite",
   "type" : "professional",
   "title" : "Super Famicom composite shader set",
   "description" : "All models included an A/V cable with the console.",
-  "pipeline_root" : "../../pipelines",
   "pipelines" : [
-    "misc/menu-composite.json",
-    "misc/frame-tv525.json",
-    "sys/component-composite.json",
-    "disp/crt.json",
+    "send/sys/timing.json",
+    "send/sys/rgb-ybr.json",
+    "send/disp/cv-sd.json",
+    "sys/rgb-ybr-cv.json",
+    "disp/crt-cv-sd.json",
     "misc/post.json"
   ],
-  "parameter_root" : "../../params",
   "parameter_sets" : [
     "sys/sfc/base.json",
-    "sys/sfc/ntsc.json",
-    "disp/ntscj.json",
+    "sys/ba6592.json",
     "disp/trinitron.json",
-    "disp/tvl-600.json"
+    "disp/tvl-m-450.json"
   ],
   "parameter_overrides" : {
   }

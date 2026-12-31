@@ -1,0 +1,34 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-profile-field-rate.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 7u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame_count = results.words[base + 2u];
+    float field_odd = uintBitsToFloat(results.words[base + 3u]);
+    uint subframes = results.words[base + 4u];
+    uvec2 pixel_clock;
+    uint field_clocks;
+    if (subframes == 0u
+        || !experiment_field_rate_profile(mode, height, frame_count, field_odd,
+                                          pixel_clock, field_clocks)) {
+        results.words[base + 5u] = 0x7fc00000u;
+        results.words[base + 6u] = 0x7fc00000u;
+    } else {
+        precise float clock = uintBitsToFloat(experiment_field_rate_float(pixel_clock));
+        precise float rate = clock / float(field_clocks);
+        precise float result = rate * float(subframes);
+        precise float scaled_clock = clock * float(subframes);
+        precise float reordered = scaled_clock / float(field_clocks);
+        results.words[base + 5u] = floatBitsToUint(result);
+        results.words[base + 6u] = floatBitsToUint(reordered);
+    }
+}

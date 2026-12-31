@@ -1,0 +1,20 @@
+{
+  "retroarch": {
+    "stable": "C:\\RetroArch-stable\\retroarch.exe",
+    "nightly": "C:\\RetroArch-nightly\\retroarch.exe"
+  },
+  "drivers": {
+    "vulkan": "C:\\RetroArch-configs\\vulkan.cfg",
+    "d3d12": "C:\\RetroArch-configs\\d3d12.cfg"
+  },
+  "systems": {
+    "sfc": {
+      "core": "C:\\RetroArch-cores\\snes9x_libretro.dll",
+      "content": "C:\\RetroArch-content\\sfc.sfc"
+    },
+    "psx": {
+      "core": "C:\\RetroArch-cores\\pcsx_rearmed_libretro.dll",
+      "content": "C:\\RetroArch-content\\psx.cue"
+    }
+  }
+}

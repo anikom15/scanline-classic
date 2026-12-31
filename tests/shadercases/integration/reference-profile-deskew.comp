@@ -1,0 +1,37 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-test-profile-data.inc"
+#include "timing-test-profiles.inc"
+#include "contract-sampling.inc"
+#include "contract-storage.inc"
+
+#include "raster-mapping.inc"
+#include "reference-raster-line-range.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 10u;
+    int mode = int(results.words[base]);
+    float rate = uintBitsToFloat(results.words[base + 1u]);
+    float height = uintBitsToFloat(results.words[base + 2u]);
+    uint frame = results.words[base + 3u];
+    float field = uintBitsToFloat(results.words[base + 4u]);
+    float line = float(results.words[base + 5u]);
+    float nominal = timing_profile_clocks_per_line(mode);
+    double output_width = double(contract_working_frame_width_f32(mode, rate));
+    results.words[base + 9u] = floatBitsToUint(float(output_width));
+    vec4 pattern;
+    ivec2 span;
+    timing_profile_raster_descriptor(mode, height, frame, field, pattern, span);
+    vec2 clocks = reference_raster_line_range(pattern, span, line, double(nominal));
+    vec2 samples = reference_raster_line_range(pattern, span, line, output_width);
+    results.words[base + 6u] = uint(clocks.x);
+    results.words[base + 7u] = uint(samples.x);
+    results.words[base + 8u] = floatBitsToUint(contract_hsync_sample_offset(
+        clocks.x, nominal, float(output_width), samples.x));
+}

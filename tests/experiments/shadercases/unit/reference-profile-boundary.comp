@@ -1,0 +1,16 @@
+#version 450
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 5u;
+    double width = packDouble2x32(uvec2(results.words[base], results.words[base + 1u]));
+    double clocks = double(results.words[base + 2u]);
+    double nominal = double(results.words[base + 3u]);
+    double boundary = ceil(clocks * width / nominal);
+    results.words[base + 4u] = boundary < 16777216.0lf ? uint(boundary) : 0xffffffffu;
+}

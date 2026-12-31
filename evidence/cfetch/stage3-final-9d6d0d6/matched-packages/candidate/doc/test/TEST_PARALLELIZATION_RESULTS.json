@@ -1,0 +1,39 @@
+{
+  "manifest": "C:\\Users\\Westley\\source\\repos\\scanline-classic.worktrees\\test-parallelization-plan-milestone1\\doc\\TEST_PARALLELIZATION_WORKLOADS.json",
+  "revision": "eb86c7b4737b5f495f87fcc7cff920ab46ee9931",
+  "cache_condition": "warm",
+  "workloads": [
+    {
+      "id": "cpu-generators",
+      "selector": "test_generators",
+      "kind": "unittest",
+      "command": [
+        "C:\\Users\\Westley\\source\\repos\\scanline-classic.worktrees\\test-parallelization-plan-milestone1\\var\\test-baseline-venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "-v",
+        "test_generators"
+      ],
+      "samples": [
+        {
+          "trial": 1,
+          "elapsed_seconds": 0.215065,
+          "returncode": 0,
+          "cache_condition": "warm"
+        },
+        {
+          "trial": 2,
+          "elapsed_seconds": 0.198805,
+          "returncode": 0,
+          "cache_condition": "warm"
+        },
+        {
+          "trial": 3,
+          "elapsed_seconds": 0.201559,
+          "returncode": 0,
+          "cache_condition": "warm"
+        }
+      ]
+    }
+  ]
+}

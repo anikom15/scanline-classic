@@ -1,0 +1,58 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-test-profiles.inc"
+#include "timing-test-profile-data.inc"
+#include "reference-profile-api.inc"
+#include "contract-field-rate.inc"
+
+
+float reference_subframe_field_rate(
+    int mode, float source_height, uint frame_count, float field_odd,
+    uint total_subframes)
+{
+    float invalid = uintBitsToFloat(0x7fc00000u);
+    if (total_subframes == 0u)
+        return invalid;
+    if (mode <= 0)
+        return invalid;
+
+    float scan_mode = timing_profile_v_mode(mode, source_height, 5.0);
+    float first_odd = timing_profile_first_field_odd(mode, 0.0);
+    if (!(scan_mode == 5.0 || scan_mode == 6.0)
+        || !(first_odd == 0.0 || first_odd == 1.0))
+        return invalid;
+
+    uint odd = (frame_count % 2u + uint(first_odd)
+        + (field_odd > 0.5 ? 1u : 0u)) % 2u;
+    dvec4 numerators = dvec4(timing_profile_field_clock_numerators(mode));
+    dvec4 denominators = dvec4(timing_profile_field_clock_denominators(mode));
+    double field_clocks = scan_mode > 5.5
+        ? (odd != 0u ? numerators.w / denominators.w : numerators.z / denominators.z)
+        : (odd != 0u ? numerators.y / denominators.y : numerators.x / denominators.x);
+    double pixel_clock = reference_profile_pixel_clock_exact_hz(mode);
+    if (!(field_clocks > 0.0lf && pixel_clock > 0.0lf))
+        return invalid;
+
+    return float(pixel_clock / field_clocks * double(total_subframes));
+}
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 7u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame_count = results.words[base + 2u];
+    float field_odd = uintBitsToFloat(results.words[base + 3u]);
+    uint subframes = results.words[base + 4u];
+    float reference_rate = reference_subframe_field_rate(
+        mode, height, frame_count, field_odd, subframes);
+    float contract_rate = contract_subframe_field_rate(
+        mode, height, frame_count, field_odd, subframes);
+    results.words[base + 5u] = floatBitsToUint(reference_rate);
+    results.words[base + 6u] = floatBitsToUint(contract_rate);
+}

@@ -47,11 +47,11 @@ where:
 - $f_{sc}$ is the color subcarrier frequency (3.579545 MHz)
 - $\phi$ is the subcarrier phase encoding hue information
 
-## Color Encoding (YIQ)
+## Legacy NTSC I/Q Color Encoding
 
 ### Colorspace Transformation
 
-NTSC converts RGB signals to YIQ colorspace to separate luminance from chrominance:
+Legacy 1953 NTSC uses YIQ component data. This is separate from PAL YUV, YPbPr, YBR, YCC, YC3, YDbDr, and YCbCr:
 
 $$
 \begin{bmatrix} Y \\ I \\ Q \end{bmatrix} = \begin{bmatrix}
@@ -280,12 +280,12 @@ RF output is the lowest-quality analog connection, exhibiting all composite arti
 The shader's NTSC simulation pipeline:
 
 1. **Encoding** (`composite-mod/prefilter.slang`, `composite-iq.slang`, `iq-*.slang`):
-   - RGB → YIQ colorspace conversion
+   - RGB → legacy NTSC I/Q conversion
    - Optional prefiltering to reduce cross-color
    - Quadrature modulation onto 3.579545 MHz subcarrier
    - RF modulation (optional, for RF simulation)
 
-2. **Decoding** (`composite.slang`, `composite-demod.slang`, `svideo.slang`):
+2. **Decoding** (`cv-prefilter.slang`, `cv-demod.slang`, `display-yc-demod.slang`):
    - Notch/comb filtering for Y/C separation (selectable modes)
    - Synchronous demodulation to recover I and Q
    - Optional feedback filtering to remove residual chroma from luma
@@ -294,8 +294,7 @@ The shader's NTSC simulation pipeline:
 3. **Parameters**:
    - `COLOR_FILTER_MODE`: Selects notch, comb (1–3 taps), hybrid, or feedback demodulation
    - `DISPLAY_BANDWIDTH_Y/C`: Receiver lowpass filtering (higher = sharper but more artifacts)
-   - `SC_FREQ_MODE`: Selects NTSC (3.579545 MHz) or custom subcarrier
-   - `V_FREQ`, `V_LINES_PER_FIELD`: Timing base for accurate phase computation
+   - `TIMING_PROFILE`: Selects the system timing, including its carrier frequency and field geometry
 
 The shader faithfully reproduces NTSC artifacts (dot crawl, rainbowing, chroma phase errors) while allowing users to select idealized decoding (comb filtering) or authentic low-quality decoding (notch filtering, RF path) based on aesthetic preference.
 

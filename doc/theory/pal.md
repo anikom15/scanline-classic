@@ -52,7 +52,7 @@ This document focuses primarily on PAL-B/G/I, the most common variants.
 
 ### Colorspace Transformation
 
-PAL uses YUV colorspace (also called YPbPr or Y(R-Y)(B-Y) in analog contexts):
+PAL uses scaled YUV component data. YPbPr is an analog component format, YBR is unscaled Y, B-Y, R-Y, and YUV is not synonymous with either.
 
 $$
 \begin{bmatrix} Y \\ U \\ V \end{bmatrix} = \begin{bmatrix}
@@ -288,8 +288,7 @@ The shader's PAL simulation pipeline:
 3. **Parameters**:
    - `COMB_FILTER_TAPS`: 1–3 line delay simulation (3 = full PAL delay-line decoder)
    - `FILTER_SIZE_YC`: Gaussian loop radius; higher values simulate wider bandwidth
-   - `SC_FREQ_MODE`: Select PAL subcarrier frequency (4.433619 MHz)
-   - `V_FREQ`, `V_LINES_PER_FIELD`: Set to 50 Hz / 312.5 lines for correct PAL timing
+   - `TIMING_PROFILE`: Selects the system timing, including its carrier frequency and field geometry
    - `ENCODE_FILTER_BANDWIDTH_*`: Prefilter before modulation to reduce cross-color
 
 The shader faithfully reproduces PAL's characteristic look: stable hue, Hannover bars (with 3-tap comb), dot crawl pattern, and the subtle differences from NTSC's artifact spectrum.

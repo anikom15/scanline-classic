@@ -1,0 +1,11 @@
+{
+    "shaders": {
+        "timing": "send-timing"
+    },
+    "options": {
+        "timing": {
+            "scale_type": ["absolute", "absolute"],
+            "scale": [64.0, 1.0]
+        }
+    }
+}

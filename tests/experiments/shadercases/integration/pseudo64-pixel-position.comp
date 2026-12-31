@@ -1,0 +1,51 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-pixel-raster.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 9u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame = results.words[base + 2u];
+    float field = uintBitsToFloat(results.words[base + 3u]);
+    float sample_index = uintBitsToFloat(results.words[base + 4u]);
+    ExperimentGeometry geometry;
+    if (!experiment_pixel_geometry(mode, height, frame, field, geometry)
+        || isnan(height) || isinf(height) || !(height > 0.0)
+        || isnan(field) || isinf(field)
+        || !(sample_index >= 0.0 && sample_index < 16777216.0)
+        || sample_index != floor(sample_index)) {
+        for (uint i = 5u; i < 9u; ++i)
+            results.words[base + i] = 0xffffffffu;
+        return;
+    }
+    float field_end = mode == 0 ? 16777216.0 : experiment_pixel_clock_start(geometry.lines, geometry);
+    if (!(field_end > 0.0 && field_end <= 16777216.0 && sample_index < ceil(field_end))) {
+        for (uint i = 5u; i < 9u; ++i)
+            results.words[base + i] = 0xffffffffu;
+        return;
+    }
+    vec2 position = experiment_pixel_position(sample_index, geometry);
+    results.words[base + 5u] = floatBitsToUint(position.x);
+    results.words[base + 6u] = floatBitsToUint(position.y);
+    if (mode != 0 && geometry.exception_line == 0u
+        && geometry.odd == geometry.nominal && geometry.even == geometry.nominal) {
+        float nominal = float(geometry.nominal);
+        precise float quotient = sample_index / nominal;
+        float line = floor(quotient);
+        float start = line * nominal;
+        precise float product = start * nominal;
+        precise float start_ratio = product / nominal;
+        results.words[base + 7u] = floatBitsToUint(sample_index - ceil(start_ratio));
+        results.words[base + 8u] = floatBitsToUint(line);
+    } else {
+        results.words[base + 7u] = 0xffffffffu;
+        results.words[base + 8u] = 0xffffffffu;
+    }
+}

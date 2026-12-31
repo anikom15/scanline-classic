@@ -1,0 +1,320 @@
+[INFO] RetroArch 1.22.2 (Git 69a4f0e)
+[INFO] === Build =======================================
+[INFO] CPU Model Name: Intel(R) Core(TM) i5-14600KF
+[INFO] Capabilities: MMX MMXEXT SSE SSE2 SSE3 SSSE3 SSE4 SSE42 AES AVX AVX2 
+[INFO] Version: 1.22.2
+[INFO] Git: 69a4f0e
+[INFO] Built: Nov 20 2025
+[INFO] =================================================
+[INFO] [Input] Found input driver: "dinput".
+[INFO] [Core] Loading dynamic libretro core from: "C:\bin\emu\RetroArch\cores\mednafen_pce_libretro.dll".
+[INFO] [Override] Redirecting save file to "C:\bin\emu\RetroArch.stable\saves\Beetle PCE\240pSuite.srm".
+[INFO] [Override] Redirecting save state to "C:\bin\emu\RetroArch.stable\states\Beetle PCE\240pSuite.state".
+[INFO] [Environ] GET_CORE_OPTIONS_VERSION.
+[INFO] [Environ] GET_LANGUAGE: "0".
+[INFO] [Environ] SET_CORE_OPTIONS_V2_INTL.
+[DEBUG] [Environ] SET_CORE_OPTIONS_DISPLAY: pce_show_advanced_input_settings = hidden
+[INFO] [Environ] SET_CONTROLLER_INFO.
+[DEBUG]    Port 1:
+[DEBUG]       "PCE Joypad" (1)
+[DEBUG]       "PCE Mouse" (2)
+[DEBUG]    Port 2:
+[DEBUG]       "PCE Joypad" (1)
+[DEBUG]       "PCE Mouse" (2)
+[DEBUG]    Port 3:
+[DEBUG]       "PCE Joypad" (1)
+[DEBUG]       "PCE Mouse" (2)
+[DEBUG]    Port 4:
+[DEBUG]       "PCE Joypad" (1)
+[DEBUG]       "PCE Mouse" (2)
+[DEBUG]    Port 5:
+[DEBUG]       "PCE Joypad" (1)
+[DEBUG]       "PCE Mouse" (2)
+[INFO] [Environ] SET_CONTENT_INFO_OVERRIDE.
+[INFO] [Content Override] File Extension: 'pce' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Content Override] File Extension: 'sgx' - need_fullpath: FALSE, persistent_data: FALSE
+[INFO] [Environ] GET_VFS_INTERFACE. Core requested version >= V2, providing V3.
+[INFO] [Environ] GET_LED_INTERFACE.
+[INFO] [Environ] GET_LOG_INTERFACE.
+[INFO] [Environ] GET_SYSTEM_DIRECTORY: "C:\bin\emu\RetroArch.stable\system".
+[INFO] [Environ] SET_PIXEL_FORMAT: RGB565.
+[libretro DEBUG] Frontend supports RGB565 - will use that instead of XRGB1555.
+[INFO] [Environ] GET_PERF_INTERFACE.
+[INFO] [Environ] SET_SUPPORT_ACHIEVEMENTS: yes.
+[INFO] [Environ] SET_PERFORMANCE_LEVEL: 5.
+[INFO] [Content] Loading content file: "E:\ROM\Util\240pTestSuite-PCE_TG16-HuCard-1.15\240pSuite.pce".
+[INFO] [Environ] GET_GAME_INFO_EXT.
+[INFO] [Environ] SET_INPUT_DESCRIPTORS.
+[DEBUG]    Port 1:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "II"
+[DEBUG]       "A Button (Right)" => "I"
+[DEBUG]       "Y Button (Left)" => "III"
+[DEBUG]       "X Button (Top)" => "IV"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Run"
+[DEBUG]       "L Button (Shoulder)" => "V"
+[DEBUG]       "R Button (Shoulder)" => "VI"
+[DEBUG]       "L2 Button (Trigger)" => "Mode Switch"
+[DEBUG]    Port 2:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "II"
+[DEBUG]       "A Button (Right)" => "I"
+[DEBUG]       "Y Button (Left)" => "III"
+[DEBUG]       "X Button (Top)" => "IV"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Run"
+[DEBUG]       "L Button (Shoulder)" => "V"
+[DEBUG]       "R Button (Shoulder)" => "VI"
+[DEBUG]       "L2 Button (Trigger)" => "Mode Switch"
+[DEBUG]    Port 3:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "II"
+[DEBUG]       "A Button (Right)" => "I"
+[DEBUG]       "Y Button (Left)" => "III"
+[DEBUG]       "X Button (Top)" => "IV"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Run"
+[DEBUG]       "L Button (Shoulder)" => "V"
+[DEBUG]       "R Button (Shoulder)" => "VI"
+[DEBUG]       "L2 Button (Trigger)" => "Mode Switch"
+[DEBUG]    Port 4:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "II"
+[DEBUG]       "A Button (Right)" => "I"
+[DEBUG]       "Y Button (Left)" => "III"
+[DEBUG]       "X Button (Top)" => "IV"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Run"
+[DEBUG]       "L Button (Shoulder)" => "V"
+[DEBUG]       "R Button (Shoulder)" => "VI"
+[DEBUG]       "L2 Button (Trigger)" => "Mode Switch"
+[DEBUG]    Port 5:
+[DEBUG]       "D-Pad Up" => "D-Pad Up"
+[DEBUG]       "D-Pad Down" => "D-Pad Down"
+[DEBUG]       "D-Pad Left" => "D-Pad Left"
+[DEBUG]       "D-Pad Right" => "D-Pad Right"
+[DEBUG]       "B Button (Down)" => "II"
+[DEBUG]       "A Button (Right)" => "I"
+[DEBUG]       "Y Button (Left)" => "III"
+[DEBUG]       "X Button (Top)" => "IV"
+[DEBUG]       "Select Button" => "Select"
+[DEBUG]       "Start Button" => "Run"
+[DEBUG]       "L Button (Shoulder)" => "V"
+[DEBUG]       "R Button (Shoulder)" => "VI"
+[DEBUG]       "L2 Button (Trigger)" => "Mode Switch"
+[DEBUG]    Port 6:
+[DEBUG]    Port 7:
+[DEBUG]    Port 8:
+[DEBUG] [Environ] GET_VARIABLE: pce_cdimagecache = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_cdbios = "System Card 3"
+[DEBUG] [Environ] GET_VARIABLE: pce_arcadecard = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_psgrevision = "HuC6280"
+[DEBUG] [Environ] GET_VARIABLE: pce_default_joypad_type_p1 = "2 Buttons"
+[DEBUG] [Environ] GET_VARIABLE: pce_default_joypad_type_p2 = "2 Buttons"
+[DEBUG] [Environ] GET_VARIABLE: pce_default_joypad_type_p3 = "2 Buttons"
+[DEBUG] [Environ] GET_VARIABLE: pce_default_joypad_type_p4 = "2 Buttons"
+[DEBUG] [Environ] GET_VARIABLE: pce_default_joypad_type_p5 = "2 Buttons"
+[DEBUG] [Environ] GET_VARIABLE: pce_nospritelimit = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_ocmultiplier = "1"
+[DEBUG] [Environ] GET_VARIABLE: pce_palette = "Composite"
+[DEBUG] [Environ] GET_VARIABLE: pce_aspect_ratio = "auto"
+[DEBUG] [Environ] GET_VARIABLE: pce_h_overscan = "enabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_hires_blend = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_initial_scanline = "0"
+[DEBUG] [Environ] GET_VARIABLE: pce_last_scanline = "242"
+[DEBUG] [Environ] GET_VARIABLE: pce_cddavolume = "100"
+[DEBUG] [Environ] GET_VARIABLE: pce_adpcmvolume = "100"
+[DEBUG] [Environ] GET_VARIABLE: pce_cdpsgvolume = "100"
+[DEBUG] [Environ] GET_VARIABLE: pce_cdspeed = "1"
+[DEBUG] [Environ] GET_VARIABLE: pce_adpcmextraprec = "10-bit"
+[DEBUG] [Environ] GET_VARIABLE: pce_resamp_quality = "6"
+[DEBUG] [Environ] GET_VARIABLE: pce_multitap = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_scaling = "auto"
+[DEBUG] [Environ] GET_VARIABLE: pce_Turbo_Toggling = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_Turbo_Delay = "Fast"
+[DEBUG] [Environ] GET_VARIABLE: pce_turbo_toggle_hotkey = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_p0_turbo_I_enable = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_p0_turbo_II_enable = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_p1_turbo_I_enable = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_p1_turbo_II_enable = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_p2_turbo_I_enable = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_p2_turbo_II_enable = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_p3_turbo_I_enable = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_p3_turbo_II_enable = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_p4_turbo_I_enable = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_p4_turbo_II_enable = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_mouse_sensitivity = "1.25"
+[DEBUG] [Environ] GET_VARIABLE: pce_disable_softreset = "disabled"
+[DEBUG] [Environ] GET_VARIABLE: pce_up_down_allowed = "enabled"
+[INFO] [Core] Version of libretro API: 1, Compiled against API: 1
+[INFO] [Core] Geometry: 256x224, Aspect: 1.200, FPS: 59.83, Sample rate: 44100.00 Hz.
+[INFO] [Video] Set video size to: fullscreen.
+[INFO] [Vulkan] Vulkan dynamic library loaded.
+[DEBUG] [Vulkan] Found vulkan context: "vk_w".
+[DEBUG] [Vulkan] Detecting screen resolution: 3840x2160.
+[INFO] [Video] Fullscreen set to 3840x2160 @ 120Hz on device \\.\DISPLAY1.
+[INFO] [Vulkan] Found GPU at index 0: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [Vulkan] Using GPU index 0.
+[INFO] [Vulkan] Using GPU: "NVIDIA GeForce RTX 4060 Ti".
+[INFO] [Vulkan] Queue family 0 supports 16 sub-queues.
+[DEBUG] [Vulkan] Swapchain supports present mode: FIFO.
+[DEBUG] [Vulkan] Swapchain supports present mode: FIFO_RELAXED.
+[DEBUG] [Vulkan] Swapchain supports present mode: MAILBOX.
+[DEBUG] [Vulkan] Swapchain supports present mode: IMMEDIATE.
+[INFO] [Vulkan] Got 2 swapchain images.
+[DEBUG] [Vulkan] Creating swapchain with present mode: IMMEDIATE.
+[INFO] [Vulkan] Using resolution 3840x2160.
+[INFO] [Vulkan] Using RGB565 format.
+[DEBUG] [Shaders] Load parameter value: "USER_H_SIZE" = 50.000000.
+[DEBUG] [Shaders] Load parameter value: "USER_V_SIZE" = 50.000000.
+[DEBUG] [Shaders] Load parameter value: "USER_UNDERSCAN_TOGGLE" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "ZOOM" = 120.000000.
+[DEBUG] [Shaders] Load parameter value: "BEZEL_ZOOM" = 107.000000.
+[DEBUG] [Shaders] Load parameter value: "BEZEL_GAIN" = -12.000000.
+[DEBUG] [Shaders] Load parameter value: "GLOW_WEIGHT" = 0.500000.
+[DEBUG] [Shaders] Load parameter value: "MAGNETIC_CORRECTION" = 20.000000.
+[DEBUG] [Shaders] Load parameter value: "SCANLINE_BLANK_WEIGHT" = 100.000000.
+[DEBUG] [Shaders] Load parameter value: "DISPLAY_CUTOFF" = 10.000000.
+[DEBUG] [Shaders] Load parameter value: "DISPLAY_STOPBAND" = 12.500000.
+[DEBUG] [Shaders] Load parameter value: "DEFLECTION_ANGLE" = 90.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_H" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_V" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "TVL" = 450.000000.
+[DEBUG] [Shaders] Load parameter value: "MASK_TYPE" = 2.000000.
+[DEBUG] [Shaders] Load parameter value: "TIMING_PROFILE" = 6.000000.
+[DEBUG] [Shaders] Load parameter value: "VGA_OUTPUT_FS" = 25.000000.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\menus\menu-pckd863g-27cb5929a83fe983.slang".
+[INFO] [Vulkan] Using render target format R8G8B8A8_UNORM for pass output #0.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\frameh.slang".
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #1.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-sys-sync.slang".
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #2.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\display-input-rgb.slang".
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #3.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\display-clamp-rgb-vga.slang".
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #4.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\display-rgb-vga-filter.slang".
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #5.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\display-rgb-amp.slang".
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #6.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\limiter-rgb.slang".
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #7.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\crt-linear.slang".
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #8.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-framev.slang".
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #9.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\legacy-phosphor-trichrome.slang".
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #10.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\beam-vga.slang".
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #11.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\mask.slang".
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #12.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\crt-curve.slang".
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #13.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\color.slang".
+[INFO] [Vulkan] Using render target format R16G16B16A16_SFLOAT for pass output #14.
+[INFO] [Slang] Compiling shader: "C:\Users\Westley\.copilot\session-state\2a46dd0f-f5ee-4a0a-9b70-9b3e76f61ecb\files\all-presets-stable\shaders\bezel.slang".
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x626 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x626 (max 4294967295 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2880x2160 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2880x2160 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2880x2160 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2880x2160 (max 4294967295 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Vulkan] Using framebuffer feedback for pass #8.
+[INFO] [Vulkan] Creating framebuffer 2048x626 (max 4294967295 level(s)).
+[INFO] [Vulkan] Using framebuffer feedback for pass #10.
+[INFO] [XInput] Found XInput v1.4.
+[INFO] [Input] Found joypad driver: "dinput".
+[INFO] [Video] Found display server: "win32".
+[INFO] [Audio] Set audio input rate to: 44100.00 Hz.
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x626 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x626 (max 4294967295 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2880x2160 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2880x2160 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2880x2160 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2880x2160 (max 4294967295 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Vulkan] Using framebuffer feedback for pass #8.
+[INFO] [Vulkan] Creating framebuffer 2048x626 (max 4294967295 level(s)).
+[INFO] [Vulkan] Using framebuffer feedback for pass #10.
+[DEBUG] [XAudio2] Requesting 32-bit 2-channel client with WAVE_FORMAT_IEEE_FLOAT samples at 48000Hz 32ms.
+[INFO] [XAudio2] Requesting 32 ms latency, using 32 ms latency.
+[INFO] [Audio] Started synchronous audio driver.
+[INFO] [Display] Found display driver: "vulkan".
+[INFO] [MIDI] Output device: "Microsoft GS Wavetable Synth".
+[DEBUG] [Shaders] Load parameter value: "USER_H_SIZE" = 50.000000.
+[DEBUG] [Shaders] Load parameter value: "USER_V_SIZE" = 50.000000.
+[DEBUG] [Shaders] Load parameter value: "USER_UNDERSCAN_TOGGLE" = 1.000000.
+[DEBUG] [Shaders] Load parameter value: "ZOOM" = 120.000000.
+[DEBUG] [Shaders] Load parameter value: "BEZEL_ZOOM" = 107.000000.
+[DEBUG] [Shaders] Load parameter value: "BEZEL_GAIN" = -12.000000.
+[DEBUG] [Shaders] Load parameter value: "GLOW_WEIGHT" = 0.500000.
+[DEBUG] [Shaders] Load parameter value: "MAGNETIC_CORRECTION" = 20.000000.
+[DEBUG] [Shaders] Load parameter value: "SCANLINE_BLANK_WEIGHT" = 100.000000.
+[DEBUG] [Shaders] Load parameter value: "DISPLAY_CUTOFF" = 10.000000.
+[DEBUG] [Shaders] Load parameter value: "DISPLAY_STOPBAND" = 12.500000.
+[DEBUG] [Shaders] Load parameter value: "DEFLECTION_ANGLE" = 90.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_H" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "SCREEN_ANGLE_V" = 30.000000.
+[DEBUG] [Shaders] Load parameter value: "TVL" = 450.000000.
+[DEBUG] [Shaders] Load parameter value: "MASK_TYPE" = 2.000000.
+[DEBUG] [Shaders] Load parameter value: "TIMING_PROFILE" = 6.000000.
+[DEBUG] [Shaders] Load parameter value: "VGA_OUTPUT_FS" = 25.000000.
+[INFO] [Playlist] Loading favorites file: "C:\bin\emu\RetroArch.stable\playlists\builtin\content_favorites.lpl".
+[INFO] [Playlist] Loading history file: "C:\bin\emu\RetroArch.stable\playlists\builtin\content_history.lpl".
+[INFO] [Playlist] Loading history file: "C:\bin\emu\RetroArch.stable\playlists\builtin\content_image_history.lpl".
+[INFO] [Playlist] Loading history file: "C:\bin\emu\RetroArch.stable\playlists\builtin\content_music_history.lpl".
+[INFO] [Playlist] Loading history file: "C:\bin\emu\RetroArch.stable\playlists\builtin\content_video_history.lpl".
+[DEBUG] [Audio] Started audio driver "xaudio" (is_shutdown=false)
+[INFO] [Playlist] Written to file: "C:\bin\emu\RetroArch.stable\playlists\builtin\content_history.lpl".
+[INFO] [Vulkan] Updating framebuffer size 280x243 (format: 37).
+[INFO] [Vulkan] Updating framebuffer size 3840x2160 (format: 97).
+[INFO] [Vulkan] Updating framebuffer size 3840x2160 (format: 97).
+[INFO] [Vulkan] Updating framebuffer size 3840x2160 (format: 97).
+[INFO] [Vulkan] Updating framebuffer size 3840x2160 (format: 97).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x2048 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x512 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x626 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 2048x626 (max 4294967295 level(s)).
+[INFO] [Vulkan] Creating framebuffer 3840x2160 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 3840x2160 (max 1 level(s)).
+[INFO] [Vulkan] Creating framebuffer 3840x2160 (max 1 level(s)).

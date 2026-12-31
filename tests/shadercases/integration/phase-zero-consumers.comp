@@ -1,0 +1,31 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "common.inc"
+#include "sys-yc-modulate.inc"
+#include "noise-trace.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 11u;
+    float index = uintBitsToFloat(results.words[base]);
+    float fsc = uintBitsToFloat(results.words[base + 1u]);
+    float fs = uintBitsToFloat(results.words[base + 2u]);
+    float phase = uintBitsToFloat(results.words[base + 3u]);
+    vec3 component = vec3(0.5, 0.25, -0.125);
+    vec2 yc = modulate_sys_component_yc(component, index, 1.0, fsc, fs, phase,
+        0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+    vec3 yc3 = modulate_sys_component_yc3(component, index, 1.0, fsc, fs, phase, 0.0, 0.0, 0.0);
+    results.words[base + 4u] = floatBitsToUint(yc.x);
+    results.words[base + 5u] = floatBitsToUint(yc.y);
+    results.words[base + 6u] = floatBitsToUint(yc3.x);
+    results.words[base + 7u] = floatBitsToUint(yc3.y);
+    results.words[base + 8u] = floatBitsToUint(yc3.z);
+    results.words[base + 9u] = floatBitsToUint(trace_subcarrier(index, fsc, fs, phase));
+    results.words[base + 10u] = floatBitsToUint(carrier_phase(index, fsc, fs, phase));
+}

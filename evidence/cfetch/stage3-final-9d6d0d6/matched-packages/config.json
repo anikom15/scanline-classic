@@ -1,0 +1,61 @@
+{
+    "preset_dir":  ".",
+    "timeout_seconds":  120,
+    "systems":  {
+                    "sfc":  {
+                                "presets":  [
+                                                "legacy/presets/consumer/sfc*",
+                                                "legacy/presets/professional/sfc*",
+                                                "legacy/presets/arcade/nss.slangp",
+                                                "candidate/presets/consumer/sfc*",
+                                                "candidate/presets/professional/sfc*",
+                                                "candidate/presets/arcade/nss.slangp"
+                                            ]
+                            },
+                    "psx":  {
+                                "presets":  [
+                                                "legacy/presets/hdtv/psx*",
+                                                "legacy/presets/professional/psx*",
+                                                "candidate/presets/hdtv/psx*",
+                                                "candidate/presets/professional/psx*"
+                                            ]
+                            },
+                    "md":  {
+                               "presets":  [
+                                               "legacy/presets/arcade/m6.slangp",
+                                               "legacy/presets/computer/teradrive.slangp",
+                                               "legacy/presets/consumer/md*",
+                                               "legacy/presets/professional/md*",
+                                               "legacy/presets/professional/wmega.slangp",
+                                               "candidate/presets/arcade/m6.slangp",
+                                               "candidate/presets/computer/teradrive.slangp",
+                                               "candidate/presets/consumer/md*",
+                                               "candidate/presets/professional/md*",
+                                               "candidate/presets/professional/wmega.slangp"
+                                           ]
+                           },
+                    "pce":  {
+                                "presets":  [
+                                                "legacy/presets/computer/pckd863g.slangp",
+                                                "legacy/presets/consumer/pce*",
+                                                "legacy/presets/professional/pce*",
+                                                "candidate/presets/computer/pckd863g.slangp",
+                                                "candidate/presets/consumer/pce*",
+                                                "candidate/presets/professional/pce*"
+                                            ]
+                            },
+                    "neogeo":  {
+                                   "presets":  [
+                                                   "legacy/presets/arcade/neogeo.slangp",
+                                                   "legacy/presets/consumer/neogeo*",
+                                                   "legacy/presets/professional/neogeo*",
+                                                   "candidate/presets/arcade/neogeo.slangp",
+                                                   "candidate/presets/consumer/neogeo*",
+                                                   "candidate/presets/professional/neogeo*"
+                                               ]
+                               },
+                    "generic":  {
+
+                                }
+                }
+}

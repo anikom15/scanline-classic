@@ -1,0 +1,178 @@
+{
+  "d3d12/professional/md-rf.slangp": {
+    "candidate": {
+      "samples_seconds": [
+        12.40554690011777,
+        12.343552599893883,
+        12.381456800037995
+      ],
+      "median_seconds": 12.381456800037995,
+      "min_seconds": 12.343552599893883,
+      "max_seconds": 12.40554690011777
+    },
+    "legacy": {
+      "samples_seconds": [
+        7.961356499930844,
+        7.956337499897927,
+        8.013494800077751
+      ],
+      "median_seconds": 7.961356499930844,
+      "min_seconds": 7.956337499897927,
+      "max_seconds": 8.013494800077751
+    }
+  },
+  "d3d12/professional/md.slangp": {
+    "candidate": {
+      "samples_seconds": [
+        12.201788800070062,
+        12.224016099935398,
+        12.199112699832767
+      ],
+      "median_seconds": 12.201788800070062,
+      "min_seconds": 12.199112699832767,
+      "max_seconds": 12.224016099935398
+    },
+    "legacy": {
+      "samples_seconds": [
+        8.04633290017955,
+        8.085449799895287,
+        7.8588711998891085
+      ],
+      "median_seconds": 8.04633290017955,
+      "min_seconds": 7.8588711998891085,
+      "max_seconds": 8.085449799895287
+    }
+  },
+  "d3d12/professional/md-rgb.slangp": {
+    "candidate": {
+      "samples_seconds": [
+        12.124792699934915,
+        12.231431500054896,
+        12.19333769986406
+      ],
+      "median_seconds": 12.19333769986406,
+      "min_seconds": 12.124792699934915,
+      "max_seconds": 12.231431500054896
+    },
+    "legacy": {
+      "samples_seconds": [
+        7.5270675998181105,
+        7.440427199937403,
+        7.549936899915338
+      ],
+      "median_seconds": 7.5270675998181105,
+      "min_seconds": 7.440427199937403,
+      "max_seconds": 7.549936899915338
+    }
+  },
+  "d3d12/computer/teradrive.slangp": {
+    "candidate": {
+      "samples_seconds": [
+        12.34799539996311,
+        12.322063199942932,
+        12.193749899975955
+      ],
+      "median_seconds": 12.322063199942932,
+      "min_seconds": 12.193749899975955,
+      "max_seconds": 12.34799539996311
+    },
+    "legacy": {
+      "samples_seconds": [
+        7.325625000055879,
+        7.508919399930164,
+        7.472361900145188
+      ],
+      "median_seconds": 7.472361900145188,
+      "min_seconds": 7.325625000055879,
+      "max_seconds": 7.508919399930164
+    }
+  },
+  "vulkan/professional/md-rf.slangp": {
+    "candidate": {
+      "samples_seconds": [
+        0.968861399916932,
+        0.949947000015527,
+        0.9380147999618202
+      ],
+      "median_seconds": 0.949947000015527,
+      "min_seconds": 0.9380147999618202,
+      "max_seconds": 0.968861399916932
+    },
+    "legacy": {
+      "samples_seconds": [
+        0.8755615998525172,
+        0.8150567000266165,
+        0.8271943998988718
+      ],
+      "median_seconds": 0.8271943998988718,
+      "min_seconds": 0.8150567000266165,
+      "max_seconds": 0.8755615998525172
+    }
+  },
+  "vulkan/professional/md.slangp": {
+    "candidate": {
+      "samples_seconds": [
+        0.8194844000972807,
+        0.8313120999373496,
+        0.8327634001616389
+      ],
+      "median_seconds": 0.8313120999373496,
+      "min_seconds": 0.8194844000972807,
+      "max_seconds": 0.8327634001616389
+    },
+    "legacy": {
+      "samples_seconds": [
+        0.750575799960643,
+        0.7197191000450402,
+        0.7356034000404179
+      ],
+      "median_seconds": 0.7356034000404179,
+      "min_seconds": 0.7197191000450402,
+      "max_seconds": 0.750575799960643
+    }
+  },
+  "vulkan/professional/md-rgb.slangp": {
+    "candidate": {
+      "samples_seconds": [
+        0.6718216000590473,
+        0.7358501001726836,
+        0.7153715000022203
+      ],
+      "median_seconds": 0.7153715000022203,
+      "min_seconds": 0.6718216000590473,
+      "max_seconds": 0.7358501001726836
+    },
+    "legacy": {
+      "samples_seconds": [
+        0.6024845000356436,
+        0.6604228001087904,
+        0.5982639999128878
+      ],
+      "median_seconds": 0.6024845000356436,
+      "min_seconds": 0.5982639999128878,
+      "max_seconds": 0.6604228001087904
+    }
+  },
+  "vulkan/computer/teradrive.slangp": {
+    "candidate": {
+      "samples_seconds": [
+        0.7013972999993712,
+        0.7199614001438022,
+        0.7187687000259757
+      ],
+      "median_seconds": 0.7187687000259757,
+      "min_seconds": 0.7013972999993712,
+      "max_seconds": 0.7199614001438022
+    },
+    "legacy": {
+      "samples_seconds": [
+        0.6159028999973089,
+        0.62677580001764,
+        0.6106090999674052
+      ],
+      "median_seconds": 0.6159028999973089,
+      "min_seconds": 0.6106090999674052,
+      "max_seconds": 0.62677580001764
+    }
+  }
+}

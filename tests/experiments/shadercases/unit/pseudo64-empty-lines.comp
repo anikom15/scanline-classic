@@ -1,0 +1,21 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-profile-raster.inc"
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results { uint words[]; } results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 6u;
+    uint line = results.words[base];
+    uint sample_index = results.words[base + 1u];
+    ExperimentGeometry geometry = ExperimentGeometry(1u, 3u, 3u, 6.0, 0u, 0);
+    uvec2 width = uvec2(0u, 0x3ff00000u);
+    uint start = experiment_geometry_start(width, geometry, line);
+    uint end = experiment_geometry_start(width, geometry, line + 1u);
+    uvec2 position = experiment_geometry_position(width, geometry, sample_index);
+    results.words[base + 2u] = floatBitsToUint(float(start));
+    results.words[base + 3u] = floatBitsToUint(float(end));
+    results.words[base + 4u] = floatBitsToUint(float(position.x));
+    results.words[base + 5u] = floatBitsToUint(float(position.y));
+}

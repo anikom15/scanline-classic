@@ -3,20 +3,18 @@
   "type" : "arcade",
   "title" : "Neo Geo MVS shader set",
   "description" : "Arcade version of the Neo Geo",
-  "pipeline_root" : "../../pipelines",
   "pipelines" : [
-    "misc/menu.json",
-    "misc/frame-tv525.json",
+    "send/sys/timing.json",
+    "send/sys/rgb.json",
+    "send/disp/rgb-sd.json",
     "sys/rgb.json",
-    "disp/crt.json",
+    "disp/crt-rgb-sd.json",
     "misc/post.json"
   ],
-  "parameter_root" : "../../params",
   "parameter_sets" : [
-    "sys/neogeo.json",
-    "disp/ntscj.json",
+    "sys/neogeo/base.json",
     "disp/arcade-flat.json",
-    "disp/tvl-400.json"
+    "disp/tvl-a-340.json"
   ],
   "parameter_overrides" : {
   }

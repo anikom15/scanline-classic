@@ -1,0 +1,182 @@
+# Generic S-Video shader set
+
+# For use with any standard-definition TV-based system.
+
+shaders = 27
+
+shader0 = ../../shaders/menus/menu-psx-ws-c03d2de00f1da7fd.slang
+alias0 = "Menu"
+filter_linear0 = false
+scale_type0 = source
+scale0 = 1.0
+
+shader1 = ../../shaders/frameh.slang
+filter_linear1 = false
+scale_type_x1 = absolute
+scale_type_y1 = absolute
+scale_x1 = 2048.0
+scale_y1 = 2048.0
+
+shader2 = ../../shaders/legacy-sys-sync.slang
+filter_linear2 = false
+scale_type2 = source
+scale2 = 1.0
+
+shader3 = ../../shaders/legacy-noise-dac.slang
+filter_linear3 = false
+scale_type3 = source
+scale3 = 1.0
+
+shader4 = ../../shaders/noise-trace.slang
+filter_linear4 = false
+scale_type4 = source
+scale4 = 1.0
+
+shader5 = ../../shaders/sys-bandlimit.slang
+filter_linear5 = false
+scale_type_x5 = absolute
+scale_type_y5 = absolute
+scale_x5 = 1024.0
+scale_y5 = 1024.0
+
+shader6 = ../../shaders/sys-ybr.slang
+filter_linear6 = false
+scale_type6 = source
+scale6 = 1.0
+
+shader7 = ../../shaders/sys-ybr-yc.slang
+filter_linear7 = false
+scale_type7 = source
+scale7 = 1.0
+
+shader8 = ../../shaders/sys-yc-amp.slang
+filter_linear8 = false
+scale_type8 = source
+scale8 = 1.0
+
+shader9 = ../../shaders/legacy-noise-txrx-dsp.slang
+filter_linear9 = false
+scale_type9 = source
+scale9 = 1.0
+
+shader10 = ../../shaders/display-input-yc.slang
+filter_linear10 = false
+scale_type10 = source
+scale10 = 1.0
+
+shader11 = ../../shaders/legacy-display-clamp-yc.slang
+filter_linear11 = false
+scale_type11 = source
+scale11 = 1.0
+
+shader12 = ../../shaders/legacy-display-yc-sharpen-amp.slang
+filter_linear12 = false
+scale_type12 = source
+scale12 = 1.0
+
+shader13 = ../../shaders/limiter-yc.slang
+filter_linear13 = false
+scale_type13 = source
+scale13 = 1.0
+
+shader14 = ../../shaders/legacy-display-yc-demod.slang
+filter_linear14 = false
+scale_type14 = source
+scale14 = 1.0
+
+shader15 = ../../shaders/legacy-display-clamp-ybr.slang
+filter_linear15 = false
+scale_type15 = source
+scale15 = 1.0
+
+shader16 = ../../shaders/legacy-display-ybr-filter.slang
+filter_linear16 = false
+scale_type_x16 = absolute
+scale_type_y16 = absolute
+scale_x16 = 2048.0
+scale_y16 = 512.0
+
+shader17 = ../../shaders/display-rgb-amp.slang
+filter_linear17 = false
+scale_type17 = source
+scale17 = 1.0
+
+shader18 = ../../shaders/limiter-rgb.slang
+filter_linear18 = false
+scale_type18 = source
+scale18 = 1.0
+
+shader19 = ../../shaders/crt-linear.slang
+filter_linear19 = false
+scale_type19 = source
+scale19 = 1.0
+
+shader20 = ../../shaders/legacy-framev.slang
+filter_linear20 = false
+scale_type_x20 = source
+scale_type_y20 = absolute
+scale_x20 = 1.0
+scale_y20 = 626.0
+
+shader21 = ../../shaders/legacy-phosphor-trichrome.slang
+filter_linear21 = false
+scale_type21 = source
+scale21 = 1.0
+
+shader22 = ../../shaders/legacy-beam.slang
+filter_linear22 = true
+mipmap_input22 = true
+scale_type22 = viewport
+scale22 = 1.0
+
+shader23 = ../../shaders/mask.slang
+filter_linear23 = false
+scale_type23 = source
+scale23 = 1.0
+
+shader24 = ../../shaders/crt-curve.slang
+filter_linear24 = true
+scale_type24 = source
+scale24 = 1.0
+
+shader25 = ../../shaders/color.slang
+filter_linear25 = false
+scale_type25 = source
+scale25 = 1.0
+
+shader26 = ../../shaders/bezel.slang
+filter_linear26 = true
+mipmap_input26 = true
+scale26 = 1.0
+
+textures = "BORDER"
+BORDER_linear = true
+BORDER_wrap_mode = clamp_to_edge
+BORDER_mipmap = true
+
+TIMING_PROFILE = 3.0
+COLOR_FILTER_MODE = 0.0
+DAC_NOISE_AWGN_DB = -50.0
+DAC_NOISE_JITTER_UI = 2.0
+YC_CARRIER_LEAKAGE = -40.0
+YC_IQ_GAIN_IMBALANCE = 0.0
+YC_IQ_PHASE_IMBALANCE = 0.0
+CV_DIFFERENTIAL_GAIN = 1.0
+CV_DIFFERENTIAL_PHASE = 1.0
+IQ_TX_FILTER_MODE = 1.0
+TRACE_NOISE_XTALK_DB = -50.0
+SVIDEO = 1.0
+PAL_DECODER_MODE = 0.0
+BORDER = ..\..\share\bezel-trinitron.png
+MASK_TYPE = 0.0
+MAGNETIC_CORRECTION = 30.0
+DEFLECTION_ANGLE = 90.0
+SCREEN_ANGLE_H = 25.0
+SCREEN_ANGLE_V = 0.0
+S_CORRECTION_V = 2.0
+TRAPEZOIDAL_CORRECTION = 8.0
+USER_H_SIZE = 56.0
+USER_V_SIZE = 56.0
+ZOOM = 97.0
+TVL = 450.0
+SCANLINE_BLANK_WEIGHT = 100.0

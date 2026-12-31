@@ -2,7 +2,7 @@
 
 // Filename: sys-yc.slang
 //
-// Copyright (C) 2025 W. M. Martinez
+// Copyright (C) 2026 W. M. Martinez
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -16,156 +16,179 @@
 //
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
-//
-// S-Video modulation: RGB → Y/C (luma in R, chroma in G)
-// --------------------------------------------------------
-// Input: RGB voltage signal
-// Output: Luma and chroma (R16G16_SFLOAT, R=luma, G=chroma)
 
-#pragma name SysYC
+#pragma name SysComponentYC
 #pragma format R16G16_SFLOAT
 
-#include "common.inc"
-#include "color.inc"
-#include "modulation.inc"
-#include "menus/parameters/sys-timing.inc"
-#include "menus/parameters/sys-encode.inc"
-#include "menus/parameters/sys-yc.inc"
+#pragma include_optional "../config/options.cfg"
+
+#include "menus/parameters/daa-factory-region.inc"
+#include "menus/parameters/fba-sys-encode.inc"
+#include "menus/parameters/fbd-sys-encode-noise.inc"
+#include "menus/parameters/fbe-sys-encode-noise-cv.inc"
+
+#include "include/common.inc"
+#include "include/color.inc"
+#include "include/dsp.inc"
+#include "include/timing-properties.inc"
+#include "include/region-select.inc"
+#include "include/raster-mapping.inc"
+#include "include/sys-yc-frame.inc"
+#include "include/sys-yc-modulate.inc"
+#include "include/contract-storage-api.inc"
+#include "include/cfetch-timing.inc"
+#include "include/timing-raster.inc"
+
+#pragma parameter DEBUG_SYS_COMPONENT_YC_HEADER " —— Debug Sys component to YC Modulator —— " 0.0 0.0 0.0 0.0
+#pragma parameter DEBUG_SYS_COMPONENT_YC_BYPASS "Bypass Sys Y/C Modulator" 0.0 0.0 1.0 1.0
+#pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
 
 layout(push_constant) uniform Push
 {
-    vec4 OriginalSize;
+    vec4 SourceSize;
     vec4 OutputSize;
-    vec4 FrameHSize;
-    float OriginalFPS;
-    float V_FREQ_MODE;
-    float V_FREQ;
-    float SHORTEN_ODD_FIELD_TIME;
-    float SC_FREQ_MODE;
-    float SC_FREQ;
-    float PIXEL_CLOCK_MODE;
-    float PIXEL_CLOCK;
-    float H_FREQ_MODE;
-    float H_FREQ;
-    float H_BLANK_FUZZ;
-    float PAL;
-    float YC_MODEL;
-    float SYS_GAIN_Y;
-    float SYS_GAIN_U;
-    float SYS_GAIN_V;
-    float SYS_BIAS_Y;
-    float SYS_BIAS_U;
-    float SYS_BIAS_V;
+    vec4 TimingSize;
+
     float ENCODER_SETUP;
+    float CARRIER_SHAPE;
+
+    float SVIDEO;
+
+    float YC_CARRIER_LEAKAGE;
+    float YC_IQ_GAIN_IMBALANCE;
+    float YC_IQ_PHASE_IMBALANCE;
+    float REGION_SELECT_525;
+    float CV_DIFFERENTIAL_GAIN;
+    float CV_DIFFERENTIAL_PHASE;
+
+#ifdef OPTION_DEBUG
+    float DEBUG_SYS_COMPONENT_YC_BYPASS;
+    float DEBUG_PAL;
+#endif
 } config;
 
-#define V_FREQ_MODE config.V_FREQ_MODE
-#define V_FREQ config.V_FREQ
-#define SHORTEN_ODD_FIELD_TIME config.SHORTEN_ODD_FIELD_TIME
-#define SC_FREQ_MODE config.SC_FREQ_MODE
-#define SC_FREQ config.SC_FREQ
-#define PIXEL_CLOCK_MODE config.PIXEL_CLOCK_MODE
-#define PIXEL_CLOCK config.PIXEL_CLOCK
-#define H_FREQ_MODE config.H_FREQ_MODE
-#define H_FREQ config.H_FREQ
-#define H_BLANK_FUZZ config.H_BLANK_FUZZ
-#define PAL config.PAL
-#define YC_MODEL config.YC_MODEL
-#define SYS_GAIN_Y config.SYS_GAIN_Y
-#define SYS_GAIN_U config.SYS_GAIN_U
-#define SYS_GAIN_V config.SYS_GAIN_V
-#define SYS_BIAS_Y config.SYS_BIAS_Y
-#define SYS_BIAS_U config.SYS_BIAS_U
-#define SYS_BIAS_V config.SYS_BIAS_V
-#define ENCODER_SETUP config.ENCODER_SETUP
+#define ENCODER_SETUP region_resolve_encoder_setup(config.ENCODER_SETUP, timing_profile_line_standard(int(cfetch_timing_header(Timing).y)), config.REGION_SELECT_525)
+#define CARRIER_SHAPE config.CARRIER_SHAPE
+#ifdef OPTION_DEBUG
+#define DEBUG_PAL_VALUE config.DEBUG_PAL
+#else
+#define DEBUG_PAL_VALUE 0.0
+#endif
+
+#define SVIDEO config.SVIDEO
+
+#define YC_CARRIER_LEAKAGE config.YC_CARRIER_LEAKAGE
+#define YC_IQ_GAIN_IMBALANCE config.YC_IQ_GAIN_IMBALANCE
+#define YC_IQ_PHASE_IMBALANCE config.YC_IQ_PHASE_IMBALANCE
+
+#ifdef OPTION_DEBUG
+#define DEBUG_SYS_COMPONENT_YC_BYPASS config.DEBUG_SYS_COMPONENT_YC_BYPASS
+#endif
 
 layout(std140, set = 0, binding = 0) uniform UBO
 {
     mat4 MVP;
-    uint FrameCount;
 } global;
-
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
-layout(location = 1) out vec3 gain;
-layout(location = 2) out vec3 bias;
-layout(location = 3) out TimebaseConfig tb;
+layout(location = 1) flat out vec3 vModulation;
 
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
-
-    tb = compute_timebase(
-        global.FrameCount,
-        vTexCoord,
-        config.OriginalSize.xy,
-        config.OutputSize.xy,
-        config.FrameHSize.x,
-        config.OriginalFPS,
-        SC_FREQ_MODE,
-        SC_FREQ,
-        PIXEL_CLOCK,
-        PIXEL_CLOCK_MODE,
-        H_FREQ_MODE,
-        H_FREQ,
-        V_FREQ_MODE,
-        V_FREQ,
-        H_BLANK_FUZZ,
-        SHORTEN_ODD_FIELD_TIME);
-
-    // Amplifier gains and biases
-    gain = vec3(
-        pow(10.0, SYS_GAIN_Y / 20.0),
-        pow(10.0, SYS_GAIN_U / 20.0),
-        pow(10.0, SYS_GAIN_V / 20.0));
-    bias = vec3(
-        SYS_BIAS_Y * 10e-3,
-        SYS_BIAS_U * 10e-3,
-        SYS_BIAS_V * 10e-3);
+    vModulation = vec3(pow(10.0, YC_CARRIER_LEAKAGE / 20.0),
+        pow(10.0, YC_IQ_GAIN_IMBALANCE / 20.0), YC_IQ_PHASE_IMBALANCE * PI / 180.0);
 }
 
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
-layout(location = 1) in vec3 gain;
-layout(location = 2) in vec3 bias;
-layout(location = 3) in TimebaseConfig tb;
+layout(location = 1) flat in vec3 vModulation;
 layout(location = 0) out vec4 FragColor;
-layout(set = 0, binding = 2) uniform sampler2D Source;
+layout(set = 0, binding = 1) uniform sampler2D Source;
+layout(set = 0, binding = 2) uniform sampler2D Timing;
 
 void main()
 {
-    vec2 UV = vTexCoord * config.OutputSize.xy;
-    float line = floor(UV.y);
-    float baseCenter = floor(UV.x) + 0.5;
-    vec2 Tex = vec2(
-        baseCenter * config.OutputSize.z,
-        (line + 0.5) * config.OutputSize.w);
-
-    // Convert RGB to selected luma-chroma space
-    vec3 rgb = texture(Source, Tex).rgb;
-    vec3 yc = rgb_to_luma_chroma(rgb, YC_MODEL);
-
-    // Apply gain and bias
-    yc = gain * (yc + bias);
-
-    // Modulate chroma onto subcarrier
-    float pal_phase = floor(mod(line, 2.0)) * PI * PAL;
-    float t0 = line / tb.h_freq_hz + baseCenter * tb.pixel_time_px;
-    float phase0 = compute_carrier_phase(t0, tb.sc_freq_hz, tb.field_phase);
-    vec2 carrier0 = sincos_phase_raw(vec2(phase0, phase0 + pal_phase));
-    float chroma0 = yc.g * carrier0.x + yc.b * carrier0.y;
-
-    float y_gain = 1.0;
-    float y_offset = 0.0;
-    if (ENCODER_SETUP > 0.5) {
-        y_gain = 0.925;
-        y_offset = 0.075;
+    vec2 timing_size = config.TimingSize.xy;
+    if (timing_size.x < CFETCH_TIMING_MIN_WIDTH
+        || timing_size.y != CFETCH_TIMING_HEIGHT) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
     }
+    vec4 header = cfetch_timing_header(Timing);
+    vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
+        ? cfetch_timing_exception_layout(Timing) : vec4(0.0);
+    if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec4 sample_geometry = cfetch_timing_sample_geometry(Timing);
+    vec4 working_geometry = cfetch_timing_working_geometry(Timing);
+    vec4 signal = cfetch_timing_yc_signal(Timing);
+    SysYCFrame frame = sys_yc_frame_from_timing(
+        sample_geometry, working_geometry, signal);
+    if (!(frame.width > 0.0) || !(frame.data_length >= 1.0)
+        || !(frame.fs > 0.0) || isinf(frame.fs)
+        || !(frame.fsc >= 0.0) || isinf(frame.fsc)
+        || isnan(frame.phase) || isinf(frame.phase)
+        || isnan(signal.w) || isinf(signal.w)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    float storage_width = contract_pixel_packed_width(frame.data_length);
+    if (!contract_pixel_texture_fits(config.SourceSize.xy, frame.data_length, storage_width)
+        || !contract_pixel_texture_fits(config.OutputSize.xy, frame.data_length, storage_width)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec4 raster_pattern = cfetch_timing_raster_pattern(Timing);
+    FrameHState timing = cfetch_timing_frameh_state(header.x, header,
+        cfetch_timing_frame_geometry(Timing), cfetch_timing_frame_storage(Timing),
+        cfetch_timing_active_placement(Timing), raster_pattern, exception_layout,
+        cfetch_timing_raster_record(Timing));
+    ivec2 raster_exception = timing.exception;
+    if (raster_exception.x < -1) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    float pal_mode = DEBUG_PAL_VALUE > 0.5 ? 1.0 : signal.w;
 
-    float luma = y_gain * (yc.r + y_offset);
-    FragColor = vec4(luma, chroma0, 0.0, 1.0);
+#ifdef OPTION_DEBUG
+    if (DEBUG_SYS_COMPONENT_YC_BYPASS > 0.5) {
+        FragColor = texture(Source, vTexCoord);
+        return;
+    }
+#endif
+
+    vec2 UV = vTexCoord * config.OutputSize.xy;
+    float sample_x = floor(UV.x);
+    float sample_y = floor(UV.y);
+
+    if (sample_x >= storage_width) {
+        FragColor = vec4(0.0);
+        return;
+    }
+    float sample_index = sample_y * storage_width + sample_x;
+    if (sample_index >= frame.data_length) {
+        FragColor = vec4(0.0);
+        return;
+    }
+    vec4 rgbs = fetch_input_sample(Source, config.SourceSize.xy, sample_index, storage_width, ceil(frame.data_length) - 1.0);
+    vec3 component = rgb_to_luma_chroma(rgbs.rgb);
+    component.r += rgbs.a;
+
+    vec2 raster;
+    if (!raster_working_position(frame.width, raster_pattern, raster_exception, sample_index, raster)) {
+        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        return;
+    }
+    vec2 yc = modulate_sys_component_yc(
+        component, sample_index, raster.y, frame.fsc, frame.fs, frame.phase,
+        vModulation.x, vModulation.y, vModulation.z, config.CV_DIFFERENTIAL_GAIN / 100.0,
+        config.CV_DIFFERENTIAL_PHASE, pal_mode, ENCODER_SETUP, SVIDEO, CARRIER_SHAPE);
+    FragColor = vec4(yc, 0.0, 0.0);
 }

@@ -1,11 +1,14 @@
-test
-out/
-out-trim/
+/test/
+/out/
+/out-trim/
+/librashader/
 
 install.bat
 merge.bat
 
 *.code-workspace
+
+.vscode/*.local.*
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
@@ -223,3 +226,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Frozen evidence includes logs and other normally ignored names.
+# Keep this block last so that no later pattern overrides it.
+!/evidence/**
+/evidence/**/__pycache__/
+# Rendered PNGs are kept in the evidence archive; see evidence/README.md
+/evidence/*/librashader-test-runs/**/*.png
+/evidence/*/stage5-librashader-rerun/**/*.png
+/evidence-archive.zip

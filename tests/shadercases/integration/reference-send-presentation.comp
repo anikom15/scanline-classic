@@ -1,0 +1,38 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-test-profile-data.inc"
+#include "timing-test-profiles.inc"
+#include "p64-real.inc"
+#include "display-raster-timing.inc"
+#include "contract-sampling.inc"
+
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results { uint words[]; } results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 8u;
+    int mode = int(results.words[base]);
+    float height = uintBitsToFloat(results.words[base + 1u]);
+    uint frame = results.words[base + 2u];
+    float field = uintBitsToFloat(results.words[base + 3u]);
+    vec2 size = vec2(uintBitsToFloat(results.words[base + 4u]),
+                     uintBitsToFloat(results.words[base + 5u]));
+    vec4 pattern;
+    ivec2 exceptions;
+    timing_profile_raster_descriptor(mode, height, frame, field, pattern, exceptions);
+    float nominal = timing_profile_clocks_per_line(mode);
+    float lines = timing_profile_v_freq(mode, height, frame, field, 59.94);
+    float output_width = contract_output_frame_width_f32(mode, 32.0, 16.0);
+    results.words[base + 5u] = floatBitsToUint(display_raster_output_length(
+        lines, nominal, float(output_width), pattern, exceptions));
+    results.words[base + 6u] = uint(display_raster_presentation_fits(
+        lines, nominal, float(output_width), pattern, exceptions, size));
+    P64Real product = p64_real_mul(
+        p64_real_from_f32(display_raster_max_line_clocks(lines, nominal, pattern, exceptions)),
+        p64_real_from_f32(output_width));
+    P64Real required = p64_real_ceil(p64_real_div(product, p64_real_from_f32(nominal)));
+    results.words[base + 7u] = uint(size.y >= ceil(lines)
+        && p64_real_le(required, p64_real_from_f32(size.x)));
+}

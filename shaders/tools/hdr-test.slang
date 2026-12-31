@@ -4,7 +4,7 @@
 //
 // Copyright (C) 2026 W. M. Martinez
 //
-// Licensed under the Apache License, Version 2.0(the "License");
+// Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
@@ -19,7 +19,11 @@
 #pragma name HDRTestCard
 #pragma format A2B10G10R10_UNORM_PACK32
 
+#pragma include_optional "../../config/options.cfg"
+
 #pragma parameter PQ_OUTPUT "PQ output (ST.2084)" 1.0 0.0 1.0 1.0
+
+#include "../include/mvp-ubo.inc"
 
 layout(push_constant) uniform Push
 {
@@ -30,14 +34,12 @@ layout(push_constant) uniform Push
 
     float PQ_OUTPUT;
 
+#ifdef OPTION_UBO_NONCOMPATIBLE
+    mat4 MVP;
+#endif
 } params;
 
 #define PQ_OUTPUT params.PQ_OUTPUT
-
-layout(std140, set = 0, binding = 0) uniform UBO
-{
-    mat4 MVP;
-} global;
 
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
@@ -46,7 +48,11 @@ layout(location = 0) out vec2 vTexCoord;
 
 void main()
 {
+#ifdef OPTION_UBO_NONCOMPATIBLE
+    gl_Position = params.MVP * Position;
+#else
     gl_Position = global.MVP * Position;
+#endif
     vTexCoord = TexCoord;
 }
 
@@ -76,6 +82,8 @@ vec3 pq_encode_from_100nits(vec3 linear)
     return vec3(pq_oetf(L.r), pq_oetf(L.g), pq_oetf(L.b));
 }
 
+// Render six test-card rows at normalized uv, returning linear RGB with 1.0
+// representing 100 nits (HDR ramps extend to 100.0).
 vec3 render_test_card(vec2 uv)
 {
     float out_gray = 0.0;

@@ -1,0 +1,78 @@
+{
+  "cfetch": [
+    "stage3-final-9d6d0d6",
+    "stage3-final-9d6d0d6-unittest-final.log",
+    "stage3-final-9d6d0d6-retroarch.log",
+    "stage3-final-9d6d0d6-matrix-runner.log",
+    "stage3-system-verified/comparison-manifest.json",
+
+    "librashader-test-runs/run-igj69msa",
+    "librashader-test-runs/run-ur1wzw6q",
+    "librashader-test-runs/run-i8gmiirt",
+    "librashader-test-runs/run-d8mjvlxx",
+    "librashader-test-runs/run-k32hj1gf",
+    "librashader-test-runs/run-4v1b5x3i",
+    "librashader-test-runs/run-v7tdqrza",
+    "librashader-test-runs/run-zyikderw",
+    "librashader-test-runs/run-nq3rl623",
+    "librashader-test-runs/run-b6d61lp9",
+    "librashader-test-runs/run-tlzrwfq2",
+    "librashader-test-runs/run-4_piioft",
+    "librashader-test-runs/run-_oqpxq99",
+    "librashader-test-runs/run-8o177rwt",
+    "librashader-test-runs/run-87l7dky4",
+    "librashader-test-runs/run-79i2jfkm",
+    "librashader-test-runs/run-_5stof3t",
+    "librashader-test-runs/run-v81_xbgy",
+    "librashader-test-runs/run-jyq_fdzy",
+    "librashader-test-runs/run-eo41lezx",
+    "librashader-test-runs/run-lh5h63nn",
+    "librashader-test-runs/run-plqkjmyv",
+    "librashader-test-runs/run-l8627uh4",
+    "librashader-test-runs/run-pb4rlh23",
+    "librashader-test-runs/run-jshfbiae",
+    "librashader-test-runs/run-r1di6u5z",
+    "librashader-test-runs/run-9rd8mk4t",
+    "librashader-test-runs/run-i_4r58ey",
+    "librashader-test-runs/run-f_vhkdm0",
+    "librashader-test-runs/run-w1try2rp",
+    "librashader-test-runs/run-9264h3yq",
+    "librashader-test-runs/run-yq70xsun",
+    "librashader-test-runs/run-q7uohoqs",
+    "librashader-test-runs/run-nn8q7viw",
+    "librashader-test-runs/run-k586rom2",
+    "librashader-test-runs/run-a651mlpy",
+    "librashader-test-runs/run-n3yl6ylk",
+    "librashader-test-runs/run-i_4xuxyx",
+    "librashader-test-runs/run-ltneb3w2",
+
+    "stage5-librashader-rerun",
+    "retroarch-test-logs/run-plp3x9vs",
+
+    "stage5-step2-baseline-transport.log",
+    "stage5-step2-g1step3.log",
+    "stage5-step2-g1step3-other.log",
+    "stage5-step2-g1step3-setup.log",
+    "stage5-step2-review-unittest.log",
+    "stage5-step2-review-lint.log",
+    "stage5-step2-review2-unittest.log",
+    "stage5-step2-review2-unittest-fixed.log"
+  ],
+  "p64": [
+    "retroarch-test-logs/all-presets-20261224",
+    "retroarch-test-logs/all-presets-20261224-retry"
+  ],
+  "retroarch": [
+    "retroarch-test-logs/run-0dmv2t0b",
+    "retroarch-test-logs/run-72_wunw6",
+    "retroarch-test-logs/run-ywgq5n_4"
+  ],
+  "timing": [
+    "retroarch-test-logs/run-ua3m39s1",
+    "retroarch-test-logs/run-ujicl28f",
+    "retroarch-test-logs/run-6pkhlbz6",
+    "retroarch-test-logs/run-s21ybmht",
+    "retroarch-test-logs/run-gnpcpbj4",
+    "retroarch-test-logs/run-96o54nlu"
+  ]
+}

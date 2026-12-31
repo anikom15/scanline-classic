@@ -1,23 +1,21 @@
 {
   "filename" : "md",
   "type" : "professional",
-  "title" : "Mega Drive composite shader set (NTSC-J)",
+  "title" : "Mega Drive composite shader set",
   "description" : "A/V was included for all NTSC consoles.",
-  "pipeline_root" : "../../pipelines",
   "pipelines" : [
-    "misc/menu-composite-yc.json",
-    "misc/frame-tv525.json",
-    "sys/yc-composite.json",
-    "disp/crt.json",
+    "send/sys/timing.json",
+    "send/sys/rgb-yc.json",
+    "send/disp/cv-sd.json",
+    "sys/rgb-yc-cv.json",
+    "disp/crt-cv-sd.json",
     "misc/post.json"
   ],
-  "parameter_root" : "../../params",
   "parameter_sets" : [
     "sys/md/base.json",
-    "sys/md/ntsc.json",
-    "disp/ntscj.json",
+    "sys/cxa1145.json",
     "disp/trinitron.json",
-    "disp/tvl-600.json"
+    "disp/tvl-m-450.json"
   ],
   "parameter_overrides" : {
   }

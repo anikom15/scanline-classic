@@ -1,0 +1,16 @@
+{
+  "reference": "legacy/presets/professional/neogeo-rf.slangp",
+  "candidate": "candidate/presets/professional/neogeo-rf.slangp",
+  "reference_rgb": [
+    0.24227581850641491,
+    0.24344892277898816,
+    0.43963515190026625
+  ],
+  "candidate_rgb": [
+    0.24227581850641491,
+    0.2434487336601307,
+    0.43963515190026625
+  ],
+  "delta_e_2000": 1.9561638942961234e-05,
+  "threshold": 1.0
+}

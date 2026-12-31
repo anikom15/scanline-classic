@@ -19,15 +19,13 @@
 
 #pragma include_optional "../config/options.cfg"
 
-#pragma parameter INTERPOLATION_3DO_HEADER " —— 3DO Interpolation —— " 0.0 0.0 0.0 0.0
-#pragma parameter INTERPOLATION_MODE "Interpolation mode (nearest, bilinear, original)" 2.0 0.0 2.0 1.0
-#pragma parameter FAKE_CORNER_WEIGHTS "Simulate corner weights (off, on)" 1.0 0.0 1.0 1.0
-#pragma parameter SPECIAL_INTERP_H "Apply special interpolation horizontally" 1.0 0.0 1.0 1.0
-#pragma parameter SPECIAL_INTERP_V "Apply special interpolation vertically" 1.0 0.0 1.0 1.0
+#include "menus/parameters/zzz-special-3do.inc"
 
-#ifdef OPTION_DEBUG
+#include "include/color.inc"
+
 #pragma parameter DEBUG_3DO_INTERP_HEADER " —— Debug 3DO Interpolation —— " 0.0 0.0 0.0 0.0
 #pragma parameter DEBUG_SHOW_CORNERS "Debug: Show corner weight positions" 0.0 0.0 1.0 1.0
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
 
 layout(push_constant) uniform Push
@@ -82,6 +80,8 @@ vec4 nearest_neighbor(vec2 tc)
     return texture(Source, tc);
 }
 
+// Bilinearly blend the four source texels around normalized coordinate tc;
+// texture addressing at the image boundary is delegated to the sampler.
 vec4 bilinear_interpolation(vec2 tc)
 {
     vec2 sourceSize = params.SourceSize.xy;
@@ -116,10 +116,12 @@ void get_pixel_quadrant(vec2 f, out int topBottom, out int rightLeft)
 // Calculate luminance using standard coefficients
 float get_luminance(vec3 color)
 {
-    return dot(color, vec3(0.299, 0.587, 0.114));
+    return dot(color, RGB_TO_Y_601);
 }
 
-// Predict corner weights based on luminance gradients
+// texCoord is normalized source space. Compare center and four-neighbor
+// luminances, then write topBottom (0=top, 1=bottom) and rightLeft
+// (0=right, 1=left) according to the brighter side; ties favor top and left.
 void predict_corner_weights(vec2 texCoord, out int topBottom, out int rightLeft)
 {
     vec2 texelSize = 1.0 / params.SourceSize.xy;
@@ -162,8 +164,9 @@ void predict_corner_weights(vec2 texCoord, out int topBottom, out int rightLeft)
     }
 }
 
-// Sample texture and extract corner weight quadrant from alpha channel
-// Returns: sampled color with quadrant info in out parameters
+// Return the source color at normalized texCoord and its corner quadrant.
+// The quadrant comes from alpha bits 7/6, or luminance when prediction is enabled;
+// the returned alpha is not stripped.
 vec4 sample_with_quadrant(vec2 texCoord, out int topBottom, out int rightLeft)
 {
     // Sample the pixel
@@ -257,6 +260,9 @@ vec4 debug_show_corners(vec2 tc)
     return vec4(debugColor, 1.0);
 }
 
+// Reconstruct at normalized tc using encoded or predicted corner quadrants.
+// Matching quadrants and disabled interpolation return the source unchanged;
+// otherwise enabled neighbors are blended according to corner distance.
 vec4 special_interpolation(vec2 tc)
 {
     vec2 sourceSize = params.SourceSize.xy;

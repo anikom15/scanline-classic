@@ -3,20 +3,18 @@
   "type" : "professional",
   "title" : "Neo Geo AES RGB shader set",
   "description" : "SNK sold official JP-21 cables in Japan.",
-  "pipeline_root" : "../../pipelines",
   "pipelines" : [
-    "misc/menu.json",
-    "misc/frame-tv525.json",
+    "send/sys/timing.json",
+    "send/sys/rgb.json",
+    "send/disp/rgb-sd.json",
     "sys/rgb.json",
-    "disp/crt.json",
+    "disp/crt-rgb-sd.json",
     "misc/post.json"
   ],
-  "parameter_root" : "../../params",
   "parameter_sets" : [
-    "sys/neogeo.json",
-    "disp/ntscj.json",
+    "sys/neogeo/base.json",
     "disp/trinitron.json",
-    "disp/tvl-600.json"
+    "disp/tvl-m-450.json"
   ],
   "parameter_overrides" : {
   }

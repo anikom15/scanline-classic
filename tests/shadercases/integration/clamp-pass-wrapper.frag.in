@@ -1,0 +1,38 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// Test wrapper for the production clamp image passes. The pass body marker below is
+// replaced with the body of the pass's main(); push constants are a buffer-fed struct.
+#define OPTION_DEBUG
+#define FRAMEH_STATE_DATA_ONLY
+#include "display-clamp.inc"
+
+layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
+// The source texture also serves as the clamp setup texture; the bypass never reads setup.
+layout(set = 0, binding = 1) uniform sampler2D ClampInput;
+#define DisplayClampSetup ClampInput
+#define Source ClampInput
+layout(location = 0) out vec4 FragColor;
+
+struct TestConfig {
+    vec4 ClampInputSize;
+    vec4 SourceSize;
+    vec4 OutputSize;
+    vec4 DisplayClampSetupSize;
+    uint FrameCount;
+    float CLAMP_RGB_BYPASS;
+    float CLAMP_YBR_BYPASS;
+    float CLAMP_RGB_HORIZONTAL_SAMPLES;
+    float CLAMP_YBR_HORIZONTAL_SAMPLES;
+};
+
+void main()
+{
+    float bypass = uintBitsToFloat(input_data.words[44]);
+    vec2 input_size = vec2(uintBitsToFloat(input_data.words[45]), uintBitsToFloat(input_data.words[46]));
+    vec2 output_size = vec2(uintBitsToFloat(input_data.words[47]), uintBitsToFloat(input_data.words[48]));
+    TestConfig config = TestConfig(
+        vec4(input_size, 0.0, 0.0), vec4(input_size, 0.0, 0.0), vec4(output_size, 0.0, 0.0),
+        vec4(7.0, 1.0, 0.0, 0.0), 0u, bypass, bypass, 16.0, 16.0);
+    vec2 vTexCoord = gl_FragCoord.xy / output_size;
+@PRODUCTION_FRAGMENT_BODY@
+}

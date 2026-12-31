@@ -1,0 +1,52 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-test-profile-data.inc"
+#include "timing-test-profiles.inc"
+#include "contract-timing.inc"
+#include "contract-sampling.inc"
+#include "display-beam-frame.inc"
+
+// Exercises the pure display beam frame functions. Each invocation reads a
+// 4-float input (selector, a, b, c) and overwrites it with the result.
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 4u;
+    int selector = int(uintBitsToFloat(results.words[base]));
+    float a = uintBitsToFloat(results.words[base + 1u]);
+    float b = uintBitsToFloat(results.words[base + 2u]);
+    float c = uintBitsToFloat(results.words[base + 3u]);
+    vec4 result = vec4(0.0);
+    if (selector == 0) {
+        result.x = display_beam_clock_pixel_aspect(a, b, c, false);
+        result.y = display_beam_clock_pixel_aspect(a, b, c, true);
+    } else if (selector == 1) {
+        result.x = display_beam_fallback_pixel_aspect(a, vec2(b, c));
+    } else if (selector == 2) {
+        result.x = timing_profile_reference_clock_hz(int(a));
+    } else if (selector == 6) {
+        result.xy = beam_reference_fill_scale(a);
+    } else {
+        // a = interlaced, b = aspect menu selection, c = pixel aspect
+        DisplayBeamFrame frame = display_beam_frame_from_timing(
+            vec4(1016.0, 1.0, 1364.0, 262.0), vec4(a, 0.0, 0.0, 4.0),
+            vec4(0.0, 0.0, 0.0, 525.0), vec4(280.0, 0.0, 0.0, 0.0), 1017.0, 18.0,
+            vec4(256.0, a > 0.5 ? 448.0 : 224.0, 0.0, 0.0), b, c);
+        if (selector == 3)
+            result = vec4(frame.mask_aspect, frame.original_width,
+                frame.original_height, frame.pixel_aspect);
+        else if (selector == 4)
+            result = vec4(frame.full_height, frame.interlaced,
+                frame.output_width, frame.output_height);
+        else
+            result = vec4(frame.active_center, 0.0, 0.0);
+    }
+    results.words[base] = floatBitsToUint(result.x);
+    results.words[base + 1u] = floatBitsToUint(result.y);
+    results.words[base + 2u] = floatBitsToUint(result.z);
+    results.words[base + 3u] = floatBitsToUint(result.w);
+}

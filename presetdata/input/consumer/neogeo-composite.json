@@ -1,0 +1,23 @@
+{
+  "filename" : "neogeo",
+  "type" : "consumer",
+  "title" : "Neo Geo AES Composite shader set",
+  "description" : "A/V was included in all consoles.",
+  "pipelines" : [
+    "send/sys/timing.json",
+    "send/sys/rgb-ybr.json",
+    "send/disp/cv-sd.json",
+    "sys/rgb-ybr-cv.json",
+    "disp/crt-cv-sd.json",
+    "misc/post.json"
+  ],
+  "parameter_sets" : [
+    "sys/neogeo/base.json",
+    "sys/cxa1145.json",
+    "disp/tv.json",
+    "disp/consumer-color.json",
+    "disp/tvl-a-340.json"
+  ],
+  "parameter_overrides" : {
+  }
+}

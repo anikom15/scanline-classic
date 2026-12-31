@@ -23,21 +23,24 @@
 #pragma name CRTMask
 #pragma format R16G16B16A16_SFLOAT
 
-#include "common.inc"
-#include "color.inc"
-#include "tools/zebra.inc"
-
-#include "menus/parameters/mask.inc"
-#include "menus/parameters/factory-geometry.inc"
-
 #pragma include_optional "../config/options.cfg"
 
-#ifdef OPTION_DEBUG
+#include "menus/parameters/dda-factory-mask.inc"
+#include "menus/parameters/dca-factory-geometry.inc"
+#include "menus/parameters/ada-user-input-common.inc"
+
+#include "include/common.inc"
+#include "include/color.inc"
+#include "include/zebra.inc"
+
 #pragma parameter DEBUG_MASK_HEADER " —— Debug Mask —— " 0.0 0.0 0.0 0.0
 #pragma parameter MASK_BYPASS "Bypass CRT mask" 0.0 0.0 1.0 1.0
 #pragma parameter MASK_DEBUG_OUT_OF_RANGE "Beam-mask: Show out-of-range colors" 0.0 0.0 1.0 1.0
 #pragma parameter SLOT_VERTICAL_BIAS "Slot mask vertical bias" 0.0 0.0 1.0 0.01
+#ifdef OPTION_DEBUG
 #endif  // OPTION_DEBUG
+
+#include "include/mvp-ubo.inc"
 
 layout(push_constant) uniform Push
 {
@@ -47,6 +50,7 @@ layout(push_constant) uniform Push
     float MASK_TYPE;
     float MASK_INTENSITY;
     float TVL;
+    float BW_ENABLE;
 
 #ifdef OPTION_DEBUG
     float MASK_BYPASS;
@@ -54,6 +58,9 @@ layout(push_constant) uniform Push
     float SLOT_VERTICAL_BIAS;
 #endif  // OPTION_DEBUG
 
+#ifdef OPTION_UBO_NONCOMPATIBLE
+    mat4 MVP;
+#endif
 } config;
 
 #define ASPECT config.ASPECT
@@ -66,14 +73,13 @@ layout(push_constant) uniform Push
 #define MASK_INTENSITY config.MASK_INTENSITY
 #define TVL config.TVL
 
+#define BW_ENABLE config.BW_ENABLE
+
 #ifdef OPTION_DEBUG
 #define MASK_DEBUG_OUT_OF_RANGE config.MASK_DEBUG_OUT_OF_RANGE
 #define SLOT_VERTICAL_BIAS config.SLOT_VERTICAL_BIAS
 #endif  // OPTION_DEBUG
 
-layout(std140, set = 0, binding = 0) uniform UBO {
-    mat4 MVP;
-} global;
 
 float derive_mask_sigma_value(float tvl, float output_height)
 {
@@ -270,6 +276,8 @@ vec3 integrate_shadow_mask_numerical(
     return v_weights.x * row0 + v_weights.y * row2;
 }
 
+// Evaluate the unintegrated RGB mask at pattern-space coordinates. sigma gives
+// positive horizontal/vertical widths; mask_type selects grille, slot or dot.
 vec3 compute_mask_point_sample(float x_units, float y_units, vec2 sigma, float mask_type)
 {
     if (mask_type < 0.5) {
@@ -636,7 +644,11 @@ layout(location = 8) out float peak_mask_value;
 
 void main()
 {
+#ifdef OPTION_UBO_NONCOMPATIBLE
+    gl_Position = config.MVP * Position;
+#else
     gl_Position = global.MVP * Position;
+#endif
     vTexCoord = TexCoord;
 
     // Selected target aspect ratio for framing
@@ -699,7 +711,7 @@ void main()
 #else
 
 #ifdef OPTION_DEBUG
-    if (MASK_BYPASS >= 1.0) {
+    if (MASK_BYPASS > 0.5 || BW_ENABLE > 0.5) {
         float packed_gain = pack_gain_pair(incoming_gain, max(1.0, incoming_gain));
         FragColor = vec4(color, packed_gain);
         return;

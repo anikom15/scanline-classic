@@ -1,0 +1,4 @@
+{
+  "preset_dir": "../var/shader-compilation/nightly-d3d12/presets",
+  "timeout_seconds": 120
+}

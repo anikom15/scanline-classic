@@ -1,0 +1,14 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Compile Scanline Classic presets",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}/tests/harness/compile-retroarch.py"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}

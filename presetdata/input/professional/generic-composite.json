@@ -1,0 +1,22 @@
+{
+  "filename" : "aaa-generic-composite",
+  "type" : "professional",
+  "title" : "Generic composite shader set",
+  "description" : "For use with any standard-definition TV-based system.",
+  "pipelines" : [
+    "send/sys/timing.json",
+    "send/sys/rgb-ybr.json",
+    "send/disp/cv-sd.json",
+    "sys/rgb-ybr-cv.json",
+    "disp/crt-cv-sd.json",
+    "misc/post.json"
+  ],
+  "parameter_sets" : [
+    "sys/generic/base.json",
+    "sys/generic/low-noise.json",
+    "disp/trinitron.json",
+    "disp/tvl-m-450.json"
+  ],
+  "parameter_overrides" : {
+  }
+}

@@ -1,0 +1,24 @@
+{
+    "shaders": {
+        "clamp-setup": "send-display-rgb-vga-clamp-setup",
+        "filter-setup": "send-display-rgb-vga-filter-setup",
+        "beam-setup": "send-display-beam-vga-setup"
+    },
+    "options": {
+        "clamp-setup": {
+            "alias": "DisplayClampSetup",
+            "scale_type": ["absolute", "absolute"],
+            "scale": [7.0, 1.0]
+        },
+        "filter-setup": {
+            "alias": "FilterSetup",
+            "scale_type": ["absolute", "absolute"],
+            "scale": [256.0, 1.0]
+        },
+        "beam-setup": {
+            "alias": "DisplayBeamSetup",
+            "scale_type": ["absolute", "absolute"],
+            "scale": [3.0, 1.0]
+        }
+    }
+}

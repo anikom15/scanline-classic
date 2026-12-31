@@ -1,0 +1,32 @@
+PASS: shader_tests.timing_texture.test_timing_texture_phase_raster.VulkanTimingPhaseRasterTests.test_phase_endpoints_and_subnormals, shader_tests.timing_texture.test_timing_texture_phase_raster.VulkanTimingPhaseRasterTests.test_phase_near_wrap, shader_tests.timing_texture.test_timing_texture_phase_raster.VulkanTimingPhaseRasterTests.test_texture_demodulation_pal_line_parity, shader_tests.timing_texture.test_timing_texture_phase_raster.VulkanTimingPhaseRasterTests.test_texture_demodulation_phase, shader_tests.timing_texture.test_timing_texture_phase_raster.VulkanTimingPhaseRasterTests.test_texture_deskew_subunit_profile_start, shader_tests.timing_texture.test_timing_texture_phase_raster.VulkanTimingPhaseRasterTests.test_texture_phase_discrete_gate, shader_tests.timing_texture.test_timing_texture_phase_raster.VulkanTimingPhaseRasterTests.test_texture_width_and_descriptor_feed_deskew, shader_tests.timing_texture.test_timing_texture_phase_raster.VulkanTimingPhaseRasterTests.test_texture_width_and_descriptor_feed_raster
+test_phase_endpoints_and_subnormals (shader_tests.timing_texture.test_timing_texture_phase_raster.VulkanTimingPhaseRasterTests.test_phase_endpoints_and_subnormals)
+Compare texture-backed modulation and trace at wrap and underflow edges. ... ok
+test_phase_near_wrap (shader_tests.timing_texture.test_timing_texture_phase_raster.VulkanTimingPhaseRasterTests.test_phase_near_wrap)
+Compare sampled consumers just below, at and above phase cancellation. ... ok
+test_texture_demodulation_pal_line_parity (shader_tests.timing_texture.test_timing_texture_phase_raster.VulkanTimingPhaseRasterTests.test_texture_demodulation_pal_line_parity)
+Check PAL alternation using the transported PC Engine raster width. ... ok
+test_texture_demodulation_phase (shader_tests.timing_texture.test_timing_texture_phase_raster.VulkanTimingPhaseRasterTests.test_texture_demodulation_phase)
+Check production simple demodulation with texture-backed phase endpoints. ... ok
+test_texture_deskew_subunit_profile_start (shader_tests.timing_texture.test_timing_texture_phase_raster.VulkanTimingPhaseRasterTests.test_texture_deskew_subunit_profile_start)
+Transport a 1 kHz profile width yielding a physical start below one. ... ok
+test_texture_phase_discrete_gate (shader_tests.timing_texture.test_timing_texture_phase_raster.VulkanTimingPhaseRasterTests.test_texture_phase_discrete_gate)
+Check production Famicom gate decisions around six phase boundaries. ... ok
+test_texture_width_and_descriptor_feed_deskew (shader_tests.timing_texture.test_timing_texture_phase_raster.VulkanTimingPhaseRasterTests.test_texture_width_and_descriptor_feed_deskew)
+Compare physical deskew using transported production and candidate widths. ... ok
+test_texture_width_and_descriptor_feed_raster (shader_tests.timing_texture.test_timing_texture_phase_raster.VulkanTimingPhaseRasterTests.test_texture_width_and_descriptor_feed_raster)
+Feed transported width and descriptor directly into candidate raster geometry. ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 11.995s
+
+OK
+Ran 8 tests in 12.11s (1/1 units, 0 failed, 0 worker errors)
+PASS: shader_tests.consumer_precision.test_consumer_storage_raster.VulkanConsumerPrecisionTests.test_timing_cfetch_storage
+test_timing_cfetch_storage (shader_tests.consumer_precision.test_consumer_storage_raster.VulkanConsumerPrecisionTests.test_timing_cfetch_storage)
+Check the real timing producer's storage record through cfetch. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.918s
+
+OK
+Ran 1 tests in 2.10s (1/1 units, 0 failed, 0 worker errors)

@@ -1,0 +1,34 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "pseudo64-pixel-raster.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 18u;
+    float line = uintBitsToFloat(results.words[base + 4u]);
+    float width = uintBitsToFloat(results.words[base + 5u]);
+    vec4 pattern = uintBitsToFloat(uvec4(results.words[base + 6u], results.words[base + 7u],
+        results.words[base + 8u], results.words[base + 9u]));
+    ivec2 span = ivec2(results.words[base + 10u], results.words[base + 11u]);
+    ivec2 exception = ivec2(results.words[base + 12u], results.words[base + 13u]);
+    ExperimentGeometry geometry;
+    if (!experiment_pixel_descriptor(width, pattern, span, exception, geometry)
+        || !(line >= 0.0 && line < 16777216.0) || line != floor(line)) {
+        results.words[base + 16u] = 0xffffffffu;
+        results.words[base + 17u] = 0xffffffffu;
+        return;
+    }
+    vec2 range = experiment_pixel_line_range(line, geometry);
+    if (!(range.x >= 0.0 && range.y > 0.0 && range.x + range.y < 16777216.0)) {
+        results.words[base + 16u] = 0xffffffffu;
+        results.words[base + 17u] = 0xffffffffu;
+        return;
+    }
+    results.words[base + 16u] = floatBitsToUint(range.x);
+    results.words[base + 17u] = floatBitsToUint(range.y);
+}

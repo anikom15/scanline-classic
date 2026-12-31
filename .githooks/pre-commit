@@ -14,3 +14,6 @@ fi
 
 echo "[pre-commit] Running shader linter..."
 "$py" scripts/lint_shaders.py
+
+echo "[pre-commit] Running Python linter..."
+"$py" scripts/lint_py.py

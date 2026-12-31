@@ -1,0 +1,33 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "pseudo64-profile-phase.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 18u;
+    ExperimentProfile profile;
+    profile.even_clocks = uvec2(results.words[base + 4u], results.words[base + 5u]);
+    profile.odd_clocks = uvec2(results.words[base + 6u], results.words[base + 7u]);
+    profile.carrier_ticks = uvec2(results.words[base + 8u], results.words[base + 9u]);
+    profile.pixel_numerator = uvec2(results.words[base + 10u], 0u);
+    profile.pixel_denominator = uvec2(results.words[base + 11u], 0u);
+    profile.first_odd = results.words[base + 12u] != 0u;
+    profile.fixed_clock = false;
+    vec3 receiver = vec3(uintBitsToFloat(results.words[base + 13u]),
+                         uintBitsToFloat(results.words[base + 14u]),
+                         uintBitsToFloat(results.words[base + 15u]));
+    uvec2 numerator;
+    uvec2 denominator;
+    float phase = uintBitsToFloat(0x7fc00000u);
+    if (experiment_carrier_ratio(profile, receiver, numerator, denominator))
+        phase = experiment_field_phase_offset(profile.even_clocks, profile.odd_clocks,
+            numerator, denominator, results.words[base + 2u], profile.first_odd,
+            uintBitsToFloat(results.words[base + 16u]));
+    results.words[base + 17u] = floatBitsToUint(phase);
+}
