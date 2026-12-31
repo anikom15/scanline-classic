@@ -38,4 +38,102 @@ vec4 timing_send_frameh_record(FrameHState state, vec2 sync_dimensions, ivec2 ex
     return vec4(vec2(exception), 0.0, 0.0);
 }
 
+// Whether a scalar is neither NaN nor infinite.
+//
+// Parameters:
+//   - `value`: value to test
+//
+// Returns: true for a finite value
+bool timing_send_finite(float value)
+{
+    return !isnan(value) && !isinf(value);
+}
+
+// Whether every component of a vector is finite.
+//
+// Parameters:
+//   - `value`: vector to test
+//
+// Returns: true when no component is NaN or infinite
+bool timing_send_finite(vec2 value)
+{
+    return !any(isnan(value)) && !any(isinf(value));
+}
+
+// Whether every component of a vector is finite.
+//
+// Parameters:
+//   - `value`: vector to test
+//
+// Returns: true when no component is NaN or infinite
+bool timing_send_finite(vec4 value)
+{
+    return !any(isnan(value)) && !any(isinf(value));
+}
+
+// Whether a scalar is a finite number above zero.
+//
+// Parameters:
+//   - `value`: value to test
+//
+// Returns: true for a finite value greater than zero
+bool timing_send_positive(float value)
+{
+    return value > 0.0 && !isinf(value);
+}
+
+// Whether a value is a whole count of at least one and below 2^31. Used for the stored
+// lengths, the packed widths and the clock factor. NaN fails.
+//
+// Parameters:
+//   - `value`: count to test
+//
+// Returns: true for a whole count the consumers accept
+bool timing_send_count(float value)
+{
+    return value >= 1.0 && value < 2147483648.0 && value == floor(value);
+}
+
+// The one verdict on the Timing texture. The send publishes every value a consumer reads,
+// so the consumers check only the version and the exception layout. A false verdict makes
+// the whole texture zero, which fails the version check.
+//
+// Each rule is the union of the checks the consumers made on the values they read by
+// position in the texture. Flags the send publishes as data, such as the texture fit, the
+// field-rate validity and the raster exception, are not part of the verdict. A pass that
+// does not use a raster exception still renders with an unsupported exception, and a pass
+// that does use it checks `exception.x` itself.
+//
+// Parameters:
+//   - `state`: FrameH state of the frame
+//   - `working_length`: working-domain storage length before the send's minimum of one
+//   - `yc`: record 7: phase, pixel rate, subcarrier rate and PAL selection
+//   - `sample_geometry`: record 8: working width, output width, output rate and zero
+//   - `working`: record 9: stored length, packed width, working rate and horizontal frequency
+//   - `porch_top`: horizontal clamp porch end and active top, record 6
+//   - `sync`: horizontal and vertical sync dimensions, record 5
+//
+// Returns: true when the Timing texture may be published
+bool timing_send_valid(FrameHState state, float working_length, vec4 yc, vec4 sample_geometry,
+    vec4 working, vec2 porch_top, vec2 sync)
+{
+    return state.mode >= 0
+        && timing_send_positive(state.width) && state.width < 2147483648.0
+        && timing_send_positive(state.height) && state.height < 2147483648.0
+        && timing_send_positive(state.full_height)
+        && (state.interlaced == 0.0 || state.interlaced == 1.0)
+        && (state.field == 0.0 || state.field == 1.0)
+        && timing_send_positive(state.clocks) && timing_send_count(state.factor)
+        && timing_send_count(state.packed_width)
+        && timing_send_count(state.data_length)
+        && timing_send_count(working_length)
+        && timing_send_finite(state.placement) && timing_send_finite(state.pattern)
+        && timing_send_finite(porch_top) && timing_send_finite(sync)
+        && timing_send_finite(yc) && yc.y > 0.0 && yc.z >= 0.0
+        && timing_send_positive(sample_geometry.x) && timing_send_positive(sample_geometry.y)
+        && timing_send_positive(sample_geometry.z) && sample_geometry.w == 0.0
+        && timing_send_count(working.y) && timing_send_positive(working.z)
+        && timing_send_positive(working.w);
+}
+
 #endif  // TIMING_SEND_INC

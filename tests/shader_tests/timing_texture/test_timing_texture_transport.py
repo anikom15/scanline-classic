@@ -137,11 +137,15 @@ class VulkanTimingTextureTests(_TimingTextureSupport, unittest.TestCase):
         self.assertEqual(short_1016[10][0], 0.0)
 
     def test_invalid_profile_invalidates_scalar_send(self):
-        """An invalid profile must not produce an accepted timing texture."""
+        """An invalid profile makes the send's texture zero, so its version check fails.
+
+        Texel 5 of the reader output is the reader's own FrameH value, not a send record,
+        so it is not asserted here.
+        """
         texels = self.render(mode=0xffffffff)
-        self.assertEqual(texels[10][0], 0.0)
-        self.assertEqual(texels[0][3], 0.0)
-        self.assertTrue(math.isnan(texels[8][0]))
+        self.assertEqual(texels[0], (0.0, 0.0, 0.0, 0.0))
+        self.assertEqual(texels[8], (0.0, 0.0, 0.0, 0.0))
+        self.assertEqual(texels[10], (0.0, 0.0, 0.0, 0.0))
 
     def test_field_and_subframe_rates_through_texture(self):
         """Check parity and subframe rate transport against catalog clocks."""

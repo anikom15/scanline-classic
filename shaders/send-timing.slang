@@ -89,6 +89,35 @@ layout(location = 0) out vec4 FragColor;
 
 void main()
 {
+    // Records 7 to 9 and the record 6 extras are computed for every texel, because the
+    // verdict needs them. The texture is 11 texels, so this costs little.
+    SysYCFrame yc_frame = sys_yc_frame(vFrameH.mode, config.OriginalSize.xy,
+        config.FrameCount, config.FIELD_ODD, config.PHASE_ZERO, true);
+    vec4 yc = vec4(yc_frame.phase, yc_frame.fs, yc_frame.fsc,
+        signal_pal(vFrameH.mode, config.OriginalSize.y, config.FrameCount, config.FIELD_ODD, 0.0));
+    float width = contract_working_frame_width_f32(vFrameH.mode, DSP_SD_WORKING_FS / 1.0e6);
+    vec4 sample_geometry = vec4(width,
+        contract_output_frame_width_f32(vFrameH.mode, DSP_SD_WORKING_FS / 1.0e6, DSP_SD_OUTPUT_FS / 1.0e6),
+        contract_output_sample_rate(vFrameH.mode, DSP_SD_WORKING_FS / 1.0e6, DSP_SD_OUTPUT_FS / 1.0e6),
+        0.0);
+    float working_length = contract_profile_storage_length(vFrameH.mode, config.OriginalSize.y,
+        config.FrameCount, config.FIELD_ODD, width);
+    float stored_length = max(working_length, 1.0);
+    vec4 working_geometry = vec4(stored_length, contract_pixel_packed_width(stored_length),
+        contract_working_sample_rate(vFrameH.mode, DSP_SD_WORKING_FS / 1.0e6),
+        contract_h_frequency(vFrameH.mode));
+    float porch_end = timing_profile_horizontal_clamp_porch_end(vFrameH.mode, vFrameH.width);
+    float source_field_height = config.OriginalSize.y / (vFrameH.interlaced > 0.5 ? 2.0 : 1.0);
+    float active_top = vFrameH.mode > 0 ? timing_profile_active_top(vFrameH.mode,
+        source_field_height, timing_profile_top_blank_lines(vFrameH.mode, 0.0)) : 0.0;
+
+    // The one verdict. A false verdict writes zero to every texel, so the version check fails.
+    if (!timing_send_valid(vFrameH, working_length, yc, sample_geometry, working_geometry,
+            vec2(porch_end, active_top), vRasterSync.xy)) {
+        FragColor = vec4(0.0);
+        return;
+    }
+
     int record = int(vTexCoord.x * config.OutputSize.x);
     if (record >= 11) {
         int exception_index = record - 11;
@@ -100,27 +129,11 @@ void main()
         else
             FragColor = vec4(vec2(vFrameH.exception), 0.0, 0.0);
     } else if (record == 7) {
-        SysYCFrame yc = sys_yc_frame(vFrameH.mode, config.OriginalSize.xy,
-            config.FrameCount, config.FIELD_ODD, config.PHASE_ZERO, true);
-        float pal = signal_pal(vFrameH.mode, config.OriginalSize.y, config.FrameCount,
-            config.FIELD_ODD, 0.0);
-        FragColor = vec4(yc.phase, yc.fs, yc.fsc, pal);
-    } else if (record == 8 || record == 9) {
-        float width = contract_working_frame_width_f32(
-            vFrameH.mode, DSP_SD_WORKING_FS / 1.0e6);
-        if (record == 8) {
-            FragColor = vec4(width,
-                contract_output_frame_width_f32(vFrameH.mode,
-                    DSP_SD_WORKING_FS / 1.0e6, DSP_SD_OUTPUT_FS / 1.0e6),
-                contract_output_sample_rate(vFrameH.mode,
-                    DSP_SD_WORKING_FS / 1.0e6, DSP_SD_OUTPUT_FS / 1.0e6), 0.0);
-        } else {
-            float length = max(contract_profile_storage_length(vFrameH.mode, config.OriginalSize.y,
-                config.FrameCount, config.FIELD_ODD, width), 1.0);
-            FragColor = vec4(length, contract_pixel_packed_width(length),
-                contract_working_sample_rate(vFrameH.mode, DSP_SD_WORKING_FS / 1.0e6),
-                contract_h_frequency(vFrameH.mode));
-        }
+        FragColor = yc;
+    } else if (record == 8) {
+        FragColor = sample_geometry;
+    } else if (record == 9) {
+        FragColor = working_geometry;
     } else if (record == 10) {
         float field_rate = contract_subframe_field_rate(vFrameH.mode, config.OriginalSize.y,
             config.FrameCount, config.FIELD_ODD, 1u);
@@ -132,20 +145,7 @@ void main()
             field_valid ? 1.0 : 0.0, subframe_valid ? 1.0 : 0.0);
     } else {
         FragColor = timing_send_frameh_record(vFrameH, vRasterSync.xy, ivec2(vRasterSync.zw), record);
-        if (record == 0) {
-            float working_width = contract_working_frame_width_f32(
-                vFrameH.mode, DSP_SD_WORKING_FS / 1.0e6);
-            float output_width = contract_output_frame_width_f32(
-                vFrameH.mode, DSP_SD_WORKING_FS / 1.0e6, DSP_SD_OUTPUT_FS / 1.0e6);
-            if (!(working_width > 0.0) || isinf(working_width)
-                || !(output_width > 0.0) || isinf(output_width))
-                FragColor.x = 0.0;
-        }
-        if (record == 6) {
-            FragColor.z = timing_profile_horizontal_clamp_porch_end(vFrameH.mode, vFrameH.width);
-            float source_field_height = config.OriginalSize.y / (vFrameH.interlaced > 0.5 ? 2.0 : 1.0);
-            FragColor.w = vFrameH.mode > 0 ? timing_profile_active_top(vFrameH.mode,
-                source_field_height, timing_profile_top_blank_lines(vFrameH.mode, 0.0)) : 0.0;
-        }
+        if (record == 6)
+            FragColor.zw = vec2(porch_end, active_top);
     }
 }
