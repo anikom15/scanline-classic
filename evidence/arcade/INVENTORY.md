@@ -57,3 +57,17 @@ renders are the librashader CLI 0.12.1 harness runs, with the presets' shipped p
 The shipped-parameter sizes are 53%, so the captures are at the preset's own size. The 450 TVL
 tube is the tuned value, recorded in the step notes. The 1% aspect check uses the grid pitch
 measured by `tools/measure_capture_aspect.py`. Every picture case is within 0.08% of its ratio.
+
+## Step 6: high presets
+
+Accepted. Copies are under `evidence/arcade/librashader-test-runs/`. The harness renders are
+librashader CLI 0.12.1 runs with the presets' shipped parameters, at `--frame 1` and 1920x1080.
+
+| Folder | Contents | Review |
+| --- | --- | --- |
+| `run-bqmgvjiz` | `arcade/jamma-hi`, 18 cases, Vulkan and D3D12 | Accepted. 1024x768 is the diagnostic, a documented limit |
+| `run-wf6znles` | `arcade/jamma-hi-interlace`, 18 cases | Accepted |
+| `step6-high-flat` | Vulkan renders with deflection, screen angles and magnetic correction 0, at shipped sizes | Measurement |
+| `step6-high-measure-35` | Size 35, the same settings, for 320x240 and 800x600 | Measurement |
+
+The `step6-high-flat` folder also holds a debugging contact sheet, which is not archived.

@@ -12,7 +12,7 @@ and were not preserved.
 
 | Subject | Inventory | Citing documents |
 | --- | --- | --- |
-| Arcade General | [arcade](arcade/INVENTORY.md) | `doc/jamma/step-4-sd-presets.md`, `doc/jamma/step-5-medium-presets.md` |
+| Arcade General | [arcade](arcade/INVENTORY.md) | `doc/jamma/step-4-sd-presets.md`, `doc/jamma/step-5-medium-presets.md`, `doc/jamma/step-6-high-presets.md` |
 | Contract fetch | [cfetch](cfetch/INVENTORY.md) | `doc/cfetch/` |
 | Pseudo64 | [p64](p64/INVENTORY.md) | `doc/p64/` |
 | Timing API | [timing](timing/INVENTORY.md) | `doc/TIMING_API_COMPILATION_PLAN.md` |

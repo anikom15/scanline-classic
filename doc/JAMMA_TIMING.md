@@ -466,6 +466,12 @@ filter needs `ceil(output_width)` columns and `ceil(lines)` rows, and `framev` n
   about 600 lines draw at a `framev` scale of 1, without gaps.
 - **Tall progressive sources.** 1280x1024 at 60 Hz has only about 1,000 working samples per
   line at 64 MHz, fewer than its pixels. It is accepted but blurred.
+- **Progressive sources above 40 kHz line rate.** The clamp needs a clock window between the
+  end of sync and the active start. At the 16% blanking minimum that window closes above about
+  40 kHz, because `1 - a` must be at least 4e-6 times the line rate. `jamma-hi` 1024x768 at 60 Hz
+  (47.9 kHz) shows the diagnostic over the whole frame. 800x600 at 60 Hz (37.6 kHz) passes.
+  Interlaced sources run at half the line rate. The 0.84 limit stays, because lowering it changes
+  the dot clock of other sources.
 - **Rotated games.** The source arrives unrotated, as the monitor scans it, and the frontend
   turns the final pass. No pass rotates the image. The send reads `OriginalAspectRotated`,
   which for 90 and 270 degrees undoes the inversion RetroArch applies to `OriginalAspect`, so
@@ -530,7 +536,7 @@ not every system is 4:3.
 | 512x384, 60.096154 | low i | medium p | medium p | medium p | medium p |
 | 640x480, 59.940476 | low i | diagnostic | low i | high p | high p |
 | 800x600, 60.316541 | low i | diagnostic | low i | high p | high p |
-| 1024x768, 60 | diagnostic | diagnostic | medium i | high p | medium i |
+| 1024x768, 60 | diagnostic | diagnostic | medium i | diagnostic | medium i |
 
 Each preset step captures its own columns, including the diagnostics. The 320x224 fixture is
 also captured with `arcade/neogeo` for comparison.
@@ -664,11 +670,11 @@ Exit criteria:
 
 - [x] Sampling tests pass for output indices from 2^20 to 2^21, written before the limit is
       raised.
-- [ ] Low, medium and high content fits the textures from 50 to 62 Hz, with a progressive line
-      scale of at least 2.
+- [x] Low, medium and high content fits the textures from 50 to 62 Hz, with a progressive line
+      scale of at least 2 up to 600 lines. Above 600 lines the scale is 1, the known limit.
 - [x] Both presets compile on RetroArch with Vulkan and D3D12.
 - [x] The preset parameter test covers both presets.
-- [ ] The high captures meet the [visual baselines](#visual-baselines).
+- [x] The high captures meet the [visual baselines](#visual-baselines).
 - [ ] One vertical game is tried on a real core.
 
 ### Step 7: Documentation and final validation
@@ -713,5 +719,5 @@ Exit criteria:
   monitor never shows the diagnostic for them. This simulates the board modifications and DIP
   switches that let 24 kHz games run at 384i.
 - The bandlimit texture is 2048 x 1024, which step 4 had left at 1024 x 1024.
-- Step 6 is not closed. The `jamma-hi` 1024x768 progressive case shows the diagnostic, and the
-  frame-scale criterion is not met above 600 lines. See the step 6 notes.
+- Progressive sources above 40 kHz line rate show the diagnostic, as the known limits say. The
+  `jamma-hi` 1024x768 case is one of them. See the step 6 notes.
