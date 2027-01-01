@@ -30,14 +30,14 @@ class ShaderCompilationPresetTests(unittest.TestCase):
     def test_famicom_presets_select_requested_routes(self):
         """Each Famicom preset selects its output path, timing, and display."""
         cases = {
-            "arcade/nvs": ("famicom-rgb", "crt-rgb-sd", "tvl-a-300", False, False),
-            "consumer/famicom": ("famicom-cv-iq", "crt-cv-sd", "tvl-a-300", True, False),
-            "consumer/fds_nes": ("famicom-cv", "crt-cv-sd", "tvl-a-300", False, False),
-            "professional/famicom": ("famicom-cv-iq", "crt-cv-sd", "tvl-m-400", True, False),
-            "professional/fds_nes": ("famicom-cv", "crt-cv-sd", "tvl-m-400", False, False),
-            "professional/ftitler": ("ftitler-yc", "crt-yc-sd", "tvl-m-400", False, True),
-            "professional/ftitler-composite": ("ftitler-yc", "crt-cv-sd", "tvl-m-400", False, True),
-            "professional/ftitler-rf": ("ftitler-yc-iq", "crt-cv-sd", "tvl-m-400", True, True),
+            "arcade/nvs": ("famicom-rgb", "crt-rgb-sd", "tvl-a-19", False, False),
+            "consumer/famicom": ("famicom-cv-iq", "crt-cv-sd", "tvl-a-19", True, False),
+            "consumer/fds_nes": ("famicom-cv", "crt-cv-sd", "tvl-a-19", False, False),
+            "professional/famicom": ("famicom-cv-iq", "crt-cv-sd", "tvl-p-9", True, False),
+            "professional/fds_nes": ("famicom-cv", "crt-cv-sd", "tvl-p-9", False, False),
+            "professional/ftitler": ("ftitler-yc", "crt-yc-sd", "tvl-p-9", False, True),
+            "professional/ftitler-composite": ("ftitler-yc", "crt-cv-sd", "tvl-p-9", False, True),
+            "professional/ftitler-rf": ("ftitler-yc-iq", "crt-cv-sd", "tvl-p-9", True, True),
         }
         inputs = ROOT / "presetdata" / "input"
         for name, (system, display, tvl, rf, titler) in cases.items():

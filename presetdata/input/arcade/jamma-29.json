@@ -1,22 +1,21 @@
 {
-  "filename" : "jamma-hi-interlace",
+  "filename" : "jamma-29",
   "type" : "arcade",
-  "title" : "JAMMA high monitor, interlace",
-  "description" : "Arcade General timing for a high monitor, interlace capable",
+  "title" : "Standard 29\" arcade monitor",
+  "description" : "Large-format arcade monitor with the least visible dots. More common in late era candy cabinets.",
   "pipelines" : [
     "send/sys/timing-arcade.json",
     "send/sys/rgb.json",
     "send/disp/rgb-sd.json",
     "sys/rgb-jamma.json",
-    "disp/crt-rgb-hi.json",
+    "disp/crt-rgb-sd.json",
     "misc/post.json"
   ],
   "parameter_sets" : [
     "sys/arcade/base.json",
-    "arcade/jamma-hi-interlace.json",
+    "arcade/jamma-sd.json",
     "disp/arcade-jamma-flat.json",
-    "disp/tvl-m-450.json",
-    "disp/arcade-high.json"
+    "disp/tvl-a-29.json"
   ],
   "parameter_overrides" : {
   }

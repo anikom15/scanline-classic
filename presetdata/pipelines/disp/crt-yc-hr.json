@@ -1,0 +1,50 @@
+{
+    "shaders": {
+        "input": "display-input-yc",
+        "limiter-yc": "limiter-yc",
+        "demod": "display-yc-demod",
+        "clamp-br": "display-clamp-ybr",
+        "sharpen": "display-yc-sharpen-amp",
+        "filter": "display-ybr-filter",
+        "amp": "display-rgb-amp",
+        "limiter-rgb": "limiter-rgb",
+        "linear": "crt-linear",
+        "frame": "framev",
+        "phosphor": "phosphor-trichrome",
+        "beam": "beam",
+        "mask": "mask",
+        "curve": "crt-curve"
+    },
+    "options": {
+        "filter": {
+            "scale_type": [
+                "absolute",
+                "absolute"
+            ],
+            "scale": [
+                2048.0,
+                512.0
+            ]
+        },
+        "frame": {
+            "scale_type": [
+                "source",
+                "absolute"
+            ],
+            "scale": [
+                1.0,
+                800.0
+            ]
+        },
+        "beam": {
+            "scale_type": [
+                "viewport"
+            ],
+            "filter_linear": true,
+            "mipmap_input": true
+        },
+        "curve": {
+            "filter_linear": true
+        }
+    }
+}

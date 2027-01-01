@@ -1,0 +1,22 @@
+{
+  "filename" : "jamma-25",
+  "type" : "arcade",
+  "title" : "Standard 25\" arcade monitor",
+  "description" : "Arcade monitor with less visible dots. Popular in later two-player cabinets.",
+  "pipelines" : [
+    "send/sys/timing-arcade.json",
+    "send/sys/rgb.json",
+    "send/disp/rgb-sd.json",
+    "sys/rgb-jamma.json",
+    "disp/crt-rgb-sd.json",
+    "misc/post.json"
+  ],
+  "parameter_sets" : [
+    "sys/arcade/base.json",
+    "arcade/jamma-sd.json",
+    "disp/arcade-jamma-flat.json",
+    "disp/tvl-a-25.json"
+  ],
+  "parameter_overrides" : {
+  }
+}

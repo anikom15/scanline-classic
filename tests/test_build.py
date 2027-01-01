@@ -22,6 +22,26 @@ SPEC.loader.exec_module(build_trim)
 class BuildTests(unittest.TestCase):
     """Test isolated build preparation, normalization, and orchestration."""
 
+    def test_pro_hr_preset_derives_from_professional_source(self):
+        """High-resolution presets reuse professional routes and TVL settings."""
+        source = {
+            "filename": "famicom",
+            "type": "professional",
+            "pipelines": [
+                "send/sys/rf-transmit.json",
+                "send/disp/cv-sd.json",
+                "disp/crt-cv-sd.json",
+            ],
+            "parameter_sets": ["disp/trinitron.json", "disp/tvl-p-9.json"],
+        }
+        derived = build.derive_pro_hr_preset(source)
+        self.assertEqual(derived["filename"], "famicom")
+        self.assertEqual(derived["type"], "pro-hr")
+        self.assertIn("disp/crt-cv-hr.json", derived["pipelines"])
+        self.assertNotIn("disp/crt-cv-sd.json", derived["pipelines"])
+        self.assertIn("disp/tvl-p-9-hr.json", derived["parameter_sets"])
+        self.assertNotIn("disp/tvl-p-9.json", derived["parameter_sets"])
+
     def test_beam_pipelines_require_mipmapped_input(self):
         """The temporary beam mip-count workaround requires full mip chains."""
         pipelines = ROOT / "presetdata" / "pipelines"

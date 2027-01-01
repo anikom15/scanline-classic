@@ -15,7 +15,7 @@
     "sys/psx/base.json",
     "misc/svideo.json",
     "disp/trinitron.json",
-    "disp/tvl-m-600.json"
+    "disp/tvl-p-14.json"
   ],
   "parameter_overrides" : {
   }

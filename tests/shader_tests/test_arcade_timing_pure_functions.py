@@ -71,29 +71,31 @@ NATIVE = (2048, 2048)
 
 # Preset boundary table: (monitor, interlace allowed) for each arcade preset.
 PRESETS = {
-    "jamma-sd": (0, True),
-    "jamma-med": (1, False),
-    "jamma-med-interlace": (1, True),
-    "jamma-hi": (2, False),
-    "jamma-hi-interlace": (2, True),
+    "jamma-19": (0, True),
+    "jamma-25": (0, True),
+    "jamma-29": (0, True),
+    "jamma-med": (1, True),
+    "jamma-med-ponly": (1, False),
+    "jamma-hi": (2, True),
+    "jamma-hi-ponly": (2, False),
 }
 # Expected verdict per source height and preset, from the boundary table in doc/JAMMA_TIMING.md.
 # "diag" is the diagnostic; otherwise the class, then p for progressive or i for interlaced.
 BOUNDARY = {
-    300: ("low p", "low p", "low p", "low p", "low p"),
-    301: ("diag", "low p", "low p", "low p", "low p"),
-    327: ("diag", "low p", "low p", "low p", "low p"),
-    328: ("low i", "medium p", "medium p", "medium p", "medium p"),
-    431: ("low i", "medium p", "medium p", "medium p", "medium p"),
-    432: ("low i", "diag", "low i", "high p", "high p"),
-    600: ("low i", "diag", "low i", "high p", "high p"),
-    601: ("diag", "diag", "low i", "high p", "high p"),
-    655: ("diag", "diag", "medium i", "high p", "high p"),
-    656: ("diag", "diag", "medium i", "high p", "medium i"),
-    863: ("diag", "diag", "diag", "high p", "high i"),
-    864: ("diag", "diag", "diag", "high p", "high i"),
-    1056: ("diag", "diag", "diag", "high p", "high i"),
-    1057: ("diag", "diag", "diag", "diag", "diag"),
+    300: ("low p", "low p", "low p", "low p", "low p", "low p", "low p"),
+    301: ("diag", "diag", "diag", "low p", "low p", "low p", "low p"),
+    327: ("diag", "diag", "diag", "low p", "low p", "low p", "low p"),
+    328: ("low i", "low i", "low i", "medium p", "medium p", "medium p", "medium p"),
+    431: ("low i", "low i", "low i", "medium p", "medium p", "medium p", "medium p"),
+    432: ("low i", "low i", "low i", "low i", "diag", "high p", "high p"),
+    600: ("low i", "low i", "low i", "low i", "diag", "high p", "high p"),
+    601: ("diag", "diag", "diag", "low i", "diag", "high p", "high p"),
+    655: ("diag", "diag", "diag", "medium i", "diag", "high p", "high p"),
+    656: ("diag", "diag", "diag", "medium i", "diag", "high p", "medium i"),
+    863: ("diag", "diag", "diag", "diag", "diag", "high i", "high i"),
+    864: ("diag", "diag", "diag", "diag", "diag", "high i", "high i"),
+    1056: ("diag", "diag", "diag", "diag", "diag", "high i", "high i"),
+    1057: ("diag", "diag", "diag", "diag", "diag", "diag", "diag"),
 }
 # Labels for the content classes, as used in BOUNDARY.
 CLASS_NAMES = ("low", "medium", "high")

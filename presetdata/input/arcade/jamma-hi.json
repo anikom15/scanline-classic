@@ -1,8 +1,8 @@
 {
   "filename" : "jamma-hi",
   "type" : "arcade",
-  "title" : "JAMMA high monitor",
-  "description" : "Arcade General timing for a high monitor, progressive only",
+  "title" : "High-resolution tri-sync arcade monitor",
+  "description" : "Uses a high TVL count for increased resolution and accepts progressive signals with more than 400 lines. Standard 15 kHz content will have thinner scanlines.",
   "pipelines" : [
     "send/sys/timing-arcade.json",
     "send/sys/rgb.json",
@@ -13,9 +13,9 @@
   ],
   "parameter_sets" : [
     "sys/arcade/base.json",
-    "arcade/jamma-hi.json",
+    "arcade/jamma-hi-interlace.json",
     "disp/arcade-jamma-flat.json",
-    "disp/tvl-m-450.json",
+    "disp/tvl-a-29.json",
     "disp/arcade-high.json"
   ],
   "parameter_overrides" : {

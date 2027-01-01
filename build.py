@@ -121,6 +121,64 @@ def get_python_executable():
         return venv_python
     return 'python'
 
+def derive_pro_hr_preset(source):
+    """Create a temporary high-resolution professional preset from a source preset.
+
+    Args:
+        source: Parsed professional preset input mapping.
+
+    Returns:
+        A derived mapping with the ``pro-hr`` type, HR display pipeline, and HR
+        professional TVL parameter set.
+    """
+    derived = dict(source)
+    derived["type"] = "pro-hr"
+
+    pipeline_replacements = {
+        "disp/crt-cv-sd.json": "disp/crt-cv-hr.json",
+        "disp/crt-rgb-sd.json": "disp/crt-rgb-hr.json",
+        "disp/crt-yc-sd.json": "disp/crt-yc-hr.json",
+    }
+    derived["pipelines"] = [
+        pipeline_replacements.get(path, path)
+        for path in source.get("pipelines", [])
+    ]
+    derived["parameter_sets"] = [
+        re.sub(r"(disp/tvl-p-[0-9]+)\.json$", r"\1-hr.json", path)
+        for path in source.get("parameter_sets", [])
+    ]
+    return derived
+
+def stage_pro_hr_presets(directory):
+    """Write temporary pro-hr preset inputs derived from professional inputs.
+
+    Args:
+        directory: Temporary directory that will receive the derived JSON files.
+
+    Returns:
+        Sorted paths for the staged derivative preset inputs.
+    """
+    professional_dir = os.path.join(PRESETDATA, "input", "professional")
+    staged_dir = os.path.join(directory, "pro-hr")
+    os.makedirs(staged_dir, exist_ok=True)
+    staged = []
+    if not os.path.isdir(professional_dir):
+        return staged
+
+    for name in sorted(os.listdir(professional_dir)):
+        if not name.lower().endswith(".json"):
+            continue
+        source_path = os.path.join(professional_dir, name)
+        with open(source_path, "r", encoding="utf-8") as source_file:
+            source = json.load(source_file)
+        derived = derive_pro_hr_preset(source)
+        staged_path = os.path.join(staged_dir, name)
+        with open(staged_path, "w", encoding="utf-8") as staged_file:
+            json.dump(derived, staged_file, indent=2)
+            staged_file.write("\n")
+        staged.append(staged_path)
+    return staged
+
 def run_presetgen(verbose=False, jobs=1):
     """Run presetgen concurrently for every JSON input below ``PRESETDATA/input``.
 
@@ -150,6 +208,9 @@ def run_presetgen(verbose=False, jobs=1):
     input_dir = os.path.join(PRESETDATA, 'input')
     input_files = []
     for root, dirs, files in os.walk(input_dir):
+        if os.path.abspath(root) == os.path.abspath(os.path.join(input_dir, "pro-hr")):
+            dirs[:] = []
+            continue
         for f in files:
             if f.lower().endswith('.json'):
                 input_files.append(os.path.join(root, f))
@@ -163,6 +224,9 @@ def run_presetgen(verbose=False, jobs=1):
     with tempfile.TemporaryDirectory(prefix='scanline-presetgen-') as temporary:
         shader_source = os.path.join(temporary, 'shaders')
         shutil.copytree(os.path.join(OUT, 'shaders'), shader_source)
+        staged_derivatives = stage_pro_hr_presets(temporary)
+        input_files.extend(staged_derivatives)
+        input_files.sort()
         with open(presetgen_config, encoding='utf-8') as config_file:
             config = json.load(config_file)
         for key in ('pipeline_root', 'parameter_root'):

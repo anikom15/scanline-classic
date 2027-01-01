@@ -14,6 +14,6 @@
     "parameter_sets" : [
         "sys/pce/base.json",
         "disp/trinitron.json",
-        "disp/tvl-m-450.json"
+        "disp/tvl-p-9.json"
     ]
 }

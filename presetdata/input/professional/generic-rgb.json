@@ -15,7 +15,7 @@
     "sys/generic/base.json",
     "sys/generic/low-noise.json",
     "disp/trinitron.json",
-    "disp/tvl-m-450.json"
+    "disp/tvl-p-14.json"
   ],
   "parameter_overrides" : {
   }

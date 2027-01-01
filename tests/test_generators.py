@@ -398,11 +398,13 @@ class TimingPresetTests(unittest.TestCase):
     def test_built_arcade_presets_hold_the_preset_table_values(self):
         """PresetGen writes each JAMMA preset with the profile, monitor and interlace of the plan's table."""
         expected = {
-            "jamma-hi": (0.0, 2.0, 0.0),
-            "jamma-hi-interlace": (0.0, 2.0, 1.0),
-            "jamma-med": (0.0, 1.0, 0.0),
-            "jamma-med-interlace": (0.0, 1.0, 1.0),
-            "jamma-sd": (0.0, 0.0, 1.0),
+            "jamma-19": (0.0, 0.0, 1.0),
+            "jamma-25": (0.0, 0.0, 1.0),
+            "jamma-29": (0.0, 0.0, 1.0),
+            "jamma-hi": (0.0, 2.0, 1.0),
+            "jamma-hi-ponly": (0.0, 2.0, 0.0),
+            "jamma-med": (0.0, 1.0, 1.0),
+            "jamma-med-ponly": (0.0, 1.0, 0.0),
         }
         presets = sorted((ROOT / "presetdata" / "input" / "arcade").glob("jamma-*.json"))
         self.assertEqual(sorted(path.stem for path in presets), sorted(expected))

@@ -304,7 +304,7 @@ class VulkanArcadeTimingSendTests(unittest.TestCase):
                 self.assertTrue(all(value == 0.0 for texel in actual for value in texel), actual)
 
     def test_sd_monitor_scan_follows_the_field_height(self):
-        """With the jamma-sd settings, 240 is progressive, 480 is interlaced and 320 is rejected."""
+        """With the jamma-25 settings, 240 is progressive, 480 is interlaced and 320 is rejected."""
         for height, interlaced, active in ((240.0, 0.0, 240.0), (480.0, 1.0, 240.0)):
             with self.subTest(height=height):
                 actual, flag = self._send(320.0, height, 4.0 / 3.0, 59.94, 0, 0.0, 1, 0.0, 1.0, 0.0)

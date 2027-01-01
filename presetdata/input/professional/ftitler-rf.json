@@ -16,7 +16,7 @@
     "sys/famicom/base.json",
     "sys/famicom/ftitler.json",
     "disp/trinitron.json",
-    "disp/tvl-m-400.json"
+    "disp/tvl-p-9.json"
   ],
   "parameter_overrides": {}
 }

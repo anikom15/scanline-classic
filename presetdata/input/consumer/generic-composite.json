@@ -17,7 +17,7 @@
     "disp/tv.json",
     "disp/consumer-color.json",
     "disp/deflicker-pal.json",
-    "disp/tvl-a-340.json"
+    "disp/tvl-a-25.json"
   ],
   "parameter_overrides" : {
   }

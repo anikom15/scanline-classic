@@ -17,7 +17,7 @@
     "disp/consumer-color.json",
     "disp/deflicker-pal.json",
     "disp/trinitron-hv.json",
-    "disp/tvl-a-600.json"
+    "disp/tvl-a-25-ws.json"
   ],
   "parameter_overrides" : {
   }

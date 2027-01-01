@@ -1,0 +1,6 @@
+{
+    "parameters" : {
+        "TVL" : 1200.0,
+        "SCANLINE_BLANK_WEIGHT" : 100.0
+    }
+}

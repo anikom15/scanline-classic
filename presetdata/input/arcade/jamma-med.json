@@ -1,8 +1,8 @@
 {
   "filename" : "jamma-med",
   "type" : "arcade",
-  "title" : "JAMMA medium monitor",
-  "description" : "Arcade General timing for a medium monitor, progressive only",
+  "title" : "Medium-resolution dual-sync arcade monitor",
+  "description" : "Uses a medium TVL count and presents 15 kHz signals with thinner scanlines.",
   "pipelines" : [
     "send/sys/timing-arcade.json",
     "send/sys/rgb.json",
@@ -13,9 +13,9 @@
   ],
   "parameter_sets" : [
     "sys/arcade/base.json",
-    "arcade/jamma-med.json",
+    "arcade/jamma-med-interlace.json",
     "disp/arcade-jamma-flat.json",
-    "disp/tvl-m-450.json",
+    "disp/tvl-a-25.json",
     "disp/arcade-medium.json"
   ],
   "parameter_overrides" : {
