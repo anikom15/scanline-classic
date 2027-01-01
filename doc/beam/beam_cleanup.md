@@ -2,12 +2,13 @@
 
 ## Implementation status
 
-Not started. This document is the scope and inventory of work. Decisions are
-recorded [below](#decisions).
+In progress. This document is the scope and inventory of work. Decisions are
+recorded [below](#decisions). Notes, decisions and deviations from the work are in
+[beam_cleanup_log.md](beam_cleanup_log.md).
 
 | Step | Work order | Status |
 | --- | --- | --- |
-| 0 | Characterization renders of the current setup send and beam pass | Not started |
+| 0 | Characterization renders of the current setup send and beam pass | Done ([log](beam_cleanup_log.md#step-0-characterization-renders)) |
 | 1 | Remove dead code; merge both beam shaders into `crt-beam.slang` (D1) | Not started |
 | 2 | Leave validation to the setup send; new payload version (D2) | Not started |
 | 3 | Split files; move dependency resolution out of `beam_render` | Not started |

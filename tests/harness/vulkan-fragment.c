@@ -117,6 +117,28 @@ int main(int argc, char **argv)
     if (timing_copy && source_width < 64) {
         fprintf(stderr, "Timing copy requires at least 64 source texels\n"); return 1;
     }
+    // Beam characterization options, all off by default. FULL_MIPS gives the source a complete
+    // mip chain filled by linear blits; LINEAR selects linear sampling; SETUP_WORDS uploads a
+    // 3 x 1 setup texture from twelve input words at that offset, as the second sampler.
+    const char *full_env = getenv("SCANLINE_VULKAN_FULL_MIPS");
+    int full_mips = full_env && strcmp(full_env, "1") == 0;
+    const char *linear_env = getenv("SCANLINE_VULKAN_LINEAR");
+    int linear = linear_env && strcmp(linear_env, "1") == 0;
+    const char *setup_env = getenv("SCANLINE_VULKAN_SETUP_WORDS");
+    int use_setup = setup_env && *setup_env;
+    uint32_t setup_words = 0, full_levels = 1;
+    if (use_setup && (!parse_uint(setup_env, &setup_words) || setup_words + 12u > buffer_words)) {
+        fprintf(stderr, "SCANLINE_VULKAN_SETUP_WORDS must fit twelve words in the input buffer\n");
+        return 1;
+    }
+    if ((use_setup && timing_copy) || (full_mips && mip_marker)) {
+        fprintf(stderr, "Setup upload, timing copy and mip marker are mutually exclusive\n"); return 1;
+    }
+    if (full_mips) {
+        if (argc < 9) { fprintf(stderr, "FULL_MIPS requires a source image size\n"); return 1; }
+        uint32_t longest = source_width > source_rows ? source_width : source_rows;
+        for (uint32_t size = longest; size > 1; size >>= 1) ++full_levels;
+    }
 #ifdef _WIN32
     if (_setmode(_fileno(stdin), _O_BINARY) == -1 || _setmode(_fileno(stdout), _O_BINARY) == -1) {
         fprintf(stderr, "Cannot enable binary streams\n"); return 1;
@@ -189,7 +211,8 @@ int main(int argc, char **argv)
     VkDeviceSize output_size = (VkDeviceSize)output_words * sizeof(uint32_t);
     VkDeviceSize size = (VkDeviceSize)buffer_words * sizeof(uint32_t);
     VkBufferCreateInfo buffer_info = { .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, .size = size,
-        .usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT };
+        .usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT
+            | VK_BUFFER_USAGE_TRANSFER_SRC_BIT };
     CHECK(vkCreateBuffer(device, &buffer_info, NULL, &buffer));
     VkMemoryRequirements requirements;
     vkGetBufferMemoryRequirements(device, buffer, &requirements);
@@ -208,12 +231,14 @@ int main(int argc, char **argv)
         VkImageCreateInfo image_info = { .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
             .imageType = VK_IMAGE_TYPE_2D, .format = VK_FORMAT_R32G32B32A32_SFLOAT,
             .extent = {i == 0 ? source_width : 11u, i == 0 ? source_rows : rows, 1},
-            .mipLevels = i == 0 && mip_marker ? 2u : 1u, .arrayLayers = 1,
+            .mipLevels = i == 0 && full_mips ? full_levels : i == 0 && mip_marker ? 2u : 1u,
+            .arrayLayers = 1,
             .samples = VK_SAMPLE_COUNT_1_BIT, .tiling = VK_IMAGE_TILING_OPTIMAL,
             .usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT
                 | (i == 0 ? VK_IMAGE_USAGE_SAMPLED_BIT : VK_IMAGE_USAGE_TRANSFER_SRC_BIT)
                 | (i == 0 && timing_copy ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0)
-                | (i == 0 && mip_marker ? VK_IMAGE_USAGE_TRANSFER_DST_BIT : 0),
+                | (i == 0 && (mip_marker || full_mips) ? VK_IMAGE_USAGE_TRANSFER_DST_BIT : 0)
+                | (i == 0 && full_mips ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0),
             .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED };
         CHECK(vkCreateImage(device, &image_info, NULL, &image[i]));
         vkGetImageMemoryRequirements(device, image[i], &requirements);
@@ -226,23 +251,27 @@ int main(int argc, char **argv)
             .image = image[i], .viewType = VK_IMAGE_VIEW_TYPE_2D, .format = VK_FORMAT_R32G32B32A32_SFLOAT,
             .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 } };
         CHECK(vkCreateImageView(device, &view_info, NULL, &view[i]));
-        if (i == 0 && mip_marker) {
-            view_info.subresourceRange.levelCount = 2;
+        if (i == 0 && (mip_marker || full_mips)) {
+            view_info.subresourceRange.levelCount = full_mips ? full_levels : 2;
             CHECK(vkCreateImageView(device, &view_info, NULL, &mip_view));
         }
         VkAttachmentDescription attachment = { .format = VK_FORMAT_R32G32B32A32_SFLOAT,
             .samples = VK_SAMPLE_COUNT_1_BIT, .loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
             .storeOp = VK_ATTACHMENT_STORE_OP_STORE, .stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
             .stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE, .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
-            .finalLayout = i == 0 ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL };
+            .finalLayout = i == 0 && !full_mips ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+                : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL };
         VkAttachmentReference reference = { 0, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL };
         VkSubpassDescription subpass = { .pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS,
             .colorAttachmentCount = 1, .pColorAttachments = &reference };
+        // With a full mip chain, level zero is read by blits before any shader sees it.
         VkSubpassDependency dependency = { .srcSubpass = 0, .dstSubpass = VK_SUBPASS_EXTERNAL,
             .srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-            .dstStageMask = i == 0 ? VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT : VK_PIPELINE_STAGE_TRANSFER_BIT,
+            .dstStageMask = i == 0 ? (full_mips ? VK_PIPELINE_STAGE_TRANSFER_BIT
+                : VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT) : VK_PIPELINE_STAGE_TRANSFER_BIT,
             .srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
-            .dstAccessMask = i == 0 ? VK_ACCESS_SHADER_READ_BIT : VK_ACCESS_TRANSFER_READ_BIT };
+            .dstAccessMask = i == 0 ? (full_mips ? VK_ACCESS_TRANSFER_READ_BIT
+                : VK_ACCESS_SHADER_READ_BIT) : VK_ACCESS_TRANSFER_READ_BIT };
         VkRenderPassCreateInfo render_info = { .sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO,
             .attachmentCount = 1, .pAttachments = &attachment, .subpassCount = 1, .pSubpasses = &subpass,
             .dependencyCount = 1, .pDependencies = &dependency };
@@ -253,10 +282,10 @@ int main(int argc, char **argv)
             .height = i == 0 ? source_rows : rows, .layers = 1 };
         CHECK(vkCreateFramebuffer(device, &frame_info, NULL, &framebuffer[i]));
     }
-    if (timing_copy) {
+    if (timing_copy || use_setup) {
         VkImageCreateInfo image_info = { .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
             .imageType = VK_IMAGE_TYPE_2D, .format = VK_FORMAT_R32G32B32A32_SFLOAT,
-            .extent = {64, 1, 1}, .mipLevels = 1, .arrayLayers = 1,
+            .extent = {use_setup ? 3u : 64u, 1, 1}, .mipLevels = 1, .arrayLayers = 1,
             .samples = VK_SAMPLE_COUNT_1_BIT, .tiling = VK_IMAGE_TILING_OPTIMAL,
             .usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
             .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED };
@@ -272,11 +301,12 @@ int main(int argc, char **argv)
             .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 } };
         CHECK(vkCreateImageView(device, &view_info, NULL, &view[2]));
     }
+    VkFilter filter = linear || full_mips ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;
     VkSamplerCreateInfo sampler_info = { .sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
-        .magFilter = VK_FILTER_NEAREST, .minFilter = VK_FILTER_NEAREST,
+        .magFilter = filter, .minFilter = filter,
         .mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST, .addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
         .addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, .addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
-        .maxLod = mip_marker ? 1.0f : 0.0f };
+        .maxLod = full_mips ? (float)(full_levels - 1) : mip_marker ? 1.0f : 0.0f };
     CHECK(vkCreateSampler(device, &sampler_info, NULL, &sampler));
     VkDescriptorSetLayoutBinding bindings[3] = {
         { .binding = 0, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1,
@@ -299,8 +329,9 @@ int main(int argc, char **argv)
     CHECK(vkAllocateDescriptorSets(device, &set_info, &set));
     VkDescriptorBufferInfo buffer_descriptor = { buffer, 0, size };
     VkDescriptorImageInfo image_descriptors[2] = {
-        { sampler, mip_marker ? mip_view : view[0], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
-        { sampler, timing_copy ? view[2] : mip_marker ? mip_view : view[0], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL }
+        { sampler, mip_marker || full_mips ? mip_view : view[0], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
+        { sampler, timing_copy || use_setup ? view[2] : mip_marker || full_mips ? mip_view : view[0],
+          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL }
     };
     VkWriteDescriptorSet writes[3] = {
         { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = set, .dstBinding = 0,
@@ -374,6 +405,24 @@ int main(int argc, char **argv)
         vkCmdPipelineBarrier(command, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
             0, 0, NULL, 0, NULL, 1, &barrier);
     }
+    if (use_setup) {
+        VkImageMemoryBarrier upload = { .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+            .dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
+            .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED, .newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .image = image[2], .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1} };
+        vkCmdPipelineBarrier(command, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+            0, 0, NULL, 0, NULL, 1, &upload);
+        VkBufferImageCopy setup_region = { .bufferOffset = (VkDeviceSize)setup_words * 4u,
+            .imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, .imageExtent = {3, 1, 1} };
+        vkCmdCopyBufferToImage(command, buffer, image[2], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1,
+            &setup_region);
+        upload.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT; upload.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+        upload.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+        upload.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        vkCmdPipelineBarrier(command, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+            0, 0, NULL, 0, NULL, 1, &upload);
+    }
     for (int i = 0; i < 2; ++i) {
         if (timestamps && i == 1)
             vkCmdWriteTimestamp(command, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, query_pool, 0);
@@ -385,6 +434,40 @@ int main(int argc, char **argv)
         vkCmdBindDescriptorSets(command, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &set, 0, NULL);
         vkCmdDraw(command, 3, 1, 0, 0);
         vkCmdEndRenderPass(command);
+        if (i == 0 && full_mips) {
+            // Each level is the linear blit of the level above it; level zero is the pass output.
+            uint32_t src_w = source_width, src_h = source_rows;
+            for (uint32_t level = 1; level < full_levels; ++level) {
+                uint32_t dst_w = src_w > 1u ? src_w / 2u : 1u, dst_h = src_h > 1u ? src_h / 2u : 1u;
+                VkImageMemoryBarrier to_dst = { .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+                    .dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
+                    .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED, .newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                    .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                    .image = image[0], .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, level, 1, 0, 1} };
+                vkCmdPipelineBarrier(command, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                    0, 0, NULL, 0, NULL, 1, &to_dst);
+                VkImageBlit blit = { .srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, level - 1, 0, 1},
+                    .srcOffsets = {{0, 0, 0}, {(int32_t)src_w, (int32_t)src_h, 1}},
+                    .dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, level, 0, 1},
+                    .dstOffsets = {{0, 0, 0}, {(int32_t)dst_w, (int32_t)dst_h, 1}} };
+                vkCmdBlitImage(command, image[0], VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                    image[0], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR);
+                VkImageMemoryBarrier to_src = to_dst;
+                to_src.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT; to_src.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+                to_src.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+                to_src.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+                vkCmdPipelineBarrier(command, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                    0, 0, NULL, 0, NULL, 1, &to_src);
+                src_w = dst_w; src_h = dst_h;
+            }
+            VkImageMemoryBarrier ready = { .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+                .srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT, .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
+                .oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .image = image[0], .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, full_levels, 0, 1} };
+            vkCmdPipelineBarrier(command, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                0, 0, NULL, 0, NULL, 1, &ready);
+        }
         if (i == 0 && timing_copy) {
             VkImageMemoryBarrier barriers[2] = {
                 { .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
