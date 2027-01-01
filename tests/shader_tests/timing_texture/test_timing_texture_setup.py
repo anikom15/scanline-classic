@@ -94,7 +94,8 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
             Path("integration") / "presentation-send-producer.frag", [])
         presentation_height = 240.0
 
-        for beam_input_height, expected in ((239.0, 240.0), (480.0, 480.0), (626.0, 480.0)):
+        for beam_input_height, expected in ((239.0, 240.0), (480.0, 480.0), (626.0, 480.0),
+                                            (959.0, 720.0), (960.0, 960.0), (1080.0, 960.0)):
             with self.subTest(beam_input_height=beam_input_height):
                 values = [0.0] * 44
                 values[0:4] = (4.0, 0.0, 640.0, presentation_height)

@@ -407,10 +407,6 @@ void main()
             ("cfetch_display_beam_setup(payload).reference_scale", (1.5, 1.125)),
             ("cfetch_display_beam_setup(payload).field_height", (240,)),
             ("cfetch_display_beam_setup(payload).active_center", (0.125, -0.25)),
-            ("cfetch_display_beam_setup_output_height(payload, 240.0)", (480,)),
-            ("cfetch_display_beam_setup_output_height(payload, 959.0)", (480,)),
-            ("cfetch_display_beam_setup_output_height(payload, 960.0)", (960,)),
-            ("cfetch_display_beam_setup_output_height(payload, 1080.0)", (960,)),
         ])
 
     def test_display_clamp_setup(self):

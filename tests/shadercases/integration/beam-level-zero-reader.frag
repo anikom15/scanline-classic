@@ -2,7 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 #define ENABLE_MIPMAPPING
 #define OPTION_DEBUG
-#include "beam-render.inc"
+#include "display-beam.inc"
 
 layout(set = 0, binding = 0, std430) readonly buffer Request {
     float filter_type;
@@ -14,9 +14,10 @@ layout(location = 0) out vec4 color;
 // implicit derivatives would select the marker level.
 void main()
 {
-    BeamGeometry g = BeamGeometry(0.0, 0.0, 50.0, 50.0, 50.0, 50.0, 0.0, 0.0,
-        0.0, 0.0, 0.0, 0.0);
+    BeamGeometry g = beam_geometry(0.0, 0.0, 50.0, 50.0, 50.0, 50.0, 0.0, 0.0,
+        0.0, 0.0, 0.0, 0.0, false);
     BeamFrame frame = BeamFrame(4.0 / 3.0, 64.0, 64.0, vec2(1.0), 64.0, vec2(0.0));
-    color = beam_render(Source, vec4(64.0, 64.0, 1.0 / 64.0, 1.0 / 64.0),
-        gl_FragCoord.xy / 11.0, 1.0 / 11.0, frame, 64.0, g, 0.0, 50.0, 0.0, request.filter_type);
+    BeamSurface surface = display_beam_surface(64.0, 64.0, vec2(64.0));
+    color = beam_render(Source, vec4(64.0, 64.0, 1.0 / 64.0, 1.0 / 64.0), frame, surface, g,
+        beam_kernel(50.0), 0.0, request.filter_type, gl_FragCoord.xy / 11.0, 1.0 / 11.0);
 }

@@ -27,9 +27,8 @@
 #include "menus/parameters/caa-service-geometry.inc"
 #include "menus/parameters/aca-user-pro.inc"
 
-#include "include/beam-render.inc"
 #include "include/cfetch-display-beam-setup.inc"
-#include "include/diagnostic.inc"
+#include "include/display-beam.inc"
 
 #pragma parameter DEBUG_BEAM_HEADER " —— Debug Beam —— " 0.0 0.0 0.0 0.0
 #pragma parameter GEOMETRY_BYPASS "Bypass beam geometry" 0.0 0.0 1.0 1.0
@@ -82,24 +81,17 @@ layout(set = 0, binding = 2) uniform sampler2D DisplayBeamSetup;
 
 void main()
 {
-    if (!cfetch_display_beam_setup_valid(DisplayBeamSetup, config.DisplayBeamSetupSize.xy)) {
-        FragColor = diagnostic_nits(texture(Source, vTexCoord).a);
-        return;
-    }
-    BeamFrame frame = cfetch_display_beam_setup(DisplayBeamSetup);
-    float output_height = cfetch_display_beam_setup_output_height(
-        DisplayBeamSetup, config.SourceSize.y);
-    BeamGeometry beam = BeamGeometry(config.DEFLECTION_ANGLE, config.MAGNETIC_CORRECTION,
-        config.USER_H_SIZE, config.USER_V_SIZE, config.USER_H_POS, config.USER_V_POS,
-        config.USER_UNDERSCAN_TOGGLE, config.UNDERSCAN, config.TRAPEZOIDAL_CORRECTION,
-        config.CORNER_CORRECTION, config.S_CORRECTION_H, config.S_CORRECTION_V);
-    float geometry_bypass = 0.0;
+    bool geometry_bypass = false;
     float beam_filter_type = 0.0;
 #ifdef OPTION_DEBUG
-    geometry_bypass = config.GEOMETRY_BYPASS;
+    geometry_bypass = config.GEOMETRY_BYPASS > 0.5;
     beam_filter_type = config.BEAM_FILTER_TYPE;
 #endif
-    FragColor = beam_render(Source, config.SourceSize, vTexCoord, abs(dFdy(vTexCoord.y)),
-        frame, output_height, beam, config.BEAM_BLOOM, config.BEAM_FOCUS, geometry_bypass,
-        beam_filter_type);
+    BeamGeometry beam = beam_geometry(config.DEFLECTION_ANGLE, config.MAGNETIC_CORRECTION,
+        config.USER_H_SIZE, config.USER_V_SIZE, config.USER_H_POS, config.USER_V_POS,
+        config.USER_UNDERSCAN_TOGGLE, config.UNDERSCAN, config.TRAPEZOIDAL_CORRECTION,
+        config.CORNER_CORRECTION, config.S_CORRECTION_H, config.S_CORRECTION_V, geometry_bypass);
+    FragColor = display_beam_resolve_and_render(Source, DisplayBeamSetup,
+        config.DisplayBeamSetupSize.xy, config.SourceSize, vTexCoord,
+        abs(dFdy(vTexCoord.y)), beam, config.BEAM_BLOOM, config.BEAM_FOCUS, beam_filter_type);
 }

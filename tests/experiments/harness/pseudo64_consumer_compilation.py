@@ -214,6 +214,12 @@ def generated_beam_frame_include(candidate=False):
     beam = frame_struct + "\n" + frame_function
     if beam.count(function_start) != 1:
         raise ValueError("Unexpected beam-frame function")
+    # The active-center helper lives beside the frame function in display-beam-frame.inc.
+    signature = "vec2 active_center_offset("
+    if source.count(signature) != 1:
+        raise ValueError("Unexpected beam active-center function")
+    helper = signature + source.split(signature, 1)[1].split("\n}", 1)[0] + "\n}\n"
+    beam = helper + beam
     if candidate:
         for old, new in (("float output_width, float active_top", "vec4 working_width, float active_top"),
                          ("frame.output_width = output_width;",
@@ -221,12 +227,6 @@ def generated_beam_frame_include(candidate=False):
             if beam.count(old) != 1:
                 raise ValueError(f"Unexpected beam-frame expression: {old}")
             beam = beam.replace(old, new, 1)
-        helper = (root / "include" / "beam-render.inc").read_text(encoding="utf-8")
-        signature = "vec2 active_center_offset("
-        if helper.count(signature) != 1:
-            raise ValueError("Unexpected beam active-center function")
-        helper = signature + helper.split(signature, 1)[1].split("\n}", 1)[0] + "\n}\n"
-        beam = helper + beam
     directory = vulkan_compute.CACHE / (
         "beam-frame-" + hashlib.sha256(beam.encode("utf-8")).hexdigest())
     filename = "generated-beam-frame-candidate.inc" if candidate else "generated-beam-frame.inc"

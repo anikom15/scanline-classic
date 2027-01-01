@@ -13,6 +13,8 @@ Written for: maintainers who will review the beam cleanup commits.
 | 0 | Done |
 | 1 | Done |
 | 2 | Done |
+| 3 | Done, with steps 4 (combined commit; see step 3 and 4 section) |
+| 4 | Done, with step 3; output deviates from baseline at edge pixels (accepted) |
 
 ## Step 0: characterization renders
 
@@ -179,3 +181,127 @@ committed.
   and step 2 changes nothing outside the production path.
 - The full test suite and the GPU matrix. Step 2 changes the setup contract, so only the
   focused tests and the build were run.
+
+## Step 3 and 4: file split, resolution, procedures
+
+### State
+
+Steps 3 and 4 are one commit. They were written together, and the plan's separate commits
+were not kept. The output deviates from the step 0 baseline (see Deviation below), which the
+plan does not allow for steps 1 to 5. The deviation was accepted by the maintainer, who
+directed that the baseline not be treated as the reference for this arithmetic.
+
+- New `shaders/include/beam-math.inc`: `BeamGeometry` (converted controls, built by
+  `beam_geometry()`), `BeamSurface`, and the pure functions: pincushion (one angle),
+  `beam_deflect`, `beam_position`, `beam_screen_to_frame` (and flat), `beam_frame_to_source`,
+  `beam_kernel`, `beam_bloom_term`, `beam_bloom_uv`, `beam_row_footprint`, `beam_tap_offset`,
+  `beam_fitted_output_height`, plus the moved `beam_full_mip_count` and `beam_vertical_taps`.
+- New `shaders/include/display-beam.inc`: `display_beam_surface()` and the entry
+  `display_beam_resolve_and_render()`. It checks the setup, fits the height, builds the surface and
+  kernel, then calls the renderer. An invalid setup returns the diagnostic.
+- `shaders/include/beam-render.inc` now holds sampling (`beam_sample`), the subprocedures
+  `beam_integrate_bloom` and `beam_integrate_footprint`, and the coordinator `beam_render`, which
+  takes the resolved `BeamFrame`, `BeamSurface`, `BeamGeometry` and kernel. The bloom comment is
+  corrected (F9).
+- `display-beam-frame.inc` no longer includes `beam-render.inc` (F10). `active_center_offset` and
+  `beam_reference_fill_scale` moved into it.
+- `cfetch_display_beam_setup_output_height` moved to `beam_fitted_output_height` in the math include.
+- `crt-beam.slang` `main` converts the controls and calls `display_beam_resolve_and_render`.
+- Tests and harness: `beam-row-footprint.comp`, `beam-level-zero-reader.frag`,
+  `setup-fetch-reader.frag`, the pseudo64 generator (active-center helper now read from
+  `display-beam-frame.inc`), the output-height cases (moved from the contract test to the timing
+  test, with expected values for the 240-line presentation height), and `test_contract_fetch_api.py`.
+
+Arithmetic change: the remap from frame to source coordinate is now one multiply-add,
+`(frame_uv + center) * uv_scale`. It is algebraically the same as
+`(frame_uv - 0.5 + center) * uv_scale + uv_scale / 2`. `BeamSurface.data_center` is removed.
+
+### Validation
+
+- `scripts/lint_shaders.py --strict-structure`: pass.
+- GPU tests (`SCANLINE_VULKAN_TESTS=1`, repo root): `test_beam_footprint`, `test_beam_level_zero`,
+  `test_display_beam_frame` (8), `test_timing_texture_setup` (16, after correcting the moved
+  expectations), `test_contract_fetch_api` (14), `test_consumer_presentation` (16): all pass.
+- `build.py`: passes on a second run. The first run failed in PresetGen on
+  `out\shaders\.shader-copy.lock` (`PermissionError`, no lock file present afterwards). Not
+  reproduced on retry.
+- `test_build`, `test_shader_compilation_presets`: pass.
+- Characterization (`beam_characterization.py`, baseline from step 0):
+  - Steps 1 and 2 reproduce the baseline exactly (step 2 re-run on the committed tree, through the
+    current harness: all 28 bit-identical).
+  - Steps 3 and 4 as committed: 23 of 28 cases pass the tolerance `max(1e-4, 1e-4*|old|)`.
+    Five cases fail, each at one to three pixels, all at sharp edges:
+
+    | Case | Values over tolerance | Largest difference |
+    | --- | --- | --- |
+    | set3-progressive-mip | 2 | 2.3e-4 |
+    | set4-progressive-mip | 1 | 1.05e-4 |
+    | set4-interlaced-mip | 2 | 2.5e-4 |
+    | set4-interlaced-nomip | 1 | 1.7e-4 |
+    | set6-interlaced-nomip | 3 | 5.5e-3 |
+
+    All other cases pass. Several cases are exact, and the rest differ by small amounts.
+
+### Diagnosis so far
+
+- The no-mip cases are exact, so geometry, footprint, taps and filter match. Only the bloom path
+  changes output.
+- Writing the bloom loop inline with the original expression gives identical output, so the helper
+  structure is not the cause. Writing the pre-bloom coordinate inline gives identical output. Writing
+  the whole post-geometry section inline, exactly as the original, also gives identical output.
+- The remaining difference is therefore not in the code shape of the render. Inputs to the bloom
+  (source size, field height, bloom scale, coordinate) are equal by reading, but the result is not
+  equal. The cause is not identified.
+- The harness is not the cause: the committed step 2 code still reproduces the baseline exactly
+  through the current harness.
+
+### Cause of the drift
+
+Traced per pixel with temporary debug outputs (removed; the working tree is the helper version
+again):
+
+| Captured value | Step 2 vs working tree |
+| --- | --- |
+| Geometry coordinate before bloom | Identical in every case |
+| Pre-bloom source coordinate (bloom sample position) | Differs by one ulp (about 6e-8) in x on 354 pixels (mip) and 376 (no mip); y identical |
+| Integrated bloom | Differs by one ulp (about 1e-10) on 31 pixels |
+| Final source coordinate | Differs by one ulp on about 229 pixels |
+
+The geometry is exact, and the only arithmetic difference is the remap from the geometry
+coordinate to the source coordinate. In the working tree that remap is a call to
+`beam_frame_to_source()` on `BeamSurface` fields. In step 2 the same formula is written inline
+with local `frame_uv_scale` and `data_center`. The operations are the same. The values are not, so
+the GPU compiler is evaluating the remap differently for the two code shapes. The x-only difference
+suggests fused multiply-add contraction of `(g - 0.5 + center) * scale + offset`, but this is
+inferred from the output, not confirmed in the compiled code.
+
+A one-ulp shift in the sample coordinate matters because the bicubic taps snap to texel centers:
+pixels near a texel boundary can switch texels. Sharp bright-block edges then change by about 1e-4,
+which is the drift measured. Bloom amplifies it only by sampling at the shifted coordinate.
+
+Tried and rejected:
+
+- Inlining the bloom loop (identical output).
+- Inlining the pre-bloom and post-bloom remap exactly as the original (identical output).
+- Computing `frame_uv_scale` and `data_center` as locals in `beam_render` (worse: no-mip cases
+  drift too, so the remap is sensitive to code shape).
+- `precise` on the remap functions (worse: no-mip cases drift by up to 6e-3).
+
+The code shape of the remap is therefore what decides the rounding, which the plan's
+"no output change" rule cannot rely on.
+
+### Deviation
+
+The baseline was taken from the old code. It is not the reference for this arithmetic, and the
+maintainer accepted the drift. The per-pixel differences are rounding-level changes in the
+source coordinate that the bicubic taps amplify at sharp edges. The deviation is a property of
+the simplified remap and its compiled rounding, not of the geometry, taps, filter or bloom
+algorithm. The geometry coordinate is identical to the baseline in every case.
+
+Rejected on the way: inlining the bloom loop and the remap as the original wrote them (same
+output as the helper version), locals for the scale and offset (worse), and `precise` (worse).
+
+### Tests not yet written
+
+The pure-function and stage tests are step 5. The output-height boundary cases were moved to the
+timing test, not to a pure test.

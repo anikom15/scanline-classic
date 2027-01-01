@@ -5,6 +5,7 @@
 #include "cfetch-system-yc-filter-setup.inc"
 #include "cfetch-display-setup-yc.inc"
 #include "cfetch-display-beam-setup.inc"
+#include "beam-math.inc"
 #include "cfetch-display-clamp-setup.inc"
 
 layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
@@ -42,8 +43,8 @@ void main()
         result = vec4(frame.reference_scale, frame.active_center);
     }
     else if (beam_setup && record == 4)
-        result.x = cfetch_display_beam_setup_output_height(
-            Setup, uintBitsToFloat(input_data.words[40]));
+        result.x = beam_fitted_output_height(cfetch_display_beam_setup(Setup).presentation_height,
+            uintBitsToFloat(input_data.words[40]));
     else if (clamp_setup && record == 1)
         result = cfetch_display_clamp_setup_frame(Setup);
     else if (clamp_setup && record == 2)

@@ -15,7 +15,6 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-#include "beam-render.inc"
 #include "cfetch-display-beam-setup.inc"
 #include "cfetch-timing.inc"
 #include "contract-sampling.inc"
@@ -68,6 +67,44 @@ float display_beam_clock_pixel_aspect(float reference_clock_hz, float pixel_cloc
 float display_beam_fallback_pixel_aspect(float original_aspect, vec2 original_size)
 {
     return original_aspect * original_size.y / original_size.x;
+}
+
+// Returns the center of the active image relative to the frame center, in frame units.
+// Positive is right and down. Arguments are source-pixel units; clock_factor converts active
+// source pixels to stored horizontal samples, and interlaced inputs double vertical units.
+//
+// Parameters:
+//   - `width`, `height`: frame size in samples and lines
+//   - `source_width`, `source_height`: active source size in source pixels
+//   - `clock_factor`: stored samples per active source pixel
+//   - `top`: active beam top in field lines
+//   - `left`: active left in source pixels
+//   - `interlaced`: true when the frame is interlaced
+//
+// Returns: the active image center offset.
+vec2 active_center_offset(
+    float width, float height, float source_width, float source_height,
+    float clock_factor, float top, float left, bool interlaced)
+{
+    float full_height = height * (interlaced ? 2.0 : 1.0);
+    float top_full = top * (interlaced ? 2.0 : 1.0);
+    return vec2((left + source_width * clock_factor * 0.5) / width - 0.5,
+                (top_full + source_height * 0.5) / full_height - 0.5);
+}
+
+// Returns the scale that fits the whole video frame onto the 4:3 reference
+// raster, filling its smaller axis. The tube shape then stretches that raster,
+// so a wider mask widens the picture instead of zooming it.
+//
+// Parameters:
+//   - `content_aspect`: positive display aspect of the full video frame
+//
+// Returns: per-axis magnification, one on the axis that exactly fills.
+vec2 beam_reference_fill_scale(float content_aspect)
+{
+    const float REFERENCE_ASPECT = 4.0 / 3.0;
+    return max(vec2(content_aspect / REFERENCE_ASPECT,
+        REFERENCE_ASPECT / content_aspect), vec2(1.0));
 }
 
 // Builds beam frame geometry from already fetched and validated timing records.

@@ -70,19 +70,4 @@ BeamFrame cfetch_display_beam_setup(sampler2D setup)
     return BeamFrame(header.y, header.z, header.w, scale.xy, scale.z, center.xy);
 }
 
-// Returns the beam output height fitted to the actual source image height.
-//
-// Parameters:
-//   - `setup`: validated display beam setup texture
-//   - `source_height`: actual Source image height in pixels
-//
-// Returns: the largest integer multiple of presentation height not exceeding
-//   the input height, or one presentation-height unit when the input is shorter.
-float cfetch_display_beam_setup_output_height(sampler2D setup, float source_height)
-{
-    float presentation_height = cfetch_display_beam_setup(setup).presentation_height;
-    float scale = max(floor(source_height / max(presentation_height, 1.0)), 1.0);
-    return presentation_height * scale;
-}
-
 #endif  // CFETCH_DISPLAY_BEAM_SETUP_INC

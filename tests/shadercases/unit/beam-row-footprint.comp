@@ -12,8 +12,8 @@ layout(set = 0, binding = 0, std430) buffer Results {
 void main()
 {
     vec4 request = results.records[gl_GlobalInvocationID.x];
-    BeamGeometry g = BeamGeometry(0.0, 0.0, 50.0, request.z, 50.0, 50.0, 0.0, 0.0,
-        0.0, 0.0, 0.0, 0.0);
+    BeamGeometry g = beam_geometry(0.0, 0.0, 50.0, request.z, 50.0, 50.0, 0.0, 0.0,
+        0.0, 0.0, 0.0, 0.0, false);
     float footprint = beam_row_footprint(request.x, 1.0 / request.y, 1.0, g);
     results.records[gl_GlobalInvocationID.x] = vec4(footprint,
         float(beam_vertical_taps(footprint)), 0.0, 0.0);
