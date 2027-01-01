@@ -50,6 +50,27 @@ struct BeamSurface {
     vec2 uv_scale;
 };
 
+// Raw beam controls as the fragment stage reads them, before conversion. They are collected
+// without computing anything, so an invalid setup resolves nothing else.
+//   - deflection, magnetic, h_size, v_size, h_pos, v_pos, underscan_toggle, underscan: as beam_geometry
+//   - trapezoid, corner, s_h, s_v: service correction strengths in percent
+//   - bypass: debug geometry bypass
+struct BeamControls {
+    float deflection;
+    float magnetic;
+    float h_size;
+    float v_size;
+    float h_pos;
+    float v_pos;
+    float underscan_toggle;
+    float underscan;
+    float trapezoid;
+    float corner;
+    float s_h;
+    float s_v;
+    bool bypass;
+};
+
 // Converts the raw beam controls into the geometry state.
 //
 // Parameters:

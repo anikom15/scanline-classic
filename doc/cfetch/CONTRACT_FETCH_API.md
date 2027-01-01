@@ -220,8 +220,9 @@ The reference fill scale fills a 4:3 raster on one axis. It replaces the version
 pixel aspect, which is no longer published. Presentation height is
 source-independent. The beam consumer fetches this setup through
 `cfetch_display_beam_setup()` while binding the actual image through `Source`;
-`cfetch_display_beam_setup_output_height()` combines the presentation height
-with the consumer's actual `SourceSize.y`. Do not query a future pass's size
+The output height is not a contract accessor. `beam_fitted_output_height()` in
+`beam-math.inc` combines the presentation height from texel 0 with the consumer's
+actual `SourceSize.y`, and the consumer calls it after `cfetch_display_beam_setup()`. Do not query a future pass's size
 from the send producer, use the setup texture as an image, or infer image fit
 from the setup's allocation.
 

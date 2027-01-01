@@ -87,11 +87,11 @@ void main()
     geometry_bypass = config.GEOMETRY_BYPASS > 0.5;
     beam_filter_type = config.BEAM_FILTER_TYPE;
 #endif
-    BeamGeometry beam = beam_geometry(config.DEFLECTION_ANGLE, config.MAGNETIC_CORRECTION,
+    BeamControls controls = BeamControls(config.DEFLECTION_ANGLE, config.MAGNETIC_CORRECTION,
         config.USER_H_SIZE, config.USER_V_SIZE, config.USER_H_POS, config.USER_V_POS,
         config.USER_UNDERSCAN_TOGGLE, config.UNDERSCAN, config.TRAPEZOIDAL_CORRECTION,
         config.CORNER_CORRECTION, config.S_CORRECTION_H, config.S_CORRECTION_V, geometry_bypass);
     FragColor = display_beam_resolve_and_render(Source, DisplayBeamSetup,
         config.DisplayBeamSetupSize.xy, config.SourceSize, vTexCoord,
-        abs(dFdy(vTexCoord.y)), beam, config.BEAM_BLOOM, config.BEAM_FOCUS, beam_filter_type);
+        abs(dFdy(vTexCoord.y)), controls, config.BEAM_BLOOM, config.BEAM_FOCUS, beam_filter_type);
 }

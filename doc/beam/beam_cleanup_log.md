@@ -240,18 +240,18 @@ Arithmetic change: the remap from frame to source coordinate is now one multiply
     | set4-interlaced-nomip | 1 | 1.7e-4 |
     | set6-interlaced-nomip | 3 | 5.5e-3 |
 
-    All other cases pass. Several cases are exact, and the rest differ by small amounts.
+    All other cases pass. Exact matches are common, and the rest differ by small amounts.
 
 ### Diagnosis so far
 
-- The no-mip cases are exact, so geometry, footprint, taps and filter match. Only the bloom path
-  changes output.
+- The drift is not bloom-only. Sets 4 and 6 fail without mipmapping too, so the final source
+  coordinate changed even where no bloom is sampled. The table in "Cause of the drift" gives the
+  per-pixel counts.
 - Writing the bloom loop inline with the original expression gives identical output, so the helper
-  structure is not the cause. Writing the pre-bloom coordinate inline gives identical output. Writing
-  the whole post-geometry section inline, exactly as the original, also gives identical output.
-- The remaining difference is therefore not in the code shape of the render. Inputs to the bloom
-  (source size, field height, bloom scale, coordinate) are equal by reading, but the result is not
-  equal. The cause is not identified.
+  structure of the bloom subprocedure is not the cause. Writing the pre-bloom coordinate inline gives
+  identical output. Writing the whole post-geometry section inline, exactly as the original, also
+  gives identical output. The remaining difference is in the remap arithmetic, not in the
+  helper boundaries.
 - The harness is not the cause: the committed step 2 code still reproduces the baseline exactly
   through the current harness.
 
@@ -268,7 +268,9 @@ again):
 | Final source coordinate | Differs by one ulp on about 229 pixels |
 
 The geometry is exact, and the only arithmetic difference is the remap from the geometry
-coordinate to the source coordinate. In the working tree that remap is a call to
+coordinate to the source coordinate. That remap also produces the final coordinate when mipmapping
+is off, which is why the no-mip cases fail too. Mipmapping adds the bloom samples, which are taken at
+the shifted coordinate. In the working tree that remap is a call to
 `beam_frame_to_source()` on `BeamSurface` fields. In step 2 the same formula is written inline
 with local `frame_uv_scale` and `data_center`. The operations are the same. The values are not, so
 the GPU compiler is evaluating the remap differently for the two code shapes. The x-only difference
@@ -300,6 +302,16 @@ algorithm. The geometry coordinate is identical to the baseline in every case.
 
 Rejected on the way: inlining the bloom loop and the remap as the original wrote them (same
 output as the helper version), locals for the scale and offset (worse), and `precise` (worse).
+
+### Review follow-up
+
+- The diagnosis is corrected: the drift is not bloom-only. Sets 4 and 6 fail without mipmapping.
+- The output-height accessor is no longer a contract function. The contract docs now say the
+  fit is beam math (`beam_fitted_output_height`).
+- `crt-beam.slang` now only collects the raw controls into `BeamControls`. The conversion to
+  `BeamGeometry` happens inside `display_beam_resolve_and_render`, after the setup check, so an
+  invalid setup resolves nothing else. The reorder gives bit-identical output (28 of 28 cases
+  against the previous capture).
 
 ### Tests not yet written
 

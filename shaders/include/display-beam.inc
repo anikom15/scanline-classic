@@ -37,7 +37,8 @@ BeamSurface display_beam_surface(float output_width, float output_height, vec2 s
 }
 
 // Resolves the setup and the source image into the renderer state, then renders the pixel.
-// An invalid setup renders the diagnostic color and resolves nothing else.
+// An invalid setup renders the diagnostic color and resolves nothing else: the controls are
+// converted only after the setup check.
 //
 // Parameters:
 //   - `source`: packed frame image
@@ -46,19 +47,23 @@ BeamSurface display_beam_surface(float output_width, float output_height, vec2 s
 //   - `source_size`: source dimensions in xy and reciprocals in zw
 //   - `uv`: output coordinate in [0,1]
 //   - `output_step`: output pixel height in output coordinates
-//   - `geometry`: geometry controls, converted by beam_geometry
+//   - `controls`: raw beam controls, converted by beam_geometry after the check
 //   - `beam_bloom`: bloom control in percent-scale units
 //   - `beam_focus`: focus control in percent
 //   - `beam_filter_type`: debug filter selection
 //
 // Returns: the output color with the source alpha, or the diagnostic color.
 vec4 display_beam_resolve_and_render(sampler2D source, sampler2D setup, vec2 setup_size,
-    vec4 source_size, vec2 uv, float output_step, BeamGeometry geometry, float beam_bloom,
+    vec4 source_size, vec2 uv, float output_step, BeamControls controls, float beam_bloom,
     float beam_focus, float beam_filter_type)
 {
     if (!cfetch_display_beam_setup_valid(setup, setup_size)) {
         return diagnostic_nits(texture(source, uv).a);
     }
+    BeamGeometry geometry = beam_geometry(controls.deflection, controls.magnetic,
+        controls.h_size, controls.v_size, controls.h_pos, controls.v_pos,
+        controls.underscan_toggle, controls.underscan, controls.trapezoid, controls.corner,
+        controls.s_h, controls.s_v, controls.bypass);
     BeamFrame frame = cfetch_display_beam_setup(setup);
     float output_height = beam_fitted_output_height(frame.presentation_height, source_size.y);
     BeamSurface surface = display_beam_surface(frame.output_width, output_height, source_size.xy);
