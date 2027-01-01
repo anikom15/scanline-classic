@@ -1,6 +1,6 @@
 #version 450
 
-// Filename: beam.slang
+// Filename: crt-beam.slang
 //
 // Copyright (C) 2026 W. M. Martinez
 //
@@ -52,7 +52,6 @@ layout(push_constant) uniform Push
     float USER_V_SIZE;
     float S_CORRECTION_H;
     float S_CORRECTION_V;
-    float ASPECT;
     float BEAM_BLOOM;
 #ifdef OPTION_DEBUG
     float GEOMETRY_BYPASS;

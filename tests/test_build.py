@@ -45,7 +45,7 @@ class BuildTests(unittest.TestCase):
     def test_beam_pipelines_require_mipmapped_input(self):
         """The temporary beam mip-count workaround requires full mip chains."""
         pipelines = ROOT / "presetdata" / "pipelines"
-        beam_shaders = {"beam", "beam-vga"}
+        beam_shaders = {"crt-beam"}
         found = set()
         for path in pipelines.rglob("*.json"):
             pipeline = json.loads(path.read_text(encoding="utf-8"))
@@ -53,7 +53,7 @@ class BuildTests(unittest.TestCase):
                 if shader in beam_shaders:
                     found.add(shader)
                     self.assertIs(pipeline.get("options", {}).get(name, {}).get("mipmap_input"), True, path)
-        self.assertTrue({"beam", "beam-vga"}.issubset(found))
+        self.assertTrue({"crt-beam"}.issubset(found))
 
     def test_prepare_out_copies_sources_without_ide_prototypes(self):
         """Only runtime shader sources and requested top-level files are copied."""

@@ -204,7 +204,7 @@ Operate in linear YrYgYb/light domain for physically meaningful compositing and 
 
 - **Pass 13**: `framev.slang` (vertical framing/zero-stuffing; linear-domain raster handling)
 - **Pass 14**: `phosphor-trichrome.slang` (phosphor decay/persistence)
-- **Pass 15**: `beam.slang` (beam spot/geometry/resample)
+- **Pass 15**: `crt-beam.slang` (beam spot/geometry/resample)
 - **Pass 16**: `mask.slang` (aperture/slot/shadow mask simulation)
 - **Pass 17**: `curve.slang` (curvature warp/filtering in linear space)
 

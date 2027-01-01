@@ -11,7 +11,7 @@ Written for: maintainers who will review the beam cleanup commits.
 | Step | Status |
 | --- | --- |
 | 0 | Done |
-| 1 | Not started |
+| 1 | Done |
 | 2 | Not started |
 
 ## Step 0: characterization renders
@@ -83,3 +83,50 @@ committed.
   appear as a real difference between old and new code rather than as noise.
 - **Timing inputs.** The plan says to record the Timing inputs. They are recorded in each
   capture's `manifest.json`, and in the table above.
+
+## Step 1: dead code and the merged shader
+
+### Changes
+
+- `shaders/beam.slang` is now `shaders/crt-beam.slang`. `shaders/beam-vga.slang` is removed: it
+  differed only in macro bindings. The VGA route differs in its send, which is unchanged.
+- The nine `presetdata/pipelines/disp/crt-*.json` files name the shader `crt-beam`. The stage
+  name stays `beam`.
+- Removed, with no callers: `pincushion`, `pincushion_nl` and `barrel` (`geometry.inc`), and
+  `bicubic` and `bicubic4` (`texture.inc`).
+- Removed from the beam push block: `ASPECT`. The parameter stays, because the send reads it.
+- Removed from `beam-render.inc`: `#include "dsp.inc"`. Nothing from it is used; the runner
+  and GPU tests compile without it.
+- `pincushion_theta` and `pincushion_nl_theta` take one angle, since `theta_h` and `theta_v`
+  were always equal. The `EPS` early exit is removed. It could not run: both functions run only
+  for deflection above 4°, so the angle is at least one degree, far above `EPS`.
+- The outer correction guard (`0.0001`) in `apply_geometry_pipeline` is removed.
+  `geometric_correction` returns its input unchanged when all four strengths are below `0.001`,
+  so the result is the same for every input, not only for the 1% parameter steps.
+- The `active_uv = uv` alias in `beam_render` is removed.
+
+### Validation
+
+- Characterization captures (step 0 harness, now reading `crt-beam.slang`): all 28 production
+  cases match the step 0 baseline, largest difference 0 in every case.
+- Extra sets outside production values, for the paths the production sets do not reach:
+  deflection 50° and 60° (the `pincushion_theta` branch), deflection 20°, and zero magnetic
+  correction. These were captured from the step 0 commit in a temporary worktree and from the
+  working tree, one process per tree. All 12 cases match with largest difference 0.
+- `scripts/lint_shaders.py --strict-structure`: passes.
+- GPU tests with `SCANLINE_VULKAN_TESTS=1`: `test_beam_level_zero`, `test_beam_footprint`,
+  `test_display_beam_frame`, and `test_timing_texture_setup` pass.
+- `build.py`: completes. `out/shaders/` holds `crt-beam.slang` and neither old beam shader.
+  The VGA presets still use `send-display-beam-vga-setup.slang`.
+- `test_build.py` and `test_shader_compilation_presets.py` (13 tests): pass.
+
+### Deviations
+
+- The extra sets are not in the committed harness. They came from a small driver script in the
+  scratch area, which ran the harness module from each tree.
+- `doc/theory/rendering.md` named `beam.slang` as the pass shader. It is a current description,
+  not a historical record, so it now names `crt-beam.slang`. The plan's historical-record rule
+  covers only the other documents.
+- The RetroArch and single-shader compilation of `crt-beam.slang` is step 7, as the plan says.
+  The capture harness compiled the fragment stage and its includes. The vertex stage is unchanged.
+- `geometry.inc` still describes the removed functions in its header. Step 5 rewrites that header.

@@ -22,41 +22,6 @@
 
 #define clamp01(uv) clamp((uv), 0.0, 1.0 - EPS)
 
-// x is the tap offset and B/C are the Mitchell-Netravali shape parameters.
-// Returns the unnormalized kernel weight; support is limited to |x| < 2.
-float bicubic(const float x, const float B, const float C)
-{
-    float dx = abs(x);
-
-    if (dx < 1.0) {
-        float P1 = 2.0 - 3.0 / 2.0 * B - C;
-        float P2 = -3.0 + 2.0 * B + C;
-        float P3 = 1.0 - 1.0 / 3.0 * B;
-
-        return P1 * dx * dx * dx + P2 * dx * dx + P3;
-    } else if ((dx >= 1.0) && (dx < 2.0)) {
-        float P1 = -1.0 / 6.0 * B - C;
-        float P2 = B + 5.0 * C;
-        float P3 = -2.0 * B - 8.0 * C;
-        float P4 = 4.0 / 3.0 * B + 4.0 * C;
-
-        return P1 * dx * dx * dx + P2 * dx * dx + P3 * dx + P4;
-    } else
-        return 0.0;
-}
-
-// Evaluates four unnormalized horizontal weights at offsets x-2, x-1, x, x+1.
-// B and C are passed through to bicubic; the caller is responsible for normalizing.
-vec4 bicubic4(const float x, const float B, const float C)
-{
-    return vec4(
-        bicubic(x - 2.0, B, C),
-        bicubic(x - 1.0, B, C),
-        bicubic(x, B, C),
-        bicubic(x + 1.0, B, C)
-    );
-}
-
 // f is the fractional distance in [0,1]; B/C select the Mitchell-Netravali kernel.
 // Returns four raw weights in the tap order documented below (not normalized).
 // Branchless bicubic tap weights for fractional offset f in [0,1].

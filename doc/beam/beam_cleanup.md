@@ -9,7 +9,7 @@ recorded [below](#decisions). Notes, decisions and deviations from the work are 
 | Step | Work order | Status |
 | --- | --- | --- |
 | 0 | Characterization renders of the current setup send and beam pass | Done ([log](beam_cleanup_log.md#step-0-characterization-renders)) |
-| 1 | Remove dead code; merge both beam shaders into `crt-beam.slang` (D1) | Not started |
+| 1 | Remove dead code; merge both beam shaders into `crt-beam.slang` (D1) | Done ([log](beam_cleanup_log.md#step-1-dead-code-and-the-merged-shader)) |
 | 2 | Leave validation to the setup send; new payload version (D2) | Not started |
 | 3 | Split files; move dependency resolution out of `beam_render` | Not started |
 | 4 | Split rendering into procedures, subprocedures and pure functions | Not started |

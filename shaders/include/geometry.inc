@@ -92,43 +92,6 @@
 #ifndef GEOMETRY_INC
 #define GEOMETRY_INC
 
-// Pincushion distortion (linear/electrostatic)
-// uv: coordinates in square space (aspect ratio pre-applied)
-// Inverse of barrel distortion for the same THETA value
-vec2 pincushion(vec2 uv)
-{
-    float distorted_x = uv.x;
-    float distorted_y = uv.y;
-
-    distorted_x = atan(uv.x * cos(uv.y));
-    distorted_y = atan(uv.y * cos(uv.x));
-    return vec2(distorted_x, distorted_y);
-}
-
-// Pincushion distortion non-linear (magnetic)
-// uv: coordinates in square space (aspect ratio pre-applied)
-vec2 pincushion_nl(vec2 uv)
-{
-    float distorted_x = uv.x;
-    float distorted_y = uv.y;
-
-    distorted_x = atan(asin(uv.x) * cos(asin(uv.y)));
-    distorted_y = atan(asin(uv.y) * cos(asin(uv.x)));
-    return vec2(distorted_x, distorted_y);
-}
-
-// Apply barrel distortion to square-space angular coordinates (aspect already
-// applied); the caller must avoid cosine singularities.
-vec2 barrel(vec2 uv)
-{
-    float distorted_x = uv.x;
-    float distorted_y = uv.y;
-
-    distorted_x = tan(uv.x) / cos(uv.y);
-    distorted_y = tan(uv.y) / cos(uv.x);
-    return vec2(distorted_x, distorted_y);
-}
-
 // Magnetic pincushion correction (inverse pincushion)
 // Simulates correction magnets placed around the CRT deflection yoke
 // These generate compensating magnetic fields that partially cancel deflection distortion

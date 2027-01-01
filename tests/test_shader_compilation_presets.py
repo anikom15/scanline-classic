@@ -310,8 +310,8 @@ class ShaderCompilationPresetTests(unittest.TestCase):
     def test_display_beam_setup_does_not_query_future_image_size(self):
         """Beam setup sends stay independent of image passes that run after FrameH."""
         for send_file, image_file, send_shader, beam_shader in (
-                ("cv-sd.json", "crt-cv-sd.json", "send-display-beam-setup", "beam"),
-                ("rgb-vga.json", "crt-rgb-vga.json", "send-display-beam-vga-setup", "beam-vga")):
+                ("cv-sd.json", "crt-cv-sd.json", "send-display-beam-setup", "crt-beam"),
+                ("rgb-vga.json", "crt-rgb-vga.json", "send-display-beam-vga-setup", "crt-beam")):
             with self.subTest(route=send_file):
                 send = json.loads(
                     (ROOT / "presetdata" / "pipelines" / "send" / "disp" / send_file).read_text(

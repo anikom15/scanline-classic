@@ -14,7 +14,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 #include "common.inc"
-#include "dsp.inc"
 #include "geometry.inc"
 #include "texture.inc"
 
@@ -52,30 +51,25 @@ vec2 active_center_offset(
 
 // ---- Local geometry helpers (subset; barrel handled later stage) ----
 // Parameterized pincushion (electrostatic/linear) using anisotropic angles (radians)
-vec2 pincushion_theta(vec2 uv, const float theta_h, const float theta_v)
+vec2 pincushion_theta(vec2 uv, const float theta)
 {
-    if (theta_h < EPS && theta_v < EPS) return uv;
-    float safe_theta_h = max(theta_h, 0.001);
-    float safe_theta_v = max(theta_v, 0.001);
-    vec2 t = uv * vec2(safe_theta_h, safe_theta_v);
+    float safe_theta = max(theta, 0.001);
+    vec2 t = uv * safe_theta;
     float x = t.x;
     float y = t.y;
     float dx = atan(x * cos(y));
     float dy = atan(y * cos(x));
-    vec2 out_uv = vec2(dx / safe_theta_h, dy / safe_theta_v);
+    vec2 out_uv = vec2(dx / safe_theta, dy / safe_theta);
     return out_uv;
 }
 
 // Parameterized pincushion non-linear (magnetic) using anisotropic angles (radians)
 // Blends between safe linear-style function near origin and non-linear function away from it
-vec2 pincushion_nl_theta(vec2 uv, const float theta_h, const float theta_v)
+vec2 pincushion_nl_theta(vec2 uv, const float theta)
 {
-    if (theta_h < EPS && theta_v < EPS)
-        return uv;
-    float safe_theta_h = max(theta_h, 0.001);
-    float safe_theta_v = max(theta_v, 0.001);
+    float safe_theta = max(theta, 0.001);
 
-    vec2 t = uv * vec2(safe_theta_h, safe_theta_v);
+    vec2 t = uv * safe_theta;
     float x = t.x;
     float y = t.y;
 
@@ -96,7 +90,7 @@ vec2 pincushion_nl_theta(vec2 uv, const float theta_h, const float theta_v)
     float dx = mix(dx_safe, dx_nl, blend_x);
     float dy = mix(dy_safe, dy_nl, blend_y);
 
-    vec2 out_uv = vec2(dx / safe_theta_h, dy / safe_theta_v);
+    vec2 out_uv = vec2(dx / safe_theta, dy / safe_theta);
     return out_uv;
 }
 
@@ -121,9 +115,9 @@ void apply_geometry_pipeline(
     float theta_defl = radians(g.deflection_angle / 4.0);
     if (g.deflection_angle > 4.0) {
         if (g.deflection_angle <= 60.0) {
-            sq = pincushion_theta(sq, theta_defl, theta_defl);
+            sq = pincushion_theta(sq, theta_defl);
         } else {
-            sq = pincushion_nl_theta(sq, theta_defl, theta_defl);
+            sq = pincushion_nl_theta(sq, theta_defl);
         }
     }
     float mag_corr = g.magnetic_correction * 0.01;
@@ -145,9 +139,7 @@ void apply_geometry_pipeline(
     float corner = g.corner_correction * 0.01;
     float s_h = g.s_correction_h * 0.01;
     float s_v = g.s_correction_v * 0.01;
-    if (abs(trap) > 0.0001 || abs(corner) > 0.0001 || abs(s_h) > 0.0001 || abs(s_v) > 0.0001) {
-        sq = geometric_correction(sq, trap, corner, s_h, s_v);
-    }
+    sq = geometric_correction(sq, trap, corner, s_h, s_v);
 
     // Convert back from display-geometry space to full-video square space, then to normalized
     vec2 uv_full = vec2(sq.x, sq.y * dar);
@@ -277,13 +269,11 @@ vec4 beam_render(sampler2D source, vec4 source_size,
     // Display aspect ratio of the full video frame
     float full_dar = pixel_aspect * OriginalFrameWidth / FrameHeight;
 
-    vec2 active_uv = uv;
-
     // Fill the reference raster; the mask aspect stretches it afterwards.
-    vec2 uv_zoom = 2.0 * active_uv - 1.0;
+    vec2 uv_zoom = 2.0 * uv - 1.0;
     vec2 scale = beam_reference_fill_scale(full_dar);
     uv_zoom /= scale;
-    active_uv = 0.5 * (uv_zoom + 1.0);
+    vec2 active_uv = 0.5 * (uv_zoom + 1.0);
 
     // ---- Geometry pipeline ----
     vec2 geometry_uv;

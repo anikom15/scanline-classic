@@ -140,7 +140,7 @@ def beam_push_layout(beam_text):
 
 def compile_beam_reader(rows, mip):
     """Compile the production beam fragment with input-word push values and a setup sampler."""
-    beam_text, fragment, _ = extract_fragment_body("shaders/beam.slang")
+    beam_text, fragment, _ = extract_fragment_body("shaders/crt-beam.slang")
     includes = [line for line in beam_text.split("#pragma stage vertex", 1)[0].splitlines()
                 if line.startswith('#include "include/')]
     members = []
@@ -276,7 +276,7 @@ def capture(out_dir):
         buffer_words = max(BEAM_BUFFER_WORDS, rows * OUTPUT_COLUMNS * 4)
         words = [0] * buffer_words
         values = beam_word_values(preset)
-        for kind, member, word in beam_push_layout(extract_fragment_body("shaders/beam.slang")[0]):
+        for kind, member, word in beam_push_layout(extract_fragment_body("shaders/crt-beam.slang")[0]):
             # Debug-only members are zero in production; they are not read without OPTION_DEBUG.
             value = values.get(member, 0.0)
             if kind == "vec4":

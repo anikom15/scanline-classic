@@ -1,9 +1,8 @@
 {
   "3do-interpolation.slang": [],
-  "beam-vga.slang": ["DisplayBeamSetup"],
-  "beam.slang": ["DisplayBeamSetup"],
   "bezel.slang": ["BORDER"],
   "color.slang": [],
+  "crt-beam.slang": ["DisplayBeamSetup"],
   "crt-curve.slang": [],
   "crt-linear.slang": [],
   "display-clamp-rgb-vga.slang": ["ClampInput", "DisplayClampSetup"],

@@ -11,7 +11,7 @@
         "linear": "crt-linear",
         "frame": "framev",
         "phosphor": "phosphor-trichrome",
-        "beam": "beam",
+        "beam": "crt-beam",
         "mask": "mask",
         "curve": "crt-curve"
     },
