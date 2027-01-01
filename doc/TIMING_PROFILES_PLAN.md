@@ -16,8 +16,10 @@ same original-source inputs.
 - SFC NTSC, PAL, PAL-M and PAL-N use profile 1; PSX NTSC and PAL use profile 2.
   Generic SD systems use canonical 525/60 and 625/50 timing in profile 3,
   including PAL-M/PAL-N carrier remaps. Mega Drive uses profile 4 and Neo Geo
-  uses profile 5, and PC Engine uses profile 6. Profile 0 is reserved for Arcade General,
-  which has no catalog entry and is not sent yet; legacy timing controls have been removed.
+  uses profile 5, and PC Engine uses profile 6. Profile 0 is Arcade General: it has no
+  catalog entry, and `send-arcade-timing.slang` derives its timing at run time from the source
+  size, `OriginalAspectRotated` and `OriginalFPS`. See [the JAMMA plan](JAMMA_TIMING.md).
+  Legacy timing controls have been removed.
 - Build-time generation validates the catalog and writes focused timing modules
   under `out/shaders/include/`; generated shaders are not source files. The
   build also generates the filter tap includes in the output tree.
@@ -59,7 +61,8 @@ Each timing mode declares `line_standard`, either `525` or `625`. It is the
 single source for region defaults (setup, colorimetry, PAL selection, color
 lock, conversion weight and RF channel set) and for the square-pixel reference
 clock; none of these are inferred from `OriginalFPS` or a line count. Mode zero
-is treated as 525-line; the value is kept for Arcade General, which has no catalog raster.
+is treated as 525-line. Arcade General has no catalog raster, and its line standard and
+reference clock come from the arcade send.
 
 ### Adding arcade and multiscan timings
 
@@ -131,7 +134,8 @@ picture extends through line 257. In a 262-line field these leave 20 or 5
 blank lines at the bottom, respectively. A 1,024-clock picture leaves 88
 blank clocks at the end of a normal 1,364-clock line. PAL and interlaced
 fields extend downward, adding bottom blanking rather than moving the picture.
-Profile 0 has no sync timing until Arcade General is sent. Future profiles may
+Profile 0 has no catalog sync timing; Arcade General supplies its own, as the
+arcade send describes. Future profiles may
 use estimates based on NTSC, PAL or GTF. Presentation centers the active area
 independently of the physical storage padding. For interlaced output, beam
 scaling and centering use the combined height of both fields (equivalently,
@@ -266,9 +270,10 @@ and reliable triggers.
    The Famicom waveform shader uses explicit profile field durations and the
    packed raster; an SFC profile may be selected as an estimate.
 4. **Partial:** Migrate remaining systems to stable profile IDs. Profile 0
-   is reserved for Arcade General and writes no timing until it is sent; shared shaders no longer expose legacy timing
-   controls. Preserve display and signal-chain settings; consolidating system
-   timing does not necessarily merge NTSC and PAL display presets.
+   is Arcade General, written only by the arcade send; the catalog send writes no timing for
+   it. Shared shaders no longer expose legacy timing controls. Preserve display and
+   signal-chain settings; consolidating system timing does not necessarily merge NTSC and PAL
+   display presets.
 5. **Partial:** Parameter documentation reflects profile-backed timing. Existing
    saved presets and overrides using removed timing controls need migration.
    Keep consumer preferences and educational controls separate from hardware

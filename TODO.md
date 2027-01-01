@@ -11,14 +11,6 @@ This document is not for the discussion of implementation details, nor is it a C
     4. Rendering procedures and subprocedures (call pure functions)
     5. Clear separation of pure functions from procedures and subprocedures
 
-## Arcade General Timing System
-
-  * Timing profile 0 becomes Arcade General
-  * RGB only, no subcarrier by definition
-  * Derive timing purely from source size and original FPS
-  * Estimate monitor type (low res, med res, hi res)
-  * Handle interlace cases (progressive-only preset, interlace-allow preset)
-
 ## 3rd Generation Timing Profiles
 
   * Blocked until scanlineclassic.com reference is updated

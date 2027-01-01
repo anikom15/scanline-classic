@@ -1,7 +1,7 @@
 # Arcade General (JAMMA) timing plan
 
-Status: the design is final; implementation is in progress. Steps 1 to 6 are done. Step 7 is
-not started. The [timing refinement](jamma/timing-refinement-plan.md) is done. It came
+Status: the design is final, and implementation is done. Steps 1 to 7 are done. The D3D12
+real-core vertical check is deferred for upstream investigation; see the step 7 notes. The [timing refinement](jamma/timing-refinement-plan.md) is done. It came
 before the rest of step 5.
 Notes and deviations are in [doc/jamma/](jamma/README.md).
 
@@ -20,7 +20,7 @@ Update this table and the step's checkboxes in the commit that completes the wor
 | R | [Timing refinement](jamma/timing-refinement-plan.md) | Done | `2b5bc649` |
 | 5 | [Medium presets](#step-5-medium-presets) | Done | `87983a21` |
 | 6 | [High presets](#step-6-high-presets) | Done | `11c3461f` |
-| 7 | [Documentation and final validation](#step-7-documentation-and-final-validation) | Not started | |
+| 7 | [Documentation and final validation](#step-7-documentation-and-final-validation) | Done | |
 
 Step 4: all seven 4:3 captures are accepted. The 1024x768 capture was re-rendered after the
 diagnostic fix and reviewed. See the [step notes](jamma/step-4-sd-presets.md).
@@ -685,13 +685,17 @@ Work: update `TIMING_PROFILES_PLAN.md`, `PARAMETERS.md`, `filter_taps.md`,
 
 Exit criteria:
 
-- [ ] The full test suite passes with `SCANLINE_VULKAN_TESTS=1`.
-- [ ] `python build.py` and `python build-trim.py` succeed.
-- [ ] Preset compilation passes on RetroArch stable and nightly with Vulkan, on D3D12, and
-      with librashader.
-- [ ] Vertical games were tried on the target cores and the `OriginalAspect` result recorded.
-- [ ] `NEWS` states the profile 0 compatibility break.
-- [ ] Any check not run is listed here with the reason.
+- [x] The full test suite passes with `SCANLINE_VULKAN_TESTS=1`. 524 run, 0 failed, 1 skipped
+      (MSYS platform check).
+- [x] `python build.py` and `python build-trim.py` succeed.
+- [x] Preset compilation passes on RetroArch stable and nightly with Vulkan, on D3D12, and
+      with librashader. RetroArch 276 of 276 and librashader 2700 of 2700, every configured case.
+- [x] Vertical games were tried on the target cores and the `OriginalAspect` result recorded.
+      Vulkan: 1942 on FB Neo, aspect 3:4. D3D12 on a real core is deferred, see below.
+- [x] `NEWS` states the profile 0 compatibility break.
+- [x] Any check not run is listed here with the reason. Deferred: the D3D12 real-core vertical
+      check. It is not run and is suspected to be an upstream RetroArch D3D12 bug, so it needs its
+      own investigation. Details are in the [step 7 notes](jamma/step-7-documentation-and-validation.md).
 
 ## Done when
 

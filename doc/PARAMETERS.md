@@ -283,8 +283,10 @@ The sync channel is used for noise modeling.
 
 ### Timing
 
-  * TIMING_PROFILE - Timing reference: Selects the build-generated system timing profile. Profile 0 is reserved for Arcade General and writes no timing until it is sent; profiles 1–6 are SFC, PSX, canonical SD, Mega Drive, Neo Geo, and PC Engine. Region selectors remap supported profiles to PAL-M or PAL-N where selected. See [the timing profile reference](https://www.scanlineclassic.com/theory/timings.html).
-  * TIMING_MODE - Timing mode (0 auto, 1–8 explicit): An explicit value selects the one-based mode order in the profile data, bypassing automatic size, refresh and region remapping. Profile 0 accepts only TIMING_MODE 0 to 3. A value beyond the selected profile's mode count is invalid.
+  * TIMING_PROFILE - Timing reference: Selects the build-generated system timing profile. Profile 0 is Arcade General, which derives its timing from the source size, aspect and frame rate; the `arcade/jamma-*` presets use it. Profiles 1–6 are SFC, PSX, canonical SD, Mega Drive, Neo Geo, and PC Engine. Region selectors remap supported profiles to PAL-M or PAL-N where selected. See [the timing profile reference](https://www.scanlineclassic.com/theory/timings.html).
+  * TIMING_MODE - Timing mode (0 auto, 1–8 explicit): An explicit value selects the one-based mode order in the profile data, bypassing automatic size, refresh and region remapping. Profile 0 accepts only TIMING_MODE 0 to 3, where 1, 2 and 3 force the low, medium and high content class. A value beyond the selected profile's mode count is invalid.
+  * ARCADE_MONITOR - Arcade monitor (0 SD, 1 medium, 2 high): Set by the `arcade/jamma-*` presets. The monitor sets the highest content class it can show; content above it shows the diagnostic color. Zero also rejects field heights above 300.
+  * ARCADE_INTERLACE - Arcade interlace (0 never, 1 by source height): Set by the `arcade/jamma-*` presets. With 1, a source at or above the monitor's switch height (328, 432 or 656 lines) is shown as interlaced fields of half its height.
   * PHASE_ZERO - Initial phase offset (°): Phase of the first clock of the first field, from -180° to 180°; the default remains 0°. To express an old setting above 180°, subtract 360°.
   * FIELD_ODD - Reverse standard field order (off, on): NTSC starts with the even field and PAL starts with the odd field; enabling this reverses the order
   * BLANKING_COLOR_R/G/B - Frame blank color R/G/B: The signal value used for the blanking area outside of h-sync and v-sync

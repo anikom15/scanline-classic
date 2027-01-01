@@ -1,3 +1,15 @@
+Version 11.0
+
+* Add Arcade General (JAMMA) presets: arcade/jamma-sd, jamma-med, jamma-med-interlace,
+  jamma-hi and jamma-hi-interlace. They derive timing from the source size, rotated
+  aspect and frame rate, and detect the content's class (low, medium or high res).
+
+* Compatibility break: timing profile 0 is now Arcade General, sent only by the arcade
+  send. Custom or third-party presets that use the catalog timing with TIMING_PROFILE 0,
+  or leave it unset, no longer show the old approximate picture. They show the diagnostic
+  color. Set TIMING_PROFILE to 1 to 6, or use the arcade send for arcade content.
+  Shipped presets set their profile and are not affected.
+
 Version 10.1
 
 * Add Famicom presets and shaders
