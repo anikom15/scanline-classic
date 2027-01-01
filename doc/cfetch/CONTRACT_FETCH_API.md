@@ -207,8 +207,14 @@ the requested VGA sample rate and native pixel-clock geometry when that rate is
 zero. The payload is three texels:
 
 - texel 0: version, mask aspect, output width, presentation height
-- texel 1: reference fill scale (x, y), original/full-frame height, unused
+- texel 1: reference fill scale (x, y), field height, unused
 - texel 2: active-center offset (x, y), unused
+
+The field height is the number of lines in one source field. It is the frame
+height when progressive and half the full frame height when interlaced, so it
+can be fractional. Do not read it as the full frame height: the presentation
+height in texel 0 is the full frame height when interlaced. Bloom uses the
+field height to normalize the mip levels.
 
 The reference fill scale fills a 4:3 raster on one axis. It replaces the version 3
 pixel aspect, which is no longer published. Presentation height is

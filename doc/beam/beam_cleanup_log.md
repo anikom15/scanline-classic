@@ -140,7 +140,7 @@ committed.
   valid-version diagnostic.
 - Payload version 4 (decision D2) packs the frame into three texels:
   texel 0 is (version, mask aspect, output width, presentation height), texel 1 is
-  (reference scale x, y, original height, 0), texel 2 is (active center x, y, 0, 0).
+  (reference scale x, y, field height, 0), texel 2 is (active center x, y, 0, 0).
 - The consumer reads one `BeamFrame` through `cfetch_display_beam_setup()`. The per-field
   accessors `_frame`, `_output`, `_active_center` and `_pixel_aspect` are removed.
 - `display_beam_setup_record()` in `display-beam-frame.inc` builds the records. Both the
