@@ -33,6 +33,7 @@
 #include "menus/parameters/ada-user-input-common.inc"
 #include "menus/parameters/maa-sys-timing.inc"
 
+#include "include/gain-pack.inc"
 #include "include/common.inc"
 #include "include/gamma.inc"
 #include "include/color.inc"
@@ -639,17 +640,6 @@ float uncharted2_tonemap( float color, float exposure_bias)
     float curr = uncharted2_tonemap_partial(color * exposure_bias);
     float white_scale = 1.0 / uncharted2_tonemap_partial(11.2);
     return curr * white_scale;
-}
-
-// Decode normalized 16-bit packed gain into normalized high-byte average and
-// low-byte peak values.
-void unpack_gain_pair(float packed, out float avg_gain, out float peak_gain)
-{
-    float combined = floor(packed * 65535.0 + 0.5);
-    float avg8 = floor(combined / 256.0);
-    float peak8 = combined - avg8 * 256.0;
-    avg_gain = avg8 / 255.0;
-    peak_gain = peak8 / 255.0;
 }
 
 vec3 rgb_to_YrYgYb(vec3 rgb, Colorimetry colorimetry)

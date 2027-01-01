@@ -1,0 +1,22 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "gain-pack.inc"
+
+layout(local_size_x = 64) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    vec4 records[];
+} results;
+
+// Input: average and peak gain. Output: both after a round trip through half-float storage.
+void main()
+{
+    uint index = gl_GlobalInvocationID.x;
+    if (index >= results.records.length())
+        return;
+    vec4 request = results.records[index];
+    float stored = unpackHalf2x16(packHalf2x16(vec2(pack_gain_pair(request.x, request.y), 0.0))).x;
+    float avg_gain;
+    float peak_gain;
+    unpack_gain_pair(stored, avg_gain, peak_gain);
+    results.records[index] = vec4(avg_gain, peak_gain, 0.0, 0.0);
+}
