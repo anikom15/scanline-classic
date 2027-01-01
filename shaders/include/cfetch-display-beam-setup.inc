@@ -15,6 +15,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+// Include guard: the header is included once per compilation unit.
 #ifndef CFETCH_DISPLAY_BEAM_SETUP_INC
 #define CFETCH_DISPLAY_BEAM_SETUP_INC
 

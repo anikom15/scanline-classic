@@ -18,6 +18,7 @@
 #include "cfetch-display-beam-setup.inc"
 #include "texture.inc"
 
+// Include guard: the header is included once per compilation unit.
 #ifndef BEAM_RENDER_INC
 #define BEAM_RENDER_INC
 

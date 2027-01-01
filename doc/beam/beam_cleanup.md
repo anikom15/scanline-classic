@@ -13,7 +13,7 @@ recorded [below](#decisions). Notes, decisions and deviations from the work are 
 | 2 | Leave validation to the setup send; new payload version (D2) | Done ([log](beam_cleanup_log.md#step-2-validation-moves-to-the-setup-send-payload-v4)) |
 | 3 | Split files; move dependency resolution out of `beam_render` | Done with step 4 ([log](beam_cleanup_log.md#step-3-and-4-file-split-resolution-procedures)) |
 | 4 | Split rendering into procedures, subprocedures and pure functions | Done with step 3; output deviates at edge pixels (accepted, [log](beam_cleanup_log.md#step-3-and-4-file-split-resolution-procedures)) |
-| 5 | Unit tests and doc comments | Not started |
+| 5 | Unit tests and doc comments | Done ([log](beam_cleanup_log.md#step-5-unit-tests-and-doc-comments)) |
 | 6 | Behavior changes, each in its own commit: diagnostic alpha (F3), `BEAM_BYPASS` (D4) | Not started |
 | 7 | Compilation testing and final validation | Not started |
 

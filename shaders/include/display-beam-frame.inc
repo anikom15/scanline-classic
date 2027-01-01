@@ -20,6 +20,7 @@
 #include "contract-sampling.inc"
 #include "timing-properties.inc"
 
+// Include guard: the header is included once per compilation unit.
 #ifndef DISPLAY_BEAM_FRAME_INC
 #define DISPLAY_BEAM_FRAME_INC
 

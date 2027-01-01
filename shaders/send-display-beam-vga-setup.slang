@@ -32,6 +32,7 @@
 
 #include "include/mvp-ubo.inc"
 
+// Push constants: OriginalSize and OutputSize are the core frame and the output; TimingSize is the timing texture, and VGA_OUTPUT_FS is the requested sample rate in MHz.
 layout(push_constant) uniform Push
 {
     vec4 OriginalSize;
@@ -46,11 +47,13 @@ layout(push_constant) uniform Push
 #endif
 } config;
 
+// Vertex stage: transforms the quad and passes its texture coordinate through.
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
 
+// Vertex entry: applies the MVP transform.
 void main()
 {
 #ifdef OPTION_UBO_NONCOMPATIBLE
@@ -61,11 +64,15 @@ void main()
     vTexCoord = TexCoord;
 }
 
+// Fragment stage: writes one texel of the setup payload for each output column.
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 0) out vec4 FragColor;
+// Timing texture from the timing send; read only, never sampled as an image.
 layout(set = 0, binding = 1) uniform sampler2D Timing;
 
+// Fragment entry: derives the frame from the timing texture. Invalid timing writes zeros, which
+// fail the version check in the beam pass.
 void main()
 {
     DisplayBeamFrame frame;

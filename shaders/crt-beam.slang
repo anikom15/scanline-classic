@@ -34,6 +34,8 @@
 #pragma parameter GEOMETRY_BYPASS "Bypass beam geometry" 0.0 0.0 1.0 1.0
 #pragma parameter BEAM_FILTER_TYPE "Beam filter type (fast, accurate, bilinear)" 0.0 0.0 2.0 1.0
 
+// Push constants: the packed frame and setup sizes, then the beam controls in percent or degrees.
+// The debug members exist only with OPTION_DEBUG.
 layout(push_constant) uniform Push
 {
     vec4 SourceSize;
@@ -58,27 +60,36 @@ layout(push_constant) uniform Push
 #endif
 } config;
 
+// Transform uniform buffer: the MVP matrix for the vertex stage.
 layout(std140, set = 0, binding = 0) uniform UBO {
     mat4 MVP;
 } global;
 
+// Vertex stage: transforms the quad and passes its texture coordinate through.
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
 layout(location = 0) out vec2 vTexCoord;
 
+// Vertex entry: applies the MVP transform and passes the texture coordinate.
 void main()
 {
     gl_Position = global.MVP * Position;
     vTexCoord = TexCoord;
 }
 
+// Fragment stage: renders one beam pixel from the packed frame and its setup.
 #pragma stage fragment
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 0) out vec4 FragColor;
+// Packed frame image from the preceding pass, with a complete mip chain.
 layout(set = 0, binding = 1) uniform sampler2D Source;
+// Display beam setup payload from the setup send; read with texelFetch only.
 layout(set = 0, binding = 2) uniform sampler2D DisplayBeamSetup;
 
+// Fragment entry: converts the controls, then resolves and renders the pixel.
+// Parameters come from the push block; the debug bypass and filter members read only with
+// OPTION_DEBUG.
 void main()
 {
     bool geometry_bypass = false;

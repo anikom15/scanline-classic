@@ -17,6 +17,7 @@
 //
 // Texture sampling helpers (shared)
 
+// Include guard: the header is included once per compilation unit.
 #ifndef TEXTURE_INC
 #define TEXTURE_INC
 
@@ -31,6 +32,13 @@
 //   tap 2 (.b): inner  dx = 1-f
 //   tap 3 (.a): outer  dx = 2-f
 // Eliminates all branches from the weight computation path.
+//
+// Parameters:
+//   - `f`: fractional distance in [0,1]
+//   - `B`, `C`: Mitchell-Netravali parameters, with B + 2C = 1 giving a linear-preserving kernel
+//
+// Returns: the four unnormalized tap weights, in the tap order above. Reference: the kernel
+// definition of Mitchell and Netravali, 1988.
 vec4 bicubic_weights(float f, float B, float C)
 {
     // Inner-region polynomial coefficients: P1*dx^3 + P2*dx^2 + P3
@@ -116,6 +124,15 @@ vec3 sample_bicubic(sampler2D source, vec2 uv, vec2 stepxy, float B, float C)
 
 // Level-zero variant for compatibility with backends that have mipmapped
 // sampler artifacts. Retains the same tap geometry and bilinear addressing.
+// Samples a 4x4 bicubic neighbourhood at level zero only, with weights from bicubic_weights.
+//
+// Parameters:
+//   - `source`: texture to sample
+//   - `uv`: texture coordinate
+//   - `stepxy`: texel size in uv units
+//   - `B`, `C`: Mitchell-Netravali parameters
+//
+// Returns: the filtered rgb, normalized by the tap sums on each axis.
 vec3 sample_bicubic_lod0(sampler2D source, vec2 uv, vec2 stepxy, float B, float C)
 {
     vec2 pos = uv + stepxy / 2.0;
@@ -201,6 +218,15 @@ vec3 sample_bicubic_fast(sampler2D source, vec2 uv, vec2 stepxy, float B, float 
 }
 
 // Fast 4x4 variant that explicitly uses level zero for compatibility.
+// Samples the bicubic kernel at level zero with the fast tap layout.
+//
+// Parameters:
+//   - `source`: texture to sample
+//   - `uv`: texture coordinate
+//   - `stepxy`: texel size in uv units
+//   - `B`, `C`: Mitchell-Netravali parameters
+//
+// Returns: the filtered rgb, normalized by the tap sums on each axis.
 vec3 sample_bicubic_fast_lod0(sampler2D source, vec2 uv, vec2 stepxy, float B, float C)
 {
     vec2 pos = uv + stepxy / 2.0;

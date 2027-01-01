@@ -15,89 +15,39 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// ==== CRT Geometry Simulation and Correction ====
+// ==== CRT Geometry Corrections ====
 //
-// This header provides functions to simulate CRT display geometry distortions
-// and the correction techniques used in real CRT monitors.
+// Pure functions that model CRT deflection distortion and its correction circuits. They act on
+// plain coordinates in square space (aspect ratio already applied) and read no texture and no
+// push constant. Each takes its strengths as arguments.
 //
-// DISTORTION TYPES:
+// Physical correction:
+//   - magnetic_correction: partial inverse of the deflection pincushion, from correction magnets
+//     on the yoke
 //
-// 1. Pincushion Distortion (linear/electrostatic)
-//    - Simulates electron beam deflection in CRTs
-//    - Creates inward curvature at edges (corners pinched inward)
-//    - Two variants: linear (electrostatic) and non-linear (magnetic)
+// Electronic corrections, applied in this order by geometric_correction:
+//   - trapezoid: horizontal width varies with vertical position
+//   - s_correction: parabolic compensation, independent per axis
+//   - corner_correction: localized term that is strongest at the corners
 //
-// 2. Magnetic Pincushion Correction
-//    - Simulates correction magnets on the deflection yoke
-//    - Applies inverse pincushion to partially cancel deflection distortion
-//    - Applied AFTER initial pincushion, BEFORE barrel distortion
-//    - Typical correction strength: 0.3-0.7 (partial correction, not full)
-//
-// 3. Barrel Distortion
-//    - Simulates curved CRT screen surface
-//    - Creates outward curvature (edges bowed outward)
-//    - Mathematical inverse of pincushion for the same THETA parameter
-//    - Applied AFTER deflection corrections
-//
-// TYPICAL CRT GEOMETRY PIPELINE:
-//
-// 1. Pincushion (deflection yoke) -> creates initial distortion
-// 2. Magnetic correction (correction magnets) -> partially cancels pincushion
-// 3. Barrel (screen curvature) -> further compensation from curved screen
-// 4. Electronic corrections (trapezoid, S-correction, corner) -> final tweaks
-//
-// CORRECTION HIERARCHY:
-//
-// Physical corrections (happen in the CRT hardware):
-//   - Magnetic correction: Adjustable magnets on deflection yoke
-//     Typical strength: 30-70% (full correction would require impractical magnet strength)
-//
-// Electronic corrections (happen in the monitor's digital processor):
-//   - Trapezoid: Coarse horizontal width adjustment
-//   - S-correction: Fine parabolic compensation (most important)
-//   - Corner correction: Localized corner adjustments
-//
-// High-end CRT monitors combined all these techniques to achieve near-perfect
-// geometry. Consumer CRTs typically used only magnetic + basic electronic corrections.
-//
-// CORRECTION TECHNIQUES:
-//
-// 1. Trapezoid Correction
-//    - Adjusts horizontal scan width based on vertical position
-//    - Compensates for top/bottom edge distortion
-//    - Simple, fast, effective for basic correction
-//
-// 2. S-Correction (Parabolic Correction)
-//    - Most common in real CRT monitors
-//    - Independent horizontal and vertical compensation
-//    - Uses quadratic relationship to match deflection characteristics
-//
-// 3. Corner Correction
-//    - Localized correction for the four corners
-//    - Uses fourth-order term (x²y²) for corner-specific adjustment
-//    - Fine-tunes after broader corrections
-//
-// USAGE NOTES:
-//
-// - All distortion functions expect normalized coordinates in "square space"
-//   (aspect ratio compensation applied before distortion)
-// - Pincushion and barrel are approximate inverses; perfect inversion only
-//   occurs near the center due to cross-coupled terms
-// - Corrections should be applied AFTER distortions to simulate real CRT
-//   geometry correction pipeline
-// - THETA parameter is in radians; typical range: 0 to π/2
+// Pincushion deflection and the beam-specific geometry pipeline are in beam-math.inc.
 //
 // ==== End Documentation ====
-
+// Include guard: the header is included once per compilation unit.
 #ifndef GEOMETRY_INC
 #define GEOMETRY_INC
 
 // Magnetic pincushion correction (inverse pincushion)
 // Simulates correction magnets placed around the CRT deflection yoke
 // These generate compensating magnetic fields that partially cancel deflection distortion
-// uv: coordinates in square space (aspect ratio pre-applied)
-// strength: correction strength (0.0 = no correction, 1.0 = full inverse of THETA distortion)
-// THETA: the deflection angle parameter being corrected
+//
+// Parameters:
+//   - `uv`: coordinates in square space (aspect ratio pre-applied)
+//   - `strength`: correction strength; 0 is no correction, 1 is the full inverse of THETA
+//   - `THETA`: the deflection angle parameter being corrected, in radians
+//
+// Returns: the corrected coordinates. The y output is computed from the corrected x, so the
+// update order is part of the result.
 //
 // Physics: Real CRTs use permanent magnets or electromagnets to create opposite
 // distortion fields. This function applies a partial inverse of pincushion distortion.
@@ -127,6 +77,12 @@ vec2 magnetic_correction(vec2 uv, const float strength, const float THETA)
 // Trapezoidal correction - adjusts horizontal width based on vertical position
 // Simulates dynamic horizontal scan width adjustment used in CRT monitors
 // Positive strength expands the top/bottom, negative compresses them
+//
+// Parameters:
+//   - `uv`: coordinates in square space
+//   - `strength`: trapezoid strength as a fraction
+//
+// Returns: the corrected coordinates.
 vec2 trapezoid(vec2 uv, const float strength)
 {
     // Adjust horizontal scale based on vertical position
@@ -139,6 +95,12 @@ vec2 trapezoid(vec2 uv, const float strength)
 // Corner correction - adds localized distortion to square up corners
 // Simulates corner magnets or digital corner correction circuits
 // Pushes corners outward (positive) or inward (negative) to compensate for pincushion
+//
+// Parameters:
+//   - `uv`: coordinates in square space
+//   - `strength`: corner strength as a fraction
+//
+// Returns: the corrected coordinates.
 vec2 corner_correction(vec2 uv, const float strength)
 {
     // Calculate squared distance for each axis
@@ -159,6 +121,13 @@ vec2 corner_correction(vec2 uv, const float strength)
 // S-correction (parabolic correction) - most common in CRT monitors
 // Simulates the analog S-correction circuit found in CRT geometry processors
 // Each axis can be corrected independently with different strengths
+//
+// Parameters:
+//   - `uv`: coordinates in square space
+//   - `h_strength`, `v_strength`: S strengths as fractions
+//
+// Returns: the corrected coordinates. The y output is scaled by the corrected x, so the update
+// order is part of the result.
 vec2 s_correction(vec2 uv, const float h_strength, const float v_strength)
 {
     // Parabolic correction applied independently to each axis
@@ -172,6 +141,13 @@ vec2 s_correction(vec2 uv, const float h_strength, const float v_strength)
 // Combined geometric correction - applies multiple correction techniques in sequence
 // This is what high-end CRT monitors did with their digital geometry processors
 // Order of operations matters due to interaction between corrections
+//
+// Parameters:
+//   - `uv`: coordinates in square space
+//   - `trap_strength`, `corner_strength`, `s_h_strength`, `s_v_strength`: strengths as fractions
+//
+// Returns: the corrected coordinates. Corrections below 0.001 in magnitude are skipped, and
+// the order is trapezoid, then S, then corner.
 vec2 geometric_correction(vec2 uv,
                           const float trap_strength,
                           const float corner_strength,

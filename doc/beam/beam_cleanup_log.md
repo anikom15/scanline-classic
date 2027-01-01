@@ -15,6 +15,7 @@ Written for: maintainers who will review the beam cleanup commits.
 | 2 | Done |
 | 3 | Done, with steps 4 (combined commit; see step 3 and 4 section) |
 | 4 | Done, with step 3; output deviates from baseline at edge pixels (accepted) |
+| 5 | Done: pure-function and stage tests, doc comments |
 
 ## Step 0: characterization renders
 
@@ -313,7 +314,57 @@ output as the helper version), locals for the scale and offset (worse), and `pre
   invalid setup resolves nothing else. The reorder gives bit-identical output (28 of 28 cases
   against the previous capture).
 
-### Tests not yet written
+## Step 5: unit tests and doc comments
 
-The pure-function and stage tests are step 5. The output-height boundary cases were moved to the
-timing test, not to a pure test.
+### Changes
+
+- `tests/shadercases/unit/beam-pure.comp` (new): compute wrapper for the pure beam functions. Each
+  24-word record holds a selector and up to 23 arguments; the result is written to its first four
+  words.
+- `tests/shader_tests/test_beam_pure_functions.py` (new, 30 tests): each pure function is checked
+  against a Python oracle written from the documented formula. Covers pincushion and its
+  non-linear blend, magnetic, trapezoid, corner, S and combined correction order and thresholds,
+  geometry state and underscan, position, screen-to-frame (identity, widescreen fill, bypass,
+  centre offset, flat), frame-to-source, kernel focus mapping, bloom term and bloom coordinate,
+  row footprint, tap offsets and count, fitted output height, bicubic weights against the Mitchell
+  kernel, and the setup record texels.
+- `tests/shadercases/integration/beam-bloom-ramp-source.frag` (new): a 1024 x 512 horizontal ramp
+  with constant alpha 0.5, for the stage tests.
+- `tests/shader_tests/test_beam_stage.py` (new, 3 tests): runs the production crt-beam fragment
+  through the fragment runner. It reuses `tests/experiments/harness/beam_characterization.py`.
+  - Invalid setup gives the diagnostic colour (29.9, 0, 11.4) with the source alpha.
+  - Bloom off samples the ramp at the unbloomed frame coordinate.
+  - Bloom on matches a closed-form mip-chain integral. For a linear ramp, level `i` at source
+    coordinate `u` is `u` clamped to the outermost texel centres, so the integral is evaluated
+    per column. The test asserts a visible displacement as well.
+- Doc comments: `geometry.inc` and `texture.inc` have Parameters and Returns blocks; the two
+  `send-display-beam-*` shaders and `crt-beam.slang` describe their stages and push block; the
+  beam includes state what each is for and what they include.
+
+### Validation
+
+| Check | Result |
+| --- | --- |
+| `scripts/lint_py.py` | 109 files, no issues |
+| `scripts/lint_shaders.py --strict-structure` | 238 files, pass |
+| `test_beam_pure_functions` | 30 tests, OK |
+| `test_beam_stage` | 3 tests, OK |
+| `test_beam_footprint`, `test_beam_level_zero` | OK |
+| `test_display_beam_frame` (8), `test_timing_texture_setup` (16) | OK |
+| `test_contract_fetch_api` (14), `test_consumer_presentation` (16) | OK |
+| `build.py` | Build complete |
+
+The characterization captures were not rerun for step 5. The only production edits are comments
+and include-guard comments, which the build and the focused tests cover.
+
+### Deviations
+
+- The stage bloom test uses bloom control 100, not the production 0.7. At 0.7 the ramp moves by
+  about 5e-4, which is below a meaningful shift check. The oracle is the same at either value, and
+  the production value is still exercised by the characterization captures.
+- The plan listed a pure-test case for `beam_bloom_term` at the last level and all levels. The
+  test covers levels 0, 5 and 10 of 11.
+
+## Step 6 and 7
+
+Not started.

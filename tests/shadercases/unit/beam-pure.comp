@@ -1,0 +1,139 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-test-profile-data.inc"
+#include "timing-test-profiles.inc"
+#include "contract-timing.inc"
+#include "contract-sampling.inc"
+#include "common.inc"
+#include "display-beam-frame.inc"
+#include "texture.inc"
+#include "beam-math.inc"
+
+// Exercises the pure beam functions. Each invocation owns one 24-word record: word 0 is the
+// selector, words 1..23 are float arguments. The first four words are overwritten with the
+// result, so a record's result is read from its first four words. Selector numbers are listed
+// in tests/shader_tests/test_beam_pure_functions.py.
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+const uint RECORD_WORDS = 24u;
+
+float arg(uint base, uint index)
+{
+    return uintBitsToFloat(results.words[base + 1u + index]);
+}
+
+// Builds a geometry state from twelve controls starting at argument `first`, without bypass.
+BeamGeometry geometry_from(uint base, uint first, bool bypass)
+{
+    return beam_geometry(arg(base, first), arg(base, first + 1u), arg(base, first + 2u),
+        arg(base, first + 3u), arg(base, first + 4u), arg(base, first + 5u),
+        arg(base, first + 6u), arg(base, first + 7u), arg(base, first + 8u),
+        arg(base, first + 9u), arg(base, first + 10u), arg(base, first + 11u), bypass);
+}
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * RECORD_WORDS;
+    int selector = int(uintBitsToFloat(results.words[base]));
+    vec4 result = vec4(0.0);
+    if (selector == 1) {
+        // active_center_offset(width, height, source_w, source_h, clock, top, left, interlaced)
+        result.xy = active_center_offset(arg(base, 0u), arg(base, 1u), arg(base, 2u),
+            arg(base, 3u), arg(base, 4u), arg(base, 5u), arg(base, 6u), arg(base, 7u) > 0.5);
+    } else if (selector == 2) {
+        result.xy = beam_pincushion(vec2(arg(base, 0u), arg(base, 1u)), arg(base, 2u));
+    } else if (selector == 3) {
+        result.xy = beam_pincushion_nl(vec2(arg(base, 0u), arg(base, 1u)), arg(base, 2u));
+    } else if (selector == 4) {
+        // magnetic_correction(uv, strength, THETA)
+        result.xy = magnetic_correction(vec2(arg(base, 0u), arg(base, 1u)), arg(base, 2u),
+            arg(base, 3u));
+    } else if (selector == 5) {
+        result.xy = trapezoid(vec2(arg(base, 0u), arg(base, 1u)), arg(base, 2u));
+    } else if (selector == 6) {
+        result.xy = corner_correction(vec2(arg(base, 0u), arg(base, 1u)), arg(base, 2u));
+    } else if (selector == 7) {
+        result.xy = s_correction(vec2(arg(base, 0u), arg(base, 1u)), arg(base, 2u), arg(base, 3u));
+    } else if (selector == 8) {
+        // geometric_correction(uv, trap, corner, s_h, s_v)
+        result.xy = geometric_correction(vec2(arg(base, 0u), arg(base, 1u)), arg(base, 2u),
+            arg(base, 3u), arg(base, 4u), arg(base, 5u));
+    } else if (selector == 9) {
+        // beam_geometry from arguments 0..12: results size.xy, offset.xy.
+        BeamGeometry g = geometry_from(base, 0u, arg(base, 12u) > 0.5);
+        result = vec4(g.size, g.offset);
+    } else if (selector == 10) {
+        // beam_geometry from arguments 0..12: results theta, magnetic, trapezoid, corner.
+        BeamGeometry g = geometry_from(base, 0u, arg(base, 12u) > 0.5);
+        result = vec4(g.theta, g.magnetic, g.trapezoid, g.corner);
+    } else if (selector == 11) {
+        // beam_geometry from arguments 0..12: results s_correction.xy, bypass.
+        BeamGeometry g = geometry_from(base, 0u, arg(base, 12u) > 0.5);
+        result = vec4(g.s_correction, g.bypass ? 1.0 : 0.0, g.deflection);
+    } else if (selector == 12) {
+        // beam_position(sq, mask, g): arguments 0..1 sq, 2 mask, 3..14 geometry without bypass.
+        BeamGeometry g = geometry_from(base, 3u, false);
+        result.xy = beam_position(vec2(arg(base, 0u), arg(base, 1u)), arg(base, 2u), g);
+    } else if (selector == 13) {
+        // beam_screen_to_frame(uv, ref, mask, g): 0..1 uv, 2..3 ref, 4 mask, 5 bypass, 6..17 geometry.
+        BeamGeometry g = geometry_from(base, 6u, arg(base, 5u) > 0.5);
+        result.xy = beam_screen_to_frame(vec2(arg(base, 0u), arg(base, 1u)),
+            vec2(arg(base, 2u), arg(base, 3u)), arg(base, 4u), g);
+    } else if (selector == 14) {
+        // beam_screen_to_frame_flat with the same argument layout as selector 13.
+        BeamGeometry g = geometry_from(base, 6u, false);
+        result.xy = beam_screen_to_frame_flat(vec2(arg(base, 0u), arg(base, 1u)),
+            vec2(arg(base, 2u), arg(base, 3u)), arg(base, 4u), g);
+    } else if (selector == 15) {
+        // beam_frame_to_source(frame_uv, center, surface): 0..1 frame, 2..3 center, 4..5 stored
+        // size (unused by the mapping), 6..7 uv_scale.
+        BeamSurface s = BeamSurface(vec2(arg(base, 4u), arg(base, 5u)),
+            vec2(arg(base, 6u), arg(base, 7u)));
+        result.xy = beam_frame_to_source(vec2(arg(base, 0u), arg(base, 1u)),
+            vec2(arg(base, 2u), arg(base, 3u)), s);
+    } else if (selector == 16) {
+        result.xy = beam_kernel(arg(base, 0u));
+    } else if (selector == 17) {
+        // beam_bloom_term(mean, line_scale, bloom, level, level_count)
+        result.x = beam_bloom_term(vec3(arg(base, 0u), arg(base, 1u), arg(base, 2u)),
+            arg(base, 3u), arg(base, 4u), int(arg(base, 5u)), int(arg(base, 6u)));
+    } else if (selector == 18) {
+        result.xy = beam_bloom_uv(vec2(arg(base, 0u), arg(base, 1u)), arg(base, 2u));
+    } else if (selector == 19) {
+        // beam_row_footprint(stored_rows, output_step, ref_y, g): 2 ref_y, 3 v_size,
+        // 4 underscan toggle, 5 underscan. Only size.y is used.
+        BeamGeometry g = beam_geometry(0.0, 0.0, 50.0, arg(base, 3u), 50.0, 50.0,
+            arg(base, 4u), arg(base, 5u), 0.0, 0.0, 0.0, 0.0, false);
+        result.x = beam_row_footprint(arg(base, 0u), arg(base, 1u), arg(base, 2u), g);
+    } else if (selector == 20) {
+        // beam_tap_offset(tap, taps, footprint, texel_height)
+        result.x = beam_tap_offset(int(arg(base, 0u)), int(arg(base, 1u)), arg(base, 2u),
+            arg(base, 3u));
+    } else if (selector == 21) {
+        result.x = float(beam_vertical_taps(arg(base, 0u)));
+    } else if (selector == 22) {
+        result.x = beam_fitted_output_height(arg(base, 0u), arg(base, 1u));
+    } else if (selector == 23) {
+        result = bicubic_weights(arg(base, 0u), arg(base, 1u), arg(base, 2u));
+    } else if (selector == 24) {
+        // display_beam_setup_record(frame, record): 0 record, 1 mask_aspect, 2 output_width,
+        // 3 output_height, 4 pixel_aspect, 5 original_width, 6 original_height, 7..8 center.
+        DisplayBeamFrame frame;
+        frame.mask_aspect = arg(base, 1u);
+        frame.output_width = arg(base, 2u);
+        frame.output_height = arg(base, 3u);
+        frame.pixel_aspect = arg(base, 4u);
+        frame.original_width = arg(base, 5u);
+        frame.original_height = arg(base, 6u);
+        frame.active_center = vec2(arg(base, 7u), arg(base, 8u));
+        frame.full_height = arg(base, 6u);
+        frame.interlaced = 0.0;
+        result = display_beam_setup_record(frame, int(arg(base, 0u)));
+    }
+    for (uint i = 0u; i < 4u; ++i) {
+        results.words[base + i] = floatBitsToUint(result[i]);
+    }
+}

@@ -16,6 +16,7 @@
 #include "common.inc"
 #include "geometry.inc"
 
+// Include guard: the header is included once per compilation unit.
 #ifndef BEAM_MATH_INC
 #define BEAM_MATH_INC
 
