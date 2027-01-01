@@ -16,6 +16,7 @@ Written for: maintainers who will review the beam cleanup commits.
 | 3 | Done, with steps 4 (combined commit; see step 3 and 4 section) |
 | 4 | Done, with step 3; output deviates from baseline at edge pixels (accepted) |
 | 5 | Done: pure-function and stage tests, doc comments |
+| 6a | Done: diagnostic alpha at level zero (F3) |
 
 ## Step 0: characterization renders
 
@@ -365,6 +366,29 @@ and include-guard comments, which the build and the focused tests cover.
 - The plan listed a pure-test case for `beam_bloom_term` at the last level and all levels. The
   test covers levels 0, 5 and 10 of 11.
 
-## Step 6 and 7
+## Step 6a: diagnostic alpha at level zero (F3)
+
+### Change
+
+The invalid-setup path read the source alpha with `texture(source, uv)`, which takes an implicit
+derivative LOD. Inside the setup branch the derivatives are also not reliable. It now reads
+`textureLod(source, uv, 0.0).a`, the same level the normal path reads.
+
+### Validation
+
+- `test_invalid_setup_alpha_is_level_zero` (new, in `test_beam_stage.py`) uses an alternating-alpha
+  picture (`beam-alternating-alpha-source.frag`, alpha 0 and 1 per texel column) with full mips.
+  Before the change every column read 0.5, the mip average at the implicit LOD of about 6. After
+  the change each column matches the level-zero bilinear sample.
+- `test_beam_stage` (4 tests) OK; `test_beam_level_zero` OK; `lint_shaders.py --strict-structure`
+  passes.
+
+### Deviation from the plan
+
+The plan used the mip marker (`SCANLINE_VULKAN_MIP_MARKER`) with a constant writer alpha. The
+runner's implicit LOD for an 11-column output is about 6, not level 1, so the marker never
+reaches the sampled level and cannot separate the two reads. The alternating-alpha picture does.
+
+## Step 6b and 7
 
 Not started.

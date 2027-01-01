@@ -59,7 +59,7 @@ vec4 display_beam_resolve_and_render(sampler2D source, sampler2D setup, vec2 set
     float beam_focus, float beam_filter_type)
 {
     if (!cfetch_display_beam_setup_valid(setup, setup_size)) {
-        return diagnostic_nits(texture(source, uv).a);
+        return diagnostic_nits(textureLod(source, uv, 0.0).a);
     }
     BeamGeometry geometry = beam_geometry(controls.deflection, controls.magnetic,
         controls.h_size, controls.v_size, controls.h_pos, controls.v_pos,

@@ -6,6 +6,7 @@ is u clamped to the outermost texel centers, so the integrated bloom has a close
 test evaluates independently of the shader.
 """
 
+import math
 import os
 import struct
 import sys
@@ -87,6 +88,8 @@ class VulkanBeamStageTests(unittest.TestCase):
         }
         cls.ramp = vulkan_compute.compile_shader(
             vulkan_compute.Path("integration") / "beam-bloom-ramp-source.frag", [])
+        cls.alternating = vulkan_compute.compile_shader(
+            vulkan_compute.Path("integration") / "beam-alternating-alpha-source.frag", [])
         cls.readers = {}
 
     def reader(self, mip):
@@ -95,8 +98,8 @@ class VulkanBeamStageTests(unittest.TestCase):
             self.readers[mip] = bc.compile_beam_reader(STAGE_ROWS, mip)
         return self.readers[mip]
 
-    def render(self, preset, bloom, texels, mip):
-        """Render the ramp through the beam stage and return rows of RGBA output."""
+    def render(self, preset, bloom, texels, mip, picture=None):
+        """Render a picture (the ramp by default) through the beam stage; return RGBA rows."""
         values = bc.beam_word_values(preset)
         values["BEAM_BLOOM"] = bloom
         buffer_words = max(bc.BEAM_BUFFER_WORDS, STAGE_ROWS * COLUMNS * 4)
@@ -117,7 +120,7 @@ class VulkanBeamStageTests(unittest.TestCase):
                      "SCANLINE_VULKAN_SETUP_WORDS": str(bc.SETUP_WORDS)}
         if mip:
             overrides["SCANLINE_VULKAN_FULL_MIPS"] = "1"
-        output = bc.run_runner(self.cache["vertex"], self.ramp, self.reader(mip),
+        output = bc.run_runner(self.cache["vertex"], picture or self.ramp, self.reader(mip),
                                struct.pack(f"<{len(words)}I", *words),
                                STAGE_ROWS, buffer_words, bc.SOURCE_SIZE, overrides)
         values_out = [tuple(value) for value in struct.iter_unpack("<4f", output)]
@@ -136,6 +139,19 @@ class VulkanBeamStageTests(unittest.TestCase):
                 self.assertAlmostEqual(pixel[1], 0.0, places=5)
                 self.assertAlmostEqual(pixel[2], 0.114 * TARGET_NITS, places=3)
                 self.assertAlmostEqual(pixel[3], 0.5, places=5)
+
+    def test_invalid_setup_alpha_is_level_zero(self):
+        """The diagnostic alpha is the level-zero bilinear sample, not a mip-averaged one."""
+        rows = self.render(NEUTRAL, 0.7, None, mip=True, picture=self.alternating)
+        for column, pixel in enumerate(rows[0]):
+            with self.subTest(column=column):
+                # Bilinear weights between texel centres (j + 0.5) of the alternating alpha.
+                position = (column + 0.5) / COLUMNS * RAMP_WIDTH - 0.5
+                first = math.floor(position)
+                fraction = position - first
+                expected = ((1.0 - fraction) * (first % 2)
+                            + fraction * ((first + 1) % 2))
+                self.assertAlmostEqual(pixel[3], expected, delta=1e-2)
 
     def test_bloom_zero_samples_ramp_directly(self):
         """With bloom off, the output is the ramp at the unbloomed frame coordinate."""
