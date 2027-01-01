@@ -245,7 +245,7 @@ These settings affect composite, RF, and S-Video inputs. There are different enc
   * YC_IQ_GAIN_IMBALANCE - IQ gain imbalance (dB): Sets the amplitude imbalance between B-Y and R-Y, shifting the tint and saturation of the signal. Note that NTSC and PAL displays cope with this imbalance differently.
   * YC_IQ_PHASE_IMBALANCE - IQ phase imbalance (°): Sets the phase imbalance between B-Y and R-Y, shifting the tint of the signal. Note that NTSC and PAL displays cope with this imbalance differently.
   * CV_DIFFERENTIAL_GAIN - Differential gain (%): Affects only composite signals; sets the maximum amplitude distortion on chroma from luma
-  * CV_DIFFERENTIAL_PHASE - Differential phase (°): Affects only composite signals; sets the maximum phase distortion on chroma from luma
+  * CV_DIFFERENTIAL_PHASE - Differential phase (°): Affects only composite signals; sets the maximum phase distortion on chroma from luma. Positive values lag the chroma, more at higher luma
 
 ### Summing Network
 
