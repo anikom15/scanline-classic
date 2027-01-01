@@ -18,6 +18,7 @@ Written for: maintainers who will review the beam cleanup commits.
 | 5 | Done: pure-function and stage tests, doc comments |
 | 6a | Done: diagnostic alpha at level zero (F3) |
 | 6b | Done: `BEAM_BYPASS` debug passthrough (D4) |
+| 7 | Done: compilation and final validation (PresetGen lock race noted) |
 
 ## Step 0: characterization renders
 
@@ -426,6 +427,61 @@ Stage suite: 8 tests OK. `test_beam_footprint`, `test_beam_level_zero`, `test_be
 - Texel positions that fall on a boundary can land on either side within float error, so the
   test accepts either neighbour within 1e-3 of the boundary. The row coordinates are exact.
 
-## Step 7
+## Step 7: compilation testing and final validation
 
-Not started.
+### Python and build
+
+| Check | Result |
+| --- | --- |
+| `test_build` | 10 tests, OK |
+| `test_shader_compilation_presets` | 13 tests, OK |
+| `test_generated_preset_sampler_bindings` | 7 tests, OK |
+| `build.py --jobs 1 --lint-shaders --strict-structure` | Build complete, 81 presets, no errors |
+| `build.py` with default jobs | Failed in PresetGen, see below; passed on retry after the other runs |
+
+The default-jobs build failed twice in the same way: PresetGen's shader-copy lock raised
+`PermissionError` on `out\shaders\.shader-copy.lock`, and the failing preset changed between runs.
+PresetGen runs presets on a thread pool. Each worker creates the lock with `os.open(..., O_CREAT |
+O_EXCL)` and retries only on `FileExistsError`. On Windows, an exclusive create can fail with
+`PermissionError` while another worker is removing the lock file. That error is not caught, so the
+build stops. The race is in the vendored PresetGen submodule. It is not caused by the beam changes,
+and this step leaves the submodule unchanged, per AGENTS.md. The serial build avoids it. The fix
+belongs upstream: treat `PermissionError` from the exclusive create as a retry, as for
+`FileExistsError`.
+
+### RetroArch single-shader compilation
+
+Generated with `tests/harness/build-shader-presets.py --shader` for `crt-beam.slang`,
+`send-display-beam-setup.slang` and `send-display-beam-vga-setup.slang`. Each was compiled with
+`compile-retroarch.py --system sfc` on the matching portable config.
+
+| Target | crt-beam | send setup | send VGA setup |
+| --- | --- | --- | --- |
+| stable Vulkan | PASS | PASS | PASS |
+| nightly Vulkan | PASS | PASS | PASS |
+| stable D3D12 | PASS | PASS | PASS |
+
+Nightly D3D12 was not run; the plan asks for D3D12 and stable D3D12 covers it.
+
+### RetroArch integration
+
+One full preset on each route, from the shared `.vscode/retroarch.json`:
+
+- Standard route: `arcade/jamma-19.slangp` on `jamma`.
+- VGA route: `computer/pckd863g.slangp` on `pce`.
+
+| Target | Standard | VGA |
+| --- | --- | --- |
+| stable Vulkan | PASS (on rerun) | PASS (on rerun) |
+| nightly Vulkan | PASS (on rerun) | PASS |
+
+The first round timed out on three of four cases, at the configured 120 seconds. The case logs
+show the presets built their pass chain and ran frames, with no shader compile or link errors.
+The one error was a WASAPI `AUDCLNT_E_DEVICE_IN_USE`, which suggests audio contention with another
+RetroArch process on the machine, not started by this harness. The rerun passed all four. Nightly
+D3D12 and the standard and VGA presets on D3D12 were not run.
+
+### Result
+
+Step 7 passes on the committed tree, with the PresetGen race above as the one open issue. It is
+outside the beam work and needs an upstream change.

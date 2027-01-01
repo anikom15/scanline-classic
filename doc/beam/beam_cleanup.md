@@ -15,7 +15,7 @@ recorded [below](#decisions). Notes, decisions and deviations from the work are 
 | 4 | Split rendering into procedures, subprocedures and pure functions | Done with step 3; output deviates at edge pixels (accepted, [log](beam_cleanup_log.md#step-3-and-4-file-split-resolution-procedures)) |
 | 5 | Unit tests and doc comments | Done ([log](beam_cleanup_log.md#step-5-unit-tests-and-doc-comments)) |
 | 6 | Behavior changes, each in its own commit: diagnostic alpha (F3), `BEAM_BYPASS` (D4) | Done: 6a ([log](beam_cleanup_log.md#step-6a-diagnostic-alpha-at-level-zero-f3)), 6b ([log](beam_cleanup_log.md#step-6b-beam_bypass-debug-passthrough-d4)) |
-| 7 | Compilation testing and final validation | Not started |
+| 7 | Compilation testing and final validation | Done ([log](beam_cleanup_log.md#step-7-compilation-testing-and-final-validation)) |
 
 Steps 1 to 5 must not change rendered output. Step 6 is the only place where it
 may.
