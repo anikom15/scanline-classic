@@ -1,8 +1,7 @@
 # Step 6: High presets
 
-Status: in progress. Everything except one item is done. The captures are accepted and archived in
-`evidence/arcade/librashader-test-runs/`. The open item is a vertical game on a real core, which
-needs the user.
+Status: done. The captures are accepted and archived in `evidence/arcade/librashader-test-runs/`.
+A vertical game is accepted on a real core.
 
 ## Built
 
@@ -49,9 +48,12 @@ needs the user.
 
 ## Captures
 
-The accepted captures are the harness renders with the shipped parameters, `run-bqmgvjiz` for
-`jamma-hi` and `run-wf6znles` for `jamma-hi-interlace`. Both are archived in
-`evidence/arcade/librashader-test-runs/`, with the measurement renders described below.
+The accepted captures are the harness renders with the shipped parameters, `run-6huv9x9_` for
+`jamma-hi` and `run-h_ftjka4` for `jamma-hi-interlace`. They are rendered at the shipped
+`BEAM_LIMIT_PERCENT` default of 38. Both are archived in
+`evidence/arcade/librashader-test-runs/`, with the measurement renders described below. They replace
+`run-bqmgvjiz` and `run-wf6znles`, which were rendered before the review fixes below and are kept as
+history.
 
 The measurement renders use curvature zero. `step6-high-flat` is at the shipped sizes, and
 `step6-high-measure-35` is at size 35, for the two cases the grid cannot measure at the shipped
@@ -106,8 +108,40 @@ The plan's criterion asked for a progressive `framev` scale of at least 2. Progr
 about 600 lines draw at scale 1, the plan's known limit. The criterion now reads scale 2 up to 600
 lines and scale 1 above. The fit test asserts the same split.
 
+## Scanline weighting fix
+
+The user reported bright scanlines on the high preset with a 256x224 source. At 4 or more output
+rows per line, `framev` asked for more than 100% darkening on the middle blank rows (150% at 4
+rows). The negative output was clipped to black, but the make-up gain still assumed the intended
+average, so the picture came out about 1.5 times too bright in linear light. Only the 1260-row high
+pipeline reaches 4 rows. Every blank row is now darkened by `SCANLINE_BLANK_WEIGHT`, which is what
+2 and 3 rows per line already did.
+
+Checked with `external/librashader/triangle.png` scaled to 256x224: SD and medium renders are
+pixel-identical before and after. In the high harness sets, the 224, 240 and 384x224 cases changed
+and the taller sources did not.
+
+## Review fixes
+
+Four changes came out of review after the first captures. They are in the shaders, so they also
+affect the other presets.
+
+- **Scanline weighting:** every blank row of a line is darkened alike. The old weighting asked for
+  more than full darkening on the middle rows at 4 or more rows per line, which made the picture
+  too bright. See the section above.
+- **Gain packing:** the average and peak make-up gain are stored in the bits of the pass's float
+  alpha, so they survive half-float storage. Before, the peak gain could read up to 31/255 low.
+  The change is in [gain-pack.inc](../../shaders/include/gain-pack.inc). Renders change by at most
+  2/255.
+- **Beam vertical averaging:** where a screen pixel covers more than one stored row, the beam pass
+  averages those rows. Before, it skipped some of them, which made the lines uneven. No shipped
+  preset changes at 1080p. The change is in [beam-render.inc](../../shaders/include/beam-render.inc).
+- **Beam brightness range:** `BEAM_LIMIT_PERCENT` limits the make-up gain above 2, as the tanh curve
+  in [framev-render.inc](../../shaders/include/framev-render.inc) describes. At 100% the full gain
+  is kept. The default is 38%, set by eye. It was tuned on an HDR display to match 240p and 480p
+  flesh tones, then checked on SDR. It was not measured against a real monitor.
+
 ## Not done
 
-- One vertical game is tried on a real core, as the plan requires. This needs the user.
-- The appearance of the captures is accepted. The TVL for high content is recorded as 450, the
-  value carried over from medium.
+- The TVL for high content is recorded as 450, the value carried over from medium. The reviewer
+  accepted the captures at this value.

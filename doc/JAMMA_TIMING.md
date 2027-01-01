@@ -1,7 +1,7 @@
 # Arcade General (JAMMA) timing plan
 
-Status: the design is final; implementation is in progress. Steps 1 to 5 are done, and step 6 is in progress. Step 7
-is not started. The [timing refinement](jamma/timing-refinement-plan.md) is done. It came
+Status: the design is final; implementation is in progress. Steps 1 to 6 are done. Step 7 is
+not started. The [timing refinement](jamma/timing-refinement-plan.md) is done. It came
 before the rest of step 5.
 Notes and deviations are in [doc/jamma/](jamma/README.md).
 
@@ -19,7 +19,7 @@ Update this table and the step's checkboxes in the commit that completes the wor
 | 4 | [System pipeline and SD presets](#step-4-system-pipeline-and-sd-presets) | Done | `42735a9d` |
 | R | [Timing refinement](jamma/timing-refinement-plan.md) | Done | `2b5bc649` |
 | 5 | [Medium presets](#step-5-medium-presets) | Done | `87983a21` |
-| 6 | [High presets](#step-6-high-presets) | In progress, see [notes](jamma/step-6-high-presets.md) | |
+| 6 | [High presets](#step-6-high-presets) | Done | |
 | 7 | [Documentation and final validation](#step-7-documentation-and-final-validation) | Not started | |
 
 Step 4: all seven 4:3 captures are accepted. The 1024x768 capture was re-rendered after the
@@ -675,7 +675,7 @@ Exit criteria:
 - [x] Both presets compile on RetroArch with Vulkan and D3D12.
 - [x] The preset parameter test covers both presets.
 - [x] The high captures meet the [visual baselines](#visual-baselines).
-- [ ] One vertical game is tried on a real core.
+- [x] One vertical game is tried on a real core.
 
 ### Step 7: Documentation and final validation
 
@@ -719,5 +719,8 @@ Exit criteria:
   monitor never shows the diagnostic for them. This simulates the board modifications and DIP
   switches that let 24 kHz games run at 384i.
 - The bandlimit texture is 2048 x 1024, which step 4 had left at 1024 x 1024.
+- The make-up gain for scanlines is limited by `BEAM_LIMIT_PERCENT`. Gains up to 2 are always
+  applied. The default is 38%, tuned by eye against flesh tones on an HDR display, then checked on
+  SDR. It was not measured against a real monitor. See the step 6 notes.
 - Progressive sources above 40 kHz line rate show the diagnostic, as the known limits say. The
   `jamma-hi` 1024x768 case is one of them. See the step 6 notes.

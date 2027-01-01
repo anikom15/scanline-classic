@@ -65,8 +65,10 @@ librashader CLI 0.12.1 runs with the presets' shipped parameters, at `--frame 1`
 
 | Folder | Contents | Review |
 | --- | --- | --- |
-| `run-bqmgvjiz` | `arcade/jamma-hi`, 18 cases, Vulkan and D3D12 | Accepted. 1024x768 is the diagnostic, a documented limit |
-| `run-wf6znles` | `arcade/jamma-hi-interlace`, 18 cases | Accepted |
+| `run-bqmgvjiz` | `arcade/jamma-hi`, 18 cases, Vulkan and D3D12 | Superseded by `run-6huv9x9_` after the review fixes. Kept as history. 1024x768 is the diagnostic, a documented limit |
+| `run-wf6znles` | `arcade/jamma-hi-interlace`, 18 cases | Superseded by `run-h_ftjka4` after the review fixes. Kept as history |
+| `run-6huv9x9_` | `arcade/jamma-hi`, 18 cases, Vulkan and D3D12 | Accepted. 1024x768 is the diagnostic, a documented limit |
+| `run-h_ftjka4` | `arcade/jamma-hi-interlace`, 18 cases | Accepted |
 | `step6-high-flat` | Vulkan renders with deflection, screen angles and magnetic correction 0, at shipped sizes | Measurement |
 | `step6-high-measure-35` | Size 35, the same settings, for 320x240 and 800x600 | Measurement |
 
