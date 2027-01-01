@@ -273,7 +273,7 @@ Represents interactions between channel traces. In general, these interactions a
 ### DAC Noise
 
   * DAC_NOISE_AWGN_DB - DAC noise level (dB): Controls 1D blue-shaped noise on DAC channels
-  * DAC_NOISE_JITTER_UI - Jitter (% UI RMS): Controls timing jitter of pixel clock
+  * DAC_NOISE_JITTER_UI - Jitter (% UI RMS): Controls timing jitter of pixel clock. Famicom composite and RF presets apply only the per-sample part, which is much weaker: a whole-line shift would rotate the hue.
 
 ### System Sync
 

@@ -39,6 +39,7 @@
 #include "include/frameh-state.inc"
 #include "include/cfetch-timing.inc"
 #include "include/noise-dac-render.inc"
+#include "include/noise-dac-setup.inc"
 #include "include/contract-storage-api.inc"
 #include "include/timing-raster.inc"
 #include "include/diagnostic.inc"
@@ -75,14 +76,6 @@ layout(std140, set = 0, binding = 0) uniform UBO
 #define DAC_NOISE_BYPASS config.DAC_NOISE_BYPASS
 #endif  // OPTION_DEBUG
 
-struct NoiseDACState {
-    float frame_width;
-    float frame_height;
-    float data_length;
-    float packed_width;
-    float texture_fits;
-};
-
 #pragma stage vertex
 layout(location = 0) in vec4 Position;
 layout(location = 1) in vec2 TexCoord;
@@ -100,62 +93,14 @@ layout(location = 0) out vec4 FragColor;
 layout(set = 0, binding = 1) uniform sampler2D Source;
 layout(set = 0, binding = 2) uniform sampler2D Timing;
 
-NoiseDACState noise_dac_state_from_timing(FrameHState timing, vec2 source_size, vec2 output_size)
-{
-    NoiseDACState state;
-    state.frame_width = timing.width;
-    state.frame_height = timing.height;
-    state.data_length = max(timing.data_length, 1.0);
-    state.packed_width = timing.packed_width;
-    state.texture_fits = timing.texture_fits
-        * (timing.exception.x >= -1
-            && contract_pixel_texture_fits(source_size, state.data_length, state.packed_width)
-            && contract_pixel_texture_fits(output_size, state.data_length, state.packed_width) ? 1.0 : 0.0);
-    return state;
-}
-
-NoiseDACState vNoiseState;
-vec4 vRasterPattern;
-ivec2 vRasterException;
-
-void noise_dac_read_timing()
-{
-    vNoiseState.texture_fits = 0.0;
-    if (config.TimingSize.x < CFETCH_TIMING_MIN_WIDTH
-        || config.TimingSize.y != CFETCH_TIMING_HEIGHT)
-        return;
-    vec4 header = cfetch_timing_header(Timing);
-    vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
-        ? cfetch_timing_exception_layout(Timing) : vec4(0.0);
-    if (!cfetch_timing_valid(config.TimingSize.xy, header.x, exception_layout))
-        return;
-    vec4 geometry = cfetch_timing_frame_geometry(Timing);
-    vec4 storage = cfetch_timing_frame_storage(Timing);
-    vec4 placement = cfetch_timing_active_placement(Timing);
-    vec4 pattern = cfetch_timing_raster_pattern(Timing);
-    FrameHState timing = cfetch_timing_frameh_state(header.x, header, geometry,
-        storage, placement, pattern, exception_layout, cfetch_timing_raster_record(Timing));
-    vNoiseState = noise_dac_state_from_timing(timing, config.SourceSize.xy, config.OutputSize.xy);
-    vRasterPattern = timing.pattern;
-    vRasterException = timing.exception;
-}
-
 void main()
 {
-    noise_dac_read_timing();
-    if (vNoiseState.texture_fits < 0.5) {
+    NoiseDACRenderParameters p;
+    if (!noise_dac_read_timing(Timing, config.TimingSize.xy,
+            config.SourceSize.xy, config.OutputSize.xy, p)) {
         FragColor = diagnostic_rgb(texture(Source, vTexCoord).a);
         return;
     }
-    NoiseDACRenderParameters p;
-    p.source_size = config.SourceSize.xy;
-    p.output_size = config.OutputSize.xy;
-    p.frame_width = vNoiseState.frame_width;
-    p.data_length = vNoiseState.data_length;
-    p.packed_width = vNoiseState.packed_width;
-    p.texture_fits = vNoiseState.texture_fits;
-    p.raster_pattern = vRasterPattern;
-    p.raster_exception = vRasterException;
     p.frame_count = config.FrameCount;
     p.current_subframe = CURRENT_SUBFRAME;
     p.total_subframes = TOTAL_SUBFRAMES;

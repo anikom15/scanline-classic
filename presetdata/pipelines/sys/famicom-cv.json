@@ -2,8 +2,7 @@
     "shaders": {
         "frame": "frameh-fetch",
         "special": "famicom-special",
-        "noise-dac": "noise-dac",
-        "noise-trace": "noise-trace",
+        "noise-dac": "noise-dac-cv",
         "bandlimit": "sys-bandlimit-cv",
         "amp": "sys-cv-amp",
         "noise-txrx": "noise-txrx-dsp"
