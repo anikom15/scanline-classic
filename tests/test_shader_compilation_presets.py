@@ -299,7 +299,7 @@ class ShaderCompilationPresetTests(unittest.TestCase):
                     names = list(shaders)
                     expected = expected_predecessors[shader]
                     if shader == "sys-bandlimit-cv" and shaders.get("special") == "famicom-special":
-                        expected = "noise-trace"
+                        expected = "noise-dac"
                     self.assertEqual(names[names.index(stage) - 1],
                                      expected)
                     self.assertEqual(set(catalog[shader + ".slang"]), {"SystemSetup", "Timing"})
