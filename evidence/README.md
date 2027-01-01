@@ -28,6 +28,9 @@ and were not preserved.
   also untracked), which holds every file in the manifest.
 - `ARCHIVE.sha256` holds the hash of that ZIP.
 
+`var/` may be purged. `collect` keeps the recorded copy of any file whose original is gone, after
+checking it against the manifest. To drop a file from the evidence, remove it from `sources.json`.
+
 **Store the ZIP somewhere durable.** Without it the untracked PNGs cannot be
 recovered. It exceeds the 2 GiB per-file limit of GitHub release assets, so
 use other storage or split it. Restoring it needs about 12 GB of free space.
