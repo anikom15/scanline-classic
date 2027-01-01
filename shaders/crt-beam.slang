@@ -86,24 +86,9 @@ void main()
         FragColor = diagnostic_nits(texture(Source, vTexCoord).a);
         return;
     }
-    vec4 dimensions = cfetch_display_beam_setup_frame(DisplayBeamSetup);
-    vec4 bout = cfetch_display_beam_setup_output(DisplayBeamSetup);
-    vec2 active_center = cfetch_display_beam_setup_active_center(DisplayBeamSetup);
-    float pixel_aspect = cfetch_display_beam_setup_pixel_aspect(DisplayBeamSetup);
-    if (!(dimensions.y > 0.0) || any(isnan(dimensions)) || any(isinf(dimensions))
-        || !(bout.x > 0.0) || !(bout.z > 0.0) || !(bout.w > 0.0)
-        || any(isnan(bout)) || any(isinf(bout))
-        || any(isnan(active_center)) || any(isinf(active_center))
-        || !(pixel_aspect > 0.0) || isinf(pixel_aspect)) {
-        FragColor = diagnostic_nits(texture(Source, vTexCoord).a);
-        return;
-    }
+    BeamFrame frame = cfetch_display_beam_setup(DisplayBeamSetup);
     float output_height = cfetch_display_beam_setup_output_height(
         DisplayBeamSetup, config.SourceSize.y);
-    if (!(output_height > 0.0) || isnan(output_height) || isinf(output_height)) {
-        FragColor = diagnostic_nits(texture(Source, vTexCoord).a);
-        return;
-    }
     BeamGeometry beam = BeamGeometry(config.DEFLECTION_ANGLE, config.MAGNETIC_CORRECTION,
         config.USER_H_SIZE, config.USER_V_SIZE, config.USER_H_POS, config.USER_V_POS,
         config.USER_UNDERSCAN_TOGGLE, config.UNDERSCAN, config.TRAPEZOIDAL_CORRECTION,
@@ -114,8 +99,7 @@ void main()
     geometry_bypass = config.GEOMETRY_BYPASS;
     beam_filter_type = config.BEAM_FILTER_TYPE;
 #endif
-    FragColor = beam_render(Source, config.SourceSize, pixel_aspect,
-        vTexCoord, abs(dFdy(vTexCoord.y)), dimensions.y, dimensions.z, dimensions.w, bout.x,
-        bout.y, bout.z, output_height, active_center, beam,
-        config.BEAM_BLOOM, config.BEAM_FOCUS, geometry_bypass, beam_filter_type);
+    FragColor = beam_render(Source, config.SourceSize, vTexCoord, abs(dFdy(vTexCoord.y)),
+        frame, output_height, beam, config.BEAM_BLOOM, config.BEAM_FOCUS, geometry_bypass,
+        beam_filter_type);
 }

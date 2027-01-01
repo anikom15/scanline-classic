@@ -16,6 +16,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #include "beam-render.inc"
+#include "cfetch-display-beam-setup.inc"
 #include "cfetch-timing.inc"
 #include "contract-sampling.inc"
 #include "timing-properties.inc"
@@ -166,6 +167,28 @@ bool display_beam_frame_from_timing_texture(sampler2D timing, vec2 timing_size,
     frame = display_beam_frame_from_timing(header, geometry, storage, placement,
         output_geometry.x, active_top, original_size, aspect, pixel_aspect);
     return true;
+}
+
+// Packs one texel of the version 4 display beam setup from a frame.
+//
+// Parameters:
+//   - `frame`: frame geometry from display_beam_frame_from_timing_texture
+//   - `record`: texel index; 0 header, 1 reference scale and field height, 2 active center
+//
+// Returns: the texel value; zero for any other index.
+vec4 display_beam_setup_record(DisplayBeamFrame frame, int record)
+{
+    if (record == 0)
+        return vec4(CFETCH_DISPLAY_BEAM_SETUP_VERSION, frame.mask_aspect,
+            frame.output_width, frame.output_height);
+    if (record == 1) {
+        vec2 reference_scale = beam_reference_fill_scale(
+            frame.pixel_aspect * frame.original_width / max(frame.output_height, 1.0));
+        return vec4(reference_scale, frame.original_height, 0.0);
+    }
+    if (record == 2)
+        return vec4(frame.active_center, 0.0, 0.0);
+    return vec4(0.0);
 }
 
 #endif  // DISPLAY_BEAM_FRAME_INC

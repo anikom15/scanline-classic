@@ -12,7 +12,7 @@ Written for: maintainers who will review the beam cleanup commits.
 | --- | --- |
 | 0 | Done |
 | 1 | Done |
-| 2 | Not started |
+| 2 | Done |
 
 ## Step 0: characterization renders
 
@@ -130,3 +130,52 @@ committed.
 - The RetroArch and single-shader compilation of `crt-beam.slang` is step 7, as the plan says.
   The capture harness compiled the fragment stage and its includes. The vertex stage is unchanged.
 - `geometry.inc` still describes the removed functions in its header. Step 5 rewrites that header.
+
+## Step 2: validation moves to the setup send, payload v4
+
+### What changed
+
+- The setup send now writes zeros when its inputs are invalid (timing height, source height,
+  or rows), so the fragment stage no longer checks values. The beam keeps only the
+  valid-version diagnostic.
+- Payload version 4 (decision D2) packs the frame into three texels:
+  texel 0 is (version, mask aspect, output width, presentation height), texel 1 is
+  (reference scale x, y, original height, 0), texel 2 is (active center x, y, 0, 0).
+- The consumer reads one `BeamFrame` through `cfetch_display_beam_setup()`. The per-field
+  accessors `_frame`, `_output`, `_active_center` and `_pixel_aspect` are removed.
+- `display_beam_setup_record()` in `display-beam-frame.inc` builds the records. Both the
+  standard and VGA sends call it.
+- `beam_render()` takes a `BeamFrame` instead of separate scalar arguments.
+
+### Validation
+
+- Characterization: the 28 production cases match the step 0 baseline with max diff 0
+  (`compare` exit 0). Output: `var/beam-characterization/step2`.
+- GPU tests (`SCANLINE_VULKAN_TESTS=1`, from the repo root): `test_display_beam_frame`,
+  `test_timing_texture_setup`, `test_contract_fetch_api`, `test_beam_level_zero`,
+  `test_beam_footprint`, `test_consumer_presentation`. All pass.
+- `scripts/lint_shaders.py --strict-structure`: pass.
+- `build.py`: exit 0. `test_build` and `test_shader_compilation_presets`: pass.
+
+### Deviations from the plan
+
+- The send no longer publishes the pixel aspect, so
+  `test_display_beam_setup_publishes_pixel_aspect` became
+  `test_display_beam_setup_publishes_reference_scale`. It checks the invariant that one
+  reference-scale axis is 1 and the other is at least 1, for four timings. The exact
+  pixel-aspect values are covered by the characterization captures, which compare the
+  full beam output against the step 0 baseline.
+- Added `test_display_beam_setup_writes_zero_for_invalid_core_inputs`, which covers the
+  validation that moved to the send (timing rows 2, and a zero source height).
+- Contract docs updated: `CONTRACT_FETCH_API.md` (v4 payload), the integration matrix
+  (accessor list), and the dependency map (`crt-beam` name from step 1).
+- `beam-level-zero-reader.frag` and `setup-fetch-reader.frag` updated to the new
+  `beam_render` signature and the version 4 records.
+
+### Not run
+
+- RetroArch and single-shader compilation of `crt-beam.slang` (step 7).
+- The non-production capture sets (deflection, magnetic, underscan). Step 1 ran them,
+  and step 2 changes nothing outside the production path.
+- The full test suite and the GPU matrix. Step 2 changes the setup contract, so only the
+  focused tests and the build were run.

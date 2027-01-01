@@ -398,13 +398,15 @@ void main()
 
     def test_display_beam_setup(self):
         """Read beam setup records and clamp output height to supported sizes."""
-        records = {0: (3, 1.25, 320, 240), 1: (525, 1, 1017.375, 480), 2: (0.125, -0.25, 1.125, 0)}
+        records = {0: (4, 1.25, 1017.375, 480), 1: (1.5, 1.125, 240, 0), 2: (0.125, -0.25, 0, 0)}
         self.assert_setup_reads("display-beam-setup", 3,
                                 "cfetch_display_beam_setup_valid", records, [
-            ("cfetch_display_beam_setup_frame(payload)", records[0]),
-            ("cfetch_display_beam_setup_output(payload)", records[1]),
-            ("cfetch_display_beam_setup_active_center(payload)", records[2][:2]),
-            ("cfetch_display_beam_setup_pixel_aspect(payload)", (1.125,)),
+            ("cfetch_display_beam_setup(payload).mask_aspect", (1.25,)),
+            ("cfetch_display_beam_setup(payload).output_width", (1017.375,)),
+            ("cfetch_display_beam_setup(payload).presentation_height", (480,)),
+            ("cfetch_display_beam_setup(payload).reference_scale", (1.5, 1.125)),
+            ("cfetch_display_beam_setup(payload).field_height", (240,)),
+            ("cfetch_display_beam_setup(payload).active_center", (0.125, -0.25)),
             ("cfetch_display_beam_setup_output_height(payload, 240.0)", (480,)),
             ("cfetch_display_beam_setup_output_height(payload, 959.0)", (480,)),
             ("cfetch_display_beam_setup_output_height(payload, 960.0)", (960,)),

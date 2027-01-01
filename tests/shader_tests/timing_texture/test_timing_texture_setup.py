@@ -29,7 +29,7 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
         writer = vulkan_compute.compile_shader(Path("integration") / "presentation-send-producer.frag", [])
         for system, size, version, metadata_records in (
                 (1, 3, 2, 3), (0, 512, 6, 8), (2, 64, 2, 3), (3, 128, 2, 4),
-                (4, 3, 3, 3), (5, 7, 2, 7)):
+                (4, 3, 4, 3), (5, 7, 2, 7)):
             for actual_size, rows, actual_version, valid in (
                     (size, 1, version, True), (size - 1, 1, version, False),
                     (size + 1, 1, version, False), (size, 2, version, False),
@@ -50,7 +50,14 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
                         continue
                     self.assertEqual(texels[0], (1.0, 0.0, 0.0, 0.0))
                     for record in range(1, metadata_records):
-                        if system in (4, 5):
+                        if system == 4:
+                            # Version 4 record 1 is (mask, width, presentation, field);
+                            # record 2 is (reference scale, active centre).
+                            expected = (
+                                (values[1], values[2], values[3], values[6]),
+                                (values[4], values[5], values[8], values[9]),
+                            )[record - 1]
+                        elif system == 5:
                             expected = tuple(values[(record - 1) * 4:record * 4])
                         else:
                             expected = tuple(values[record * 4:record * 4 + 4])
@@ -62,7 +69,7 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
                             expected = (values[1], 0.0, 0.0, 0.0)
                         self.assertEqual(texels[record], expected)
                     if system == 4:
-                        self.assertEqual(texels[3], (values[8], values[9], 0.0, 0.0))
+                        self.assertEqual(texels[3], (0.0, 0.0, 0.0, 0.0))
                     elif system == 5:
                         self.assertEqual(texels[7], tuple(values[24:28]))
                     if system == 0:
@@ -90,8 +97,7 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
         for beam_input_height, expected in ((239.0, 240.0), (480.0, 480.0), (626.0, 480.0)):
             with self.subTest(beam_input_height=beam_input_height):
                 values = [0.0] * 44
-                values[0] = 3.0
-                values[4:8] = (0.0, 0.0, 640.0, presentation_height)
+                values[0:4] = (4.0, 0.0, 640.0, presentation_height)
                 values[40] = beam_input_height
                 values[41:43] = (3.0, 1.0)
                 words = list(struct.unpack("<44I", struct.pack("<44f", *values)))
@@ -147,12 +153,13 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
                 interlaced = timing[1][0]
                 original_height = frame_height * 0.5 if interlaced > 0.5 else timing[0][2]
                 presentation_height = frame_height if interlaced > 0.5 else original_height
-                self.assertEqual(actual[0][0], 3.0)
+                self.assertEqual(actual[0][0], 4.0)
                 self.assertAlmostEqual(actual[0][1], 4.0 / 3.0, places=7)
-                self.assertEqual(actual[0][2], timing[1][2] / timing[1][3])
-                self.assertEqual(actual[0][3], original_height)
-                self.assertEqual(actual[1], (
-                    frame_height, interlaced, timing[8][1], presentation_height))
+                self.assertEqual(actual[0][2], timing[8][1])
+                self.assertEqual(actual[0][3], presentation_height)
+                # The send publishes the reference scale, not the pixel aspect: one axis fills.
+                self.assertAlmostEqual(min(actual[1][:2]), 1.0, places=6)
+                self.assertEqual(actual[1][2], original_height)
                 self.assertTrue(all(math.isfinite(value) for value in actual[2][:2]))
 
         words = [0] * 44
@@ -187,11 +194,11 @@ class VulkanTimingSetupTests(_TimingTextureSupport, unittest.TestCase):
                     expected_width = timing[0][1]
                 else:
                     expected_width = timing[0][1] * (output_fs * 1.0e6) / timing[7][1]
-                self.assertAlmostEqual(actual[1][2], expected_width, places=3)
+                self.assertAlmostEqual(actual[0][2], expected_width, places=3)
                 interlaced = timing[1][0]
                 original_height = timing[2][2] * 0.5 if interlaced > 0.5 else timing[0][2]
                 presentation_height = timing[2][2] if interlaced > 0.5 else original_height
-                self.assertEqual(actual[1][3], presentation_height)
+                self.assertEqual(actual[0][3], presentation_height)
 
     def test_display_clamp_setup_precomputes_shared_state(self):
         """Check DSP clamp state and raster metadata are transported on GPU."""

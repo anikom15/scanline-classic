@@ -16,7 +16,7 @@ void main()
 {
     BeamGeometry g = BeamGeometry(0.0, 0.0, 50.0, 50.0, 50.0, 50.0, 0.0, 0.0,
         0.0, 0.0, 0.0, 0.0);
-    color = beam_render(Source, vec4(64.0, 64.0, 1.0 / 64.0, 1.0 / 64.0), 1.0,
-        gl_FragCoord.xy / 11.0, 1.0 / 11.0, 4.0 / 3.0, 64.0, 64.0, 64.0, 0.0,
-        64.0, 64.0, vec2(0.0), g, 0.0, 50.0, 0.0, request.filter_type);
+    BeamFrame frame = BeamFrame(4.0 / 3.0, 64.0, 64.0, vec2(1.0), 64.0, vec2(0.0));
+    color = beam_render(Source, vec4(64.0, 64.0, 1.0 / 64.0, 1.0 / 64.0),
+        gl_FragCoord.xy / 11.0, 1.0 / 11.0, frame, 64.0, g, 0.0, 50.0, 0.0, request.filter_type);
 }

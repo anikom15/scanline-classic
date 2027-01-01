@@ -73,15 +73,5 @@ void main()
         FragColor = vec4(0.0);
         return;
     }
-    int record = int(vTexCoord.x * config.OutputSize.x);
-    if (record == 0)
-        FragColor = vec4(CFETCH_DISPLAY_BEAM_SETUP_VERSION, frame.mask_aspect,
-            frame.original_width, frame.original_height);
-    else if (record == 1)
-        FragColor = vec4(frame.full_height, frame.interlaced,
-            frame.output_width, frame.output_height);
-    else if (record == 2)
-        FragColor = vec4(frame.active_center, frame.pixel_aspect, 0.0);
-    else
-        FragColor = vec4(0.0);
+    FragColor = display_beam_setup_record(frame, int(vTexCoord.x * config.OutputSize.x));
 }

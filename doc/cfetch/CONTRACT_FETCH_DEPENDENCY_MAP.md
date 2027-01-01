@@ -90,7 +90,7 @@ producer must compute only values consumed by that graph.
 | `famicom-rgb` | H/G/N/A/R | Build raster state from Timing records; retain palette conversion and active-pixel test, native source/output fits and interlace-aware active height. For tracked lines use `A.x + (line_width - H.z)` without profile lookups. No exact gate record is needed by this active consumer. |
 | `framev` | H/G/N/F | Feed `framev_state`; preserve current-subframe field choice, Source and CRTLinearFeedback sampling. |
 | `phosphor-trichrome` | F | Keep fast bypass, source alpha, persistence and Phosphor3Feedback; respect rate validity. |
-| `beam`, `beam-vga` | H/G/N/A/C, S/W/Y for VGA rate, `DisplayBeamSetup` | Produce size-independent frame geometry in a pre-FrameH send pipeline; VGA uses requested width/rate from pure sample geometry. The beam fetches the named setup and reads the preceding image through `Source`/`SourceSize`. Compute output-height fit from the consumer's actual `SourceSize`; do not query a future pass's size from the send. Keep beam geometry and image sampling in the consumer. |
+| `crt-beam` | H/G/N/A/C, S/W/Y for VGA rate, `DisplayBeamSetup` | Produce size-independent frame geometry in a pre-FrameH send pipeline; VGA uses requested width/rate from pure sample geometry. The beam fetches the named setup and reads the preceding image through `Source`/`SourceSize`. Compute output-height fit from the consumer's actual `SourceSize`; do not query a future pass's size from the send. Keep beam geometry and image sampling in the consumer. |
 
 ## Pure-helper rules needed during Stage 3
 

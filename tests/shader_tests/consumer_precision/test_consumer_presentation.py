@@ -588,7 +588,7 @@ class VulkanPresentationPrecisionTests(unittest.TestCase):
             output, _ = vulkan_compute.execute_fragments(
                 vertex, producer, setup, struct.pack("<44I", *words),
                 buffer_words=44, source_size=(64, 1))
-            actual = struct.unpack_from("<f", output, 24)[0]
+            actual = struct.unpack_from("<f", output, 8)[0]
             expected = raster.float_from_bits(raster.float_bits(width.oracle(width.Case(
                 mode, raster.float_bits(16.0), 0, False, 0))))
             with self.subTest(preset=case[0], mode=mode, size=case[3]):

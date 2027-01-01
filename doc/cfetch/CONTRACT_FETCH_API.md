@@ -201,18 +201,20 @@ the needed records, and computes IQ storage fit from its actual image sizes.
 - from record 511 downward: two symmetric sharpening weights per distance from the center
 
 `DisplayBeamSetup` requires valid `Timing` and exact dimensions `3 x 1`,
-version `3.0`. Place its producer in the pre-`FrameH` display send pipeline.
+version `4.0`. Place its producer in the pre-`FrameH` display send pipeline.
 The standard producer transports 16 MHz output geometry; the VGA producer uses
 the requested VGA sample rate and native pixel-clock geometry when that rate is
-zero. Both transport mask aspect, original/full-frame dimensions, interlace
-state, source-independent presentation height, active-center offset and source
-pixel aspect ratio (width over height). The ratio is the progressive-field
-square-pixel clock (135/22 MHz for 525 lines, 7.375 MHz for 625 lines, doubled
-when interlaced) divided by the timing pixel clock over its clock factor.
-Timings without fixed horizontal divisors (mode zero and the generic profile)
-temporarily derive it from `OriginalAspect` instead. The
-beam consumer fetches this setup while binding the actual image through `Source`;
-`cfetch_display_beam_setup_output_height()` combines its presentation height
+zero. The payload is three texels:
+
+- texel 0: version, mask aspect, output width, presentation height
+- texel 1: reference fill scale (x, y), original/full-frame height, unused
+- texel 2: active-center offset (x, y), unused
+
+The reference fill scale fills a 4:3 raster on one axis. It replaces the version 3
+pixel aspect, which is no longer published. Presentation height is
+source-independent. The beam consumer fetches this setup through
+`cfetch_display_beam_setup()` while binding the actual image through `Source`;
+`cfetch_display_beam_setup_output_height()` combines the presentation height
 with the consumer's actual `SourceSize.y`. Do not query a future pass's size
 from the send producer, use the setup texture as an image, or infer image fit
 from the setup's allocation.

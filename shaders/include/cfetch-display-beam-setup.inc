@@ -23,9 +23,26 @@
 // Exact height required by a valid display beam setup send.
 #define CFETCH_DISPLAY_BEAM_SETUP_HEIGHT 1.0
 // Payload version accepted by the display beam fetch API.
-#define CFETCH_DISPLAY_BEAM_SETUP_VERSION 3.0
+#define CFETCH_DISPLAY_BEAM_SETUP_VERSION 4.0
 
-// Returns true for an exact 3 x 1 version-3 display beam setup texture.
+// Frame values resolved by the display beam setup send. The send validates them, so the beam
+// pass reads them without checks.
+//   - mask_aspect: selected display aspect, width over height
+//   - output_width: stored frame width in samples; may be fractional
+//   - presentation_height: lines in the presented frame before the integer fit
+//   - reference_scale: fill magnification of the 4:3 raster per axis, at least one
+//   - field_height: lines in one source field; bloom uses it
+//   - active_center: active image center minus frame center, in frame units
+struct BeamFrame {
+    float mask_aspect;
+    float output_width;
+    float presentation_height;
+    vec2 reference_scale;
+    float field_height;
+    vec2 active_center;
+};
+
+// Returns true for an exact 3 x 1 version-4 display beam setup texture.
 //
 // Parameters:
 //   - `setup`: display beam setup texture to validate
@@ -39,28 +56,18 @@ bool cfetch_display_beam_setup_valid(sampler2D setup, vec2 size)
         && texelFetch(setup, ivec2(0, 0), 0).x == CFETCH_DISPLAY_BEAM_SETUP_VERSION;
 }
 
-// Returns the display frame geometry record.
+// Unpacks the resolved frame values from a validated setup texture.
 //
 // Parameters:
 //   - `setup`: validated display beam setup texture
 //
-// Returns: mask aspect in y, original width in z and original height in w;
-//   x contains the payload version.
-vec4 cfetch_display_beam_setup_frame(sampler2D setup)
+// Returns: the resolved beam frame.
+BeamFrame cfetch_display_beam_setup(sampler2D setup)
 {
-    return texelFetch(setup, ivec2(0, 0), 0);
-}
-
-// Returns the output geometry record.
-//
-// Parameters:
-//   - `setup`: validated display beam setup texture
-//
-// Returns: full frame height in x, interlace flag in y, output width in z and
-//   presentation height in w.
-vec4 cfetch_display_beam_setup_output(sampler2D setup)
-{
-    return texelFetch(setup, ivec2(1, 0), 0);
+    vec4 header = texelFetch(setup, ivec2(0, 0), 0);
+    vec4 scale = texelFetch(setup, ivec2(1, 0), 0);
+    vec4 center = texelFetch(setup, ivec2(2, 0), 0);
+    return BeamFrame(header.y, header.z, header.w, scale.xy, scale.z, center.xy);
 }
 
 // Returns the beam output height fitted to the actual source image height.
@@ -73,31 +80,9 @@ vec4 cfetch_display_beam_setup_output(sampler2D setup)
 //   the input height, or one presentation-height unit when the input is shorter.
 float cfetch_display_beam_setup_output_height(sampler2D setup, float source_height)
 {
-    float presentation_height = cfetch_display_beam_setup_output(setup).w;
+    float presentation_height = cfetch_display_beam_setup(setup).presentation_height;
     float scale = max(floor(source_height / max(presentation_height, 1.0)), 1.0);
     return presentation_height * scale;
-}
-
-// Returns the active image center in normalized coordinates.
-//
-// Parameters:
-//   - `setup`: validated display beam setup texture
-//
-// Returns: active center x and y.
-vec2 cfetch_display_beam_setup_active_center(sampler2D setup)
-{
-    return texelFetch(setup, ivec2(2, 0), 0).xy;
-}
-
-// Returns the source pixel aspect ratio.
-//
-// Parameters:
-//   - `setup`: validated display beam setup texture
-//
-// Returns: source pixel width divided by height.
-float cfetch_display_beam_setup_pixel_aspect(sampler2D setup)
-{
-    return texelFetch(setup, ivec2(2, 0), 0).z;
 }
 
 #endif  // CFETCH_DISPLAY_BEAM_SETUP_INC

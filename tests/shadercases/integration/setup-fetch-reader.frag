@@ -33,12 +33,14 @@ void main()
         return;
     if (record == 0)
         result.x = 1.0;
-    else if (beam_setup && record == 1)
-        result = cfetch_display_beam_setup_frame(Setup);
-    else if (beam_setup && record == 2)
-        result = cfetch_display_beam_setup_output(Setup);
-    else if (beam_setup && record == 3)
-        result = vec4(cfetch_display_beam_setup_active_center(Setup), 0.0, 0.0);
+    else if (beam_setup && record == 1) {
+        BeamFrame frame = cfetch_display_beam_setup(Setup);
+        result = vec4(frame.mask_aspect, frame.output_width, frame.presentation_height,
+            frame.field_height);
+    } else if (beam_setup && record == 2) {
+        BeamFrame frame = cfetch_display_beam_setup(Setup);
+        result = vec4(frame.reference_scale, frame.active_center);
+    }
     else if (beam_setup && record == 4)
         result.x = cfetch_display_beam_setup_output_height(
             Setup, uintBitsToFloat(input_data.words[40]));

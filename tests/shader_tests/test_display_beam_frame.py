@@ -76,22 +76,26 @@ class VulkanDisplayBeamFrameTests(unittest.TestCase):
                 self.assertAlmostEqual(observed[0], expected, delta=0.5)
         self.assertTrue(math.isnan(actual[-1][0]))
 
-    def test_display_beam_setup_publishes_pixel_aspect(self):
-        """Use the dot clock for real timings and the raster aspect for generic ones."""
+    def run_beam_setup(self, words):
+        """Run the display beam setup send on one 44-word timing input and return its records."""
         setup = presentation_filter.compile_display_beam_setup()
         vertex = vulkan_compute.compile_shader(
             vulkan_compute.Path("integration") / "timing-texture.vert", [])
         producer = timing_texture.compile_producer()
-        ntsc_pixel_clock = 6.0 * 3579545.0
-        # (mode, width, height, expected): SFC NTSC, its interlaced frame and
-        # 512-wide mode, then the generic (canonical) NTSC fallback.
-        cases = (
-            (1, 256, 240, 135.0e6 / 22.0 / (ntsc_pixel_clock / 4.0)),
-            (1, 256, 480, 135.0e6 / 11.0 / (ntsc_pixel_clock / 4.0)),
-            (1, 512, 240, 135.0e6 / 22.0 / (ntsc_pixel_clock / 2.0)),
-            (7, 320, 240, 1.5 * 240.0 / 320.0),
-        )
-        for mode, width, height, expected in cases:
+        output, _ = vulkan_compute.execute_fragments(
+            vertex, producer, setup, struct.pack("<44I", *words),
+            buffer_words=44, source_size=(64, 1))
+        return list(struct.iter_unpack("<4f", output))
+
+    def test_display_beam_setup_publishes_reference_scale(self):
+        """Publish a reference scale that fills the 4:3 raster on one axis, for each timing.
+
+        The send no longer publishes the pixel aspect. The exact scale follows from the pixel
+        aspect, which the characterization renders check against the pre-change output.
+        """
+        # (mode, width, height): SFC NTSC, its interlaced frame and 512-wide mode, then the
+        # generic NTSC fallback.
+        for mode, width, height in ((1, 256, 240), (1, 256, 480), (1, 512, 240), (7, 320, 240)):
             with self.subTest(mode=mode, width=width, height=height):
                 words = [0] * 44
                 words[0] = mode
@@ -100,11 +104,26 @@ class VulkanDisplayBeamFrameTests(unittest.TestCase):
                 words[39] = float_bits(1.5)
                 words[41] = float_bits(64.0)
                 words[42] = float_bits(1.0)
-                output, _ = vulkan_compute.execute_fragments(
-                    vertex, producer, setup, struct.pack("<44I", *words),
-                    buffer_words=44, source_size=(64, 1))
-                actual = list(struct.iter_unpack("<4f", output))[2]
-                self.assertAlmostEqual(actual[2], expected, places=5)
+                scale = self.run_beam_setup(words)[1]
+                self.assertAlmostEqual(min(scale[:2]), 1.0, places=6)
+                self.assertTrue(all(value >= 1.0 - 1e-6 for value in scale[:2]))
+
+    def test_display_beam_setup_writes_zero_for_invalid_core_inputs(self):
+        """An invalid core value makes the send write the zero payload, which fails the version."""
+        for name, edits in (("timing height", {42: float_bits(2.0)}),
+                            ("zero source height", {1: float_bits(0.0)})):
+            with self.subTest(case=name):
+                words = [0] * 44
+                words[0] = 1
+                words[1] = float_bits(240.0)
+                words[16] = float_bits(256.0)
+                words[39] = float_bits(1.5)
+                words[41] = float_bits(64.0)
+                words[42] = float_bits(1.0)
+                for index, value in edits.items():
+                    words[index] = value
+                records = self.run_beam_setup(words)
+                self.assertTrue(all(record == (0.0, 0.0, 0.0, 0.0) for record in records[:3]))
 
     def test_frame_from_timing(self):
         """Assemble progressive and interlaced frames and carry the pixel aspect."""

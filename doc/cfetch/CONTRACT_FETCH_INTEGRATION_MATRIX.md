@@ -224,7 +224,7 @@ entry points exercised by the corresponding methods in
 | System YC filter setup | `cfetch_system_yc_` | `filter_setup_valid`, `filter_type`, `luma_filter_design`, `chroma_filter_design`, `chroma_filter_timing`, `trap_normalization`, `filter_tap` | `test_system_yc_filter_setup` |
 | System RF transmit setup | `cfetch_system_rf_transmit_` | `header`, `design`, `weights_low`, `weights_high` | `test_system_rf_transmit_setup` |
 | Display YC setup | `cfetch_display_setup_yc_` | `valid`, `cv_filter`, `cv_receiver`, `sharpen_filters`, `sharpen_params`, `decoder`, `y_filter`, `c_filter`, `cv_notch_normalization`, `cv_tap`, `sharpen_tap`, `ybr_tap` | `test_display_setup_yc` |
-| Display beam setup | `cfetch_display_beam_setup_` | `valid`, `frame`, `output`, `output_height`, `active_center` | `test_display_beam_setup` |
+| Display beam setup | `cfetch_display_beam_setup` | `valid`, `BeamFrame` fields (`mask_aspect`, `output_width`, `presentation_height`, `reference_scale`, `field_height`, `active_center`), `output_height` | `test_display_beam_setup` |
 | Display clamp setup | `cfetch_display_clamp_setup_` | `valid`, `frame`, `dimensions`, `active`, `limits`, `pattern`, `raster`, `legacy_phase` | `test_display_clamp_setup` |
 | Display RGB filter setup | `cfetch_display_rgb_filter_setup_` | `valid`, `design`, `delta`, `tap` | `test_display_rgb_filter_setup` |
 

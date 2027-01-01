@@ -225,20 +225,17 @@ def run_setup_send(timing, aspect, cache):
 def beam_footprint_taps(texels, rows, preset):
     """Return the vertical tap count the beam pass computes, for the case report.
 
-    This mirrors the shader's footprint formula so the captures show which cases take two taps.
-    It is not an oracle for the rendered values.
+    Reads the version 4 texels: header (version, mask aspect, output width, presentation height),
+    then reference scale with field height, then active center. This mirrors the shader's
+    footprint formula so the captures show which cases take each tap count. It is not an oracle
+    for the rendered values.
     """
-    version_row, output_row, active_row = texels
-    interlaced = output_row[1] > 0.5
-    frame_height = max(output_row[0] if interlaced else version_row[3], 1.0)
-    pixel_aspect = active_row[2]
-    full_dar = pixel_aspect * version_row[2] / frame_height
-    scale_y = max((4.0 / 3.0) / full_dar, 1.0)
-    presentation = output_row[3]
-    scale = max(math.floor(SOURCE_SIZE[1] / max(presentation, 1.0)), 1.0)
-    stored_rows = min(presentation * scale, float(SOURCE_SIZE[1]))
+    header, scale_row, _ = texels
+    presentation = header[3]
+    stored_rows = min(presentation * max(math.floor(SOURCE_SIZE[1] / max(presentation, 1.0)), 1.0),
+                      float(SOURCE_SIZE[1]))
     underscan = 1.0 - SHARED_CONTROLS["UNDERSCAN"] * 0.01 if preset["underscan_toggle"] > 0.5 else 1.0
-    magnification = scale_y * (preset["size"] / 50.0) * underscan
+    magnification = scale_row[1] * (preset["size"] / 50.0) * underscan
     footprint = stored_rows * (1.0 / rows) / max(magnification, 1.0e-6)
     return int(min(max(math.ceil(footprint - 0.05), 1.0), 4.0))
 

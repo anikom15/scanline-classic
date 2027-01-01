@@ -14,6 +14,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 #include "common.inc"
+#include "cfetch-display-beam-setup.inc"
 #include "geometry.inc"
 #include "texture.inc"
 
@@ -231,22 +232,15 @@ vec3 beam_sample(sampler2D source, vec2 uv, vec2 texel, float B, float C, float 
     return sample_bicubic_fast_lod0(source, uv, texel, B, C);
 }
 
-// Renders one beam pass pixel from the packed frame.
+// Renders one beam pass pixel from the resolved frame.
 //
 // Parameters:
 //   - `source`: packed frame image
 //   - `source_size`: source dimensions in xy and reciprocals in zw
-//   - `pixel_aspect`: source pixel width divided by height
 //   - `uv`: output coordinate in [0,1]
 //   - `output_step`: output pixel height in output coordinates
-//   - `maskAR`: selected display aspect ratio
-//   - `OriginalFrameWidth`: whole line width in source pixels
-//   - `OriginalFrameHeight`: field height in lines
-//   - `OriginalFullFrameHeight`: full frame height in lines
-//   - `IsInterlaced`: 1.0 for interlaced frames, otherwise 0.0
-//   - `OutputFrameWidth`: stored frame width in samples
-//   - `OutputFrameHeight`: stored frame height in lines
-//   - `ActiveCenterOffset`: active image center relative to the frame center
+//   - `frame`: resolved setup values, validated by the setup send
+//   - `output_height`: stored frame height in lines, fitted to the source
 //   - `g`: beam geometry controls
 //   - `beam_bloom`: bloom control
 //   - `beam_focus`: focus control in percent
@@ -254,24 +248,13 @@ vec3 beam_sample(sampler2D source, vec2 uv, vec2 texel, float B, float C, float 
 //   - `beam_filter_type`: debug resampling filter selection
 //
 // Returns: non-negative color with the source alpha.
-vec4 beam_render(sampler2D source, vec4 source_size,
-    float pixel_aspect, vec2 uv, float output_step, float maskAR, float OriginalFrameWidth,
-    float OriginalFrameHeight, float OriginalFullFrameHeight, float IsInterlaced,
-    float OutputFrameWidth, float OutputFrameHeight, vec2 ActiveCenterOffset,
-    BeamGeometry g, float beam_bloom, float beam_focus, float geometry_bypass,
-    float beam_filter_type)
+vec4 beam_render(sampler2D source, vec4 source_size, vec2 uv, float output_step,
+    BeamFrame frame, float output_height, BeamGeometry g, float beam_bloom, float beam_focus,
+    float geometry_bypass, float beam_filter_type)
 {
-    // Canonical full-frame dimensions from the timing contract.
-    float FrameHeight = max(
-        (IsInterlaced < 0.5) ? OriginalFrameHeight : OriginalFullFrameHeight,
-        1.0);
-
-    // Display aspect ratio of the full video frame
-    float full_dar = pixel_aspect * OriginalFrameWidth / FrameHeight;
-
     // Fill the reference raster; the mask aspect stretches it afterwards.
     vec2 uv_zoom = 2.0 * uv - 1.0;
-    vec2 scale = beam_reference_fill_scale(full_dar);
+    vec2 scale = frame.reference_scale;
     uv_zoom /= scale;
     vec2 active_uv = 0.5 * (uv_zoom + 1.0);
 
@@ -281,7 +264,7 @@ vec4 beam_render(sampler2D source, vec4 source_size,
 #ifdef OPTION_FLAT
     apply_geometry_pipeline_nodistort(
         active_uv,
-        maskAR,
+        frame.mask_aspect,
         g,
         geometry_uv);
 #else
@@ -293,7 +276,7 @@ vec4 beam_render(sampler2D source, vec4 source_size,
 #endif  // OPTION_DEBUG
     apply_geometry_pipeline(
         active_uv,
-        maskAR,
+        frame.mask_aspect,
         g,
         geometry_uv);
 #ifdef OPTION_DEBUG
@@ -306,10 +289,10 @@ vec4 beam_render(sampler2D source, vec4 source_size,
     // (0,0) in the source texture. Shift geometry_uv to centre, scale into
     // the data region, then shift back to the data centre.
     vec2 source_tex_size = max(source_size.xy, vec2(1.0));
-    vec2 stored_frame_size = min(vec2(OutputFrameWidth, OutputFrameHeight), source_tex_size);
+    vec2 stored_frame_size = min(vec2(frame.output_width, output_height), source_tex_size);
     vec2 frame_uv_scale = stored_frame_size / source_tex_size;
     vec2 data_center = frame_uv_scale * 0.5;
-    vec2 input_uv = (geometry_uv - 0.5 + ActiveCenterOffset) * frame_uv_scale + data_center;
+    vec2 input_uv = (geometry_uv - 0.5 + frame.active_center) * frame_uv_scale + data_center;
 
     // Bloom
     // Derive integrated field power from the terminal mip level (full-field average).
@@ -325,7 +308,7 @@ vec4 beam_render(sampler2D source, vec4 source_size,
         vec3 field_mean_rgb = textureLod(source, input_uv, i).rgb;
 
         // Correct for non-information lines
-        field_mean_rgb *= source_size.y / OriginalFrameHeight;
+        field_mean_rgb *= source_size.y / frame.field_height;
 
         float field_drive = dot(field_mean_rgb, vec3(1.0 / 3.0)) / TARGET_NITS;
         float bloom_scale = bloom * field_drive / pow(2.0, float(n_lod - (i + 1)));
@@ -335,7 +318,7 @@ vec4 beam_render(sampler2D source, vec4 source_size,
     geometry_uv /= 1.0 + integrated_bloom;
     geometry_uv = geometry_uv * 0.5 + 0.5;
 
-    input_uv = clamp01((geometry_uv - 0.5 + ActiveCenterOffset) * frame_uv_scale + data_center);
+    input_uv = clamp01((geometry_uv - 0.5 + frame.active_center) * frame_uv_scale + data_center);
 
     // Bicubic resample from input texture using beam_focus
     float focus = clamp(beam_focus * 0.01, 0.0, 1.0);
