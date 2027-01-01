@@ -20,6 +20,8 @@
 #include "noise-trace.inc"
 #include "raster-mapping.inc"
 
+#include "diagnostic.inc"
+
 #ifndef NOISE_RENDER_INC
 #define NOISE_RENDER_INC
 
@@ -54,6 +56,13 @@ vec4 noise_render_delta(sampler2D source, int index, int lod, int line_start, No
         p.current_subframe, p.total_subframes, p.stream);
 }
 
+// A failed noise stage. The stage is shared between RGB and RF pipelines; other encoded
+// signals are not distinguished here and take the RGB value.
+vec4 noise_render_diagnostic(NoiseRenderParameters p, float alpha)
+{
+    return p.iq ? diagnostic_rf(alpha) : diagnostic_rgb(alpha);
+}
+
 // On failure, sample_signal contains the diagnostic or padding color.
 bool noise_render_input(sampler2D source, vec2 tex_coord, NoiseRenderParameters p,
     out vec4 sample_signal, out int sample_index_i)
@@ -65,7 +74,7 @@ bool noise_render_input(sampler2D source, vec2 tex_coord, NoiseRenderParameters 
     float storage_width = p.frame.storage_width;
     sample_index_i = 0;
     if (p.frame.texture_fits < 0.5) {
-        sample_signal = vec4(1.0, 0.0, 1.0, 1.0);
+        sample_signal = noise_render_diagnostic(p, diagnostic_input_alpha(source, tex_coord * p.output_size));
         return false;
     }
     sample_index_i = output_y_i * int(storage_width) + output_x_i;
@@ -80,7 +89,7 @@ bool noise_render_input(sampler2D source, vec2 tex_coord, NoiseRenderParameters 
 
     // Carrier presence does not identify the signal format; green may be RGB.
     if (p.check_carrier && (isnan(p.carrier_present) || isinf(p.carrier_present))) {
-        sample_signal = vec4(1.0, 0.0, 1.0, 1.0);
+        sample_signal = noise_render_diagnostic(p, sample_signal.a);
         return false;
     }
     return true;
@@ -155,7 +164,7 @@ vec4 noise_render(sampler2D source, vec2 tex_coord, NoiseRenderParameters p)
         return sample_signal;
     int line_start;
     if (!noise_render_line_start(sample_index_i, p, line_start))
-        return vec4(1.0, 0.0, 1.0, 1.0);
+        return noise_render_diagnostic(p, sample_signal.a);
     float sampling = p.trace ? 0.0 : 2.0;
     vec4 mag_delta = noise_render_magnitude(source, sample_index_i, line_start, p, sampling, 1.0);
     return noise_render_combine(sample_signal, mag_delta, p, 1.0, sample_index_i);

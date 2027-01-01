@@ -1,0 +1,7 @@
+Command: ["C:\\Users\\Westley\\source\\repos\\scanline-classic\\external\\librashader\\target\\release\\librashader-cli.exe", "render", "--preset", "C:\\Users\\Westley\\source\\repos\\scanline-classic\\out\\presets\\arcade\\jamma-med.slangp", "--image", "C:\\Users\\Westley\\source\\repos\\scanline-classic\\tests\\share\\pixmaps\\arcade\\arcade-320x240.png", "--out", "C:\\Users\\Westley\\source\\repos\\scanline-classic\\var\\librashader-test-runs\\run-yb30aeo0\\0013-vulkan-aspect_4x3-320x240.png", "--runtime", "vulkan", "--frame", "1", "--dimensions", "1920x1080", "--frames-per-second", "59.940000", "--aspect-ratio", "1.33333333"]
+Exit code: 0
+Center spot luminance: 0.06348471901586715
+STDOUT:
+
+STDERR:
+

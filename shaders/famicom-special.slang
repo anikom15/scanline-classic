@@ -34,6 +34,7 @@
 #include "include/timing-selection.inc"
 #include "include/timing-carrier-data.inc"
 #include "include/timing-field-rate.inc"
+#include "include/diagnostic.inc"
 #define TIMING_PROFILE_MODE vTimingProfileMode
 
 #pragma parameter DEBUG_PAL "Force PAL phase alternation (off, on)" 0.0 0.0 1.0 1.0
@@ -325,7 +326,7 @@ layout(set = 0, binding = 2) uniform sampler2D Source;
 void main()
 {
     if (TextureFits < 0.5 || isnan(InitialPhase) || isinf(InitialPhase)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(1.0);
         return;
     }
 
@@ -373,7 +374,7 @@ void main()
     if (!famicom_integer_gate(TIMING_PROFILE_MODE, config.OriginalSize.y,
             config.FrameCount, config.FIELD_ODD, ui_offset, uint(sample_index),
             uint(raster.y), PalMode, integer_phase, integer_gate)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(1.0);
         return;
     }
     int phase_index = int(integer_gate);

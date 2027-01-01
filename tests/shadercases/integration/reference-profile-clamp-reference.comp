@@ -78,9 +78,9 @@ void main()
     bool vertical_sync = clamp_in_vertical_sync(state, line);
     bool previous_vertical_sync = clamp_in_vertical_sync(state, previous_line);
     vec2 horizontal = clamp_horizontal_window(sync, min(left, porch_end), maximum_porch, guard,
-        vertical_sync, mode == 0);
+        vertical_sync);
     vec2 horizontal_previous = clamp_horizontal_window(sync, min(previous_left, porch_end),
-        maximum_porch, guard, previous_vertical_sync, mode == 0);
+        maximum_porch, guard, previous_vertical_sync);
     vec2 clocks = reference_raster_line_range(pattern, span, line, double(state.base_width));
     vec2 previous_clocks = reference_raster_line_range(
         pattern, span, previous_line, double(state.base_width));

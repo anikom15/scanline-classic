@@ -229,6 +229,10 @@ backend, exactly one `--preset` and `--system`, and cannot be combined with
 `--intermediates`. Each candidate/reference pair and its comparison stays
 within one worker; the two renders are not parallelized with each other.
 
+Arcade General presets (`TIMING_PROFILE` 0, mapped to the `jamma` system) have no timing
+catalog entry. Their cases are the fixtures in `tests/share/pixmaps/arcade/`, each rendered
+with its own frame rate and `--aspect-ratio`; 320x224 also runs at 3:4 and 3:2.
+
 For troubleshooting, add `--intermediates` to render the full chain and then
 each progressively shorter prefix, keeping all earlier passes enabled:
 

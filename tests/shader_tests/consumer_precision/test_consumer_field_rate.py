@@ -400,7 +400,7 @@ class VulkanFieldRatePrecisionTests(unittest.TestCase):
         for index, mode in enumerate(modes):
             ydelta, cdelta, input_width = (
                 raster.float_from_bits(value) for value in actual[index * 4 + 1:index * 4 + 4])
-            if 0 <= mode < len(width.profiles()):
+            if 1 <= mode < len(width.profiles()):
                 self.assertEqual((ydelta, cdelta), (0.5, 0.5), f"mode {mode}")
                 self.assertTrue(math.isfinite(input_width) and input_width >= 1.0)
             else:

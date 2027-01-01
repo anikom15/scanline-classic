@@ -59,7 +59,8 @@ def waveform_source(candidate, physical_source=False):
         body = (before + read_shadercase("famicom-waveform-candidate-phase.inc").rstrip()
                 + "\n    int wave_phase =" + after)
         includes = [raster.EXPERIMENT_SHADERCASES / "integration", phase.generated_profile_include(),
-                    width.generated_width_include(), geometry.generated_geometry_include()]
+                    width.generated_width_include(), geometry.generated_geometry_include(),
+                    root / "shaders" / "include"]
     else:
         first = "    float fsc = contract_subcarrier_freq_hz(TIMING_PROFILE_MODE);"
         last = "    InitialPhase = contract_initial_subcarrier_phase_frac("

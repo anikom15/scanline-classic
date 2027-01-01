@@ -1,0 +1,103 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+// Harness for the pure Arcade General timing functions in arcade-timing.inc. Each output texel
+// evaluates one record of 16 words: an operation code followed by up to 15 float arguments.
+// Integer and boolean arguments are passed as exact floats; booleans are nonzero for true.
+
+#include "arcade-timing.inc"
+
+// Input buffer: one record per output texel, read as floats by `a`.
+layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;
+// Output: the evaluated record.
+layout(location = 0) out vec4 result;
+
+// Word offset of the record being evaluated.
+uint current_base;
+
+// Argument `index` of the current record.
+float a(uint index)
+{
+    return uintBitsToFloat(input_data.words[current_base + index]);
+}
+
+void main()
+{
+    uint record = uint(gl_FragCoord.y) * 11u + uint(gl_FragCoord.x);
+    current_base = record * 16u;
+    uint operation = uint(a(0u));
+    vec4 value = vec4(0.0, 0.0, 0.0, 0.0);
+    if (operation == 1u) {
+        value.x = float(arcade_content_class(a(1u), int(a(2u))));
+    } else if (operation == 2u) {
+        value.x = float(arcade_monitor_accepts(int(a(1u)), a(2u), int(a(3u))));
+    } else if (operation == 3u) {
+        value.x = float(arcade_scan_interlaced(a(1u), int(a(2u)), a(3u) != 0.0));
+    } else if (operation == 4u) {
+        value.x = arcade_field_height(a(1u), a(2u) != 0.0);
+    } else if (operation == 5u) {
+        value.x = float(arcade_field_parity(a(1u), int(a(2u)), a(3u) != 0.0));
+    } else if (operation == 6u) {
+        value.x = arcade_active_lines(a(1u), int(a(2u)), a(3u) != 0.0);
+    } else if (operation == 7u) {
+        value.x = float(arcade_source_height_accepted(a(1u)));
+    } else if (operation == 8u) {
+        value.x = arcade_nominal_lines(int(a(1u)));
+    } else if (operation == 9u) {
+        value.x = arcade_line_rate(int(a(1u)));
+    } else if (operation == 10u) {
+        value.x = arcade_ref_hz(int(a(1u)));
+    } else if (operation == 11u) {
+        value.x = arcade_working_rate(int(a(1u)));
+    } else if (operation == 12u) {
+        value.x = arcade_output_rate(int(a(1u)));
+    } else if (operation == 13u) {
+        value.x = arcade_lines_per_field(a(1u), int(a(2u)), a(3u), a(4u) != 0.0);
+    } else if (operation == 14u) {
+        value.x = arcade_pixel_aspect(a(1u), a(2u), a(3u));
+    } else if (operation == 15u) {
+        value.x = arcade_dot_clock(a(1u), a(2u), a(3u), a(4u));
+    } else if (operation == 16u) {
+        value.x = arcade_dots_per_line(a(1u), a(2u));
+    } else if (operation == 17u) {
+        float clocks;
+        int factor = arcade_clock_factor(a(1u), a(2u), a(3u), a(4u) != 0.0, clocks);
+        value.xy = vec2(float(factor), clocks);
+    } else if (operation == 18u) {
+        value.x = arcade_working_width(a(1u), a(2u));
+    } else if (operation == 19u) {
+        value.x = arcade_output_width(a(1u), a(2u));
+    } else if (operation == 20u) {
+        value.x = arcade_blanking(a(1u), a(2u), a(3u));
+    } else if (operation == 21u) {
+        value.x = arcade_horizontal_sync(a(1u), a(2u));
+    } else if (operation == 22u) {
+        value.x = arcade_horizontal_back_porch(a(1u));
+    } else if (operation == 23u) {
+        value.x = arcade_vertical_back_porch(a(1u), a(2u));
+    } else if (operation == 24u) {
+        value.x = arcade_field_samples(a(1u), a(2u));
+    } else if (operation == 25u) {
+        value.x = float(arcade_packed_width(uint(a(1u))));
+    } else if (operation == 26u) {
+        uint packed_width;
+        uint rows;
+        bool fits = arcade_field_fits(uint(a(1u)), uint(a(2u)), uint(a(3u)), packed_width, rows);
+        value.xyz = vec3(float(fits), float(packed_width), float(rows));
+    } else if (operation == 27u) {
+        value.x = arcade_snap_lines(a(1u), a(2u), a(3u) != 0.0, a(4u) != 0.0);
+    } else if (operation == 28u) {
+        float pixel_clock;
+        float h_frequency;
+        float lines = arcade_refine_timing(a(1u), int(a(2u)), a(3u), a(4u), a(5u), a(6u) != 0.0,
+            pixel_clock, h_frequency);
+        value.xyz = vec3(lines, pixel_clock, h_frequency);
+    } else if (operation == 29u) {
+        float ceiling;
+        bool ok = arcade_ceil_ratio(a(1u), a(2u), a(3u), ceiling);
+        value.xy = vec2(float(ok), ceiling);
+    } else if (operation == 30u) {
+        value.x = float(arcade_product_sign(a(1u), a(2u), a(3u), a(4u)));
+    }
+    result = value;
+}

@@ -85,13 +85,13 @@ def compile_filter(ycc, candidate, fixed_delta=False, reference_vga_raster=False
             r"line_range\s*=\s*raster_uniform_split_line_range\(OutputFrameWidth,\s*output_y\);"
             r"\s*else\s+if\s*\(!raster_working_line_range\("
             r"\s*OutputFrameWidth,\s*vRasterPattern,\s*vRasterException,\s*output_y,\s*line_range\)\)"
-            r"\s*return\s+vec4\(1\.0,\s*0\.0,\s*1\.0,\s*1\.0\);",
+            r"\s*return\s+diagnostic_rgb\(1\.0\);",
             _read_shadercase("presentation-filter-p64-range.inc").strip())
     if fixed_delta:
         frame = _replace_pattern_once(
             frame,
             r"kfilt\.Delta\s*=\s*!vga\s*&&\s*native_pixel_rate\s*>\s*0\.0\s*"
-            r"\?\s*0\.5\s*:\s*display_rgb_delta\(output_width,\s*input_width\);",
+            r"\?\s*nominal_delta\s*:\s*display_rgb_delta\(output_width,\s*input_width\);",
             _read_shadercase("presentation-filter-fixed-delta-statement.inc").strip())
         frame = _read_shadercase("presentation-filter-fixed-delta-include.inc") + frame
     if candidate:
@@ -406,6 +406,17 @@ def compile_limiter_amp_pure_functions():
     ))
     return _compile_pure_harness("limiter-amp-pure-functions.frag.in", "limiter-amp-pure",
                                  PURE_FUNCTIONS=functions)
+
+
+def compile_arcade_timing_pure_functions():
+    """Compile the record-driven harness for the pure Arcade General timing functions.
+
+    Parameters: none.
+
+    Returns: compiled fragment shader; each output texel evaluates one input record from
+    shaders/include/arcade-timing.inc
+    """
+    return _compile_pure_harness("arcade-timing-pure-functions.frag.in", "arcade-timing-pure")
 
 
 def compile_display_rgb_vga_clamp_setup():

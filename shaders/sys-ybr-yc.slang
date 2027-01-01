@@ -38,6 +38,7 @@
 #include "include/contract-storage-api.inc"
 #include "include/cfetch-timing.inc"
 #include "include/timing-raster.inc"
+#include "include/diagnostic.inc"
 
 #pragma parameter DEBUG_SYS_COMPONENT_YC_HEADER " —— Debug Sys component to YC Modulator —— " 0.0 0.0 0.0 0.0
 #pragma parameter DEBUG_SYS_COMPONENT_YC_BYPASS "Bypass Sys Y/C Modulator" 0.0 0.0 1.0 1.0
@@ -116,14 +117,14 @@ void main()
     vec2 timing_size = config.TimingSize.xy;
     if (timing_size.x < CFETCH_TIMING_MIN_WIDTH
         || timing_size.y != CFETCH_TIMING_HEIGHT) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(0.0);
         return;
     }
     vec4 header = cfetch_timing_header(Timing);
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
         ? cfetch_timing_exception_layout(Timing) : vec4(0.0);
     if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(0.0);
         return;
     }
     vec4 sample_geometry = cfetch_timing_sample_geometry(Timing);
@@ -136,13 +137,13 @@ void main()
         || !(frame.fsc >= 0.0) || isinf(frame.fsc)
         || isnan(frame.phase) || isinf(frame.phase)
         || isnan(signal.w) || isinf(signal.w)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(0.0);
         return;
     }
     float storage_width = contract_pixel_packed_width(frame.data_length);
     if (!contract_pixel_texture_fits(config.SourceSize.xy, frame.data_length, storage_width)
         || !contract_pixel_texture_fits(config.OutputSize.xy, frame.data_length, storage_width)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(0.0);
         return;
     }
     vec4 raster_pattern = cfetch_timing_raster_pattern(Timing);
@@ -152,7 +153,7 @@ void main()
         cfetch_timing_raster_record(Timing));
     ivec2 raster_exception = timing.exception;
     if (raster_exception.x < -1) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(0.0);
         return;
     }
     float pal_mode = DEBUG_PAL_VALUE > 0.5 ? 1.0 : signal.w;
@@ -183,7 +184,7 @@ void main()
 
     vec2 raster;
     if (!raster_working_position(frame.width, raster_pattern, raster_exception, sample_index, raster)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(0.0);
         return;
     }
     vec2 yc = modulate_sys_component_yc(

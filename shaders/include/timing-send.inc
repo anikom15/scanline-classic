@@ -113,12 +113,13 @@ bool timing_send_count(float value)
 //   - `porch_top`: horizontal clamp porch end and active top, record 6
 //   - `sync`: horizontal and vertical sync dimensions, record 5
 //
+// The mode is not checked here: each send checks its own mode before it calls this.
+//
 // Returns: true when the Timing texture may be published
 bool timing_send_valid(FrameHState state, float working_length, vec4 yc, vec4 sample_geometry,
     vec4 working, vec2 porch_top, vec2 sync)
 {
-    return state.mode >= 0
-        && timing_send_count(state.width)
+    return timing_send_count(state.width)
         && timing_send_positive(state.height) && state.height < 2147483648.0
         && timing_send_positive(state.full_height)
         && (state.interlaced == 0.0 || state.interlaced == 1.0)

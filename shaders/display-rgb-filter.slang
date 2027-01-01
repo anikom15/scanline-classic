@@ -31,6 +31,7 @@
 #include "include/cfetch-timing.inc"
 #include "include/cfetch-display-rgb-filter-setup.inc"
 #include "include/display-rgb-filter.inc"
+#include "include/diagnostic.inc"
 
 #pragma parameter DEBUG_DISPLAY_RGB_BANDLIMIT_HEADER " —— Debug Display RGB Bandlimit —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_RGB_FILTER_BYPASS "Bypass display RGB filter" 0.0 0.0 1.0 1.0
@@ -87,14 +88,14 @@ void main()
     KaiserFilter kfilt;
     if (!cfetch_display_rgb_filter_setup_valid(
         FilterSetup, config.FilterSetupSize.xy, false)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_rgb(1.0);
         return;
     }
     vec4 filter_design = cfetch_display_rgb_filter_setup_design(FilterSetup);
     const float tap_capacity = CFETCH_DISPLAY_RGB_FILTER_SETUP_WIDTH
         - float(CFETCH_DISPLAY_RGB_FILTER_SETUP_TAP_START);
     if (!(filter_design.y >= 1.0 && filter_design.y <= tap_capacity)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_rgb(1.0);
         return;
     }
     kfilt.fc_norm = filter_design.x;
@@ -115,11 +116,12 @@ void main()
     float ClockFactorOut;
     vec4 vRasterPattern;
     ivec2 vRasterException;
+    ivec2 SampleRatio;
     vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
         ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
     if (!cfetch_timing_valid(config.TimingSize.xy, header.x, exception_layout)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_rgb(1.0);
         return;
     }
     vec4 geometry = cfetch_timing_frame_geometry(Timing);
@@ -137,7 +139,7 @@ void main()
         OutputFrameHeight,
         InputDataLength, OutputDataLength, InputFrameWidth, OutputFrameWidth, InputPackedWidth,
         InputTextureFits, BaseFrameWidthOut, DeskewSampleRatio, LineCarryClocksOut, ClockFactorOut,
-        vRasterPattern, vRasterException);
+        vRasterPattern, vRasterException, SampleRatio);
     float filter_bypass = 0.0;
     float deskew_bypass = 0.0;
 
@@ -152,6 +154,6 @@ void main()
         InputFrameWidth, OutputFrameWidth,
         InputPackedWidth, InputTextureFits, BaseFrameWidthOut,
         DeskewSampleRatio, LineCarryClocksOut, ClockFactorOut, vRasterPattern, vRasterException,
-        false, filter_bypass, deskew_bypass
+        SampleRatio, false, filter_bypass, deskew_bypass
     );
 }

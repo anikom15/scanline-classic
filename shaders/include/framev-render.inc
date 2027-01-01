@@ -27,8 +27,6 @@ struct FrameVState {
     float field;
     float effective_double_refresh;
     float subframe_field_offset;
-    float num_blanks;
-    float is_odd_blanks;
     float line_period;
 };
 
@@ -47,29 +45,15 @@ FrameVState framev_state(float frame_height, float full_height, float interlaced
     if (state.is_interlaced > 0.5 && total_subframes > 1u && state.effective_double_refresh > 0.5)
         state.subframe_field_offset = float(current_subframe);
     state.line_period = (state.is_interlaced > 0.5) ? state.v_scale * 2.0 : state.v_scale;
-    state.num_blanks = max(state.line_period - 1.0, 0.0);
-    state.is_odd_blanks = mod(state.num_blanks, 2.0) > 0.5 ? 1.0 : 0.0;
     state.data_top_scaled = 0.0;
     return state;
 }
 
-float framev_blank_mix(float blank_index, float line_period, FrameVState state, float blank_weight)
+// Returns the fraction of light one output row of a line period keeps. Row zero is the lit row;
+// every blank row is darkened alike, so the line emits what framev_average_gain() reports.
+float framev_row_gain(float row, float blank_weight)
 {
-    float blank_center = blank_index + 0.5;
-    float blank_mix = blank_weight / 100.0;
-    if (state.num_blanks > 1.0) {
-        float dist_current = blank_center - 0.5;
-        float dist_next = (line_period + 0.5) - blank_center;
-        float min_dist = min(dist_current, dist_next);
-        float max_min_dist = line_period / 2.0;
-        float weight_factor = min_dist / max_min_dist;
-        float sum_of_dists = state.is_odd_blanks > 0.5
-            ? (state.num_blanks + 1.0) * (state.num_blanks + 1.0) / 4.0
-            : state.num_blanks * (state.num_blanks + 2.0) / 4.0;
-        float sum_weights = 2.0 * sum_of_dists / line_period;
-        blank_mix *= weight_factor / sum_weights * state.num_blanks;
-    }
-    return blank_mix;
+    return row < 1.0 ? 1.0 : 1.0 - blank_weight / 100.0;
 }
 
 vec3 framev_sample_source(sampler2D source, vec4 source_size, float output_x, float source_y)
@@ -99,10 +83,7 @@ vec3 framev_sample(sampler2D source, sampler2D feedback, vec4 source_size, float
 #ifdef OPTION_NOSCANLINES
     return base;
 #endif
-    if (v_scanline_offset < 1.0)
-        return base;
-    float blank_mix = framev_blank_mix(floor(v_scanline_offset), state.line_period, state, blank_weight);
-    return mix(base, vec3(0.0), blank_mix);
+    return base * framev_row_gain(v_scanline_offset, blank_weight);
 }
 
 float framev_average_gain(FrameVState state, bool has_subframes, float blank_weight)
@@ -116,6 +97,21 @@ float framev_average_gain(FrameVState state, bool has_subframes, float blank_wei
     float base = blank_weight / 100.0;
     float avg_blank_mix = (state.line_period > 0.0) ? base * (num_blanks_local / state.line_period) : 0.0;
     return clamp(1.0 - avg_blank_mix, 0.0, 1.0);
+}
+
+// Limits the make-up gain a scanline pattern asks for, as the beam cannot brighten without bound.
+// Gains up to two are kept. Above two the gain follows the soft limiter's tanh knee, whose
+// headroom runs from none at 0 percent (a hard limit of two) to unbounded at 100 percent.
+float framev_limited_gain(float gain, float limit_percent)
+{
+    const float KNEE = 2.0;
+    float range = clamp(limit_percent * 0.01, 0.0, 1.0);
+    if (gain <= KNEE || range >= 1.0)
+        return gain;
+    if (range <= 0.0)
+        return KNEE;
+    float headroom = KNEE * range / (1.0 - range);
+    return KNEE + headroom * tanh((gain - KNEE) / headroom);
 }
 
 #endif  // FRAMEV_RENDER_INC

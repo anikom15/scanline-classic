@@ -18,7 +18,7 @@ class VulkanPseudo64WidthTests(unittest.TestCase):
 
     def test_scalar_width_and_overflow(self):
         """Return finite supported widths and reject finite intermediate overflow."""
-        cases = [(mode, rate) for mode in range(len(experiment.profiles()))
+        cases = [(mode, rate) for mode in range(1, len(experiment.profiles()))
                  for rate in (0.0, 0.1, 16.0, 32.0, 250.0)]
         cases.append((1, 1.0e30))
         includes = [vulkan_compute.generate_timing_include(), raster.ROOT / "shaders" / "include"]
@@ -36,7 +36,7 @@ class VulkanPseudo64WidthTests(unittest.TestCase):
 
     def test_production_adjusted_sample_geometry(self):
         """Check fixed, selectable, fallback, and invalid profile geometry."""
-        cases = [(mode, rate) for mode in range(len(experiment.profiles()))
+        cases = [(mode, rate) for mode in range(1, len(experiment.profiles()))
                  for rate in (16.0, 32.0, 25.0, 0.001, 0.0)]
         cases.append((-1, 32.0))
         words = [word for mode, rate in cases
@@ -79,13 +79,13 @@ class VulkanPseudo64WidthTests(unittest.TestCase):
         rates = [raster.float_bits(step / 10) for step in range(1, 2501)]
         rates.extend((raster.float_bits(25.0) - 1, raster.float_bits(25.0) + 1))
         cases = [(mode, raster.float_bits(rate))
-                 for mode in range(len(experiment.profiles())) for rate in (16.0, 32.0)]
+                 for mode in range(1, len(experiment.profiles())) for rate in (16.0, 32.0)]
         cases.extend((mode, rate) for mode in (*range(11, 19), 22, 23) for rate in rates)
         rng = random.Random(42055)
         cases.extend((rng.choice((*range(11, 19), 22, 23)), raster.float_bits(rng.uniform(0.016, 250.0)))
                      for _ in range(1024))
-        cases.extend((mode, raster.float_bits(0.001)) for mode in range(len(experiment.profiles())))
-        cases.extend((mode, 0) for mode in (0, 1, 23))
+        cases.extend((mode, raster.float_bits(0.001)) for mode in range(1, len(experiment.profiles())))
+        cases.extend((mode, 0) for mode in (1, 2, 23))
         cases.append((-1, raster.float_bits(32.0)))
         words = [word for mode, rate in cases
                  for word in (mode & 0xffffffff, rate, 0, 0)]
@@ -123,16 +123,16 @@ class VulkanPseudo64WidthTests(unittest.TestCase):
             largest_rate_rounding = max(largest_rate_rounding,
                                         abs(Fraction.from_float(effective) / implied - 1))
             self.assertTrue(math.isfinite(width) and width >= 1.0)
-        for mode in range(len(experiment.profiles())):
-            output = raster.float_from_bits(actual[mode * 8 + 2])
-            working = raster.float_from_bits(actual[mode * 8 + 6])
+        for mode in range(1, len(experiment.profiles())):
+            output = raster.float_from_bits(actual[(mode - 1) * 8 + 2])
+            working = raster.float_from_bits(actual[(mode - 1) * 8 + 6])
             self.assertEqual(output, working * 0.5)
         self.assertLess(float(largest_adjustment), 0.0000005)
         self.assertLess(float(largest_rate_rounding), 0.0000005)
 
     def test_precomputed_fp32_width_rate_error(self):
         """Check generated fixed widths and their effective rates on the GPU."""
-        cases = [(mode, rate) for mode in range(len(experiment.profiles())) for rate in (16.0, 32.0)]
+        cases = [(mode, rate) for mode in range(1, len(experiment.profiles())) for rate in (16.0, 32.0)]
         words = []
         for mode, rate in cases:
             rate_bits = raster.float_bits(rate)
@@ -154,13 +154,13 @@ class VulkanPseudo64WidthTests(unittest.TestCase):
                 / Fraction.from_float(raster.float_from_bits(nominal_bits))
             self.assertLess(float(abs(implied / int(rate * 1.0e6) - 1)), 0.0000001)
             self.assertLess(float(abs(effective / implied - 1)), 0.0000005)
-        for mode in range(len(experiment.profiles())):
-            output = raster.float_from_bits(actual[mode * 8 + 2])
-            working = raster.float_from_bits(actual[mode * 8 + 6])
+        for mode in range(1, len(experiment.profiles())):
+            output = raster.float_from_bits(actual[(mode - 1) * 8 + 2])
+            working = raster.float_from_bits(actual[(mode - 1) * 8 + 6])
             self.assertEqual(output, working * 0.5)
         canonical = experiment.Case(7, raster.float_bits(32.0), 0, False, 0)
         old_width = experiment.oracle(canonical)
-        adjusted_width = raster.float_from_bits(actual[(7 * 2 + 1) * 4 + 2])
+        adjusted_width = raster.float_from_bits(actual[((7 - 1) * 2 + 1) * 4 + 2])
         self.assertEqual((math.ceil(261 * old_width), math.ceil(261 * adjusted_width)),
                          (530816, 530817))
 

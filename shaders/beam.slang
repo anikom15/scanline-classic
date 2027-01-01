@@ -29,6 +29,7 @@
 
 #include "include/beam-render.inc"
 #include "include/cfetch-display-beam-setup.inc"
+#include "include/diagnostic.inc"
 
 #pragma parameter DEBUG_BEAM_HEADER " —— Debug Beam —— " 0.0 0.0 0.0 0.0
 #pragma parameter GEOMETRY_BYPASS "Bypass beam geometry" 0.0 0.0 1.0 1.0
@@ -83,7 +84,7 @@ layout(set = 0, binding = 2) uniform sampler2D DisplayBeamSetup;
 void main()
 {
     if (!cfetch_display_beam_setup_valid(DisplayBeamSetup, config.DisplayBeamSetupSize.xy)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_nits(texture(Source, vTexCoord).a);
         return;
     }
     vec4 dimensions = cfetch_display_beam_setup_frame(DisplayBeamSetup);
@@ -95,13 +96,13 @@ void main()
         || any(isnan(bout)) || any(isinf(bout))
         || any(isnan(active_center)) || any(isinf(active_center))
         || !(pixel_aspect > 0.0) || isinf(pixel_aspect)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_nits(texture(Source, vTexCoord).a);
         return;
     }
     float output_height = cfetch_display_beam_setup_output_height(
         DisplayBeamSetup, config.SourceSize.y);
     if (!(output_height > 0.0) || isnan(output_height) || isinf(output_height)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_nits(texture(Source, vTexCoord).a);
         return;
     }
     BeamGeometry beam = BeamGeometry(config.DEFLECTION_ANGLE, config.MAGNETIC_CORRECTION,
@@ -115,7 +116,7 @@ void main()
     beam_filter_type = config.BEAM_FILTER_TYPE;
 #endif
     FragColor = beam_render(Source, config.SourceSize, pixel_aspect,
-        vTexCoord, dimensions.y, dimensions.z, dimensions.w, bout.x,
+        vTexCoord, abs(dFdy(vTexCoord.y)), dimensions.y, dimensions.z, dimensions.w, bout.x,
         bout.y, bout.z, output_height, active_center, beam,
         config.BEAM_BLOOM, config.BEAM_FOCUS, geometry_bypass, beam_filter_type);
 }

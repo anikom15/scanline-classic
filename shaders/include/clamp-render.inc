@@ -82,25 +82,25 @@ bool clamp_line_pair_reference(sampler2D source, DSPStorage storage, ClampState 
 //   - `horizontal_count`: maximum taps per line
 //   - `mask`: per-channel mask; 1 subtracts the reference
 //
-// Returns: corrected sample; `CLAMP_DIAGNOSTIC` when the position, a line range or a line
-// window is rejected, in which case no sample is read
+// Returns: corrected sample; `clamp_diagnostic` when the position, a line range or a line
+// window is rejected, in which case only the alpha is read
 vec4 clamp_render_working(sampler2D source, DSPStorage storage, ClampState state, int index,
     uint frame, float horizontal_count, vec4 mask)
 {
     vec2 raster;
     if (!raster_working_position(state.width, state.pattern, state.exception, float(index), raster))
-        return CLAMP_DIAGNOSTIC;
+        return clamp_diagnostic(fetch_input_sample_new(source, storage, index).a);
     float line = raster.y;
     float previous_line = clamp_previous_line(line);
     vec2 range;
     vec2 previous_range;
     if (!clamp_working_line_range(state, line, range)
         || !clamp_working_line_range(state, previous_line, previous_range))
-        return CLAMP_DIAGNOSTIC;
+        return clamp_diagnostic(fetch_input_sample_new(source, storage, index).a);
     vec4 offset;
     if (!clamp_line_pair_reference(source, storage, state, line, range, previous_line,
         previous_range, frame, horizontal_count, offset))
-        return CLAMP_DIAGNOSTIC;
+        return clamp_diagnostic(fetch_input_sample_new(source, storage, index).a);
     return fetch_input_sample_new(source, storage, index) - offset * mask;
 }
 
@@ -108,8 +108,8 @@ vec4 clamp_render_working(sampler2D source, DSPStorage storage, ClampState state
 //
 // Parameters: as for `clamp_render_working`.
 //
-// Returns: corrected sample; `CLAMP_DIAGNOSTIC` when a line window is rejected, in which
-// case no sample is read
+// Returns: corrected sample; `clamp_diagnostic` when a line window is rejected, in which
+// case only the alpha is read
 vec4 clamp_render_pixel(sampler2D source, DSPStorage storage, ClampState state, int index,
     uint frame, float horizontal_count, vec4 mask)
 {
@@ -120,7 +120,7 @@ vec4 clamp_render_pixel(sampler2D source, DSPStorage storage, ClampState state, 
     if (!clamp_line_pair_reference(source, storage, state, line,
         clamp_pixel_line_range(state, line), previous_line,
         clamp_pixel_line_range(state, previous_line), frame, horizontal_count, offset))
-        return CLAMP_DIAGNOSTIC;
+        return clamp_diagnostic(fetch_input_sample_new(source, storage, index).a);
     return fetch_input_sample_new(source, storage, index) - offset * mask;
 }
 

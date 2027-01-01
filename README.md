@@ -30,6 +30,30 @@ selection adapts display and RF behavior; separate presets remain for distinct
 systems and signal paths. See [parameters](doc/PARAMETERS.md) for common
 controls.
 
+### Arcade General (JAMMA) presets
+
+The `arcade/jamma-*` presets derive their timing from the source size, the
+rotated aspect and the frame rate, with no board profile. Choose the preset by
+the monitor you want to emulate; the content's class is detected:
+
+| Preset | Monitor | Classes shown | Interlacing |
+| --- | --- | --- | --- |
+| `jamma-sd` | 15 kHz SD | low | always, by source height |
+| `jamma-med` | medium | low, medium | progressive only |
+| `jamma-med-interlace` | medium | low, medium | by source height |
+| `jamma-hi` | high | low, medium, high | progressive only |
+| `jamma-hi-interlace` | high | low, medium, high | by source height |
+
+Content above the monitor's class shows the diagnostic color. Known limits:
+
+- Progressive sources above about 40 kHz line rate (for example 1024x768 at 60 Hz)
+  show the diagnostic, because the clamp has no room for the blanking.
+- Progressive sources above 600 lines draw without scanline gaps on the high preset.
+- Very tall progressive sources, such as 1280x1024, have fewer working samples per line
+  than pixels, so they are accepted but blurred.
+- Timing is estimated: the board's dot clock is not known, and its sync and blanking
+  are estimates. A board that needs exact timing needs a catalog profile.
+
 The VGA output sample-rate control ranges from 0 to 250 MHz in 0.1 MHz steps;
 0 selects the pixel clock. Shipped presets' intermediate texture dimensions
 limit the usable rate well below 250 MHz.

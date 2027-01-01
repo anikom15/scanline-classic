@@ -36,6 +36,7 @@
 #include "include/display-ybr-filter.inc"
 #include "include/contract-storage-api.inc"
 #include "include/timing-raster.inc"
+#include "include/diagnostic.inc"
 
 #pragma parameter DEBUG_DISPLAY_SVIDEO_FILTER_HEADER " —— Debug Display S-Video Filter —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_YBR_BYPASS "Bypass display S-Video stage" 0.0 0.0 1.0 1.0
@@ -87,14 +88,14 @@ void main()
     if (timing_size.x < CFETCH_TIMING_MIN_WIDTH
         || timing_size.y != CFETCH_TIMING_HEIGHT
         || !cfetch_display_setup_yc_valid(DisplaySetupYC, setup_size)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_rgb(1.0);
         return;
     }
     vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
         ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
     if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_rgb(1.0);
         return;
     }
     vec4 frame_geometry = cfetch_timing_frame_geometry(Timing);
@@ -111,13 +112,13 @@ void main()
     if (!(output_width_f32 >= 1.0) || isinf(output_width_f32)
         || output_width_f32 != input_width * 0.5
         || timing.exception.x < -1) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_rgb(1.0);
         return;
     }
     float output_length = display_raster_output_length(timing.height,
         timing.width, output_width_f32, timing.pattern, timing.exception);
     if (!(output_length >= 1.0 && output_length < 2147483648.0)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_rgb(1.0);
         return;
     }
     float fits = contract_pixel_texture_fits(config.SourceSize.xy, geometry.x, geometry.y)
@@ -132,7 +133,7 @@ void main()
         || any(isnan(c_design)) || any(isinf(c_design))
         || !(y_design.x > 0.0 && y_design.x < 0.5 && y_design.y >= 1.0 && y_design.w > 0.0)
         || !(c_design.x > 0.0 && c_design.x < 0.5 && c_design.y >= 1.0 && c_design.w > 0.0)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_rgb(1.0);
         return;
     }
     KaiserFilter kfilty = KaiserFilter(y_design.x, y_design.y, y_design.z, y_design.w, 1.0);

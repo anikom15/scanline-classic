@@ -22,6 +22,7 @@
 #include "filter-taps.inc"
 #include "raster-mapping.inc"
 #include "display-sampling.inc"
+#include "display-ratio.inc"
 #include "timing-properties.inc"
 #include "contract-timing.inc"
 #include "contract-storage-api.inc"
@@ -34,6 +35,8 @@
 #include "display-raster-timing.inc"
 #include "cfetch-timing.inc"
 #include "cfetch-display-rgb-filter-setup.inc"
+
+#include "diagnostic.inc"
 
 #ifndef DISPLAY_RGB_FILTER_INC
 #define DISPLAY_RGB_FILTER_INC
@@ -57,12 +60,26 @@ float display_rgb_delta(float output_width, float input_width)
     return quotient + correction;
 }
 
+// Designs the Kaiser filter for one display output.
+//
+// Parameters:
+//   - `working_sample_rate`: working sample rate in hertz
+//   - `native_pixel_rate`: native pixel rate in hertz; positive selects `nominal_delta`
+//   - `input_width`, `output_width`: widths used when the VGA or width-derived Delta applies
+//   - `vga`: true for the adjusted-width VGA path
+//   - `cutoff_mhz`, `stopband_mhz`: filter cutoff and stopband in megahertz
+//   - `normalize`: true to compute the DC gain of the taps
+//   - `nominal_delta`: output-to-working rate ratio from the nominal rates, used when `vga` is
+//     false and `native_pixel_rate` is positive; ignored otherwise
+//
+// Returns: the Kaiser filter design, with `Delta` set as described
 KaiserFilter display_rgb_filter_design(float working_sample_rate, float native_pixel_rate,
-    float input_width, float output_width, bool vga, float cutoff_mhz, float stopband_mhz, bool normalize)
+    float input_width, float output_width, bool vga, float cutoff_mhz, float stopband_mhz,
+    bool normalize, float nominal_delta)
 {
     KaiserFilter kfilt;
     kfilt.Delta = !vga && native_pixel_rate > 0.0
-        ? 0.5 : display_rgb_delta(output_width, input_width);
+        ? nominal_delta : display_rgb_delta(output_width, input_width);
     float cutoff = cutoff_mhz * 1.0e6;
     float stopband = stopband_mhz * 1.0e6;
     kfilt.fc_norm = cutoff / max(working_sample_rate, EPS);
@@ -100,7 +117,7 @@ bool display_rgb_filter_design_from_timing(sampler2D timing_texture, vec2 timing
             || isinf(output_geometry.x) || isnan(output_geometry.x))
             return false;
         kfilt = display_rgb_filter_design(yc_signal.y, yc_signal.y,
-            header.z, output_geometry.x, vga, cutoff_mhz, stopband_mhz, normalize);
+            header.z, output_geometry.x, vga, cutoff_mhz, stopband_mhz, normalize, 0.0);
         return !(isnan(kfilt.fc_norm) || isinf(kfilt.fc_norm)
             || isnan(kfilt.taps) || isinf(kfilt.taps)
             || isnan(kfilt.beta) || isinf(kfilt.beta)
@@ -111,8 +128,13 @@ bool display_rgb_filter_design_from_timing(sampler2D timing_texture, vec2 timing
         || isinf(output_geometry.x) || isnan(output_geometry.x))
         return false;
 
+    int ratio_num;
+    int ratio_den;
+    if (!display_ratio_from_rates(working_geometry.z, sample_geometry.z, ratio_num, ratio_den))
+        return false;
     kfilt = display_rgb_filter_design(working_geometry.z, yc_signal.y,
-        sample_geometry.x, output_geometry.x, vga, cutoff_mhz, stopband_mhz, normalize);
+        sample_geometry.x, output_geometry.x, vga, cutoff_mhz, stopband_mhz, normalize,
+        float(ratio_den) / float(ratio_num));
     return !(isnan(kfilt.fc_norm) || isinf(kfilt.fc_norm)
         || isnan(kfilt.taps) || isinf(kfilt.taps)
         || isnan(kfilt.beta) || isinf(kfilt.beta)
@@ -120,6 +142,19 @@ bool display_rgb_filter_design_from_timing(sampler2D timing_texture, vec2 timing
         || isnan(kfilt.Delta) || isinf(kfilt.Delta));
 }
 
+// Derives the legacy frame state from the mode and frame inputs, and designs its filter.
+//
+// Parameters:
+//   - `mode`: timing mode
+//   - `original_size`, `source_size`, `output_size`: source and output sizes
+//   - `frame_count`, `field_odd`: frame counter and field parity
+//   - `working_fs`, `output_fs`: working and output sample rates in megahertz
+//   - `vga`: true for the adjusted-width VGA path
+//   - `cutoff_mhz`, `stopband_mhz`: filter cutoff and stopband in megahertz
+//   - `kfilt`: receives the Kaiser filter design
+//   - remaining `out` values: receive the frame state used by `display_rgb_sample`
+//   - `SampleRatioOut`: receives the working-to-output ratio as integers, or 0 0 when the
+//     rates give no allowed ratio
 void display_rgb_frame(int mode, vec4 original_size, vec4 source_size, vec4 output_size,
     uint frame_count, float field_odd, float working_fs, float output_fs, bool vga,
     float cutoff_mhz, float stopband_mhz, out KaiserFilter kfilt,
@@ -127,7 +162,7 @@ void display_rgb_frame(int mode, vec4 original_size, vec4 source_size, vec4 outp
     out float InputFrameWidth, out float OutputFrameWidth, out float InputPackedWidth,
     out float InputTextureFits, out float BaseFrameWidthOut, out float DeskewSampleRatio,
     out float LineCarryClocksOut, out float ClockFactorOut, out vec4 vRasterPattern,
-    out ivec2 vRasterException)
+    out ivec2 vRasterException, out ivec2 SampleRatioOut)
 {
     timing_profile_raster_descriptor(mode, original_size.y, frame_count,
         field_odd, vRasterPattern, vRasterException);
@@ -165,10 +200,28 @@ void display_rgb_frame(int mode, vec4 original_size, vec4 source_size, vec4 outp
     LineCarryClocksOut = LineCarryClocks;
     ClockFactorOut = ClockFactor;
 
+    int ratio_num;
+    int ratio_den;
+    bool ratio_ok = display_ratio_from_rates(WorkingSampleRate, fs_out, ratio_num, ratio_den);
+    SampleRatioOut = ratio_ok ? ivec2(ratio_num, ratio_den) : ivec2(0);
+    float nominal_delta = ratio_ok
+        ? float(ratio_den) / float(ratio_num) : display_rgb_delta(OutputFrameWidth, InputFrameWidth);
     kfilt = display_rgb_filter_design(WorkingSampleRate, fs_original,
-        InputFrameWidth, OutputFrameWidth, vga, cutoff_mhz, stopband_mhz, true);
+        InputFrameWidth, OutputFrameWidth, vga, cutoff_mhz, stopband_mhz, true, nominal_delta);
 }
 
+// Derives the frame state from the Timing texture records, and the RGB filter design inputs.
+//
+// Parameters:
+//   - `timing`: decoded frame state from the Timing texture
+//   - `source_size`, `output_size`: source texture and output sizes
+//   - `sample_geometry`, `working_geometry`, `yc_signal`: Timing records 8, 9 and 7
+//   - `output_fs`: VGA output rate in megahertz; zero uses the native rate
+//   - `vga`: true for the adjusted-width VGA path
+//   - `kfilt`: the filter design, used only to pass its values through
+//   - remaining `out` values: receive the frame state used by `display_rgb_sample`
+//   - `SampleRatioOut`: receives the working-to-output ratio as integers, or 0 0 when the
+//     rates give no allowed ratio
 void display_rgb_frame_from_timing(FrameHState timing, vec4 source_size,
     vec4 output_size, vec4 sample_geometry, vec4 working_geometry, vec4 yc_signal,
     float output_fs, bool vga, KaiserFilter kfilt,
@@ -176,7 +229,7 @@ void display_rgb_frame_from_timing(FrameHState timing, vec4 source_size,
     out float OutputDataLength, out float InputFrameWidth, out float OutputFrameWidth,
     out float InputPackedWidth, out float InputTextureFits, out float BaseFrameWidthOut,
     out float DeskewSampleRatio, out float LineCarryClocksOut, out float ClockFactorOut,
-    out vec4 vRasterPattern, out ivec2 vRasterException)
+    out vec4 vRasterPattern, out ivec2 vRasterException, out ivec2 SampleRatioOut)
 {
     vRasterPattern = timing.pattern;
     vRasterException = timing.exception;
@@ -210,22 +263,40 @@ void display_rgb_frame_from_timing(FrameHState timing, vec4 source_size,
     DeskewSampleRatio = output_sample_rate / max(native_pixel_rate, EPS);
     LineCarryClocksOut = 0.0;
     ClockFactorOut = timing.factor;
-
+    int ratio_num;
+    int ratio_den;
+    SampleRatioOut = display_ratio_from_rates(working_geometry.z, output_sample_rate, ratio_num, ratio_den)
+        ? ivec2(ratio_num, ratio_den) : ivec2(0);
 }
 
+// Renders one output pixel of the RGB filter from the resolved frame state.
+//
+// Parameters:
+//   - `source`, `window_setup`, `cached_window`: filter input, and the cached window weights
+//     when `cached_window` is true
+//   - `source_size`: source texture size in samples
+//   - `pixel`: output pixel coordinate
+//   - `kfilt`: the Kaiser filter design
+//   - remaining frame values: as returned by `display_rgb_frame` or `display_rgb_frame_from_timing`
+//   - `sample_ratio`: working-to-output ratio as integers, from the same frame call; 0 0 when
+//     the rates give no allowed ratio, which renders the diagnostic on the non-VGA path
+//   - `vga`: true for the adjusted-width VGA sampling
+//   - `filter_bypass`, `deskew_bypass`: debug bypass switches, used only with OPTION_DEBUG
+//
+// Returns: the filtered RGB sample, or zero outside the field, or the diagnostic colour
 vec4 display_rgb_sample(
     sampler2D source, sampler2D window_setup, bool cached_window, vec2 source_size, vec2 pixel,
     KaiserFilter kfilt, float OutputFrameHeight, float InputDataLength,
     float OutputDataLength, float InputFrameWidth, float OutputFrameWidth, float InputPackedWidth,
     float InputTextureFits, float BaseFrameWidthOut, float DeskewSampleRatio,
     float LineCarryClocksOut, float ClockFactorOut, vec4 vRasterPattern,
-    ivec2 vRasterException, bool vga, float filter_bypass, float deskew_bypass
+    ivec2 vRasterException, ivec2 sample_ratio, bool vga, float filter_bypass, float deskew_bypass
 )
 {
     vec2 UV = pixel;
     float input_storage_width = InputPackedWidth;
     if (InputTextureFits < 0.5) {
-        return vec4(1.0, 0.0, 1.0, 1.0);
+        return diagnostic_rgb(1.0);
     }
     int output_x_i = int(floor(UV.x));
     int output_y_i = int(floor(UV.y));
@@ -239,12 +310,12 @@ vec4 display_rgb_sample(
         line_range = raster_uniform_split_line_range(OutputFrameWidth, output_y);
     else if (!raster_working_line_range(
             OutputFrameWidth, vRasterPattern, vRasterException, output_y, line_range))
-        return vec4(1.0, 0.0, 1.0, 1.0);
+        return diagnostic_rgb(1.0);
     vec2 clock_range = raster_pixel_line_range(
         BaseFrameWidthOut, vRasterPattern, vRasterException, output_y);
     float line_width;
     if (!raster_scaled_line_width(clock_range.y, OutputFrameWidth, BaseFrameWidthOut, line_width))
-        return vec4(1.0, 0.0, 1.0, 1.0);
+        return diagnostic_rgb(1.0);
     if (output_x >= line_width) {
         return vec4(0.0);
     }
@@ -273,11 +344,16 @@ vec4 display_rgb_sample(
         if (!display_vga_sample_position(
             line_range.x, output_x, row_shift_output,
             OutputDataLength, InputFrameWidth, OutputFrameWidth, in_field, input_position))
-            return vec4(1.0, 0.0, 1.0, 1.0);
-    } else {
+            return diagnostic_rgb(1.0);
+    } else if (vga) {
         if (!display_fixed_sample_position(line_range.x, output_x, row_shift_output,
                 OutputDataLength, InputFrameWidth, OutputFrameWidth, in_field, input_position))
-            return vec4(1.0, 0.0, 1.0, 1.0);
+            return diagnostic_rgb(1.0);
+    } else {
+        // The ratio comes from the nominal rates, so it is exact for 4/3 and 3/2 as well as 2.
+        if (!display_ratio_sample_position(line_range.x, output_x, row_shift_output,
+                OutputDataLength, sample_ratio.x, sample_ratio.y, in_field, input_position))
+            return diagnostic_rgb(1.0);
     }
     if (!in_field)
         return vec4(0.0);

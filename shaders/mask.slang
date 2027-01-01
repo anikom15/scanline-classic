@@ -29,6 +29,7 @@
 #include "menus/parameters/dca-factory-geometry.inc"
 #include "menus/parameters/ada-user-input-common.inc"
 
+#include "include/gain-pack.inc"
 #include "include/common.inc"
 #include "include/color.inc"
 #include "include/zebra.inc"
@@ -556,14 +557,6 @@ float compute_peak_mask_gain(float units_x_total, float units_y_total, vec2 pixe
     // Apply mask intensity to the sum and convert to gain vs unit grayscale input (sum = 3.0).
     float blended_sum = mix(3.0, max_sum, mask_intensity);
     return blended_sum / 3.0;
-}
-
-// lint: allow-stage-local
-float pack_gain_pair(float avg_gain, float peak_gain)
-{
-    float avg8 = floor(clamp(avg_gain, 0.0, 1.0) * 255.0 + 0.5);
-    float peak8 = floor(clamp(peak_gain, 0.0, 1.0) * 255.0 + 0.5);
-    return (avg8 * 256.0 + peak8) / 65535.0;
 }
 
 // lint: allow-stage-local

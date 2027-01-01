@@ -8,6 +8,8 @@ import json
 import math
 from pathlib import Path
 import re
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -297,6 +299,14 @@ class TimingGeneratorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid clocks_per_line"):
             timing.generate_source(invalid)
 
+    def test_profile_zero_is_invalid_for_every_timing_mode(self):
+        """Profile 0 selects mode 0 only for integer TIMING_MODE 0-3 and -1 for every other value."""
+        source = timing.generate_source(self.data)
+        self.assertIn(
+            "    if (profile_id == 0.0)\n"
+            "        return timing_mode >= 0.0 && timing_mode <= 3.0 && timing_mode == floor(timing_mode) ? 0 : -1;\n",
+            source)
+
     def test_invalid_line_override_contradicting_field_clocks_is_rejected(self):
         """Per-line clock overrides must agree with the catalog field duration."""
         data = copy.deepcopy(self.data)
@@ -338,6 +348,64 @@ class TimingGeneratorTests(unittest.TestCase):
         for value in (True, 0, [1, 0], [1, 2 ** 20 + 1], 2 ** 52):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 timing._field_clocks(value, "field")
+
+
+class TimingPresetTests(unittest.TestCase):
+    """Check that every shipped preset selects a catalog timing profile explicitly."""
+
+    def test_every_shipped_preset_sets_a_catalog_timing_profile(self):
+        """Each catalog preset sets TIMING_PROFILE to an ID in the catalog; JAMMA presets use profile 0."""
+        data = json.loads((ROOT / "presetdata" / "timing-profiles.json").read_text(encoding="utf-8"))
+        profile_ids = {float(profile["id"]) for profile in data["profiles"]}
+        presets = sorted((ROOT / "presetdata" / "input").rglob("*.json"))
+        self.assertTrue(presets)
+        for path in presets:
+            preset = json.loads(path.read_text(encoding="utf-8"))
+            values = {}
+            for name in preset.get("parameter_sets", []):
+                parameter_set = json.loads((ROOT / "presetdata" / "params" / name).read_text(encoding="utf-8"))
+                values.update(parameter_set["parameters"])
+            values.update(preset.get("parameter_overrides", {}))
+            with self.subTest(preset=path.name):
+                self.assertIn("TIMING_PROFILE", values)
+                if path.stem.startswith("jamma-"):
+                    self.assertEqual(float(values["TIMING_PROFILE"]), 0.0)
+                else:
+                    self.assertIn(float(values["TIMING_PROFILE"]), profile_ids)
+
+    def test_built_arcade_presets_hold_the_preset_table_values(self):
+        """PresetGen writes each JAMMA preset with the profile, monitor and interlace of the plan's table."""
+        expected = {
+            "jamma-hi": (0.0, 2.0, 0.0),
+            "jamma-hi-interlace": (0.0, 2.0, 1.0),
+            "jamma-med": (0.0, 1.0, 0.0),
+            "jamma-med-interlace": (0.0, 1.0, 1.0),
+            "jamma-sd": (0.0, 0.0, 1.0),
+        }
+        presets = sorted((ROOT / "presetdata" / "input" / "arcade").glob("jamma-*.json"))
+        self.assertEqual(sorted(path.stem for path in presets), sorted(expected))
+        with tempfile.TemporaryDirectory() as temporary:
+            config = {
+                "root_path": str(ROOT / "shaders"),
+                "pipeline_root": str(ROOT / "presetdata" / "pipelines"),
+                "parameter_root": str(ROOT / "presetdata" / "params"),
+            }
+            config_path = Path(temporary) / "presetgen.json"
+            config_path.write_text(json.dumps(config), encoding="utf-8")
+            output = Path(temporary) / "out"
+            for path in presets:
+                with self.subTest(preset=path.name):
+                    subprocess.run(
+                        [sys.executable, str(ROOT / "external" / "presetgen" / "presetgen.py"),
+                         "--input", str(path), "--output", str(output), "--config", str(config_path)],
+                        check=True, capture_output=True, text=True)
+                    built = (output / "presets" / "arcade" / f"{path.stem}.slangp").read_text(encoding="utf-8")
+                    values = dict(re.findall(r"^(TIMING_PROFILE|ARCADE_MONITOR|ARCADE_INTERLACE) = (\S+)$",
+                                             built, re.MULTILINE))
+                    self.assertEqual(
+                        tuple(float(values.get(name, "nan")) for name in
+                              ("TIMING_PROFILE", "ARCADE_MONITOR", "ARCADE_INTERLACE")),
+                        expected[path.stem])
 
 
 if __name__ == "__main__":

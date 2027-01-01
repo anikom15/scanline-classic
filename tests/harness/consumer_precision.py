@@ -76,7 +76,7 @@ def cases():
     offsets = (0.0, 0.5, -0.5, 2**-20, -2**-20,
                raster.float_from_bits(0x3effffff))
     rates = (0.001, 13.5, 16.0, 32.0, 54.0)
-    geometry_cases = [(mode, rate) for mode in range(len(width.profiles())) for rate in rates]
+    geometry_cases = [(mode, rate) for mode in range(1, len(width.profiles())) for rate in rates]
     words = [word for mode, rate in geometry_cases for word in (mode, raster.float_bits(rate), 0, 0)]
     shader = vulkan_compute.compile_shader(
         Path("integration") / "adjusted-width.comp",
@@ -84,7 +84,7 @@ def cases():
     actual, _ = raster.dispatch_words(shader, words, 4)
     widths = {case: raster.float_from_bits(actual[index * 4 + 2])
               for index, case in enumerate(geometry_cases)}
-    for mode, (_, base_bits) in enumerate(width.profiles()):
+    for mode, (_, base_bits) in enumerate(width.profiles()[1:], 1):
         base_width = raster.float_from_bits(base_bits)
         for rate in (0.001, 13.5, 32.0, 54.0):
             working = widths[(mode, rate)]

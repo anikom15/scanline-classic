@@ -77,7 +77,7 @@ class VulkanDisplayBeamFrameTests(unittest.TestCase):
         self.assertTrue(math.isnan(actual[-1][0]))
 
     def test_display_beam_setup_publishes_pixel_aspect(self):
-        """Use the dot clock for real timings and OriginalAspect for generic ones."""
+        """Use the dot clock for real timings and the raster aspect for generic ones."""
         setup = presentation_filter.compile_display_beam_setup()
         vertex = vulkan_compute.compile_shader(
             vulkan_compute.Path("integration") / "timing-texture.vert", [])
@@ -121,6 +121,17 @@ class VulkanDisplayBeamFrameTests(unittest.TestCase):
                 self.assertAlmostEqual(records[2][0], (280 + 512) / 1364 - 0.5, places=6)
                 self.assertAlmostEqual(
                     records[2][1], (top + source_height / 2) / presented - 0.5, places=6)
+
+    def test_arcade_general_frame_uses_the_published_geometry(self):
+        """Mode 0 takes its line width and active center from the timing records."""
+        for interlaced in (0, 1):
+            with self.subTest(interlaced=interlaced):
+                center_x, center_y, width, _ = self.run_cases([(7, interlaced, 1, 1.25)])[0]
+                presented = 525.0 if interlaced else 262.0
+                source_height, top = (448.0, 36.0) if interlaced else (224.0, 18.0)
+                self.assertEqual(width, 341.0)
+                self.assertAlmostEqual(center_x, (280 + 512) / 1364 - 0.5, places=6)
+                self.assertAlmostEqual(center_y, (top + source_height / 2) / presented - 0.5, places=6)
 
 
 if __name__ == "__main__":

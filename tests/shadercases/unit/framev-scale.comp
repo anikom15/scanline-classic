@@ -1,0 +1,26 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "timing-test-profiles.inc"
+#include "framev-render.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    vec4 records[];
+} results;
+
+// Input: timing mode, source height, frame count and framev pass rows.
+// Output: interlace flag, full frame height, vertical scale and line period.
+void main()
+{
+    vec4 request = results.records[gl_GlobalInvocationID.x];
+    int mode = int(request.x);
+    float height = request.y;
+    uint frame_count = uint(request.z);
+    float field_height = timing_profile_v_freq(mode, height, frame_count, 0.0, 0.0);
+    float full_height = timing_profile_full_frame_height(mode, height, field_height);
+    float interlaced = timing_profile_v_mode(mode, height, 0.0) > 5.5 ? 1.0 : 0.0;
+    FrameVState state = framev_state(field_height, full_height, interlaced, 0.0,
+        60.0, request.w, 0.0, 0u, 1u);
+    results.records[gl_GlobalInvocationID.x] = vec4(interlaced, full_height,
+        state.v_scale, state.line_period);
+}

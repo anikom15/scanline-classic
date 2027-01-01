@@ -12,6 +12,7 @@ and were not preserved.
 
 | Subject | Inventory | Citing documents |
 | --- | --- | --- |
+| Arcade General | [arcade](arcade/INVENTORY.md) | `doc/jamma/step-4-sd-presets.md`, `doc/jamma/step-5-medium-presets.md`, `doc/jamma/step-6-high-presets.md` |
 | Contract fetch | [cfetch](cfetch/INVENTORY.md) | `doc/cfetch/` |
 | Pseudo64 | [p64](p64/INVENTORY.md) | `doc/p64/` |
 | Timing API | [timing](timing/INVENTORY.md) | `doc/TIMING_API_COMPILATION_PLAN.md` |
@@ -26,6 +27,9 @@ and were not preserved.
   are kept in `evidence-archive.zip` (about 11.9 GB, at the repository root,
   also untracked), which holds every file in the manifest.
 - `ARCHIVE.sha256` holds the hash of that ZIP.
+
+`var/` may be purged. `collect` keeps the recorded copy of any file whose original is gone, after
+checking it against the manifest. To drop a file from the evidence, remove it from `sources.json`.
 
 **Store the ZIP somewhere durable.** Without it the untracked PNGs cannot be
 recovered. It exceeds the 2 GiB per-file limit of GitHub release assets, so

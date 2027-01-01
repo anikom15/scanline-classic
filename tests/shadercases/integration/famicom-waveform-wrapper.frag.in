@@ -8,6 +8,7 @@
 #include "famicom-raster.inc"
 #include "signal-standard.inc"
 #endif
+#include "diagnostic.inc"
 @DEFINITIONS@
 #define TIMING_PROFILE_MODE vTimingProfileMode
 layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;

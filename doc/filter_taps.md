@@ -138,6 +138,27 @@ calculations in `shaders/include/window.inc`; their cutoff and gain guards remai
 At the default RGB settings the filter attenuates the 8 MHz output Nyquist
 frequency by about 46 dB.
 
+## Arcade display domains
+
+The JAMMA medium and high RGB pipelines, `disp/crt-rgb-med` and `disp/crt-rgb-hi`,
+resample from the working rate of the content's class to the monitor's output rate:
+48 to 24 MHz for medium, and 64 to 32 MHz for high. The SD pipeline is 32 to 16 MHz.
+The working rate is 32, 48 or 64 MHz by class, and `p / q` is the ratio of
+the nominal rates, not of the two line widths.
+
+- The RGB filter maps output index `i` to input position `i * p / q` in integer
+  arithmetic, for ratios 1, 4/3, 3/2 and 2 (with a shift for 1). Any other ratio is
+  rejected by `display_fixed_sample_position()`.
+- The filter cutoffs belong to the monitor preset: SD 6.5 / 8 MHz, medium 9.75 / 12 MHz,
+  and high 13 / 16 MHz (cutoff / stopband). Each arcade preset sets them.
+- The generated `DISPLAY_RGB_FILTER_MAX_TAPS` is 143, from the 32 MHz display reference.
+  The medium and high pipelines run above that reference rate, as the note at the top of
+  this file allows. At the cutoffs above, the plan's analysis needs at most 49 taps, so
+  the cap holds. Only a very narrow transition set in the menu would reach it at 48 or 64 MHz.
+- Filter outputs are 2048 by 512 texels for SD and medium, and 2112 by 1125 for high. The
+  high filter is wider than 2048 because low-res content at 32 MHz has up to 2052 samples
+  per line after rounding.
+
 ## Build-time generation
 
 `build.py` calculates and reports the worst-case tap caps before packaging.

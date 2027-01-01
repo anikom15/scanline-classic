@@ -506,7 +506,8 @@ class VulkanFamicomPrecisionTests(unittest.TestCase):
                             (1, raster.float_bits(224.0), 0, 0, 0, lane, 0, 1, raster.float_bits(256.0)),
                             (1, raster.float_bits(224.0), 0, 0, 0, 900000, 0, 1, raster.float_bits(256.0))))
             source_reciprocal = raster.float_from_bits(raster.float_bits(1.0 / 15.0))
-            expected.extend(((raster.float_bits(1.0), 0, raster.float_bits(1.0), raster.float_bits(1.0)),
+            # A rejected gate on a composite stage: the luma of magenta, without chroma.
+            expected.extend(((raster.float_bits(0.413), 0, 0, raster.float_bits(1.0)),
                              (raster.float_bits(lane * source_reciprocal), 0, 0, raster.float_bits(1.0)),
                              (0, 0, 0, 0)))
         while len(records) % 11:

@@ -19,6 +19,8 @@
 #include "raster-mapping.inc"
 #include "sys-yc-modulate.inc"
 
+#include "diagnostic.inc"
+
 #ifndef SYS_YC3_PIXEL_RENDER_INC
 #define SYS_YC3_PIXEL_RENDER_INC
 
@@ -42,11 +44,11 @@ struct SysYC3PixelRenderParameters {
 vec4 sys_yc3_pixel_render(sampler2D source, vec2 tex_coord, SysYC3PixelRenderParameters p)
 {
     if (p.texture_fits < 0.5)
-        return vec4(1.0, 0.0, 1.0, 1.0);
+        return diagnostic_luma(diagnostic_input_alpha(source, tex_coord * p.output_size));
     if (p.bypass)
         return texture(source, tex_coord);
     if (isnan(p.phase) || isinf(p.phase))
-        return vec4(1.0, 0.0, 1.0, 1.0);
+        return diagnostic_luma(diagnostic_input_alpha(source, tex_coord * p.output_size));
 
     vec2 UV = tex_coord * p.output_size;
     float sample_x = floor(UV.x);

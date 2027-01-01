@@ -1,0 +1,20 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "beam-render.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    vec4 records[];
+} results;
+
+// Input: stored rows, output height in pixels and vertical size control.
+// Output: rows per output pixel and the samples taken.
+void main()
+{
+    vec4 request = results.records[gl_GlobalInvocationID.x];
+    BeamGeometry g = BeamGeometry(0.0, 0.0, 50.0, request.z, 50.0, 50.0, 0.0, 0.0,
+        0.0, 0.0, 0.0, 0.0);
+    float footprint = beam_row_footprint(request.x, 1.0 / request.y, 1.0, g);
+    results.records[gl_GlobalInvocationID.x] = vec4(footprint,
+        float(beam_vertical_taps(footprint)), 0.0, 0.0);
+}

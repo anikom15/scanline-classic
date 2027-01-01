@@ -42,6 +42,15 @@ DEFAULT_LIBRASHADER_CLI = Path("external") / "librashader" / "target" / "release
 DEFAULT_LIBRASHADER_IMAGE = Path("external") / "librashader" / "triangle.png"
 LIBRASHADER_PIXMAPS = Path("tests") / "share" / "pixmaps"
 LIBRASHADER_VIEWPORT = (1920, 1080)
+# Arcade General has no timing catalog entry, so its cases come from these fixtures (width,
+# height, frame rate) of the plan's visual-baseline table.
+ARCADE_FIXTURES = (
+    (320, 224, 59.185606), (320, 240, 59.94), (384, 224, 59.637405), (512, 384, 60.096154),
+    (640, 480, 59.940476), (800, 600, 60.316541), (1024, 768, 60.0),
+)
+# 320x224 is also captured as a vertical game (core aspect 3:4, rotated 90 degrees) and at 3:2,
+# as (label, OriginalAspect, rotation). librashader leaves turning the output to the frontend.
+ARCADE_EXTRA_ASPECTS = (("3x4_rotated", 3 / 4, 1), ("3x2", 3 / 2, 0))
 ERROR_LINE = re.compile(
     r"\[ERROR\]\s+(?:\[(?:Slang|Vulkan|GLCore)\]|D3DCompile)",
     re.IGNORECASE,
@@ -809,6 +818,29 @@ def profile_input_cases(profile, system_name, fallback_image):
     return cases
 
 
+def arcade_input_cases():
+    """Expand the arcade fixtures into CLI inputs, each with its rate and source aspect ratio."""
+    cases = []
+    for width, height, rate in ARCADE_FIXTURES:
+        fixture = ROOT / LIBRASHADER_PIXMAPS / "arcade" / f"arcade-{width}x{height}.png"
+        if not fixture.is_file():
+            raise ValueError(f"missing arcade fixture: {fixture}")
+        aspects = (("4x3", 4 / 3, 0),) + (ARCADE_EXTRA_ASPECTS if (width, height) == (320, 224) else ())
+        for label, aspect, rotation in aspects:
+            cases.append({
+                "profile_name": "arcade",
+                "mode_name": f"aspect_{label}",
+                "size": (width, height),
+                "frames_per_second": rate,
+                "aspect_ratio": aspect,
+                "rotation": rotation,
+                "parameters": {},
+                "fixture": fixture,
+                "image": fixture,
+            })
+    return cases
+
+
 def load_config(path, portable_path, retroarch=True, selected_systems=None):
     """Load local paths and portable settings, then assign built presets."""
     config = {}
@@ -1423,14 +1455,20 @@ def remove_png_alpha(image, timeout):
 
 def run_librashader_case(executable, image, driver, preset, timeout, output_path, log_path,
                          frames_per_second, parameters=None, timing_path=None, spot_check=True,
-                         dimensions=LIBRASHADER_VIEWPORT, remove_alpha=False, environment=None):
+                         dimensions=LIBRASHADER_VIEWPORT, remove_alpha=False, environment=None,
+                         aspect_ratio=None, rotation=0):
     """Render one preset with librashader and retain its output and diagnostics."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     command = [
         str(executable), "render", "--preset", str(preset), "--image", str(image),
         "--out", str(output_path), "--runtime", driver, "--frame", "1",
-        "--dimensions", f"{dimensions[0]}x{dimensions[1]}", "--frames-per-second", f"{frames_per_second:.2f}",
+        "--dimensions", f"{dimensions[0]}x{dimensions[1]}", "--frames-per-second",
+        f"{frames_per_second:.2f}" if aspect_ratio is None else f"{frames_per_second:.6f}",
     ]
+    if aspect_ratio is not None:
+        command.extend(["--aspect-ratio", f"{aspect_ratio:.9g}"])
+    if rotation:
+        command.extend(["--rotation", str(rotation)])
     if parameters:
         command.extend(["--params", format_librashader_parameters(parameters)])
     started = time.monotonic()
@@ -1617,6 +1655,9 @@ def librashader_case_events(index, case, stages, run_dir, executable, timeout, t
             options = {"timing_path": log_path.with_suffix(".timings.json")} if timings else {}
             if environment is not None:
                 options["environment"] = environment
+            if "aspect_ratio" in case:
+                options["aspect_ratio"] = case["aspect_ratio"]
+                options["rotation"] = case["rotation"]
             if intermediate:
                 options.update(spot_check=False, dimensions=case["stage_sizes"][stage_index], remove_alpha=True)
             if reference_preset is not None:
@@ -1642,6 +1683,9 @@ def librashader_case_events(index, case, stages, run_dir, executable, timeout, t
                 options = {"spot_check": False}
                 if environment is not None:
                     options["environment"] = environment
+                if "aspect_ratio" in case:
+                    options["aspect_ratio"] = case["aspect_ratio"]
+                    options["rotation"] = case["rotation"]
                 ref_result, ref_errors = run_librashader_case(
                     executable, case["image"], driver, reference_preset, timeout,
                     reference_output, reference_log, fps, case["parameters"], **options,
@@ -1906,14 +1950,14 @@ def main(argv=None):
                         stages_by_preset[preset] = preset_shader_stages(preset)
                     selected_profile_id = preset_timing_profile_id(preset, system_name)
                     profile = timing_profiles.get(selected_profile_id)
-                    if profile is None:
+                    if profile is None and selected_profile_id != 0:
                         raise ValueError(
                             f"{preset} selects timing profile {selected_profile_id}, "
                             "which is not present in presetdata/timing-profiles.json"
                         )
-                    for profile_case in profile_input_cases(
+                    for profile_case in (arcade_input_cases() if profile is None else profile_input_cases(
                         profile, fixture_system(selected_profile_id, system_name), librashader_image,
-                    ):
+                    )):
                         if args.intermediates:
                             profile_case["stage_sizes"] = preset_stage_sizes(
                                 preset, len(stages_by_preset[preset]), png_dimensions(profile_case["image"]),

@@ -22,7 +22,6 @@
 
 const uint TIMING_PIXEL_RATIO_RELATIVE = 0u;
 const uint TIMING_PIXEL_RATIO_FIXED = 1u;
-const uint TIMING_PIXEL_RATIO_LEGACY = 2u;
 const uint TIMING_PIXEL_RATIO_INVALID = 3u;
 
 bool timing_profile_subcarrier_ticks_parts(int mode, out uvec2 ticks);

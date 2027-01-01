@@ -42,9 +42,11 @@ and efficient execution should reinforce each other.
   the signature.
 - **Push constants:** Only stage entry points read the push block; pass values on
   as arguments.
-- **Diagnostics:** An invalid contract renders the family's named diagnostic
-  colour; samples outside the stored data render zero. A full bypass shows
-  neither.
+- **Diagnostics:** An invalid contract renders the diagnostic colour through the
+  `include/diagnostic.inc` helper for the stage's output signal; samples outside
+  the stored data render zero. A full bypass shows neither. Alpha is metadata
+  (sync level or make-up gain): a diagnostic keeps the value the normal output
+  would carry, unless the failed stage is the one that produces it.
 - **Placement:** Use send shaders for shared precomputations or values
   dependent on other send textures; use vertex stages for computations needing
   neither texture reads nor per-fragment data; use fragment stages for
@@ -59,6 +61,8 @@ and efficient execution should reinforce each other.
   representations, pipeline domains, and timing conventions.
 - Use the timing/profile contract API and send textures for shared timing and
   raster data. Do not derive timing from `OriginalFPS` or frame-delta uniforms.
+  The one exception is the Arcade General send, `send-arcade-timing.slang`, which derives its
+  timing from `OriginalFPS` by design (doc/JAMMA_TIMING.md).
 - Preserve the established precision and exact-arithmetic requirements of
   timing code. Read `doc/TIMING_PROFILES_PLAN.md` only when modifying timing/profile
   code.

@@ -64,17 +64,35 @@ def source_files(path):
             yield os.path.relpath(os.path.join(root, name), top)
 
 
+def under(entries, prefix):
+    """Return the manifest entries at or below a relative POSIX path."""
+    return {name: digest for name, digest in entries.items()
+            if name == prefix or name.startswith(prefix + "/")}
+
+
 def collect(args):
-    """Copy the files listed in sources.json from var/ and write the manifest."""
+    """Copy the files listed in sources.json from var/ and write the manifest.
+
+    var/ may be purged. Files already in the manifest whose originals are gone
+    keep their recorded hash, provided the evidence copy still matches it.
+    """
+    if not os.path.isdir(long_path(args.source)):
+        raise SystemExit(f"source directory not found: {args.source}")
+    previous = read_manifest() if MANIFEST.exists() else {}
     sources = json.loads((EVIDENCE / "sources.json").read_text(encoding="utf-8"))
     entries = {}
     empty = []
     for subject, paths in sources.items():
         for listed in paths:
             origin = args.source / listed
-            found = list(source_files(origin))
-            if not found:
+            recorded = under(previous, (PurePosixPath(subject) / listed).as_posix())
+            if recorded and not os.path.exists(long_path(origin)):
+                found = []
+            else:
+                found = list(source_files(origin))
+            if not found and not recorded:
                 empty.append(listed)
+            collected = set()
             for relative in found:
                 source = origin / relative if relative else origin
                 name = (PurePosixPath(subject) / listed
@@ -87,6 +105,14 @@ def collect(args):
                 if sha256(target) != digest:
                     raise SystemExit(f"differs from source: {name}")
                 entries[name] = digest
+                collected.add(name)
+            purged = {name: recorded[name] for name in recorded.keys() - collected}
+            missing, changed = check(purged)
+            if missing:
+                raise SystemExit(f"missing from evidence: {min(missing)}")
+            if changed:
+                raise SystemExit(f"changed in evidence: {min(changed)}")
+            entries.update(purged)
     MANIFEST.write_text(
         "".join(f"{entries[name]}  {name}\n" for name in sorted(entries)),
         encoding="utf-8", newline="\n")

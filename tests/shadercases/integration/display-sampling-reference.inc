@@ -46,6 +46,29 @@ bool display_fixed_sample_position(
     return true;
 }
 
+// Maps a 2:1 display coordinate with the former P64 mapping. Only the 2:1 ratio had a former
+// mapping, so every other ratio is rejected here, as the production sampler rejects it for
+// other rate pairs.
+//
+// Parameters:
+//   - `line_start`, `output_x`: nonnegative output-domain coordinates
+//   - `shift`: output-domain deskew offset
+//   - `output_length`: output field length
+//   - `ratio_num`, `ratio_den`: the working-to-output ratio; only 2 and 1 are accepted
+//   - `in_field`: receives whether the shifted coordinate lies in the field
+//   - `position`: receives the mapped position only when in field
+//
+// Returns: false for any ratio other than 2:1; otherwise true
+bool display_ratio_sample_position(
+    float line_start, float output_x, float shift, float output_length,
+    int ratio_num, int ratio_den, out bool in_field, out DisplaySamplePosition position)
+{
+    if (ratio_num != 2 || ratio_den != 1)
+        return false;
+    return display_fixed_sample_position(line_start, output_x, shift, output_length,
+        2.0, 1.0, in_field, position);
+}
+
 // Uses the same former P64 mapping for adjusted-width VGA display sampling.
 //
 // Parameters:

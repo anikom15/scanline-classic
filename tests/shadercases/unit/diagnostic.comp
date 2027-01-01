@@ -1,0 +1,32 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "diagnostic.inc"
+
+// Exercises the stage diagnostic helpers. Each invocation reads a helper selector and an
+// alpha value and overwrites the record with the helper's result.
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 4u;
+    int selector = int(uintBitsToFloat(results.words[base]));
+    float alpha = uintBitsToFloat(results.words[base + 1u]);
+    vec4 result;
+    if (selector == 0)
+        result = diagnostic_rgb(alpha);
+    else if (selector == 1)
+        result = diagnostic_ybr(alpha);
+    else if (selector == 2)
+        result = diagnostic_luma(alpha);
+    else if (selector == 3)
+        result = diagnostic_rf(alpha);
+    else
+        result = diagnostic_nits(alpha);
+    results.words[base] = floatBitsToUint(result.x);
+    results.words[base + 1u] = floatBitsToUint(result.y);
+    results.words[base + 2u] = floatBitsToUint(result.z);
+    results.words[base + 3u] = floatBitsToUint(result.w);
+}

@@ -116,21 +116,6 @@ def cases():
     data = json.loads((raster.ROOT / "presetdata" / "timing-profiles.json").read_text(encoding="utf-8"))
     selected = []
     omitted = []
-    for rate_mhz in (0.0, 0.001, 0.0010005, 13.5, 13.500001, 32.0, 54.0):
-        rate = raster.float_bits(rate_mhz)
-        width_case = width.Case(0, rate, 0, False, 0)
-        rounded_width = width.oracle(width_case)
-        physical_width = width.oracle(width_case, physical=True)
-        for line in (0, 1, 2, 233, 234, 237, 313):
-            starts = tuple(math.ceil(float(Fraction.from_float(rounded_width) * value))
-                           for value in (line, line + 1))
-            physical = tuple(math.ceil(physical_width * value) for value in (line, line + 1))
-            for sample in sorted({max(0, starts[0] - 1), starts[0], starts[1] - 1}):
-                position_line = math.floor(float(Fraction(sample) / Fraction.from_float(rounded_width)))
-                position_start = math.ceil(float(Fraction(position_line) * Fraction.from_float(rounded_width)))
-                selected.append(Case("unprofiled/uniform", 0, rate, 240, 0, 0, line, sample,
-                                     (1, 1, 1, 0), 0, (line, line + 1), rounded_width, starts,
-                                     (sample - position_start, position_line), physical))
     mode_id = 0
     for profile in data["profiles"]:
         for mode in profile["modes"]:

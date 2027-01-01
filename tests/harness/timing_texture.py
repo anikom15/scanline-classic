@@ -96,3 +96,29 @@ def compile_producer():
                 root / "tests" / "shadercases" / "integration", raster.EXPERIMENT_SHADERCASES / "integration",
                 width.generated_width_include(), phase.generated_profile_include()]
     return vulkan_compute.compile_shader(path, includes)
+
+
+def compile_arcade_producer():
+    """Compile the real Arcade General send fragment with test-provided push inputs."""
+    root = vulkan_compute.ROOT
+    source = (root / "shaders" / "send-arcade-timing.slang").read_text(encoding="utf-8")
+    prefix, remainder = source.split("layout(push_constant) uniform Push\n", 1)
+    push, remainder = remainder.split("} config;", 1)
+    fragment = remainder.split("#pragma stage fragment\n", 1)[1]
+    body = fragment.split("void main()\n{\n", 1)[1].rsplit("\n}", 1)[0]
+    prefix = "\n".join(line for line in prefix.splitlines()
+                       if not line.startswith(("#pragma ", "#version ")))
+    generated = render_shader_template(
+        "arcade-producer.frag.in", PREFIX=prefix, PUSH=push, BODY=body)
+    digest = hashlib.sha256(generated.encode("utf-8")).hexdigest()
+    path = vulkan_compute.CACHE / f"arcade-fragment-v1-{digest}" / "arcade-producer.frag"
+    cache_text(path, generated)
+    return vulkan_compute.compile_shader(
+        path, [vulkan_compute.generate_timing_include(), root / "shaders"])
+
+
+def compile_raw_reader():
+    """Compile a reader that returns each Timing texel unchanged."""
+    return vulkan_compute.compile_shader(
+        Path("integration") / "timing-raw-reader.frag",
+        [vulkan_compute.generate_timing_include(), vulkan_compute.ROOT / "shaders" / "include"])

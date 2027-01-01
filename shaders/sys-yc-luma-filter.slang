@@ -35,6 +35,7 @@
 #include "include/cfetch-system-yc-filter-setup.inc"
 #include "include/contract-storage-api.inc"
 #include "include/contract-sampling.inc"
+#include "include/diagnostic.inc"
 
 #pragma parameter DEBUG_SYS_YC_LUMA_FILTER_HEADER " —— Debug Sys YC Luma Filter —— " 0.0 0.0 0.0 0.0
 #pragma parameter SYS_YC_FILTER_BYPASS "Bypass system YC filter" 0.0 0.0 1.0 1.0
@@ -83,20 +84,20 @@ void main()
 {
     if (!cfetch_system_yc_filter_setup_valid(
         SystemYCFilterSetup, config.SystemYCFilterSetupSize.xy)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(0.0);
         return;
     }
     vec2 timing_size = config.TimingSize.xy;
     if (timing_size.x < CFETCH_TIMING_MIN_WIDTH
         || timing_size.y != CFETCH_TIMING_HEIGHT) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(0.0);
         return;
     }
     vec4 header = cfetch_timing_header(Timing);
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
         ? cfetch_timing_exception_layout(Timing) : vec4(0.0);
     if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(0.0);
         return;
     }
     vec4 working = cfetch_timing_working_geometry(Timing);
@@ -108,17 +109,17 @@ void main()
         || any(isnan(design)) || any(isinf(design))
         || !(design.y >= 1.0 && design.y <= float(SYS_YC_LUMA_FILTER_MAX_TAPS))
         || !(design.z > 0.0)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(0.0);
         return;
     }
     if (!contract_pixel_texture_fits(config.SourceSize.xy, data_length, storage_width)
         || !contract_pixel_texture_fits(config.OutputSize.xy, data_length, storage_width)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(0.0);
         return;
     }
     float taps = design.y;
     if (taps > config.SystemYCFilterSetupSize.x - float(CFETCH_SYSTEM_YC_FILTER_SETUP_TAP_START)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_luma(0.0);
         return;
     }
     float filter_gain = design.z;

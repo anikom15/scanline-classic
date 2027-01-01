@@ -31,12 +31,12 @@ void main()
     DSPStorage storage;
     if (!clamp_read_setup(DisplayClampSetup, vec2(7.0, 1.0), size,
         operation == 3u ? vec2(1.0) : size, state, storage)) {
-        result = CLAMP_DIAGNOSTIC;
+        result = clamp_diagnostic(1.0);
         return;
     }
     vec2 range;
     if (!clamp_working_line_range(state, line, range)) {
-        result = CLAMP_DIAGNOSTIC;
+        result = clamp_diagnostic(1.0);
         return;
     }
     float index = range.x;
@@ -59,7 +59,7 @@ void main()
         vec2 sample_range;
         if (!clamp_working_line_range(state, current, sample_range)
             || !clamp_line_taps(state, current, sample_range, frame, count, windows[i], taps[i])) {
-            result = CLAMP_DIAGNOSTIC;
+            result = clamp_diagnostic(1.0);
             return;
         }
     }

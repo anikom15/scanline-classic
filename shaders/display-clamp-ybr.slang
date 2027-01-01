@@ -32,6 +32,8 @@
 #pragma parameter CLAMP_YBR_HORIZONTAL_SAMPLES "Horizontal samples" 16.0 1.0 32.0 1.0
 
 #define FRAMEH_STATE_DATA_ONLY
+// The clamp diagnostic is written as (Y, B-Y, R-Y).
+#define CLAMP_COMPONENT_SIGNAL
 #include "include/display-clamp.inc"
 
 #include "include/mvp-ubo.inc"

@@ -38,7 +38,7 @@ layout(push_constant) uniform Push
     vec4 TimingSize;
     float ASPECT;
     // Core display aspect; fallback for timings without a real dot clock.
-    float OriginalAspect;
+    float OriginalAspectRotated;
 #ifdef OPTION_UBO_NONCOMPATIBLE
     mat4 MVP;
 #endif
@@ -69,7 +69,7 @@ void main()
     DisplayBeamFrame frame;
     if (!display_beam_frame_from_timing_texture(Timing, config.TimingSize.xy,
         config.OriginalSize, config.ASPECT, 16.0,
-        config.OriginalAspect, frame)) {
+        config.OriginalAspectRotated, frame)) {
         FragColor = vec4(0.0);
         return;
     }

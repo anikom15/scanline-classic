@@ -93,12 +93,10 @@ FamicomRaster famicom_raster_state_from_timing(vec2 original_size, vec2 source_s
 }
 
 bool famicom_raster_in_active_region(vec2 raster, float source_width, float frame_width,
-    float clock_factor, vec4 active_placement, float left, int mode)
+    float clock_factor, vec4 active_placement, float left)
 {
     int factor = max(int(floor(clock_factor + 0.5)), 1);
-    int phase_step = int(floor(frame_width + 0.5)) % factor;
-    float phase_clocks = mode == 0 ? float((int(raster.y) * phase_step) % factor) : 0.0;
-    float source_x = (raster.x - left - phase_clocks) / float(factor);
+    float source_x = (raster.x - left) / float(factor);
     return source_x >= 0.0 && source_x < source_width
         && raster.y >= active_placement.y && raster.y < active_placement.y + active_placement.z;
 }
@@ -112,11 +110,11 @@ bool famicom_raster_active(vec2 raster, float source_width, float frame_width, f
         left = timing_profile_active_left(mode, line_width, source_width, clock_factor, left);
     }
     return famicom_raster_in_active_region(
-        raster, source_width, frame_width, clock_factor, active_placement, left, mode);
+        raster, source_width, frame_width, clock_factor, active_placement, left);
 }
 
 bool famicom_raster_active_from_timing(vec2 raster, float source_width, float frame_width,
-    float clock_factor, vec4 active_placement, float native_width, int mode,
+    float clock_factor, vec4 active_placement, float native_width,
     vec4 pattern, ivec2 exception)
 {
     float left = active_placement.x;
@@ -125,7 +123,7 @@ bool famicom_raster_active_from_timing(vec2 raster, float source_width, float fr
         left = famicom_active_left(active_placement, line_width, native_width);
     }
     return famicom_raster_in_active_region(
-        raster, source_width, frame_width, clock_factor, active_placement, left, mode);
+        raster, source_width, frame_width, clock_factor, active_placement, left);
 }
 
 #endif  // FAMICOM_RASTER_INC

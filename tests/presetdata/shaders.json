@@ -36,6 +36,7 @@
   "noise-txrx-iq.slang": ["Timing"],
   "noise-txrx-pixel.slang": ["Timing"],
   "phosphor-trichrome.slang": ["Timing", "Phosphor3Feedback"],
+  "send-arcade-timing.slang": [],
   "send-display-setup-yc.slang": ["Timing"],
   "send-display-clamp-setup.slang": ["Timing"],
   "send-display-rgb-vga-clamp-setup.slang": ["Timing"],

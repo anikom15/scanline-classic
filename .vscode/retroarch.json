@@ -20,6 +20,9 @@
     "pce": {
       "presets": ["computer/pckd863g.slangp", "consumer/pce*", "professional/pce*"]
     },
+    "jamma": {
+      "presets": ["arcade/jamma-*"]
+    },
     "neogeo": {
       "presets": ["arcade/neogeo.slangp", "consumer/neogeo*", "professional/neogeo*"]
     }

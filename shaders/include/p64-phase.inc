@@ -7,7 +7,7 @@
 // Computes the initial subcarrier phase from exact profile field clocks.
 //
 // Parameters:
-//   - `mode`: generated timing mode; zero selects the unprofiled phase behavior
+//   - `mode`: generated timing mode; zero is not a catalog mode and gives NaN
 //   - `source_height`: source height used to select progressive or interlaced timing
 //   - `frame_count`: zero-based frame index used for field parity
 //   - `field_odd`: field-selection input; values greater than one half toggle parity
@@ -20,12 +20,6 @@ float p64_initial_subcarrier_phase_frac(
     int mode, float source_height, uint frame_count, float field_odd,
     float phase_zero, vec3 receiver_carrier_parts)
 {
-    if (mode == 0) {
-        P64Real phase = p64_real_div(
-            p64_real_from_f32(phase_zero), p64_real_from_u32(360u));
-        return p64_real_to_f32(p64_real_fract(phase));
-    }
-
     float phase;
     if (p64_phase_try_fast(
             mode, source_height, frame_count, field_odd, phase_zero,

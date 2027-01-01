@@ -38,6 +38,7 @@
 #include "include/timing-properties.inc"
 #include "include/phosphor-trichrome.inc"
 #include "include/cfetch-timing.inc"
+#include "include/diagnostic.inc"
 
 layout(push_constant) uniform Push
 {
@@ -173,24 +174,24 @@ void main()
     vec2 timing_size = config.TimingSize.xy;
     if (timing_size.x < CFETCH_TIMING_MIN_WIDTH
         || timing_size.y != CFETCH_TIMING_HEIGHT) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_nits(src.a);
         return;
     }
     vec4 header = texelFetch(Timing, ivec2(0, 0), 0);
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
         ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
     if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_nits(src.a);
         return;
     }
     vec4 rates = cfetch_timing_field_rates(Timing);
     if (rates.w != 1.0) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_nits(src.a);
         return;
     }
     float line_standard = timing_profile_line_standard(int(header.y));
     if (!(line_standard == 525.0 || line_standard == 625.0)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_nits(src.a);
         return;
     }
     vec3 luma_weights = line_standard == 625.0 ? luma_weights_625 : luma_weights_525;

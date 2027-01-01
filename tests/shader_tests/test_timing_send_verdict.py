@@ -71,7 +71,6 @@ def _changed(key, index, value):
 
 # Each rejection: label, key, index inside the value, and the replacement.
 REJECTIONS = (
-    ("mode -1", "mode", 0, -1.0),
     ("width 0", "width", 0, 0.0),
     ("width at 2^31", "width", 0, TWO_TO_31),
     ("width 1364.5", "width", 0, 1364.5),

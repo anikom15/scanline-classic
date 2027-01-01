@@ -93,6 +93,7 @@ Represents controls available either through the service menu, from the back of 
 ### Beam Spot
   
   * SCANLINE_BLANK_WEIGHT - Beam spot resolution (%): Controls how much blank scanlines are darkened. Simulates how different beam spot sizes and TVL can affect blank scanline visibility
+  * BEAM_LIMIT_PERCENT - Beam brightness range (%): Limits how far brightness is made up for the light lost between scanlines. Make-up gain up to 2 is always applied in full. At 0 gain stops at 2, at 100 it is unlimited, and values between compress it toward a ceiling with a tanh curve
   * BEAM_FOCUS - Beam focus (%): Adjusts sharpness of the beam spot
   * BEAM_BLOOM - Beam bloom intensity (%): Adjusts how much beam spot deflection distortion occurs from bright signals; value represents the difference in width of 90 IRE window to a 10 IRE window
 
@@ -282,8 +283,10 @@ The sync channel is used for noise modeling.
 
 ### Timing
 
-  * TIMING_PROFILE - Timing reference: Selects the build-generated system timing profile. Profile 0 means not implemented; profiles 1–6 are SFC, PSX, canonical SD, Mega Drive, Neo Geo, and PC Engine. Region selectors remap supported profiles to PAL-M or PAL-N where selected. See [the timing profile reference](https://www.scanlineclassic.com/theory/timings.html).
-  * TIMING_MODE - Timing mode (0 auto, 1–8 explicit): An explicit value selects the one-based mode order in the profile data, bypassing automatic size, refresh and region remapping. Profile 0 supports only auto. A value beyond the selected profile's mode count is invalid.
+  * TIMING_PROFILE - Timing reference: Selects the build-generated system timing profile. Profile 0 is Arcade General, which derives its timing from the source size, aspect and frame rate; the `arcade/jamma-*` presets use it. Profiles 1–6 are SFC, PSX, canonical SD, Mega Drive, Neo Geo, and PC Engine. Region selectors remap supported profiles to PAL-M or PAL-N where selected. See [the timing profile reference](https://www.scanlineclassic.com/theory/timings.html).
+  * TIMING_MODE - Timing mode (0 auto, 1–8 explicit): An explicit value selects the one-based mode order in the profile data, bypassing automatic size, refresh and region remapping. Profile 0 accepts only TIMING_MODE 0 to 3, where 1, 2 and 3 force the low, medium and high content class. A value beyond the selected profile's mode count is invalid.
+  * ARCADE_MONITOR - Arcade monitor (0 SD, 1 medium, 2 high): Set by the `arcade/jamma-*` presets. The monitor sets the highest content class it can show; content above it shows the diagnostic color. Zero also rejects field heights above 300.
+  * ARCADE_INTERLACE - Arcade interlace (0 never, 1 by source height): Set by the `arcade/jamma-*` presets. With 1, a source at or above the monitor's switch height (328, 432 or 656 lines) is shown as interlaced fields of half its height.
   * PHASE_ZERO - Initial phase offset (°): Phase of the first clock of the first field, from -180° to 180°; the default remains 0°. To express an old setting above 180°, subtract 360°.
   * FIELD_ODD - Reverse standard field order (off, on): NTSC starts with the even field and PAL starts with the odd field; enabling this reverses the order
   * BLANKING_COLOR_R/G/B - Frame blank color R/G/B: The signal value used for the blanking area outside of h-sync and v-sync

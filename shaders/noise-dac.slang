@@ -41,6 +41,7 @@
 #include "include/noise-dac-render.inc"
 #include "include/contract-storage-api.inc"
 #include "include/timing-raster.inc"
+#include "include/diagnostic.inc"
 
 #pragma parameter DEBUG_DAC_NOISE_HEADER " —— Debug DAC Noise —— " 0.0 0.0 0.0 0.0
 #pragma parameter DAC_NOISE_BYPASS "Bypass DAC noise" 0.0 0.0 1.0 1.0
@@ -143,7 +144,7 @@ void main()
 {
     noise_dac_read_timing();
     if (vNoiseState.texture_fits < 0.5) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_rgb(texture(Source, vTexCoord).a);
         return;
     }
     NoiseDACRenderParameters p;

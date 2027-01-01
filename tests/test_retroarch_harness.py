@@ -2467,6 +2467,29 @@ if not k.GenerateConsoleCtrlEvent(1, int(sys.argv[1])): raise ctypes.WinError(ct
                 cases = harness.profile_input_cases(profile, "sfc", fallback_image)
                 self.assertTrue(cases)
 
+    def test_arcade_cases_render_at_each_fixture_rate_and_aspect(self):
+        """Arcade cases pass the fixture's size, unrounded rate and source aspect to the CLI."""
+        cases = harness.arcade_input_cases()
+        inputs = {(case["size"], case["frames_per_second"], case["aspect_ratio"]) for case in cases}
+        self.assertIn(((320, 224), 59.185606, 4 / 3), inputs)
+        self.assertIn(((320, 224), 59.185606, 3 / 4), inputs)
+        self.assertEqual([case["rotation"] for case in cases if case["aspect_ratio"] == 3 / 4], [1])
+        self.assertIn(((320, 224), 59.185606, 3 / 2), inputs)
+        self.assertIn(((1024, 768), 60.0, 4 / 3), inputs)
+        self.assertEqual(len(inputs), 9)
+        self.assertTrue(all(case["image"].is_file() for case in cases))
+
+        with mock.patch.object(harness.subprocess, "run",
+                               return_value=subprocess.CompletedProcess([], 1, "", "no render")) as run:
+            harness.run_librashader_case(
+                self.root / "cli", cases[0]["image"], "vulkan", self.preset, 10,
+                self.root / "arcade.png", self.root / "arcade.log", 59.185606, aspect_ratio=3 / 4, rotation=1,
+            )
+        command = run.call_args.args[0]
+        self.assertEqual(command[command.index("--frames-per-second") + 1], "59.185606")
+        self.assertEqual(command[command.index("--aspect-ratio") + 1], "0.75")
+        self.assertEqual(command[command.index("--rotation") + 1], "1")
+
     def test_librashader_case_requires_png_and_reports_cli_failures(self):
         """Accept rendered PNGs and surface a nonzero CLI diagnostic."""
         cli = self.root / "librashader-cli"

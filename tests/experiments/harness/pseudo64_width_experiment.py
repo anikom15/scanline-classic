@@ -48,6 +48,8 @@ def generated_width_include():
     vulkan_compute.generate_timing_include()
     lines = ["bool experiment_width_profile(int mode, out uint width, out uvec2 clock) {"]
     for mode, (clock, width) in enumerate(profiles()):
+        if mode == 0:
+            continue  # Profile 0 is invalid; only catalog modes are emitted.
         bits = raster.double_bits(float(clock))
         lines.append(f"    if (mode == {mode}) {{ width = {width}u; "
                      f"clock = uvec2({bits & 0xffffffff}u, {bits >> 32}u); return true; }}")

@@ -46,6 +46,7 @@
 #include "include/display-yc-demod.inc"
 #include "include/contract-storage-api.inc"
 #include "include/timing-raster.inc"
+#include "include/diagnostic.inc"
 
 #pragma parameter DEBUG_DISPLAY_SVIDEO_DEMOD_HEADER " —— Debug Display S-Video Demodulator —— " 0.0 0.0 0.0 0.0
 #pragma parameter DISPLAY_SVIDEO_DEMOD_BYPASS "Bypass display S-Video stage" 0.0 0.0 1.0 1.0
@@ -99,14 +100,14 @@ void main()
     if (timing_size.x < CFETCH_TIMING_MIN_WIDTH
         || timing_size.y != CFETCH_TIMING_HEIGHT
         || !cfetch_display_setup_yc_valid(DisplaySetupYC, setup_size)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_ybr(1.0);
         return;
     }
     vec4 timing_header = texelFetch(Timing, ivec2(0, 0), 0);
     vec4 timing_layout = timing_header.x == CFETCH_TIMING_VERSION_1016
         ? texelFetch(Timing, ivec2(5, 0), 0) : vec4(0.0);
     if (!cfetch_timing_valid(timing_size, timing_header.x, timing_layout)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_ybr(1.0);
         return;
     }
     vec3 geometry = cfetch_timing_working_geometry(Timing).xyz;
@@ -114,7 +115,7 @@ void main()
     float StorageWidth = geometry.y;
     float Fs = geometry.z;
     if (!contract_pixel_texture_fits(config.OutputSize.xy, DataLength, StorageWidth)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_ybr(1.0);
         return;
     }
 #ifdef OPTION_DEBUG
@@ -133,7 +134,7 @@ void main()
     float FrameWidth = cfetch_timing_working_width(Timing);
     if (any(isnan(decoder)) || any(isinf(decoder))
         || isnan(receiver.y) || isinf(receiver.y) || isnan(receiver.z) || isinf(receiver.z)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_ybr(1.0);
         return;
     }
     vec4 frame_geometry = cfetch_timing_frame_geometry(Timing);
@@ -144,7 +145,7 @@ void main()
         frame_geometry, frame_storage, placement, raster_pattern, timing_layout,
         cfetch_timing_raster_record(Timing));
     if (timing.mode < 0 || timing.exception.x < -1) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_ybr(1.0);
         return;
     }
     ivec2 exception = timing.exception;
@@ -176,7 +177,7 @@ void main()
     // Demodulate chroma from real subcarrier.
     vec2 raster;
     if (!raster_working_position(FrameWidth, timing.pattern, exception, sample_index, raster)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_ybr(1.0);
         return;
     }
     float phase, phase_with_hue, pal_v_sign;
@@ -194,7 +195,7 @@ void main()
         vec2 previous_range;
         if (!raster_working_line_range(
                 FrameWidth, timing.pattern, exception, previous_y, previous_range)) {
-            FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+            FragColor = diagnostic_ybr(1.0);
             return;
         }
         float system_phase_shift = comb_system_phase_shift(Fsc, HorizontalFrequency);

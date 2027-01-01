@@ -5,6 +5,7 @@ import importlib.util
 import io
 import json
 import os
+import shutil
 import tempfile
 import unittest
 import zipfile
@@ -125,6 +126,68 @@ class EvidenceArchiveTests(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "cannot read source"):
                 self.run_command("collect", "--source", self.var)
 
+
+    def manifest(self):
+        """Return the manifest text."""
+        return (self.evidence / "MANIFEST.sha256").read_text(encoding="utf-8")
+
+    def collect(self):
+        """Run collection and return its exit status."""
+        return self.run_command("collect", "--source", self.var)
+
+    def test_purged_sources_keep_their_evidence(self):
+        """A file or directory purged from var stays collected."""
+        self.assertEqual(self.collect(), 0)
+        before = self.manifest()
+        shutil.rmtree(self.var / "run")
+        (self.var / "single.json").unlink()
+        self.assertEqual(self.collect(), 0)
+        self.assertEqual(self.manifest(), before)
+
+    def test_partly_purged_directory_keeps_every_file(self):
+        """Files purged from a remaining directory are not dropped."""
+        (self.var / "run" / "other.log").write_bytes(b"other")
+        self.assertEqual(self.collect(), 0)
+        before = self.manifest()
+        (self.var / "run" / "result.log").unlink()
+        self.assertEqual(self.collect(), 0)
+        self.assertEqual(self.manifest(), before)
+
+    def test_new_source_is_collected_after_a_purge(self):
+        """Purged sources do not block collecting new ones."""
+        self.assertEqual(self.collect(), 0)
+        shutil.rmtree(self.var / "run")
+        (self.var / "new.log").write_bytes(b"new")
+        self.list_sources(["run", "single.json", "new.log"])
+        self.assertEqual(self.collect(), 0)
+        self.assertIn("topic/new.log", self.manifest())
+        self.assertIn("topic/run/result.log", self.manifest())
+
+    def test_damaged_evidence_of_a_purged_source_is_not_rehashed(self):
+        """A changed or lost evidence copy stops collection."""
+        self.assertEqual(self.collect(), 0)
+        before = self.manifest()
+        (self.var / "single.json").unlink()
+        target = self.evidence / "topic" / "single.json"
+        target.write_bytes(b"edited")
+        with self.assertRaisesRegex(SystemExit, "changed in evidence"):
+            self.collect()
+        target.unlink()
+        with self.assertRaisesRegex(SystemExit, "missing from evidence"):
+            self.collect()
+        self.assertEqual(self.manifest(), before)
+
+    def test_wrong_source_directory_is_an_error(self):
+        """A mistyped source is not treated as a purge."""
+        self.assertEqual(self.collect(), 0)
+        with self.assertRaisesRegex(SystemExit, "source directory not found"):
+            self.run_command("collect", "--source", self.var / "typo")
+
+    def test_source_that_was_never_collected_is_an_error(self):
+        """A listed source found in neither place fails."""
+        self.list_sources(["absent"])
+        with self.assertRaisesRegex(SystemExit, "missing source"):
+            self.collect()
 
 if __name__ == "__main__":
     unittest.main()

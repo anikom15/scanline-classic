@@ -16,8 +16,10 @@ same original-source inputs.
 - SFC NTSC, PAL, PAL-M and PAL-N use profile 1; PSX NTSC and PAL use profile 2.
   Generic SD systems use canonical 525/60 and 625/50 timing in profile 3,
   including PAL-M/PAL-N carrier remaps. Mega Drive uses profile 4 and Neo Geo
-  uses profile 5, and PC Engine uses profile 6. Profile 0 means no timing
-  profile is implemented; legacy timing controls have been removed.
+  uses profile 5, and PC Engine uses profile 6. Profile 0 is Arcade General: it has no
+  catalog entry, and `send-arcade-timing.slang` derives its timing at run time from the source
+  size, `OriginalAspectRotated` and `OriginalFPS`. See [the JAMMA plan](JAMMA_TIMING.md).
+  Legacy timing controls have been removed.
 - Build-time generation validates the catalog and writes focused timing modules
   under `out/shaders/include/`; generated shaders are not source files. The
   build also generates the filter tap includes in the output tree.
@@ -59,7 +61,8 @@ Each timing mode declares `line_standard`, either `525` or `625`. It is the
 single source for region defaults (setup, colorimetry, PAL selection, color
 lock, conversion weight and RF channel set) and for the square-pixel reference
 clock; none of these are inferred from `OriginalFPS` or a line count. Mode zero
-is treated as 525-line, matching its unprofiled raster.
+is treated as 525-line. Arcade General has no catalog raster, and its line standard and
+reference clock come from the arcade send.
 
 ### Adding arcade and multiscan timings
 
@@ -100,8 +103,8 @@ Each mode specifies either `pixel_clock_hz`, a fixed integer clock up to
 `[numerator, denominator]` ratio relative to the subcarrier. After reduction,
 each multiplier component must be at most 2^24, and the ratio at most 500.
 The float clock path uses the selected clock for frequency calculations;
-carrier phase uses the exact values. Profile 0 has bounded fallback values but
-does not define system timing.
+carrier phase uses the exact values. Profile 0 has no system timing, and its
+fallback values are not used.
 Neo Geo profile 5 uses fixed clocks of 24 MHz (MVS) and 24.167829 MHz (AES).
 MVS has no system subcarrier; AES uses independent NTSC and PAL subcarriers of
 3.579545 MHz and 4.433618750 MHz, respectively.
@@ -131,7 +134,8 @@ picture extends through line 257. In a 262-line field these leave 20 or 5
 blank lines at the bottom, respectively. A 1,024-clock picture leaves 88
 blank clocks at the end of a normal 1,364-clock line. PAL and interlaced
 fields extend downward, adding bottom blanking rather than moving the picture.
-Profile 0 has no defined sync timing. Future profiles may
+Profile 0 has no catalog sync timing; Arcade General supplies its own, as the
+arcade send describes. Future profiles may
 use estimates based on NTSC, PAL or GTF. Presentation centers the active area
 independently of the physical storage padding. For interlaced output, beam
 scaling and centering use the combined height of both fields (equivalently,
@@ -209,7 +213,7 @@ Rules can use frontend-reported refresh rate, original source width, height,
 and area. Rules select a timing mode before any derived timing is computed.
 `TIMING_MODE=0` uses these rules; values 1 through 8 select the corresponding
 one-based entry in the selected profile's JSON `modes` array before region
-remapping. Profile 0 only supports auto; invalid overrides are errors.
+remapping. Profile 0 accepts TIMING_MODE 0 to 3 only; other values are errors.
 `OriginalSize` describes the frontend input texture, not necessarily the active
 video area. The initial SFC implementation assumes the documented dimensions
 and nominal 50/60 Hz rates, including rates rounded to two decimal places; the
@@ -266,9 +270,10 @@ and reliable triggers.
    The Famicom waveform shader uses explicit profile field durations and the
    packed raster; an SFC profile may be selected as an estimate.
 4. **Partial:** Migrate remaining systems to stable profile IDs. Profile 0
-   denotes unimplemented timing; shared shaders no longer expose legacy timing
-   controls. Preserve display and signal-chain settings; consolidating system
-   timing does not necessarily merge NTSC and PAL display presets.
+   is Arcade General, written only by the arcade send; the catalog send writes no timing for
+   it. Shared shaders no longer expose legacy timing controls. Preserve display and
+   signal-chain settings; consolidating system timing does not necessarily merge NTSC and PAL
+   display presets.
 5. **Partial:** Parameter documentation reflects profile-backed timing. Existing
    saved presets and overrides using removed timing controls need migration.
    Keep consumer preferences and educational controls separate from hardware
@@ -294,7 +299,7 @@ performance benefit or can simplify structure.
    `TIMING_PROFILE_MODE` selector with a single vertex-stage selection per
    shader. Pass the selected mode and required values as flat stage inputs.
    Resolve PAL/debug selection, sync dimensions and current-profile active
-   placement there as well, including `frameh`. Preserve profile 0, invalid
+   placement there as well, including `frameh`. Check that profile 0 rejects every mode, invalid
    profile diagnostics, option remapping, field ordering and mode changes.
    Do not use general structures as vertex outputs to encapsulate timing
    parameters, be explicit so that the fragment shader's dependencies are
@@ -321,7 +326,7 @@ performance benefit or can simplify structure.
    including samples immediately before and after exceptions, both field
    orders, interlace, mode switches and 16/32 MHz rates. Preserve cumulative
    `ceil` boundaries, PSX's 3,412-clock first line and deskew relative to
-   unrounded physical H-sync. Check profile 0, invalid inputs, PAL-M and debug
+   unrounded physical H-sync. Check profile 0 (no timing written), invalid inputs, PAL-M and debug
    overrides, and exact capacity thresholds. Compile/link normal, debug and
    relevant option variants, then measure runtime and resource use on target
    GPUs and visually validate in RetroArch.

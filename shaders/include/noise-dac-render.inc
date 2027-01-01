@@ -21,6 +21,8 @@
 #include "raster-mapping.inc"
 #include "subframe.inc"
 
+#include "diagnostic.inc"
+
 #ifndef NOISE_DAC_RENDER_INC
 #define NOISE_DAC_RENDER_INC
 
@@ -95,7 +97,7 @@ vec4 noise_dac_render(sampler2D source, vec2 tex_coord, NoiseDACRenderParameters
 
     float packed_width = p.packed_width;
     if (p.texture_fits < 0.5)
-        return vec4(1.0, 0.0, 1.0, 1.0);
+        return diagnostic_rgb(diagnostic_input_alpha(source, UV));
     float sample_index = output_y * packed_width + output_x;
     if (output_x >= packed_width || sample_index >= p.data_length)
         return vec4(0.0);

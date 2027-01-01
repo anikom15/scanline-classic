@@ -39,6 +39,7 @@
 #include "include/contract-sampling.inc"
 #include "include/cfetch-timing.inc"
 #include "include/cfetch-system-component-setup.inc"
+#include "include/diagnostic.inc"
 
 #pragma parameter DEBUG_SYS_COMPONENT_HEADER " —— Debug Sys Component —— " 0.0 0.0 0.0 0.0
 #pragma parameter SYS_COMPONENT_BYPASS "Bypass system component stage" 0.0 0.0 1.0 1.0
@@ -84,19 +85,19 @@ void main()
     vec2 timing_size = config.TimingSize.xy;
     if (timing_size.x < CFETCH_TIMING_MIN_WIDTH
         || timing_size.y != CFETCH_TIMING_HEIGHT) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_ybr(0.0);
         return;
     }
     vec4 header = cfetch_timing_header(Timing);
     vec4 exception_layout = header.x == CFETCH_TIMING_VERSION_1016
         ? cfetch_timing_exception_layout(Timing) : vec4(0.0);
     if (!cfetch_timing_valid(timing_size, header.x, exception_layout)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_ybr(0.0);
         return;
     }
     if (!cfetch_system_component_setup_valid(
             SystemComponentSetup, config.SystemComponentSetupSize.xy)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_ybr(0.0);
         return;
     }
     vec4 working = cfetch_timing_working_geometry(Timing);
@@ -106,7 +107,7 @@ void main()
         config.SourceSize.xy, data_length, storage_width)
         && contract_pixel_texture_fits(config.OutputSize.xy, data_length, storage_width) ? 1.0 : 0.0;
     if (texture_fits < 0.5) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_ybr(0.0);
         return;
     }
     vec2 UV = vTexCoord * config.OutputSize.xy;
@@ -140,7 +141,7 @@ void main()
 
     if (!(taps >= 0.0 && taps <= float(SYS_COMPONENT_MAX_TAPS))
         || taps > config.SystemComponentSetupSize.x - float(CFETCH_SYSTEM_COMPONENT_SETUP_TAP_START)) {
-        FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        FragColor = diagnostic_ybr(0.0);
         return;
     }
     vec3 normalization = cfetch_system_component_filter_normalization(SystemComponentSetup);

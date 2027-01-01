@@ -30,6 +30,8 @@
 #include "raster-mapping.inc"
 #include "display-sampling.inc"
 
+#include "diagnostic.inc"
+
 #ifndef DISPLAY_YBR_FILTER_INC
 #define DISPLAY_YBR_FILTER_INC
 
@@ -79,10 +81,10 @@ vec4 display_ycc_sample(
     vec2 UV = pixel;
     float input_storage_width = InputPackedWidth;
     if (InputTextureFits < 0.5) {
-        return vec4(1.0, 0.0, 1.0, 1.0);
+        return diagnostic_rgb(1.0);
     }
     if (svideo && (isnan(ybrGain.g) || isinf(ybrGain.g))) {
-        return vec4(1.0, 0.0, 1.0, 1.0);
+        return diagnostic_rgb(1.0);
     }
     int output_x_i = int(floor(UV.x));
     int output_y_i = int(floor(UV.y));
@@ -94,12 +96,12 @@ vec4 display_ycc_sample(
     vec2 line_range;
     if (!raster_working_line_range(
             OutputFrameWidth, vRasterPattern, vRasterException, output_y, line_range))
-        return vec4(1.0, 0.0, 1.0, 1.0);
+        return diagnostic_rgb(1.0);
     vec2 clock_range = raster_pixel_line_range(
         BaseFrameWidthOut, vRasterPattern, vRasterException, output_y);
     float line_width;
     if (!raster_scaled_line_width(clock_range.y, OutputFrameWidth, BaseFrameWidthOut, line_width))
-        return vec4(1.0, 0.0, 1.0, 1.0);
+        return diagnostic_rgb(1.0);
     if (output_x >= line_width) {
         return vec4(0.0);
     }
@@ -120,7 +122,7 @@ vec4 display_ycc_sample(
     DisplaySamplePosition input_position;
     if (!display_fixed_sample_position(line_range.x, output_x, row_shift_output,
             OutputDataLength, InputFrameWidth, OutputFrameWidth, in_field, input_position))
-        return vec4(1.0, 0.0, 1.0, 1.0);
+        return diagnostic_rgb(1.0);
     if (!in_field) {
         return vec4(0.0);
     }
@@ -141,7 +143,7 @@ vec4 display_ycc_sample(
 
     if (filter_bypass > 0.5) {
         if (isnan(weights.r)) {
-            return vec4(1.0, 0.0, 1.0, 1.0);
+            return diagnostic_rgb(1.0);
         }
         vec3 ybr = ybrGain * (display_ycc_to_ybr(center_sample.rgb, weights, ypbpr) + ybrBias);
         vec3 color = display_ybr_output(ybr, weights, monochrome);
@@ -151,7 +153,7 @@ vec4 display_ycc_sample(
 #endif  // OPTION_DEBUG
 
     if (isnan(weights.r)) {
-        return vec4(1.0, 0.0, 1.0, 1.0);
+        return diagnostic_rgb(1.0);
     }
 
     vec3 filtered_ybr;
