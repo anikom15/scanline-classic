@@ -19,7 +19,7 @@ Update this table and the step's checkboxes in the commit that completes the wor
 | 4 | [System pipeline and SD presets](#step-4-system-pipeline-and-sd-presets) | Done | `42735a9d` |
 | R | [Timing refinement](jamma/timing-refinement-plan.md) | Done | `2b5bc649` |
 | 5 | [Medium presets](#step-5-medium-presets) | Done | `87983a21` |
-| 6 | [High presets](#step-6-high-presets) | Done | |
+| 6 | [High presets](#step-6-high-presets) | Done | `11c3461f` |
 | 7 | [Documentation and final validation](#step-7-documentation-and-final-validation) | Not started | |
 
 Step 4: all seven 4:3 captures are accepted. The 1024x768 capture was re-rendered after the
