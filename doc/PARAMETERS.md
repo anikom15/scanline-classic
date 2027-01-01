@@ -93,6 +93,7 @@ Represents controls available either through the service menu, from the back of 
 ### Beam Spot
   
   * SCANLINE_BLANK_WEIGHT - Beam spot resolution (%): Controls how much blank scanlines are darkened. Simulates how different beam spot sizes and TVL can affect blank scanline visibility
+  * BEAM_LIMIT_PERCENT - Beam brightness range (%): Limits how far brightness is made up for the light lost between scanlines. Make-up gain up to 2 is always applied in full. At 0 gain stops at 2, at 100 it is unlimited, and values between compress it toward a ceiling with a tanh curve
   * BEAM_FOCUS - Beam focus (%): Adjusts sharpness of the beam spot
   * BEAM_BLOOM - Beam bloom intensity (%): Adjusts how much beam spot deflection distortion occurs from bright signals; value represents the difference in width of 90 IRE window to a 10 IRE window
 

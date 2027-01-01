@@ -1,0 +1,20 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "framev-render.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    vec4 records[];
+} results;
+
+// Input: rows per progressive line, blank weight and row within the line.
+// Output: the row's gain and the make-up gain framev reports.
+void main()
+{
+    vec4 request = results.records[gl_GlobalInvocationID.x];
+    FrameVState state = framev_state(262.0, 262.0, 0.0, 0.0, 60.0, 262.0 * request.x,
+        0.0, 0u, 1u);
+    results.records[gl_GlobalInvocationID.x] = vec4(
+        framev_row_gain(request.z, request.y),
+        framev_average_gain(state, false, request.y), 0.0, 0.0);
+}

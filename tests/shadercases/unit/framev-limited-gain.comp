@@ -1,0 +1,16 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "framev-render.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    vec4 records[];
+} results;
+
+// Input: required make-up gain and beam range percent. Output: the limited gain.
+void main()
+{
+    vec4 request = results.records[gl_GlobalInvocationID.x];
+    results.records[gl_GlobalInvocationID.x] = vec4(
+        framev_limited_gain(request.x, request.y), 0.0, 0.0, 0.0);
+}

@@ -44,6 +44,7 @@ layout(push_constant) uniform Push
     uint TotalSubFrames;
     float DOUBLE_REFRESH;
     float SCANLINE_BLANK_WEIGHT;
+    float BEAM_LIMIT_PERCENT;
 #ifdef OPTION_DEBUG
     float DEBUG_ZERO_SCANLINE_BLANK_WEIGHT;
 #endif
@@ -108,5 +109,8 @@ void main()
     bool has_subframes = config.TotalSubFrames > 1u;
     vec3 color = framev_sample(Source, CRTLinearFeedback, config.SourceSize, output_x, output_y,
         state, has_subframes, SCANLINE_BLANK_WEIGHT);
-    FragColor = vec4(color, framev_average_gain(state, has_subframes, SCANLINE_BLANK_WEIGHT));
+    // Alpha is the share of light the scanlines keep; color divides by it to make up the loss.
+    float kept = framev_average_gain(state, has_subframes, SCANLINE_BLANK_WEIGHT);
+    float makeup = framev_limited_gain(1.0 / max(kept, 1.0 / 255.0), config.BEAM_LIMIT_PERCENT);
+    FragColor = vec4(color, 1.0 / makeup);
 }
