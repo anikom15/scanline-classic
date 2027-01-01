@@ -482,7 +482,9 @@ class VulkanPseudo64ApiTests(unittest.TestCase):
                 if not (height > threshold or height <= threshold):
                     expected.append(None)
                     continue
-                scan = "interlaced" if height > threshold else "progressive"
+                # The shader compares in binary32, where the default threshold rounds up to 2^31.
+                limit = struct.unpack("<f", struct.pack("<f", threshold))[0]
+                scan = "interlaced" if height > limit else "progressive"
                 first_odd = profile_mode.get("first_field", "even") == "odd"
                 parity_odd = bool((frame % 2 + int(first_odd) + int(field_odd > 0.5)) % 2)
                 parity = "odd" if parity_odd else "even"

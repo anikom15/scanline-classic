@@ -26,8 +26,10 @@
 #include "menus/parameters/fba-sys-encode.inc"
 #include "menus/parameters/fbd-sys-encode-noise.inc"
 #include "menus/parameters/fbe-sys-encode-noise-cv.inc"
+#include "menus/parameters/fab-sys-yc-amp.inc"
 
 #include "include/common.inc"
+#include "include/decibel.inc"
 #include "include/color.inc"
 #include "include/dsp.inc"
 #include "include/timing-properties.inc"
@@ -61,6 +63,7 @@ layout(push_constant) uniform Push
     float REGION_SELECT_525;
     float CV_DIFFERENTIAL_GAIN;
     float CV_DIFFERENTIAL_PHASE;
+    float SYS_GAIN_C;
 
 #ifdef OPTION_DEBUG
     float DEBUG_SYS_COMPONENT_YC_BYPASS;
@@ -191,6 +194,8 @@ void main()
         component, sample_index, raster.y, frame.fsc, frame.fs, frame.phase,
         vModulation.x, vModulation.y, vModulation.z, config.CV_DIFFERENTIAL_GAIN / 100.0,
         config.CV_DIFFERENTIAL_PHASE, pal_mode, ENCODER_SETUP, SVIDEO, CARRIER_SHAPE);
+    if (SVIDEO < 0.5)
+        yc.g *= db_to_linear(config.SYS_GAIN_C);
     vec2 cv = vec2(yc.r + yc.g, 0.0);
     FragColor = vec4(mix(cv, yc, SVIDEO), 0.0, 0.0);
 }

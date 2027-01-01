@@ -1,0 +1,21 @@
+{
+  "filename": "famicom",
+  "type": "professional",
+  "title": "Famicom RF shader set",
+  "description": "Famicom waveform with RF output on a professional monitor.",
+  "pipelines": [
+    "send/sys/timing.json",
+    "send/sys/rgb.json",
+    "send/sys/rf-transmit.json",
+    "send/disp/cv-sd.json",
+    "sys/famicom-cv-iq.json",
+    "disp/crt-cv-sd.json",
+    "misc/post.json"
+  ],
+  "parameter_sets": [
+    "sys/famicom/base.json",
+    "disp/trinitron.json",
+    "disp/tvl-m-400.json"
+  ],
+  "parameter_overrides": {}
+}

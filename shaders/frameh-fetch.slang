@@ -62,9 +62,6 @@ layout(push_constant) uniform Push
     vec4 OriginalSize;
     vec4 TimingSize;
     vec4 OutputSize;
-    float BLANKING_COLOR_R;
-    float BLANKING_COLOR_G;
-    float BLANKING_COLOR_B;
 
 #ifdef OPTION_DEBUG
     float DEBUG_FRAME_ACTIVE;
@@ -79,8 +76,6 @@ layout(push_constant) uniform Push
 #define DEBUG_FRAME_BLANKING config.DEBUG_FRAME_BLANKING
 #define DEBUG_FRAME_PADDING config.DEBUG_FRAME_PADDING
 #endif  // OPTION_DEBUG
-
-#define BLANKING_COLOR vec3(config.BLANKING_COLOR_R, config.BLANKING_COLOR_G, config.BLANKING_COLOR_B)
 
 layout(std140, set = 0, binding = 0) uniform UBO
 {
@@ -197,6 +192,8 @@ bool sample_maps_to_active_time(
     source_sample_pos = vec2(source_x, source_y);
     return true;
 }
+
+const vec3 BLANKING_COLOR = vec3(0.0);
 
 // Fetch source texel coordinates, returning BLANKING_COLOR outside the image.
 vec3 fetch_source_sample(float source_x, float source_y)

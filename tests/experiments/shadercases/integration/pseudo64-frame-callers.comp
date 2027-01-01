@@ -58,6 +58,8 @@ void main()
         if (kind == 0u) {
             float offset = uintBitsToFloat(results.words[base + 11u])
                 + timing_profile_initial_phase(mode, 0.0);
+            if (abs(offset) > 180.0)
+                offset -= sign(offset) * 360.0;
             results.words[base + 18u] = floatBitsToUint(
                 experiment_profile_phase(mode, height, frame, field, offset, vec3(-1.0)));
             results.words[base + 19u] = floatBitsToUint(contract_fs_original(mode));
@@ -81,6 +83,8 @@ void main()
     } else {
         float offset = uintBitsToFloat(results.words[base + 11u])
             + timing_profile_initial_phase(mode, 0.0);
+        if (abs(offset) > 180.0)
+            offset -= sign(offset) * 360.0;
         float phase = experiment_profile_phase(mode, height, frame, field, offset, vec3(-1.0));
         float fs = pixel_domain ? contract_fs_original(mode) : contract_working_sample_rate(mode, 32.0);
         results.words[base + 12u] = width.x;
