@@ -1,0 +1,22 @@
+{
+  "filename": "ftitler",
+  "type": "professional",
+  "title": "Famicom Titler S-Video shader set",
+  "description": "Famicom Titler RGB palette with S-Video output.",
+  "pipelines": [
+    "send/sys/timing.json",
+    "send/sys/rgb-ybr.json",
+    "send/disp/cv-sd.json",
+    "sys/ftitler-yc.json",
+    "disp/crt-yc-sd.json",
+    "misc/post.json"
+  ],
+  "parameter_sets": [
+    "sys/famicom/base.json",
+    "sys/famicom/ftitler.json",
+    "misc/svideo.json",
+    "disp/trinitron.json",
+    "disp/tvl-m-400.json"
+  ],
+  "parameter_overrides": {}
+}

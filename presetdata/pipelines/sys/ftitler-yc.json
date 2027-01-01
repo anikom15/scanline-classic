@@ -2,7 +2,7 @@
     "shaders" : {
         "frame" : "frameh-fetch",
         "special" : "famicom-rgb",
-        "sync": "sys-sync",
+        "sync" : "sys-sync",
         "noise-dac" : "noise-dac",
         "noise-trace" : "noise-trace",
         "bandlimit" : "sys-bandlimit",
@@ -19,6 +19,9 @@
         "bandlimit" : {
             "scale_type" : ["absolute", "absolute"],
             "scale" : [1024.0, 1024.0]
+        },
+        "noise-txrx" : {
+            "alias" : "InputSignal"
         }
     }
 }

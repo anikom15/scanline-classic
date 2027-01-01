@@ -1,0 +1,20 @@
+{
+    "shaders": {
+        "frame": "frameh-fetch",
+        "special": "famicom-special",
+        "noise-dac": "noise-dac",
+        "noise-trace": "noise-trace",
+        "bandlimit": "sys-bandlimit-cv",
+        "amp": "sys-cv-amp",
+        "cv-iq": "sys-cv-rf-iq",
+        "iq-tx-filter": "sys-iq-filter",
+        "noise-txrx": "noise-txrx-iq",
+        "iq-rx-filter": "display-iq-filter",
+        "iq-cv": "display-cv-rf-iq"
+    },
+    "options": {
+        "frame": {"scale_type": ["absolute", "absolute"], "scale": [2048.0, 2048.0]},
+        "bandlimit": {"scale_type": ["absolute", "absolute"], "scale": [1024.0, 1024.0]},
+        "iq-cv": {"alias": "InputSignal"}
+    }
+}

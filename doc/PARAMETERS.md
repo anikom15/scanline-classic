@@ -245,7 +245,7 @@ These settings affect composite, RF, and S-Video inputs. There are different enc
   * YC_IQ_GAIN_IMBALANCE - IQ gain imbalance (dB): Sets the amplitude imbalance between B-Y and R-Y, shifting the tint and saturation of the signal. Note that NTSC and PAL displays cope with this imbalance differently.
   * YC_IQ_PHASE_IMBALANCE - IQ phase imbalance (°): Sets the phase imbalance between B-Y and R-Y, shifting the tint of the signal. Note that NTSC and PAL displays cope with this imbalance differently.
   * CV_DIFFERENTIAL_GAIN - Differential gain (%): Affects only composite signals; sets the maximum amplitude distortion on chroma from luma
-  * CV_DIFFERENTIAL_PHASE - Differential phase (°): Affects only composite signals; sets the maximum phase distortion on chroma from luma
+  * CV_DIFFERENTIAL_PHASE - Differential phase (°): Affects only composite signals; sets the maximum phase distortion on chroma from luma. Negative values lag the chroma
 
 ### Summing Network
 
@@ -286,7 +286,6 @@ The sync channel is used for noise modeling.
   * TIMING_MODE - Timing mode (0 auto, 1–8 explicit): An explicit value selects the one-based mode order in the profile data, bypassing automatic size, refresh and region remapping. Profile 0 supports only auto. A value beyond the selected profile's mode count is invalid.
   * PHASE_ZERO - Initial phase offset (°): Phase of the first clock of the first field, from -180° to 180°; the default remains 0°. To express an old setting above 180°, subtract 360°.
   * FIELD_ODD - Reverse standard field order (off, on): NTSC starts with the even field and PAL starts with the odd field; enabling this reverses the order
-  * BLANKING_COLOR_R/G/B - Frame blank color R/G/B: The signal value used for the blanking area outside of h-sync and v-sync
 
 ## Special Settings
 

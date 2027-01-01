@@ -166,7 +166,7 @@ class TimingGeneratorTests(unittest.TestCase):
     def test_famicom_profile_is_reachable_by_preset_parameters(self):
         """The Famicom preset selects catalog profile 7 and all of its modes."""
         preset = json.loads(
-            (ROOT / "presetdata" / "input" / "professional" / "famicom-rgb.json").read_text(
+            (ROOT / "presetdata" / "input" / "arcade" / "nvs.json").read_text(
                 encoding="utf-8"))
         parameters = {}
         for relative_path in preset["parameter_sets"]:
@@ -180,7 +180,7 @@ class TimingGeneratorTests(unittest.TestCase):
         self.assertEqual(profile["name"], "famicom")
         self.assertEqual(
             [mode["name"] for mode in profile["modes"]],
-            ["ntsc", "palm", "pal"],
+            ["ntsc", "palm", "pal", "ntsc_rendering_off"],
         )
         source, _ = timing.generate_source_parts(self.data)
         self.assertIn("if (profile_id == 7.0)", source)

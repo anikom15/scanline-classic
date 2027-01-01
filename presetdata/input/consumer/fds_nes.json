@@ -1,0 +1,9 @@
+{
+  "filename": "fds_nes",
+  "type": "consumer",
+  "title": "Famicom Disk System / NES composite shader set",
+  "description": "Famicom waveform with composite output on a consumer television.",
+  "pipelines": ["send/sys/timing.json", "send/sys/rgb.json", "send/disp/cv-sd.json", "sys/famicom-cv.json", "disp/crt-cv-sd.json", "misc/post.json"],
+  "parameter_sets": ["sys/famicom/base.json", "disp/tv.json", "disp/consumer-color.json", "disp/tvl-a-300.json"],
+  "parameter_overrides": {}
+}

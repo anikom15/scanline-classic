@@ -405,9 +405,6 @@ def generate_source_parts(data, include_reference=False):
             raise ValueError(f'Missing default mode in {name}')
         if profile['primary'] not in local_names:
             raise ValueError(f'Missing primary mode in {name}')
-        primary = next(mode for mode in profile['modes'] if mode['name'] == profile['primary'])
-        if primary['initial_phase_degrees'] != 0:
-            raise ValueError(f'Primary mode in {name} must start at zero phase')
         output_modes = set()
         for output in profile['output_modes']:
             size = output['size']
@@ -802,9 +799,6 @@ def generate_source_parts(data, include_reference=False):
             if any(fraction.denominator != 1 for fraction in fractions):
                 raise ValueError(
                     'Fractional field clocks are unsupported by the generated phase contract')
-            if mode['initial_phase_degrees'] != 0:
-                raise ValueError(
-                    'Nonzero profile phase offsets are unsupported by the generated phase contract')
             values = [fraction.numerator if part == 'numerators' else fraction.denominator
                       for fraction in fractions]
             if any(value >= 2**32 for value in values):

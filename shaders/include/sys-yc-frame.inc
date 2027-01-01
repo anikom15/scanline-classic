@@ -50,8 +50,12 @@ SysYCFrame sys_yc_frame(int mode, vec2 original_size, uint frame_count,
     float field_odd, float phase_zero, bool pixel_domain)
 {
     SysYCFrame frame;
+    // The profile offset and the user offset can add up to more than a half turn.
+    float offset = phase_zero + timing_profile_initial_phase(mode, 0.0);
+    if (abs(offset) > 180.0)
+        offset -= sign(offset) * 360.0;
     frame.phase = contract_initial_subcarrier_phase_frac(mode, original_size.y, frame_count,
-        field_odd, phase_zero + timing_profile_initial_phase(mode, 0.0), vec3(-1.0));
+        field_odd, offset, vec3(-1.0));
     float working_fs = DSP_SD_WORKING_FS / 1.0e6;
     frame.width = pixel_domain ? contract_frame_width(mode)
         : contract_working_frame_width_f32(mode, working_fs);

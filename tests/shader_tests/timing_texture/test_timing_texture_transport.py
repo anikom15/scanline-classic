@@ -87,7 +87,7 @@ class VulkanTimingTextureTests(_TimingTextureSupport, unittest.TestCase):
                         continue
                     cases.append((mode_id, mode, scan, interlaced, output["size"]))
 
-        self.assertEqual(len(cases), 41)
+        self.assertEqual(len(cases), 45)
         for mode_id, mode, scan, interlaced, size in cases:
             first_odd = mode["first_field"] == "odd"
             overrides = [
