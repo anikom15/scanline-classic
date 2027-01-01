@@ -3,7 +3,7 @@
         "TIMING_PROFILE" : 7.0,
         "ENCODER_SETUP" : 1.0,
         "COLOR_FILTER_MODE" : 0.0,
-        "SYS_FILTER_ATTEN" : 84.0,
+        "CV_DIFFERENTIAL_GAIN" : 0.0,
         "CV_DIFFERENTIAL_PHASE" : -7.0
     }
 }
