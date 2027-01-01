@@ -1,7 +1,7 @@
 # Arcade General (JAMMA) timing plan
 
-Status: the design is final; implementation is in progress. Steps 1 to 5 are done. Steps 6 and 7
-are not started. The [timing refinement](jamma/timing-refinement-plan.md) is done. It came
+Status: the design is final; implementation is in progress. Steps 1 to 5 are done, and step 6 is in progress. Step 7
+is not started. The [timing refinement](jamma/timing-refinement-plan.md) is done. It came
 before the rest of step 5.
 Notes and deviations are in [doc/jamma/](jamma/README.md).
 
@@ -19,7 +19,7 @@ Update this table and the step's checkboxes in the commit that completes the wor
 | 4 | [System pipeline and SD presets](#step-4-system-pipeline-and-sd-presets) | Done | `42735a9d` |
 | R | [Timing refinement](jamma/timing-refinement-plan.md) | Done | `2b5bc649` |
 | 5 | [Medium presets](#step-5-medium-presets) | Done | `87983a21` |
-| 6 | [High presets](#step-6-high-presets) | Not started | |
+| 6 | [High presets](#step-6-high-presets) | In progress, see [notes](jamma/step-6-high-presets.md) | |
 | 7 | [Documentation and final validation](#step-7-documentation-and-final-validation) | Not started | |
 
 Step 4: all seven 4:3 captures are accepted. The 1024x768 capture was re-rendered after the
@@ -662,12 +662,12 @@ Work: raise the index limit in `sys_bandlimit_sample_position()` to 2^21, add
 
 Exit criteria:
 
-- [ ] Sampling tests pass for output indices from 2^20 to 2^21, written before the limit is
+- [x] Sampling tests pass for output indices from 2^20 to 2^21, written before the limit is
       raised.
 - [ ] Low, medium and high content fits the textures from 50 to 62 Hz, with a progressive line
       scale of at least 2.
-- [ ] Both presets compile on RetroArch with Vulkan and D3D12.
-- [ ] The preset parameter test covers both presets.
+- [x] Both presets compile on RetroArch with Vulkan and D3D12.
+- [x] The preset parameter test covers both presets.
 - [ ] The high captures meet the [visual baselines](#visual-baselines).
 - [ ] One vertical game is tried on a real core.
 
@@ -709,3 +709,9 @@ Exit criteria:
   `-interlace` variants; `jamma-sd` is always interlace capable.
 - The interlace capable presets switch to interlaced at 328 lines (SD), 432 (medium) and 656 (high).
   A 480i source on the high preset is therefore treated as 480p.
+- `jamma-sd` keeps interlacing for tall sources. At 15.6 kHz, 384 lines show as 384i, so an SD
+  monitor never shows the diagnostic for them. This simulates the board modifications and DIP
+  switches that let 24 kHz games run at 384i.
+- The bandlimit texture is 2048 x 1024, which step 4 had left at 1024 x 1024.
+- Step 6 is not closed. The `jamma-hi` 1024x768 progressive case shows the diagnostic, and the
+  frame-scale criterion is not met above 600 lines. See the step 6 notes.

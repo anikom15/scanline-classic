@@ -73,5 +73,48 @@ class MediumPresetFitTests(unittest.TestCase):
         self.assertIsNone(_record(480.0, 640.0, 60.0, INTERLACE_ALWAYS))
 
 
+# `framev` rows and filter rows of `disp/crt-rgb-hi.json`.
+HIGH = 2.0
+HIGH_FRAMEV_ROWS = 1260.0
+HIGH_FILTER_ROWS = 1125.0
+HIGH_FILTER_COLUMNS = 2112.0
+# Progressive sources above this height draw at a framev scale of 1: a known limit in the plan.
+HIGH_TWO_SCALE_LIMIT = 600.0
+HIGH_PROGRESSIVE_HEIGHTS = (224.0, 240.0, 288.0, 300.0, 320.0, 384.0, 400.0, 431.0, 480.0, 512.0,
+                            576.0, 600.0, 640.0, 720.0, 800.0, 864.0, 1024.0, 1056.0)
+HIGH_INTERLACED_HEIGHTS = (656.0, 720.0, 768.0, 800.0, 864.0, 1024.0, 1056.0)
+
+
+class HighPresetFitTests(unittest.TestCase):
+    """The high presets accept each source, and its fields fit the high textures from 50 to 62 Hz."""
+
+    def test_every_accepted_source_fits_from_50_to_62_hz(self):
+        """Progressive and interlaced sources of every class fit the filter and framev rows."""
+        cases = [(height, INTERLACE_ALWAYS) for height in HIGH_PROGRESSIVE_HEIGHTS]
+        cases += [(height, INTERLACE_BY_HEIGHT) for height in HIGH_PROGRESSIVE_HEIGHTS]
+        cases += [(height, INTERLACE_BY_HEIGHT) for height in HIGH_INTERLACED_HEIGHTS]
+        for height, interlace in cases:
+            for width in WIDTHS:
+                for fps in RATES:
+                    with self.subTest(height=height, width=width, fps=fps, interlace=interlace):
+                        records = _record(height, width, fps, interlace, HIGH)
+                        self.assertIsNotNone(records, "a high source must be accepted")
+                        scanned_interlaced = records[1][0] == 1.0
+                        lines = records[0][3]
+                        self.assertLessEqual(math.ceil(lines), HIGH_FILTER_ROWS)
+                        self.assertLessEqual(records[8][1], HIGH_FILTER_COLUMNS)
+                        if scanned_interlaced:
+                            self.assertLessEqual(records[2][3], HIGH_FRAMEV_ROWS)
+                        elif height <= HIGH_TWO_SCALE_LIMIT:
+                            self.assertGreaterEqual(math.floor(HIGH_FRAMEV_ROWS / lines), 2.0)
+                        else:
+                            self.assertGreaterEqual(math.floor(HIGH_FRAMEV_ROWS / lines), 1.0)
+
+    def test_sources_above_1056_lines_are_rejected(self):
+        """The 1056-line maximum applies to both scans of the high preset."""
+        self.assertIsNone(_record(1060.0, 640.0, 60.0, INTERLACE_BY_HEIGHT, HIGH))
+        self.assertIsNone(_record(1060.0, 640.0, 60.0, INTERLACE_ALWAYS, HIGH))
+
+
 if __name__ == "__main__":
     unittest.main()

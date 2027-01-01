@@ -1,0 +1,23 @@
+{
+  "filename" : "jamma-hi",
+  "type" : "arcade",
+  "title" : "JAMMA high monitor",
+  "description" : "Arcade General timing for a high monitor, progressive only",
+  "pipelines" : [
+    "send/sys/timing-arcade.json",
+    "send/sys/rgb.json",
+    "send/disp/rgb-sd.json",
+    "sys/rgb-jamma.json",
+    "disp/crt-rgb-hi.json",
+    "misc/post.json"
+  ],
+  "parameter_sets" : [
+    "sys/arcade/base.json",
+    "arcade/jamma-hi.json",
+    "disp/arcade-jamma-flat.json",
+    "disp/tvl-m-450.json",
+    "disp/arcade-high.json"
+  ],
+  "parameter_overrides" : {
+  }
+}

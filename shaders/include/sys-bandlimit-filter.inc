@@ -92,7 +92,7 @@ bool sys_bandlimit_sample_position(float field_output_index, float input_frame_w
         nearest = field_output_index;
         return true;
     }
-    if (!(field_output_index >= 0.0 && field_output_index < 1048576.0))
+    if (!(field_output_index >= 0.0 && field_output_index < 2097152.0))
         return false;
     FP32X_SamplePosition mapped;
     if (!fp32x_sample_position(field_output_index, 0.0, input_frame_width,

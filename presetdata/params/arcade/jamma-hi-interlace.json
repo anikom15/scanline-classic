@@ -1,0 +1,6 @@
+{
+    "parameters" : {
+        "ARCADE_MONITOR" : 2.0,
+        "ARCADE_INTERLACE" : 1.0
+    }
+}

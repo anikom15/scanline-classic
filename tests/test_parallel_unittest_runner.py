@@ -408,6 +408,12 @@ if not k.GenerateConsoleCtrlEvent(1, int(sys.argv[1])): raise ctypes.WinError(ct
             encoding="utf-8"))
         mapping = json.loads((ROOT / "doc" / "test" / "TEST_PARALLELIZATION_ID_MAPPING.json").read_text(
             encoding="utf-8"))
+        # Tests added after the baseline. The frozen mapping has no entry for them, so each one is
+        # listed here by its full ID. Any other current test without a mapping fails the check.
+        added_after_baseline = {
+            "shader_tests.consumer_precision.test_consumer_sampling.VulkanSamplingPrecisionTests."
+            "test_bandlimit_positions_up_to_two_to_the_twenty_first",
+        }
         for module_name, package in (
             ("test_vulkan_pseudo64_consumers", "consumer_precision"),
             ("test_vulkan_timing_texture", "timing_texture"),
@@ -434,7 +440,9 @@ if not k.GenerateConsoleCtrlEvent(1, int(sys.argv[1])): raise ctypes.WinError(ct
             self.assertEqual(set(module_mapping), set(old))
             mapped = list(module_mapping.values())
             self.assertEqual(len(mapped), len(set(mapped)))
-            self.assertEqual(set(mapped), set(current))
+            added = set(current) - set(mapped)
+            self.assertEqual(added, added_after_baseline & set(current))
+            self.assertEqual(set(mapped), set(current) - added)
 
 
 if __name__ == "__main__":

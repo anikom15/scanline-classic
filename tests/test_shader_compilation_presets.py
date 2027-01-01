@@ -211,6 +211,7 @@ class ShaderCompilationPresetTests(unittest.TestCase):
             "crt-yc-sd": "send/disp/cv-sd.json",
             "crt-rgb-sd": "send/disp/rgb-sd.json",
             "crt-rgb-med": "send/disp/rgb-sd.json",
+            "crt-rgb-hi": "send/disp/rgb-sd.json",
             "crt-rgb-vga": "send/disp/rgb-vga.json",
         }
         input_root = ROOT / "presetdata" / "input"
@@ -324,6 +325,14 @@ class ShaderCompilationPresetTests(unittest.TestCase):
                 self.assertNotIn("alias", image["options"].get("input", {}))
                 if image_file == "crt-cv-sd.json":
                     self.assertEqual(shaders[names[0]], "display-cv")
+
+    def test_arcade_working_texture_holds_a_high_res_field(self):
+        """The arcade bandlimit output holds the largest working field, 2^21 samples, in a 2048 x 1024 texture."""
+        system = json.loads((ROOT / "presetdata" / "pipelines" / "sys" / "rgb-jamma.json").read_text(
+            encoding="utf-8"))
+        width, height = system["options"]["bandlimit"]["scale"]
+        self.assertGreaterEqual(width * height, 2**21)
+        self.assertEqual((width, height), (2048.0, 1024.0))
 
     def test_rgb_setup_sends_preserve_clamp_input_and_filter_domain(self):
         """RGB setup sends are separated from image stages without changing their aliases."""

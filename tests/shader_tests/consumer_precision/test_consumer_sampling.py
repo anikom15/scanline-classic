@@ -308,13 +308,53 @@ class VulkanSamplingPrecisionTests(unittest.TestCase):
             if case[1] == case[2] and direct != [raster.float_bits(case[3][0]), case[3][1]]:
                 direct_mismatches.append((case[:3], direct))
         self.assertTrue(direct_mismatches, "Expected a direct-FP32 equal-width rounding difference")
-        invalid_words = [word for values in ((2**20, 1364.0, 2032.0),
+        invalid_words = [word for values in ((2**21, 1364.0, 2032.0),
                                              (0.5, 1364.0, 2032.0),
                                              (1.0, 1364.5, 2032.0))
                          for word in (*map(raster.float_bits, values), *([0] * 5))]
         rejected, _ = raster.dispatch_words(shader, invalid_words, 8)
         for index in range(3):
             self.assertEqual(rejected[index * 8 + 3:index * 8 + 6], [0xffffffff] * 3)
+
+    def test_bandlimit_positions_up_to_two_to_the_twenty_first(self):
+        """Unequal-width positions hold for every output index below 2^21, the high-res field limit."""
+        rng = random.Random(21002)
+        limit = 2**21
+        indices = [2**20, 2**20 + 1, limit - 2, limit - 1]
+        indices += [rng.randrange(2**20, limit) for _ in range(48)]
+        # The input width is a source line width, which is whole. The output is the working width.
+        pairs = ((2048.0, 1365.3333333), (2048.0, 1024.0), (1024.0, 2048.0), (2048.0, 1536.0))
+        cases = []
+        for input_width, output_width in pairs:
+            input32 = raster.float_from_bits(raster.float_bits(input_width))
+            output32 = raster.float_from_bits(raster.float_bits(output_width))
+            for index in indices:
+                exact = Fraction(index) * Fraction(input32) / Fraction(output32)
+                floor_index = math.floor(exact)
+                if exact - floor_index == Fraction(1, 2):
+                    continue
+                cases.append((float(index), input32, output32, floor_index,
+                              math.floor(exact + Fraction(1, 2)),
+                              float(exact - floor_index)))
+        words = [word for index, input_width, output_width, *_ in cases
+                 for word in (raster.float_bits(index), raster.float_bits(input_width),
+                              raster.float_bits(output_width), 0, 0, 0, 0, 0)]
+        shader = vulkan_compute.compile_shader(
+            Path("integration") / "bandlimit-position.comp",
+            [vulkan_compute.generate_timing_include(), presentation_filter._filter_taps(),
+             raster.ROOT / "shaders" / "include"],
+        )
+        raster.require_no_fp64(shader)
+        actual, _ = raster.dispatch_words(shader, words, 8)
+        for index, case in enumerate(cases):
+            mapped = actual[index * 8 + 3:index * 8 + 6]
+            self.assertNotEqual(mapped[0], 0xffffffff, case[:3])
+            self.assertEqual(mapped[0], case[3], case[:3])
+            self.assertEqual(raster.float_from_bits(mapped[2]), float(case[4]), case[:3])
+            self.assertLessEqual(abs(raster.float_from_bits(mapped[1]) - case[5]), 2**-24, case[:3])
+        boundary = [raster.float_bits(value) for value in (float(limit), 1364.0, 2032.0)]
+        rejected, _ = raster.dispatch_words(shader, [*boundary, 0, 0, 0, 0, 0], 8)
+        self.assertEqual(rejected[3:6], [0xffffffff] * 3)
 
     def test_bandlimit_same_width_texture_sampling(self):
         """Check VGA identity and unequal-width sampling through the real filter."""
