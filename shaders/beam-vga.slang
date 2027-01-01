@@ -139,7 +139,7 @@ void main()
     beam_filter_type = BEAM_FILTER_TYPE;
 #endif
     FragColor = beam_render(Source, config.SourceSize, pixel_aspect,
-        vTexCoord, dimensions.y, dimensions.z, dimensions.w, bout.x,
+        vTexCoord, abs(dFdy(vTexCoord.y)), dimensions.y, dimensions.z, dimensions.w, bout.x,
         bout.y, bout.z, output_height, active_center, geometry,
         BEAM_BLOOM, BEAM_FOCUS, geometry_bypass, beam_filter_type);
 }

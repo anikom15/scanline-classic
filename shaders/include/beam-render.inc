@@ -200,6 +200,55 @@ vec2 beam_reference_fill_scale(float content_aspect)
         REFERENCE_ASPECT / content_aspect), vec2(1.0));
 }
 
+// Returns the stored frame rows one output pixel covers vertically, ignoring tube distortion.
+//
+// Parameters:
+//   - `stored_rows`: stored frame height in rows
+//   - `output_step`: output pixel height in output coordinates
+//   - `reference_scale`: vertical magnification of the reference raster
+//   - `g`: beam geometry controls
+float beam_row_footprint(float stored_rows, float output_step, float reference_scale,
+    BeamGeometry g)
+{
+    float underscan_scale = (g.user_underscan_toggle > 0.5) ? (1.0 - (g.underscan * 0.01)) : 1.0;
+    float magnification = reference_scale * (g.user_v_size / 50.0) * underscan_scale;
+    return stored_rows * output_step / max(magnification, EPS);
+}
+
+// Returns the samples needed to cover a footprint: one up to a row, then about one per row. The
+// tolerance keeps a footprint just over a whole row from paying for another sample.
+int beam_vertical_taps(float footprint)
+{
+    return int(clamp(ceil(footprint - 0.05), 1.0, 4.0));
+}
+
+// Reconstructs the stored frame at one point with the selected filter.
+vec3 beam_sample(sampler2D source, vec2 uv, vec2 texel, float B, float C, float beam_filter_type)
+{
+#ifdef OPTION_DEBUG
+    if (beam_filter_type >= 1.5) {
+#ifdef ENABLE_MIPMAPPING
+        return texture(source, uv).rgb;
+#else
+        return textureLod(source, uv, 0.0).rgb;
+#endif  // ENABLE_MIPMAPPING
+    }
+    if (beam_filter_type >= 0.5) {
+#ifdef ENABLE_MIPMAPPING
+        return sample_bicubic(source, uv, texel, B, C);
+#else
+        return sample_bicubic_lod0(source, uv, texel, B, C);
+#endif  // ENABLE_MIPMAPPING
+    }
+#endif  // OPTION_DEBUG
+
+#ifdef ENABLE_MIPMAPPING
+    return sample_bicubic_fast(source, uv, texel, B, C);
+#else
+    return sample_bicubic_fast_lod0(source, uv, texel, B, C);
+#endif  // ENABLE_MIPMAPPING
+}
+
 // Renders one beam pass pixel from the packed frame.
 //
 // Parameters:
@@ -207,6 +256,7 @@ vec2 beam_reference_fill_scale(float content_aspect)
 //   - `source_size`: source dimensions in xy and reciprocals in zw
 //   - `pixel_aspect`: source pixel width divided by height
 //   - `uv`: output coordinate in [0,1]
+//   - `output_step`: output pixel height in output coordinates
 //   - `maskAR`: selected display aspect ratio
 //   - `OriginalFrameWidth`: whole line width in source pixels
 //   - `OriginalFrameHeight`: field height in lines
@@ -223,7 +273,7 @@ vec2 beam_reference_fill_scale(float content_aspect)
 //
 // Returns: non-negative color with the source alpha.
 vec4 beam_render(sampler2D source, vec4 source_size,
-    float pixel_aspect, vec2 uv, float maskAR, float OriginalFrameWidth,
+    float pixel_aspect, vec2 uv, float output_step, float maskAR, float OriginalFrameWidth,
     float OriginalFrameHeight, float OriginalFullFrameHeight, float IsInterlaced,
     float OutputFrameWidth, float OutputFrameHeight, vec2 ActiveCenterOffset,
     BeamGeometry g, float beam_bloom, float beam_focus, float geometry_bypass,
@@ -312,38 +362,22 @@ vec4 beam_render(sampler2D source, vec4 source_size,
     float C = -1.0 / 3.0 * focus * focus + 5.0 / 6.0 * focus;
     float B = 1.0 - 2.0 * C;
 
-    vec3 color;
 #ifdef ENABLE_MIPMAPPING
     float alpha = texture(source, input_uv).a;
 #else
     float alpha = textureLod(source, input_uv, 0.0).a;
 #endif  // ENABLE_MIPMAPPING
 
-#ifdef OPTION_DEBUG
-    if (beam_filter_type < 0.5) {
-#endif  // OPTION_DEBUG
-
-#ifdef ENABLE_MIPMAPPING
-    color = sample_bicubic_fast(source, input_uv, source_size.zw, B, C);
-#else
-    color = sample_bicubic_fast_lod0(source, input_uv, source_size.zw, B, C);
-#endif  // ENABLE_MIPMAPPING
-
-#ifdef OPTION_DEBUG
-    } else if (beam_filter_type < 1.5) {
-#ifdef ENABLE_MIPMAPPING
-        color = sample_bicubic(source, input_uv, source_size.zw, B, C);
-#else
-        color = sample_bicubic_lod0(source, input_uv, source_size.zw, B, C);
-#endif  // ENABLE_MIPMAPPING
-    } else {
-#ifdef ENABLE_MIPMAPPING
-        color = texture(source, input_uv).rgb;
-#else
-        color = textureLod(source, input_uv, 0.0).rgb;
-#endif  // ENABLE_MIPMAPPING
+    // Average over the output pixel's height so that no stored row is skipped.
+    float footprint = beam_row_footprint(stored_frame_size.y, output_step, scale.y, g);
+    int taps = beam_vertical_taps(footprint);
+    vec3 color = vec3(0.0);
+    for (int tap = 0; tap < taps; ++tap) {
+        float offset = ((float(tap) + 0.5) / float(taps) - 0.5) * footprint * source_size.w;
+        color += beam_sample(source, input_uv + vec2(0.0, offset), source_size.zw, B, C,
+            beam_filter_type);
     }
-#endif  // OPTION_DEBUG
+    color /= float(taps);
 
     return vec4(max(color, 0.0), alpha);
 }
