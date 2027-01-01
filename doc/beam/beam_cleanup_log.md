@@ -437,7 +437,7 @@ Stage suite: 8 tests OK. `test_beam_footprint`, `test_beam_level_zero`, `test_be
 | `test_shader_compilation_presets` | 13 tests, OK |
 | `test_generated_preset_sampler_bindings` | 7 tests, OK |
 | `build.py --jobs 1 --lint-shaders --strict-structure` | Build complete, 81 presets, no errors |
-| `build.py` with default jobs | Failed in PresetGen, see below; passed on retry after the other runs |
+| `build.py` with default jobs | Failed twice in PresetGen (lock race, see below) |
 
 The default-jobs build failed twice in the same way: PresetGen's shader-copy lock raised
 `PermissionError` on `out\shaders\.shader-copy.lock`, and the failing preset changed between runs.
