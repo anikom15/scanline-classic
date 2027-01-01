@@ -58,22 +58,29 @@ vec4 sample_signal_linear(sampler2D source, float sample_index, NoiseDACRenderPa
     return mix(s0, s1, frac);
 }
 
-// Return deterministic jitter in samples for a frame, row and sample index.
-// jitter_ui is a percentage; the line and fine noise terms share its variance.
+// The half-strength TPDF term contributes 1/96 of the line term's variance, so
+// this amplitude makes the two together meet jitter_ui, a percentage.
+float jitter_amplitude(float jitter_ui)
+{
+    return max(jitter_ui, 0.0) * 0.01 / sqrt(1.0 + 1.0 / 96.0);
+}
+
+// Return the deterministic per-sample part of the jitter, in samples.
+float compute_fine_jitter_samples(float sample_index, int output_y_i, uint frame, float jitter_ui)
+{
+    return 0.5 * jitter_amplitude(jitter_ui)
+        * tpdf_blue_noise_1x(vec2(sample_index, float(output_y_i)), frame, 0x3C6EF372u);
+}
+
+// Return deterministic jitter in samples for a frame, row and sample index:
+// a shift shared by the whole line plus the per-sample part.
 float compute_jitter_samples(float sample_index, int output_y_i, uint frame, float jitter_ui)
 {
-    // The half-strength TPDF term contributes 1/96 of the line term's variance.
-    float jitter_amp = jitter_ui * 0.01 / sqrt(1.0 + 1.0 / 96.0);
-    if (jitter_amp <= 0.0)
-        return 0.0;
-
     float line_jitter = gaussian_noise3(
         uvec2(frame ^ 0x6D2B79F5u, uint(output_y_i)),
         frame,
-        0x91E10DA5u).x * jitter_amp;
-    float fine_jitter = tpdf_blue_noise_1x(vec2(sample_index, float(output_y_i)), frame, 0x3C6EF372u) * jitter_amp;
-
-    return line_jitter + 0.5 * fine_jitter;
+        0x91E10DA5u).x * jitter_amplitude(jitter_ui);
+    return line_jitter + compute_fine_jitter_samples(sample_index, output_y_i, frame, jitter_ui);
 }
 
 vec4 compute_dac_noise(uvec2 coord, uint frame)
@@ -128,6 +135,41 @@ vec4 noise_dac_render(sampler2D source, vec2 tex_coord, NoiseDACRenderParameters
 
     vec4 color_sync = jittered_sample + noise_sigma * noise;
     return color_sync;
+}
+
+// DAC stage for a composite voltage in the red channel. Only the per-sample
+// jitter applies: a whole-line shift would rotate the hue against the decoder
+// carrier.
+vec4 noise_dac_cv_render(sampler2D source, vec2 tex_coord, NoiseDACRenderParameters p)
+{
+    vec2 UV = tex_coord * p.output_size;
+    int output_x_i = int(floor(UV.x));
+    int output_y_i = int(floor(UV.y));
+
+    if (p.texture_fits < 0.5)
+        return diagnostic_luma(1.0);
+    float sample_index = float(output_y_i) * p.packed_width + float(output_x_i);
+    if (float(output_x_i) >= p.packed_width || sample_index >= p.data_length)
+        return vec4(0.0);
+
+    if (p.bypass)
+        return fetch_input_sample(
+            source, p.source_size, sample_index, p.packed_width, p.data_length - 1.0);
+
+    vec2 raster = raster_pixel_position(
+        p.frame_width, p.raster_pattern, p.raster_exception, sample_index);
+    int raster_y_i = int(raster.y);
+    uint frame = temporal_frame_index(
+        p.frame_count,
+        p.current_subframe,
+        p.total_subframes);
+    float jittered_index = sample_index
+        + compute_fine_jitter_samples(sample_index, raster_y_i, frame, p.jitter_ui);
+    float voltage = sample_signal_linear(source, jittered_index, p).r;
+    float noise = sqrt(24.0) * tpdf_blue_noise_1x(
+        vec2(uvec2(uint(raster.x), uint(raster_y_i))), frame, hash_u32(0xD3ADB33Fu));
+
+    return vec4(voltage + db_to_linear(p.noise_db) * noise, 0.0, 0.0, 1.0);
 }
 
 #endif  // NOISE_DAC_RENDER_INC

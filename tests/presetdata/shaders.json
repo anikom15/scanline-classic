@@ -31,6 +31,7 @@
   "mask.slang": [],
   "menus/menu-base.slang": [],
   "noise-dac.slang": ["Timing"],
+  "noise-dac-cv.slang": ["Timing"],
   "noise-trace.slang": ["Timing"],
   "noise-txrx-dsp.slang": ["Timing", "SystemSetup"],
   "noise-txrx-iq.slang": ["Timing"],
