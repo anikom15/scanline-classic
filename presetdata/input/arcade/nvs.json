@@ -1,0 +1,20 @@
+{
+  "filename": "nvs",
+  "type": "arcade",
+  "title": "Nintendo VS. System shader set",
+  "description": "Arcade Famicom RGB output.",
+  "pipelines": [
+    "send/sys/timing.json",
+    "send/sys/rgb.json",
+    "send/disp/rgb-sd.json",
+    "sys/famicom-rgb.json",
+    "disp/crt-rgb-sd.json",
+    "misc/post.json"
+  ],
+  "parameter_sets": [
+    "sys/famicom/base.json",
+    "disp/arcade-tvstyle.json",
+    "disp/tvl-a-300.json"
+  ],
+  "parameter_overrides": {}
+}

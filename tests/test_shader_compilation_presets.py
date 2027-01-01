@@ -27,6 +27,37 @@ SPEC.loader.exec_module(harness)
 class ShaderCompilationPresetTests(unittest.TestCase):
     """Verify coverage and the generated standalone preset structure."""
 
+    def test_famicom_presets_select_requested_routes(self):
+        """Each Famicom preset selects its output path, timing, and display."""
+        cases = {
+            "arcade/nvs": ("famicom-rgb", "crt-rgb-sd", "tvl-a-300", False, False),
+            "consumer/famicom": ("famicom-cv-iq", "crt-cv-sd", "tvl-a-300", True, False),
+            "consumer/fds_nes": ("famicom-cv", "crt-cv-sd", "tvl-a-300", False, False),
+            "professional/famicom": ("famicom-cv-iq", "crt-cv-sd", "tvl-m-400", True, False),
+            "professional/fds_nes": ("famicom-cv", "crt-cv-sd", "tvl-m-400", False, False),
+            "professional/ftitler": ("ftitler-yc", "crt-yc-sd", "tvl-m-400", False, True),
+            "professional/ftitler-composite": ("ftitler-yc", "crt-cv-sd", "tvl-m-400", False, True),
+            "professional/ftitler-rf": ("ftitler-yc-iq", "crt-cv-sd", "tvl-m-400", True, True),
+        }
+        inputs = ROOT / "presetdata" / "input"
+        for name, (system, display, tvl, rf, titler) in cases.items():
+            with self.subTest(preset=name):
+                preset = json.loads((inputs / (name + ".json")).read_text(encoding="utf-8"))
+                self.assertIn(f"sys/{system}.json", preset["pipelines"])
+                self.assertIn(f"disp/{display}.json", preset["pipelines"])
+                self.assertEqual("send/sys/rf-transmit.json" in preset["pipelines"], rf)
+                self.assertIn(f"disp/{tvl}.json", preset["parameter_sets"])
+                parameters = {}
+                for path in preset["parameter_sets"]:
+                    data = json.loads((ROOT / "presetdata" / "params" / path).read_text(encoding="utf-8"))
+                    parameters.update(data["parameters"])
+                self.assertEqual(parameters["TIMING_PROFILE"], 7.0)
+                if titler:
+                    self.assertEqual(parameters["SYS_GAIN_C"], -3.0)
+                if name == "professional/ftitler":
+                    self.assertEqual(parameters["SVIDEO"], 1.0)
+        self.assertFalse((inputs / "professional" / "famicom-rgb.json").exists())
+
     def test_release_and_driver_options_are_isolated(self):
         """Each generated target uses its explicit shader options."""
         catalog = harness.load_catalog()
@@ -155,7 +186,10 @@ class ShaderCompilationPresetTests(unittest.TestCase):
         system_routes = {
             "famicom-rgb-ttl.json": None,
             "famicom-rgb.json": "send/sys/rgb.json",
-            "famicom-yc.json": "send/sys/rgb-ybr.json",
+            "famicom-cv.json": "send/sys/rgb.json",
+            "famicom-cv-iq.json": "send/sys/rgb.json",
+            "ftitler-yc.json": "send/sys/rgb-ybr.json",
+            "ftitler-yc-iq.json": "send/sys/rgb-ybr.json",
             "pce-cv-send.json": "send/sys/rgb.json",
             "pce-cv-iq-send.json": "send/sys/rgb-bandlimit.json",
             "rgb-ttl.json": None,
@@ -193,7 +227,10 @@ class ShaderCompilationPresetTests(unittest.TestCase):
         """Every fetch-based FrameH route selects its exact pre-FrameH sidebands."""
         system_sends = {
             "famicom-rgb": "send/sys/rgb.json",
-            "famicom-yc": "send/sys/rgb-ybr.json",
+            "famicom-cv": "send/sys/rgb.json",
+            "famicom-cv-iq": "send/sys/rgb.json",
+            "ftitler-yc": "send/sys/rgb-ybr.json",
+            "ftitler-yc-iq": "send/sys/rgb-ybr.json",
             "pce-cv-send": "send/sys/rgb.json",
             "pce-cv-iq-send": "send/sys/rgb-bandlimit.json",
             "rgb-vga": "send/sys/rgb-vga.json",
@@ -260,8 +297,11 @@ class ShaderCompilationPresetTests(unittest.TestCase):
                     continue
                 with self.subTest(pipeline=path.name, stage=stage):
                     names = list(shaders)
+                    expected = expected_predecessors[shader]
+                    if shader == "sys-bandlimit-cv" and shaders.get("special") == "famicom-special":
+                        expected = "noise-trace"
                     self.assertEqual(names[names.index(stage) - 1],
-                                     expected_predecessors[shader])
+                                     expected)
                     self.assertEqual(set(catalog[shader + ".slang"]), {"SystemSetup", "Timing"})
                     self.assertNotIn("SystemInput", {
                         options.get("alias") for options in pipeline.get("options", {}).values()

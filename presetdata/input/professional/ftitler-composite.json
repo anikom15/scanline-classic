@@ -1,0 +1,21 @@
+{
+  "filename": "ftitler-composite",
+  "type": "professional",
+  "title": "Famicom Titler composite shader set",
+  "description": "Famicom Titler RGB palette with composite output.",
+  "pipelines": [
+    "send/sys/timing.json",
+    "send/sys/rgb-ybr.json",
+    "send/disp/cv-sd.json",
+    "sys/ftitler-yc.json",
+    "disp/crt-cv-sd.json",
+    "misc/post.json"
+  ],
+  "parameter_sets": [
+    "sys/famicom/base.json",
+    "sys/famicom/ftitler.json",
+    "disp/trinitron.json",
+    "disp/tvl-m-400.json"
+  ],
+  "parameter_overrides": {}
+}

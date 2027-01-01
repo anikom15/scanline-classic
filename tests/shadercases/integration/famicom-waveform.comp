@@ -1,0 +1,39 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+// Evaluates the production Famicom waveform at individual packed samples.
+#include "timing-test-profile-data.inc"
+#include "timing-test-profiles.inc"
+#include "famicom-waveform.inc"
+#include "sys-yc-frame.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 12u;
+    int mode = int(results.words[base]);
+    uint frame_count = results.words[base + 1u];
+    float field_odd = float(results.words[base + 2u]);
+    float phase_zero = uintBitsToFloat(results.words[base + 3u]);
+    uint sample_index = results.words[base + 4u];
+    vec3 source = vec3(float(results.words[base + 5u]) / 15.0,
+        float(results.words[base + 6u]) / 3.0, float(results.words[base + 7u]) / 7.0);
+
+    FamicomRaster raster = famicom_raster_state(mode, vec2(256.0, 240.0), vec2(2048.0),
+        vec2(2048.0), frame_count, field_odd);
+    FamicomFrame frame = famicom_frame(mode, 256.0, raster, frame_count, field_odd);
+    vec2 position = raster_pixel_position(
+        raster.frame_width, raster.pattern, raster.exception, float(sample_index));
+    float voltage = raster.texture_fits > 0.5
+        ? famicom_sample_voltage(frame, position, sample_index, source, source,
+            uintBitsToFloat(results.words[base + 8u]), uintBitsToFloat(results.words[base + 9u]))
+        : -99.0;
+    results.words[base + 10u] = floatBitsToUint(voltage);
+    // The initial phase the decoder receives through the Timing texture.
+    results.words[base + 11u] = floatBitsToUint(sys_yc_frame(
+        mode, vec2(256.0, 240.0), frame_count, field_odd, phase_zero, true).phase);
+}

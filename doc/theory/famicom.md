@@ -16,8 +16,8 @@ This document explains the Famicom-specific shader path in Scanline Classic, pri
 
 The Famicom waveform and RGB shaders operate after `frameh`, in its packed
 pixel-clock raster. Older waveform composite/RF pipelines are archived in
-`presetdata_legacy/`. The SFC timing profile (ID 1) can be selected as an
-estimate for Famicom timing; it is not a dedicated Famicom measurement.
+`presetdata_legacy/`. The dedicated Famicom timing profile (ID 7) provides
+NTSC, PAL-M and PAL timing for the waveform and RGB paths.
 
 Unlike generic RGB pipelines, these shaders model behavior closer to the console’s internal color code generation and analog output characteristics. The intent is to start from encoded palette/state information and reconstruct either:
 
@@ -59,15 +59,34 @@ $$
 
 where $c$ is color code, $\ell$ is luminance level, and $e$ is emphasis state.
 
-### Phase Construction and 12-Step Color Cycle
+### Sampling and Color Phase
 
-The fragment stage builds phase from the packed sample index, the selected
-profile's pixel-clock-to-carrier ratio, contract-derived field phase, and a
-system offset. The raster mapping provides the physical line for PAL
-alternation and excludes blanking and padding. It then maps phase into a
-12-step index and applies a half-cycle gate for the selected color.
+Timing profile 7 runs at twelve times the subcarrier (twice the console's
+master clock), so each sample is one 30 degree step of the PPU color generator.
+The shader is written for this profile only, and its output has two levels per
+pixel, as on the console.
 
-This matches the common NES/Famicom modeling pattern where chroma emerges from phase relationships rather than direct U/V component storage.
+### Simulated Lock
+
+There is no color burst. The generator's phase is fixed to the field clocks, and
+lock is simulated on the display side through the decoder's initial phase. The
+NTSC modes set `initial_phase_degrees` to 15, which puts color `c` at a U/V angle
+of `30c - 60` degrees and so color 8, the console's burst color, at 180. PAL and
+PAL-M need no offset and decode color `c` at `30c - 75` degrees.
+
+`PHASE_ZERO` adds to the profile phase to imitate a lock error. On NTSC it
+rotates hue. On PAL it turns the two line types in opposite directions, which
+delay-line decoding shows mainly as lost saturation.
+
+### Composite Sync
+
+Blanking carries the PPU's composite sync at -37 IRE, following the
+[NTSC](https://www.nesdev.org/wiki/NTSC_video) and
+[PAL](https://www.nesdev.org/wiki/PAL_video) descriptions. Each line starts
+with a 25-dot horizontal sync pulse. During the three vertical sync lines the
+pulse lasts 318 dots (320 on PAL) and the rest of the line is a serration at
+blanking level. PAL-M uses the NTSC widths. Color burst is intentionally
+omitted: it would disrupt the clamp, and there is no real subcarrier lock.
 
 ### Emphasis Bit Gating
 
@@ -77,7 +96,33 @@ In practical terms, emphasis modifies waveform level tables before final high/lo
 
 ### PAL Phase Alternation
 
-PAL mode modifies phase sign behavior line-to-line and applies a PAL-specific offset. It is selected from the timing profile or source refresh rate; `DEBUG_PAL` can force it on in debug mode.
+PAL and PAL-M reverse the color generator on alternate lines. After the
+decoder's V switch those lines sit 30 degrees behind the others, as on the
+2C07.
+
+### Differential Gain and Phase
+
+`CV_DIFFERENTIAL_PHASE` and `CV_DIFFERENTIAL_GAIN` are applied while the
+waveform is generated, where the luminance of each sample is known. Both give
+the value at 100 IRE and scale with the luminance of the color.
+
+The phase term models the output slumping behind large voltage swings. Each
+sample is blended with the one before it, which delays the subcarrier by up to
+one 30 degree sample; negative values lag and positive values lead. The gain
+term scales the swing about the luminance, so it changes saturation without
+moving brightness or hue. On PAL the lag turns the two line types in opposite
+directions, as with any delay in the signal.
+
+### Bandwidth
+
+`sys-bandlimit-cv` converts the waveform to the working sample rate. Its
+`SYS_FILTER_ATTEN` response sets how much subcarrier, and so saturation,
+survives.
+
+### Timing Modes
+
+`TIMING_MODE` 4 selects NTSC with rendering disabled, where line 17 keeps its
+full length on every frame. It is never selected automatically.
 
 ## `famicom-rgb.slang`: Palette Decode Path
 
@@ -96,8 +141,10 @@ This path bypasses composite synthesis/demod artifacts and is suitable for arcad
 
 ### Composite/RF-oriented presets
 
-The older waveform composite/RF pipelines are archived; no current preset
-pipeline uses `famicom-special`.
+Consumer and professional Famicom RF and FDS/NES composite presets use
+`famicom-special`, followed by composite bandlimiting and, for RF, modulation
+and reception. The Titler composite and RF presets use `famicom-rgb` instead,
+through the `ftitler-yc` and `ftitler-yc-iq` pipelines.
 
 ### RGB-oriented presets
 
@@ -105,9 +152,12 @@ pipeline uses `famicom-special`.
 
 - `presetdata/pipelines/sys/famicom-rgb.json`
 - `presetdata/pipelines/sys/famicom-rgb-ttl.json`
-- `presetdata/pipelines/sys/famicom-yc.json`
+- `presetdata/pipelines/sys/ftitler-yc.json`
+- `presetdata/pipelines/sys/ftitler-yc-iq.json`
 
 These keep palette decoding after `frameh` and pass its blanking through.
+The Nintendo VS. System uses the RGB route; the Famicom Titler also provides
+S-Video, composite and RF variants with a -3 dB system chroma gain.
 
 ## What These Shaders Attempt to Accomplish
 
@@ -135,7 +185,7 @@ These keep palette decoding after `frameh` and pass its blanking through.
 4. Scanline Classic source:
    - `shaders/famicom-special.slang`
    - `shaders/famicom-rgb.slang`
-   - `shaders/menus/parameters/zzz-famicom.inc`
-   - `presetdata/pipelines/sys/famicom-composite.json`
-   - `presetdata/pipelines/sys/famicom-rf.json`
+   - `shaders/menus/parameters/fbe-sys-encode-noise-cv.inc`
+   - `presetdata/pipelines/sys/famicom-cv.json`
+   - `presetdata/pipelines/sys/famicom-cv-iq.json`
    - `presetdata/pipelines/sys/famicom-rgb.json`

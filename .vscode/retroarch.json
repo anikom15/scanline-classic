@@ -2,6 +2,16 @@
   "preset_dir": "../out/presets",
   "timeout_seconds": 120,
   "systems": {
+    "famicom": {
+      "presets": [
+        "arcade/nvs.slangp",
+        "consumer/famicom.slangp",
+        "consumer/fds_nes.slangp",
+        "professional/famicom.slangp",
+        "professional/fds_nes.slangp",
+        "professional/ftitler*.slangp"
+      ]
+    },
     "sfc": {
       "presets": ["consumer/sfc*", "professional/sfc*", "arcade/nss.slangp"]
     },

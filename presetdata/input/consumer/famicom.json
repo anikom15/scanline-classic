@@ -1,0 +1,22 @@
+{
+  "filename": "famicom",
+  "type": "consumer",
+  "title": "Famicom RF shader set",
+  "description": "Famicom waveform with RF output on a consumer television.",
+  "pipelines": [
+    "send/sys/timing.json",
+    "send/sys/rgb.json",
+    "send/sys/rf-transmit.json",
+    "send/disp/cv-sd.json",
+    "sys/famicom-cv-iq.json",
+    "disp/crt-cv-sd.json",
+    "misc/post.json"
+  ],
+  "parameter_sets": [
+    "sys/famicom/base.json",
+    "disp/tv.json",
+    "disp/consumer-color.json",
+    "disp/tvl-a-300.json"
+  ],
+  "parameter_overrides": {}
+}

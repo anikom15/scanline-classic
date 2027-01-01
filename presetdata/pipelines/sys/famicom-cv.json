@@ -1,0 +1,16 @@
+{
+    "shaders": {
+        "frame": "frameh-fetch",
+        "special": "famicom-special",
+        "noise-dac": "noise-dac",
+        "noise-trace": "noise-trace",
+        "bandlimit": "sys-bandlimit-cv",
+        "amp": "sys-cv-amp",
+        "noise-txrx": "noise-txrx-dsp"
+    },
+    "options": {
+        "frame": {"scale_type": ["absolute", "absolute"], "scale": [2048.0, 2048.0]},
+        "bandlimit": {"scale_type": ["absolute", "absolute"], "scale": [1024.0, 1024.0]},
+        "noise-txrx": {"alias": "InputSignal"}
+    }
+}

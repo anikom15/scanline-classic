@@ -8,7 +8,6 @@ from experiments.harness import pseudo64_field_phase_experiment as phase
 from experiments.harness import pseudo64_field_rate_experiment as field_rate
 from experiments.harness import pseudo64_profile_geometry_experiment as geometry
 from experiments.harness import pseudo64_raster_experiment as raster
-from harness import famicom_waveform
 from harness import timing_texture
 from harness import vulkan_compute
 
@@ -352,39 +351,9 @@ def sampled_fragment_source(source, name):
     return text
 
 
-def waveform_fragment_source():
-    """Replace the Vulkan test buffer with sampled inputs for RetroArch."""
-    text, _ = famicom_waveform.waveform_source(True, physical_source=True)
-    buffer = "layout(set = 0, binding = 0, std430) readonly buffer Input { uint words[]; } input_data;\n"
-    first = "    uint record = uint(gl_FragCoord.y) * 11u + uint(gl_FragCoord.x);\n"
-    last = "    float source_width = uintBitsToFloat(input_data.words[base + 8u]);\n"
-    if text.count(buffer) != 1 or text.count(first) != 1 or text.count(last) != 1:
-        raise ValueError("Unexpected Famicom waveform test transport")
-    text = text.replace(buffer, "")
-    before, remainder = text.split(first, 1)
-    _, after = remainder.split(last, 1)
-    text = before + """    vec4 probe = texture(Source, gl_FragCoord.xy / vec2(textureSize(Source, 0)));
-    int vTimingProfileMode = 1 + int(abs(probe.x) * 3.0);
-    float height = 224.0 + 224.0 * float(probe.y > 0.5);
-    uint frame = uint(abs(probe.z) * 3.0);
-    float field = probe.w;
-    float offset = probe.x * 180.0;
-    uint requested_sample = 18u * 1364u + 252u + uint(abs(probe.y) * 24.0);
-    uint debug_pal = uint(probe.z > 0.5);
-    uint fits = 1u;
-    float source_width = probe.y > 0.5 ? 512.0 : 256.0;
-""" + after
-    text = famicom_waveform.replace_once(text, "#define TIMING_PROFILE_MODE", VERTEX + "#define TIMING_PROFILE_MODE")
-    return famicom_waveform.replace_once(
-        text, "layout(set = 0, binding = 1) uniform sampler2D Source;",
-        "layout(set = 0, binding = 2) uniform sampler2D Source;")
-
-
 def prepare_retroarch(name):
     """Stage an exact candidate body and its generated dependencies under var."""
-    if name == "famicom-waveform":
-        family = "phase"
-    elif name in ("display-nearest", "clamp-sampled"):
+    if name in ("display-nearest", "clamp-sampled"):
         filename = "pseudo64-display-sampling.frag" if name == "display-nearest" else "pseudo64-clamp-texture.frag"
         source = raster.EXPERIMENT_SHADERCASES / "integration" / filename
         family = "geometry" if name == "display-nearest" else "clamp"
@@ -446,9 +415,7 @@ def prepare_retroarch(name):
         dependencies[relative] = (generated_frame_caller_fp32_include() / relative.name).read_bytes()
     contents = list(dependencies.items())
     shader = Path("integration") / f"pseudo64-{name}-consumer.slang"
-    if name == "famicom-waveform":
-        content = waveform_fragment_source()
-    elif name in ("display-nearest", "clamp-sampled"):
+    if name in ("display-nearest", "clamp-sampled"):
         includes = ("common.inc", "dsp.inc") if name == "display-nearest" else ("random.inc",)
         for include in includes:
             contents.append((Path("integration") / include,
@@ -474,7 +441,7 @@ def prepare_retroarch(name):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("probe", choices=(*PROBES, "display-nearest", "clamp-sampled", "famicom-waveform"))
+    parser.add_argument("probe", choices=(*PROBES, "display-nearest", "clamp-sampled"))
     args = parser.parse_args()
     preset, configuration = prepare_retroarch(args.probe)
     print(f"Preset: {preset}\nPortable configuration: {configuration}")

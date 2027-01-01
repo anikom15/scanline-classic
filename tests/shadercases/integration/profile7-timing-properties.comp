@@ -1,0 +1,37 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+#include "timing-selection.inc"
+#include "timing-properties.inc"
+#include "timing-carrier-data.inc"
+
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0, std430) buffer Results {
+    uint words[];
+} results;
+
+void main()
+{
+    uint base = gl_GlobalInvocationID.x * 8u;
+    float profile = uintBitsToFloat(results.words[base]);
+    float fps = uintBitsToFloat(results.words[base + 1u]);
+    vec2 size = vec2(
+        uintBitsToFloat(results.words[base + 2u]),
+        uintBitsToFloat(results.words[base + 3u]));
+    float region_525 = uintBitsToFloat(results.words[base + 4u]);
+    float region_625 = uintBitsToFloat(results.words[base + 5u]);
+    float timing_mode = uintBitsToFloat(results.words[base + 6u]);
+    int mode = timing_profile_select(profile, size, fps, region_525, region_625, timing_mode);
+    uvec4 ratio = timing_profile_pixel_ratio_components(mode);
+    uvec2 ticks = uvec2(0u);
+    timing_profile_subcarrier_ticks_parts(mode, ticks);
+
+    results.words[base] = uint(mode);
+    results.words[base + 1u] = floatBitsToUint(timing_profile_subcarrier_hz(mode));
+    results.words[base + 2u] = floatBitsToUint(timing_profile_pixel_clock_hz(mode));
+    results.words[base + 3u] = ratio.x;
+    results.words[base + 4u] = ratio.y;
+    results.words[base + 5u] = ratio.z;
+    results.words[base + 6u] = ticks.x;
+    results.words[base + 7u] = ticks.y;
+}

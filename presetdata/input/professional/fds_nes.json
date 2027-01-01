@@ -1,0 +1,20 @@
+{
+  "filename": "fds_nes",
+  "type": "professional",
+  "title": "Famicom Disk System / NES composite shader set",
+  "description": "Famicom waveform with composite output on a professional monitor.",
+  "pipelines": [
+    "send/sys/timing.json",
+    "send/sys/rgb.json",
+    "send/disp/cv-sd.json",
+    "sys/famicom-cv.json",
+    "disp/crt-cv-sd.json",
+    "misc/post.json"
+  ],
+  "parameter_sets": [
+    "sys/famicom/base.json",
+    "disp/trinitron.json",
+    "disp/tvl-m-400.json"
+  ],
+  "parameter_overrides": {}
+}

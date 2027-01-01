@@ -413,6 +413,25 @@ if not k.GenerateConsoleCtrlEvent(1, int(sys.argv[1])): raise ctypes.WinError(ct
         added_after_baseline = {
             "shader_tests.consumer_precision.test_consumer_sampling.VulkanSamplingPrecisionTests."
             "test_bandlimit_positions_up_to_two_to_the_twenty_first",
+            "shader_tests.consumer_precision.test_consumer_famicom.VulkanFamicomPrecisionTests."
+            "test_famicom_differential_gain_and_phase",
+            "shader_tests.consumer_precision.test_consumer_famicom.VulkanFamicomPrecisionTests."
+            "test_famicom_hues_profile7",
+            "shader_tests.consumer_precision.test_consumer_famicom.VulkanFamicomPrecisionTests."
+            "test_famicom_levels_and_emphasis",
+            "shader_tests.consumer_precision.test_consumer_famicom.VulkanFamicomPrecisionTests."
+            "test_famicom_sync_pulses",
+            "shader_tests.consumer_precision.test_consumer_famicom.VulkanFamicomPrecisionTests."
+            "test_profile7_selection_and_carrier_properties",
+            "shader_tests.consumer_precision.test_consumer_famicom.VulkanFamicomPrecisionTests."
+            "test_titler_chroma_gain_on_composite_and_svideo",
+        }
+        # Baseline tests since removed. Their frozen mapping entries have no current target.
+        removed_after_baseline = {
+            "shader_tests.consumer_precision.test_consumer_famicom.VulkanFamicomPrecisionTests."
+            "test_famicom_fragment_packed_texture",
+            "shader_tests.consumer_precision.test_consumer_famicom.VulkanFamicomPrecisionTests."
+            "test_famicom_integer_gate_rational_oracle",
         }
         for module_name, package in (
             ("test_vulkan_pseudo64_consumers", "consumer_precision"),
@@ -442,7 +461,7 @@ if not k.GenerateConsoleCtrlEvent(1, int(sys.argv[1])): raise ctypes.WinError(ct
             self.assertEqual(len(mapped), len(set(mapped)))
             added = set(current) - set(mapped)
             self.assertEqual(added, added_after_baseline & set(current))
-            self.assertEqual(set(mapped), set(current) - added)
+            self.assertEqual(set(mapped) - removed_after_baseline, set(current) - added)
 
 
 if __name__ == "__main__":
