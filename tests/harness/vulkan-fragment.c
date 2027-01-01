@@ -56,6 +56,9 @@ static uint32_t memory_type(VkPhysicalDevice physical, uint32_t bits, VkMemoryPr
     return UINT32_MAX;
 }
 
+// Value filling the marker mip level.
+#define MIP_MARKER 8.0f
+
 int main(int argc, char **argv)
 {
     VkInstance instance = VK_NULL_HANDLE;
@@ -63,6 +66,7 @@ int main(int argc, char **argv)
     VkImage image[3] = {0};
     VkDeviceMemory image_memory[3] = {0}, buffer_memory = VK_NULL_HANDLE;
     VkImageView view[3] = {0};
+    VkImageView mip_view = VK_NULL_HANDLE;
     VkRenderPass render[2] = {0};
     VkFramebuffer framebuffer[2] = {0};
     VkPipeline pipeline[2] = {0};
@@ -81,6 +85,9 @@ int main(int argc, char **argv)
     int status = 1, submitted = 0;
     const char *timing = getenv("SCANLINE_VULKAN_TIMESTAMPS");
     int timestamps = timing && strcmp(timing, "1") == 0;
+    // Gives the source a second mip level holding MIP_MARKER, so reads above level zero show.
+    const char *marker = getenv("SCANLINE_VULKAN_MIP_MARKER");
+    int mip_marker = marker && strcmp(marker, "1") == 0;
     if (timing && strcmp(timing, "0") != 0 && !timestamps) {
         fprintf(stderr, "SCANLINE_VULKAN_TIMESTAMPS must be 0 or 1\n"); return 1;
     }
@@ -201,11 +208,12 @@ int main(int argc, char **argv)
         VkImageCreateInfo image_info = { .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
             .imageType = VK_IMAGE_TYPE_2D, .format = VK_FORMAT_R32G32B32A32_SFLOAT,
             .extent = {i == 0 ? source_width : 11u, i == 0 ? source_rows : rows, 1},
-            .mipLevels = 1, .arrayLayers = 1,
+            .mipLevels = i == 0 && mip_marker ? 2u : 1u, .arrayLayers = 1,
             .samples = VK_SAMPLE_COUNT_1_BIT, .tiling = VK_IMAGE_TILING_OPTIMAL,
             .usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT
                 | (i == 0 ? VK_IMAGE_USAGE_SAMPLED_BIT : VK_IMAGE_USAGE_TRANSFER_SRC_BIT)
-                | (i == 0 && timing_copy ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0),
+                | (i == 0 && timing_copy ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0)
+                | (i == 0 && mip_marker ? VK_IMAGE_USAGE_TRANSFER_DST_BIT : 0),
             .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED };
         CHECK(vkCreateImage(device, &image_info, NULL, &image[i]));
         vkGetImageMemoryRequirements(device, image[i], &requirements);
@@ -218,6 +226,10 @@ int main(int argc, char **argv)
             .image = image[i], .viewType = VK_IMAGE_VIEW_TYPE_2D, .format = VK_FORMAT_R32G32B32A32_SFLOAT,
             .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 } };
         CHECK(vkCreateImageView(device, &view_info, NULL, &view[i]));
+        if (i == 0 && mip_marker) {
+            view_info.subresourceRange.levelCount = 2;
+            CHECK(vkCreateImageView(device, &view_info, NULL, &mip_view));
+        }
         VkAttachmentDescription attachment = { .format = VK_FORMAT_R32G32B32A32_SFLOAT,
             .samples = VK_SAMPLE_COUNT_1_BIT, .loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
             .storeOp = VK_ATTACHMENT_STORE_OP_STORE, .stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
@@ -263,7 +275,8 @@ int main(int argc, char **argv)
     VkSamplerCreateInfo sampler_info = { .sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
         .magFilter = VK_FILTER_NEAREST, .minFilter = VK_FILTER_NEAREST,
         .mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST, .addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
-        .addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, .addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE };
+        .addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, .addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+        .maxLod = mip_marker ? 1.0f : 0.0f };
     CHECK(vkCreateSampler(device, &sampler_info, NULL, &sampler));
     VkDescriptorSetLayoutBinding bindings[3] = {
         { .binding = 0, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1,
@@ -286,8 +299,8 @@ int main(int argc, char **argv)
     CHECK(vkAllocateDescriptorSets(device, &set_info, &set));
     VkDescriptorBufferInfo buffer_descriptor = { buffer, 0, size };
     VkDescriptorImageInfo image_descriptors[2] = {
-        { sampler, view[0], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
-        { sampler, timing_copy ? view[2] : view[0], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL }
+        { sampler, mip_marker ? mip_view : view[0], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
+        { sampler, timing_copy ? view[2] : mip_marker ? mip_view : view[0], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL }
     };
     VkWriteDescriptorSet writes[3] = {
         { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = set, .dstBinding = 0,
@@ -344,6 +357,23 @@ int main(int argc, char **argv)
         .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT };
     CHECK(vkBeginCommandBuffer(command, &begin));
     if (timestamps) vkCmdResetQueryPool(command, query_pool, 0, 2);
+    if (mip_marker) {
+        VkImageMemoryBarrier barrier = { .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+            .dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
+            .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED, .newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .image = image[0], .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 1, 1, 0, 1} };
+        vkCmdPipelineBarrier(command, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+            0, 0, NULL, 0, NULL, 1, &barrier);
+        VkClearColorValue value = { .float32 = {MIP_MARKER, MIP_MARKER, MIP_MARKER, MIP_MARKER} };
+        vkCmdClearColorImage(command, image[0], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &value, 1,
+            &barrier.subresourceRange);
+        barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT; barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+        barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+        barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        vkCmdPipelineBarrier(command, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+            0, 0, NULL, 0, NULL, 1, &barrier);
+    }
     for (int i = 0; i < 2; ++i) {
         if (timestamps && i == 1)
             vkCmdWriteTimestamp(command, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, query_pool, 0);
@@ -440,6 +470,7 @@ cleanup:
     if (layout) vkDestroyPipelineLayout(device, layout, NULL);
     if (descriptor_pool) vkDestroyDescriptorPool(device, descriptor_pool, NULL);
     if (descriptor_layout) vkDestroyDescriptorSetLayout(device, descriptor_layout, NULL);
+    if (mip_view) vkDestroyImageView(device, mip_view, NULL);
     if (sampler) vkDestroySampler(device, sampler, NULL);
     if (buffer) vkDestroyBuffer(device, buffer, NULL);
     if (buffer_memory) vkFreeMemory(device, buffer_memory, NULL);

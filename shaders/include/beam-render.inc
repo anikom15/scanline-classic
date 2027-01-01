@@ -222,31 +222,21 @@ int beam_vertical_taps(float footprint)
     return int(clamp(ceil(footprint - 0.05), 1.0, 4.0));
 }
 
-// Reconstructs the stored frame at one point with the selected filter.
+// Reconstructs the stored frame at one point with the selected filter. Always reads level zero:
+// the bicubic taps snap to texel centers, so implicit derivatives jump at texel boundaries and
+// blend a coarser level into isolated pixels, which bloom displacement scatters over the picture.
 vec3 beam_sample(sampler2D source, vec2 uv, vec2 texel, float B, float C, float beam_filter_type)
 {
 #ifdef OPTION_DEBUG
     if (beam_filter_type >= 1.5) {
-#ifdef ENABLE_MIPMAPPING
-        return texture(source, uv).rgb;
-#else
         return textureLod(source, uv, 0.0).rgb;
-#endif  // ENABLE_MIPMAPPING
     }
     if (beam_filter_type >= 0.5) {
-#ifdef ENABLE_MIPMAPPING
-        return sample_bicubic(source, uv, texel, B, C);
-#else
         return sample_bicubic_lod0(source, uv, texel, B, C);
-#endif  // ENABLE_MIPMAPPING
     }
 #endif  // OPTION_DEBUG
 
-#ifdef ENABLE_MIPMAPPING
-    return sample_bicubic_fast(source, uv, texel, B, C);
-#else
     return sample_bicubic_fast_lod0(source, uv, texel, B, C);
-#endif  // ENABLE_MIPMAPPING
 }
 
 // Renders one beam pass pixel from the packed frame.
@@ -362,11 +352,7 @@ vec4 beam_render(sampler2D source, vec4 source_size,
     float C = -1.0 / 3.0 * focus * focus + 5.0 / 6.0 * focus;
     float B = 1.0 - 2.0 * C;
 
-#ifdef ENABLE_MIPMAPPING
-    float alpha = texture(source, input_uv).a;
-#else
     float alpha = textureLod(source, input_uv, 0.0).a;
-#endif  // ENABLE_MIPMAPPING
 
     // Average over the output pixel's height so that no stored row is skipped.
     float footprint = beam_row_footprint(stored_frame_size.y, output_step, scale.y, g);

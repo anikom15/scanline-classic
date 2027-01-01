@@ -82,7 +82,8 @@ By default, `ENABLE_MIPMAPPING` is undefined for compatibility: beam bloom and
 bezel glow are disabled and the beam, bezel, and border artwork are sampled at
 level zero. This can reduce minification quality; bloom and glow parameters
 have no visible effect. Define `ENABLE_MIPMAPPING` for Vulkan or RetroArch
-versions newer than 1.22.2 to restore mipmapped effects and implicit sampling.
+versions newer than 1.22.2 to restore mipmapped effects and implicit sampling
+of the bezel and border artwork; the beam image is always sampled at level zero.
 This option is independent of debug options and does not change preset mipmap
 settings.
 

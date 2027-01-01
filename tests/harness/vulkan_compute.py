@@ -197,8 +197,11 @@ def execute(spirv, data, groups, timestamps=False):
 
 
 def execute_fragments(vertex, writer, reader, data, rows=1, timestamps=False, buffer_words=None,
-                      source_size=None, timing_copy=False):
-    """Render and sample RGBA32F, optionally copying a timing texture to a second image."""
+                      source_size=None, timing_copy=False, mip_marker=False):
+    """Render and sample RGBA32F, optionally copying a timing texture to a second image.
+
+    `mip_marker` gives the source a second mip level filled with 8.0 in every channel.
+    """
     row_size = 11 * 4 * 4
     if sys.byteorder != "little":
         raise ValueError("Timing fragment input requires a little-endian host")
@@ -211,7 +214,12 @@ def execute_fragments(vertex, writer, reader, data, rows=1, timestamps=False, bu
         raise ValueError("Extended fragment input must match its storage-buffer word count")
     device = os.environ.get("SCANLINE_VULKAN_DEVICE", "4294967295")
     padded = data + bytes(row_size * (rows - 1))
-    environment = dict(os.environ, SCANLINE_VULKAN_TIMESTAMPS="1") if timestamps else None
+    overrides = {}
+    if timestamps:
+        overrides["SCANLINE_VULKAN_TIMESTAMPS"] = "1"
+    if mip_marker:
+        overrides["SCANLINE_VULKAN_MIP_MARKER"] = "1"
+    environment = dict(os.environ, **overrides) if overrides else None
     command = [str(build_runner(ROOT / "tests" / "harness" / "vulkan-fragment.c")),
                str(vertex), str(writer), str(reader), str(rows), device]
     if buffer_words is not None:
