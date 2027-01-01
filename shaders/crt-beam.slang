@@ -32,6 +32,7 @@
 
 #pragma parameter DEBUG_BEAM_HEADER " —— Debug Beam —— " 0.0 0.0 0.0 0.0
 #pragma parameter GEOMETRY_BYPASS "Bypass beam geometry" 0.0 0.0 1.0 1.0
+#pragma parameter BEAM_BYPASS "Bypass beam pass (passthrough)" 0.0 0.0 1.0 1.0
 #pragma parameter BEAM_FILTER_TYPE "Beam filter type (fast, accurate, bilinear)" 0.0 0.0 2.0 1.0
 
 // Push constants: the packed frame and setup sizes, then the beam controls in percent or degrees.
@@ -57,6 +58,7 @@ layout(push_constant) uniform Push
 #ifdef OPTION_DEBUG
     float GEOMETRY_BYPASS;
     float BEAM_FILTER_TYPE;
+    float BEAM_BYPASS;
 #endif
 } config;
 
@@ -92,6 +94,15 @@ layout(set = 0, binding = 2) uniform sampler2D DisplayBeamSetup;
 // OPTION_DEBUG.
 void main()
 {
+#ifdef OPTION_DEBUG
+    // Debug passthrough: copy the source texel under this pixel, with no setup or beam math.
+    if (config.BEAM_BYPASS > 0.5) {
+        ivec2 texel = clamp(ivec2(floor(vTexCoord * config.SourceSize.xy)), ivec2(0),
+            textureSize(Source, 0) - ivec2(1));
+        FragColor = texelFetch(Source, texel, 0);
+        return;
+    }
+#endif
     bool geometry_bypass = false;
     float beam_filter_type = 0.0;
 #ifdef OPTION_DEBUG

@@ -17,6 +17,7 @@ Written for: maintainers who will review the beam cleanup commits.
 | 4 | Done, with step 3; output deviates from baseline at edge pixels (accepted) |
 | 5 | Done: pure-function and stage tests, doc comments |
 | 6a | Done: diagnostic alpha at level zero (F3) |
+| 6b | Done: `BEAM_BYPASS` debug passthrough (D4) |
 
 ## Step 0: characterization renders
 
@@ -389,6 +390,42 @@ The plan used the mip marker (`SCANLINE_VULKAN_MIP_MARKER`) with a constant writ
 runner's implicit LOD for an 11-column output is about 6, not level 1, so the marker never
 reaches the sampled level and cannot separate the two reads. The alternating-alpha picture does.
 
-## Step 6b and 7
+## Step 6b: `BEAM_BYPASS` debug passthrough (D4)
+
+### Change
+
+- `BEAM_BYPASS` pragma parameter next to `GEOMETRY_BYPASS`, and a push member under
+  `OPTION_DEBUG`, as with the other debug members.
+- The first statement of the fragment main, debug only: when set, the pixel copies the source
+  texel under its coordinate, `texelFetch(Source, clamp(floor(uv * SourceSize), 0, size - 1))`,
+  and returns. It does not read the setup, build geometry or integrate bloom. Production builds
+  compile none of it.
+- `compile_beam_reader(rows, mip, debug=False)` in the characterization harness defines
+  `OPTION_DEBUG` when asked. Production captures keep the default.
+
+### Validation
+
+New stage tests in `test_beam_stage.py` (debug reader):
+
+- `test_bypass_copies_source_texels`: no valid setup; each pixel reports its own source texel.
+  The picture encodes texel indices in red and green.
+- `test_bypass_ignores_setup`: a valid setup gives the same output.
+- `test_bypass_identical_across_filters`: filter types 0, 1 and 2 give the same output.
+- `test_bypass_off_keeps_diagnostic`: with bypass off, a debug build still gives the diagnostic
+  colour for invalid setup.
+
+Stage suite: 8 tests OK. `test_beam_footprint`, `test_beam_level_zero`, `test_beam_pure_functions`,
+`test_display_beam_frame`, `test_contract_fetch_api` OK. `lint_shaders.py --strict-structure` and
+`lint_py.py` pass. `build.py` completes.
+
+### Deviations from the plan
+
+- The plan asked for exact output on the first and last rows and columns. The 11 output columns
+  never reach the texture edges, so the test checks every pixel, and the edges are covered by the
+  clamp in the shader rather than by a test.
+- Texel positions that fall on a boundary can land on either side within float error, so the
+  test accepts either neighbour within 1e-3 of the boundary. The row coordinates are exact.
+
+## Step 7
 
 Not started.

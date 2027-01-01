@@ -138,8 +138,11 @@ def beam_push_layout(beam_text):
     return layout
 
 
-def compile_beam_reader(rows, mip):
-    """Compile the production beam fragment with input-word push values and a setup sampler."""
+def compile_beam_reader(rows, mip, debug=False):
+    """Compile the production beam fragment with input-word push values and a setup sampler.
+
+    With debug set, OPTION_DEBUG is defined so the debug members and the passthrough exist.
+    """
     beam_text, fragment, _ = extract_fragment_body("shaders/crt-beam.slang")
     includes = [line for line in beam_text.split("#pragma stage vertex", 1)[0].splitlines()
                 if line.startswith('#include "include/')]
@@ -155,6 +158,8 @@ def compile_beam_reader(rows, mip):
     header = ["#version 450", "#extension GL_GOOGLE_include_directive : require"]
     if mip:
         header.append("#define ENABLE_MIPMAPPING")
+    if debug:
+        header.append("#define OPTION_DEBUG")
     header += includes
     source_fragment = fragment.replace("layout(location = 0) in vec2 vTexCoord;", "vec2 vTexCoord;")
     main_prefix = (f"void main()\n{{\n    load_config();\n"

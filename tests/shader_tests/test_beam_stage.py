@@ -90,18 +90,25 @@ class VulkanBeamStageTests(unittest.TestCase):
             vulkan_compute.Path("integration") / "beam-bloom-ramp-source.frag", [])
         cls.alternating = vulkan_compute.compile_shader(
             vulkan_compute.Path("integration") / "beam-alternating-alpha-source.frag", [])
+        cls.bypass = vulkan_compute.compile_shader(
+            vulkan_compute.Path("integration") / "beam-bypass-source.frag", [])
         cls.readers = {}
 
-    def reader(self, mip):
-        """Return the beam fragment compiled for the stage row count, with or without mips."""
-        if mip not in self.readers:
-            self.readers[mip] = bc.compile_beam_reader(STAGE_ROWS, mip)
-        return self.readers[mip]
+    def reader(self, mip, debug):
+        """Return the beam fragment for the stage row count, with or without mips and debug."""
+        key = (mip, debug)
+        if key not in self.readers:
+            self.readers[key] = bc.compile_beam_reader(STAGE_ROWS, mip, debug=debug)
+        return self.readers[key]
 
-    def render(self, preset, bloom, texels, mip, picture=None):
-        """Render a picture (the ramp by default) through the beam stage; return RGBA rows."""
+    def render(self, preset, bloom, texels, mip, picture=None, debug=False, extra=None):
+        """Render a picture (the ramp by default) through the beam stage; return RGBA rows.
+
+        extra holds push values that override the preset, such as the debug members.
+        """
         values = bc.beam_word_values(preset)
         values["BEAM_BLOOM"] = bloom
+        values.update(extra or {})
         buffer_words = max(bc.BEAM_BUFFER_WORDS, STAGE_ROWS * COLUMNS * 4)
         words = [0] * buffer_words
         layout = bc.beam_push_layout(bc.extract_fragment_body("shaders/crt-beam.slang")[0])
@@ -120,7 +127,8 @@ class VulkanBeamStageTests(unittest.TestCase):
                      "SCANLINE_VULKAN_SETUP_WORDS": str(bc.SETUP_WORDS)}
         if mip:
             overrides["SCANLINE_VULKAN_FULL_MIPS"] = "1"
-        output = bc.run_runner(self.cache["vertex"], picture or self.ramp, self.reader(mip),
+        output = bc.run_runner(self.cache["vertex"], picture or self.ramp,
+                               self.reader(mip, debug),
                                struct.pack(f"<{len(words)}I", *words),
                                STAGE_ROWS, buffer_words, bc.SOURCE_SIZE, overrides)
         values_out = [tuple(value) for value in struct.iter_unpack("<4f", output)]
@@ -186,6 +194,53 @@ class VulkanBeamStageTests(unittest.TestCase):
                 largest_shift = max(largest_shift, abs(pixel[0] - off[0][column][0]))
         # The integral must move the samples by a visible amount, or the check proves nothing.
         self.assertGreater(largest_shift, 0.01)
+
+
+    def assert_bypass_copy(self, rows):
+        """Check that every pixel reports the source texel under its own coordinate."""
+        for row_index, row in enumerate(rows):
+            for column, pixel in enumerate(row):
+                with self.subTest(row=row_index, column=column):
+                    # The texel is floor of the output coordinate times the source size. A position
+                    # that falls on a texel boundary may land on either side within float error.
+                    x = (column + 0.5) / COLUMNS * RAMP_WIDTH
+                    y = (row_index + 0.5) / STAGE_ROWS * bc.SOURCE_SIZE[1]
+                    self.assertIn(round(pixel[0]), {math.floor(x - 1e-3), math.floor(x + 1e-3)})
+                    self.assertIn(round(pixel[1]), {math.floor(y - 1e-3), math.floor(y + 1e-3)})
+                    self.assertAlmostEqual(pixel[2], 0.25, places=5)
+                    self.assertAlmostEqual(pixel[3], 0.5, places=5)
+
+    def test_bypass_copies_source_texels(self):
+        """With bypass on and no valid setup, every pixel copies its source texel exactly."""
+        rows = self.render(NEUTRAL, 0.7, None, mip=False, picture=self.bypass, debug=True,
+                           extra={"BEAM_BYPASS": 1.0})
+        self.assert_bypass_copy(rows)
+
+    def test_bypass_ignores_setup(self):
+        """A valid setup does not change the bypass output."""
+        texels = self.setup_texels(NEUTRAL["aspect"])
+        rows = self.render(NEUTRAL, 0.7, texels, mip=True, picture=self.bypass, debug=True,
+                           extra={"BEAM_BYPASS": 1.0})
+        self.assert_bypass_copy(rows)
+
+    def test_bypass_identical_across_filters(self):
+        """The filter type has no effect on the bypass output."""
+        for filter_type in (0.0, 1.0, 2.0):
+            with self.subTest(filter_type=filter_type):
+                rows = self.render(NEUTRAL, 0.7, None, mip=False, picture=self.bypass,
+                                   debug=True, extra={"BEAM_BYPASS": 1.0,
+                                                      "BEAM_FILTER_TYPE": filter_type})
+                self.assert_bypass_copy(rows)
+
+    def test_bypass_off_keeps_diagnostic(self):
+        """With bypass off, a debug build still gives the diagnostic colour for invalid setup."""
+        rows = self.render(NEUTRAL, 0.7, None, mip=False, debug=True,
+                           extra={"BEAM_BYPASS": 0.0})
+        for row in rows:
+            for pixel in row:
+                self.assertAlmostEqual(pixel[0], 0.299 * TARGET_NITS, places=3)
+                self.assertAlmostEqual(pixel[2], 0.114 * TARGET_NITS, places=3)
+                self.assertAlmostEqual(pixel[3], 0.5, places=5)
 
 
 if __name__ == "__main__":
